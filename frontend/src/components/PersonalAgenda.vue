@@ -1,10 +1,13 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { seminarApi, personalApi } from '../api/client'
 
 const router = useRouter()
 const data = ref(null), error = ref(''), unread = ref(0)
+const roles = [{ id: 'main', label: '下一次主讲' }, { id: 'arxiv', label: '下一次 arXiv 分享' }]
+const scheduledRoles = computed(() => roles.filter(role => data.value?.[role.id]))
+
 let timer, alive = true, busy = false
 
 async function load() {
@@ -40,9 +43,11 @@ onBeforeUnmount(() => { alive = false; clearInterval(timer); document.removeEven
 <template>
   <section class="personal-agenda" aria-label="我的汇报安排">
     <p v-if="error" class="error-banner" role="status">{{ error }} <button class="button small secondary" @click="load">重试</button></p>
-    <div class="agenda-grid">
+    <p v-else-if="!data" class="agenda-summary" role="status">正在读取个人汇报安排…</p>
+    <p v-else-if="!scheduledRoles.length" class="glass-card agenda-card agenda-summary liquid-glass-card" role="status">我的汇报：暂无主讲或 arXiv 分享安排</p>
+    <div v-else class="agenda-grid" :class="{ 'single-role': scheduledRoles.length === 1 }">
       <article
-        v-for="role in [{id:'main',label:'下一次主讲'},{id:'arxiv',label:'下一次 arXiv 分享'}]"
+        v-for="role in scheduledRoles"
         :key="role.id"
         class="glass-card agenda-card liquid-glass-card"
         :class="{ 'is-clickable': Boolean(data && data[role.id]?.id) }"
@@ -51,21 +56,13 @@ onBeforeUnmount(() => { alive = false; clearInterval(timer); document.removeEven
         :aria-label="data && data[role.id]?.id ? `${role.label}，点击前往组会时间线` : role.label"
         @click="goToSeminarTimeline(role.id)"
         @keydown.enter.prevent="goToSeminarTimeline(role.id)"
+        @keydown.space.prevent="goToSeminarTimeline(role.id)"
       >
         <span class="muted">{{ role.label }}</span>
-        <template v-if="!data">
-          <div class="countdown">
-            <strong>—</strong>
-            <span class="muted">读取中…</span>
-          </div>
-        </template>
-        <template v-else-if="data[role.id]">
-          <div class="countdown">
-            <strong>{{ data[role.id].days_until === 0 ? '今天' : data[role.id].days_until }}</strong>
-            <span v-if="data[role.id].days_until">天后</span>
-          </div>
-        </template>
-        <p v-else class="agenda-empty">暂无安排</p>
+        <div class="countdown">
+          <strong>{{ data[role.id].days_until === 0 ? '今天' : data[role.id].days_until }}</strong>
+          <span v-if="data[role.id].days_until">天后</span>
+        </div>
       </article>
     </div>
   </section>
@@ -85,6 +82,8 @@ onBeforeUnmount(() => { alive = false; clearInterval(timer); document.removeEven
 .countdown strong { font-size:32px; font-weight:400; line-height:1.2; font-variant-numeric:tabular-nums; }
 .countdown span { color:var(--muted); font-size:13px; }
 .agenda-topic { color:var(--soft); }
-.agenda-empty { padding:12px 0; color:var(--muted); }
+.agenda-grid.single-role { grid-template-columns:1fr; }
+.agenda-summary { margin:0; color:var(--muted); font-size:14px; }
+.agenda-card.agenda-summary { padding-block:10px; }
 @media(max-width:650px) { .agenda-grid { grid-template-columns:1fr; } }
 </style>
