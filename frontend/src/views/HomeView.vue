@@ -547,6 +547,11 @@ function getHomeConfDeadlineBadge(conf) {
   return null
 }
 const weekEvents = computed(() => week.value.flatMap(day => daysEvents(day)))
+const emptyWeekExpanded = ref(false)
+const weekUnavailable = computed(() => state.seminars === 'error' || state.talks === 'error')
+const isEmptyWeek = computed(() => weekReady.value && weekEvents.value.length === 0)
+const showWeekGrid = computed(() => !isEmptyWeek.value || emptyWeekExpanded.value)
+watch(() => week.value[0], () => { emptyWeekExpanded.value = false })
 const weekTalks = computed(() => weekEvents.value.filter(e => e.type === 'talk' || e.type === 'conference').length)
 const weekday = value => new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
 
@@ -1010,8 +1015,17 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
             </div>
           </header>
           <p class="home-week-range">{{ week[0] }} — {{ week[6] }} · 北京时间</p>
+          <div v-if="isEmptyWeek || weekUnavailable" class="home-week-summary">
+            <p role="status">{{ weekUnavailable ? '部分日程暂时无法读取，请打开完整日程查看。' : '所选周暂无安排。' }}</p>
+            <button v-if="isEmptyWeek" type="button" class="button small ghost" :aria-expanded="showWeekGrid" aria-controls="home-week-days" @click="emptyWeekExpanded = !emptyWeekExpanded">
+              {{ showWeekGrid ? '收起七天日历' : '展开七天日历' }}
+            </button>
+            <router-link :to="calendarLink(week[0])" class="button small ghost">查看完整日程</router-link>
+          </div>
           <div
-            ref="homeWeekDrag.containerRef"
+            v-show="showWeekGrid"
+            id="home-week-days"
+            :ref="homeWeekDrag.containerRef"
             class="home-week-slider-wrapper"
             :class="{ 'is-dragging': homeWeekDrag.isDragging.value }"
             @pointerdown="homeWeekDrag.onPointerDown"
@@ -1039,7 +1053,7 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
             </div>
 
             <div
-              ref="homeWeekDrag.trackRef"
+              :ref="homeWeekDrag.trackRef"
               class="home-week-slider-track"
               :style="homeWeekDrag.trackStyle.value"
             >
@@ -1321,15 +1335,17 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
         <router-link
           :to="next ? { path: '/seminars', query: { seminar: next.id } } : '/seminars'"
           class="glass-card next-meeting liquid-glass-card"
+          :class="{ 'next-meeting-compact': state.seminars === 'ready' && !next }"
         >
-          <div class="next-heading"><span><AppIcon name="calendar" :size="18" />最近一次组会</span><AppIcon name="external" :size="18" /></div>
+          <div class="next-heading"><span><AppIcon name="calendar" :size="18" />下一场组会</span><AppIcon name="external" :size="18" /></div>
           <template v-if="state.seminars === 'ready' && next">
             <div class="next-date"><span>{{ next.date.slice(8) }}</span><div>{{ Number(next.date.slice(5, 7)) }} 月<small>{{ weekday(next.date) }} · {{ next.time }}</small></div></div>
             <h2>{{ next.topic }}</h2><p class="next-presenter">主讲 · {{ next.presenter_name }}</p>
             <div class="next-meta"><p><AppIcon name="location" :size="16" />{{ next.location || '地点待补充' }}</p><p><AppIcon name="user" :size="16" />文献分享 · {{ next.presentations?.map(p => p.presenter_name).join('、') || '暂未安排' }}</p></div>
           </template>
-          <div v-else class="next-empty"><AppIcon name="calendar" :size="36" /><h2>{{ state.seminars === 'loading' ? '正在读取排期' : state.seminars === 'error' ? '暂时无法读取' : '留一点时间，交流新想法。' }}</h2><p>{{ state.seminars === 'ready' ? '暂未安排下一次组会' : '可进入组会页面查看或重试' }}</p></div>
-          <span class="next-bottom">查看组会议程<AppIcon name="right" :size="17" /></span>
+          <p v-else-if="state.seminars === 'ready'" class="next-empty-message">暂无已排定的组会</p>
+          <div v-else class="next-empty"><AppIcon name="calendar" :size="36" /><h2>{{ state.seminars === 'loading' ? '正在读取排期' : '暂时无法读取' }}</h2><p>可进入组会页面查看</p></div>
+          <span v-if="next || state.seminars !== 'ready'" class="next-bottom">查看组会议程<AppIcon name="right" :size="17" /></span>
         </router-link>
         <section
           class="glass-card weather-card liquid-glass-card"
@@ -2034,6 +2050,28 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
   .national-day-flag-badge {
     animation: none;
   }
+}
+.home-week-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 0;
+}
+.home-week-summary p {
+  margin: 0;
+  flex: 1 1 13rem;
+  color: var(--muted);
+  font-size: 14px;
+}
+.next-meeting.next-meeting-compact {
+  min-height: 0;
+  gap: 8px;
+}
+.next-empty-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 .home-week-slider-wrapper {
   position: relative;
