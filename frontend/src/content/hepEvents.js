@@ -4,12 +4,65 @@ const firstEditionVerifiedOn = '2026-11-30'
 export const hepEventSources = [
   { label: '中科院高能所 Indico 会议区', url: 'https://indico.ihep.ac.cn/category/208/' },
   { label: '中科院高能所夏令营与暑期学校', url: 'https://www.ihep.cas.cn/edu/bks/xly/' },
+  { label: '中科院理论物理所学术报告', url: 'https://itp.cas.cn/kxyj/xshd/' },
+  { label: '北大高能物理研究中心学术活动', url: 'https://rchep.pku.edu.cn/xshd.htm' },
+  { label: '北大 KIAA 学术报告', url: 'https://kiaa.pku.edu.cn/Activities/KIAA_DoA_Seminar.htm' },
+  { label: 'TUM/MPP 对撞机唯象学报告', url: 'https://indico.mpp.mpg.de/category/168/' },
   { label: 'CERN 学术活动', url: 'https://home.cern/upcoming-events/' },
   { label: 'CERN 粒子物理培训学校一览', url: 'https://training-panel.web.cern.ch/upcoming-schools/' },
   { label: 'Les Houches 学校和研讨会', url: 'https://www.houches-school-physics.com/program/program-2027/' },
 ]
 
 export const hepEvents = [
+  {
+    id: 'pku-muon-scattering-2026', name: '第二届高能缪子散射物理研讨会', type: 'workshop',
+    region: 'mainland', venueCity: 'beijing', city: '中国北京 · 北京大学物理学院', format: 'onsite',
+    start: '2026-12-04', end: '2026-12-06', topics: ['缪子物理', '散射', '对撞机'],
+    url: 'https://indico.ihep.ac.cn/event/30837/',
+    deadlines: [{ kind: 'registration', date: '2026-11-07', url: 'https://indico.ihep.ac.cn/event/30837/' }],
+  },
+  {
+    id: 'itp-kajino-2026', name: 'Solving the Mysteries in Element Genesis: From the Big-Bang to Stellar Explosions',
+    type: 'talk', region: 'mainland', venueCity: 'beijing', city: '中国北京 · 中科院理论物理所',
+    start: '2026-12-09', end: '2026-12-09', localStart: '16:00', timeZone: 'Asia/Shanghai', speaker: 'Taka Kajino',
+    topics: ['核天体物理', '早期宇宙'], url: 'https://www.itp.cas.cn/kxyj/xshd/jrhd/',
+  },
+  {
+    id: 'kiaa-neutron-stars-2026', name: 'Oscillations and Instabilities of Neutron Stars: From Dynamical Tides to Rapid Rotation',
+    type: 'talk', region: 'mainland', venueCity: 'beijing', city: '中国北京 · 北大 KIAA Shu Qi 会议室', format: 'onsite',
+    start: '2026-12-22', end: '2026-12-22', localStart: '15:30', timeZone: 'Asia/Shanghai', speaker: 'Yong Gao',
+    topics: ['中子星', '致密物质', '引力波'], url: 'https://kiaa.pku.edu.cn/info/1025/12512.htm',
+  },
+  {
+    id: 'kiaa-gravity-eft-2026', name: 'Metric reconstruction as a solver for black holes in Effective Field Theory extensions of Einstein’s relativity',
+    type: 'talk', region: 'mainland', venueCity: 'beijing', city: '中国北京 · 北大 KIAA Shu Qi 会议室', format: 'onsite',
+    start: '2026-12-31', end: '2026-12-31', localStart: '10:30', timeZone: 'Asia/Shanghai', speaker: 'Jierui Hu',
+    topics: ['有效场论', '引力', '黑洞'], url: 'https://kiaa.pku.edu.cn/info/1025/12362.htm',
+  },
+  {
+    id: 'universe-plus-duhr-2026', name: 'Feynman integrals and Lie algebras', type: 'talk',
+    region: 'international', format: 'online', start: '2026-12-02', end: '2026-12-02',
+    localStart: '16:00', timeZone: 'Europe/Berlin', speaker: 'Claude Duhr', platform: 'UNIVERSE+ 系列（经主办方注册）',
+    topics: ['费曼积分', '散射振幅', '数学物理'], url: 'https://indico.mpp.mpg.de/event/12316/',
+  },
+  {
+    id: 'tum-mpp-zhang-2026', name: 'Feynman Integrals Meet Second-Order Partial Differential Equations',
+    type: 'talk', region: 'international', city: '德国加兴 · 慕尼黑工业大学物理系', format: 'onsite',
+    start: '2026-12-08', end: '2026-12-08', localStart: '10:45', timeZone: 'Europe/Berlin', speaker: 'Hantian Zhang',
+    topics: ['费曼积分', '散射振幅', '对撞机唯象'], url: 'https://indico.mpp.mpg.de/event/12302/',
+  },
+  {
+    id: 'cap-2026', name: 'Cosmo–Astro–Particle Symposium (CAP 2026)', type: 'workshop',
+    region: 'mainland', venueCity: 'beijing', city: '中国北京 · 春晖园', format: 'onsite',
+    start: '2026-12-17', end: '2026-12-21', topics: ['暗物质', 'BSM', '对撞机唯象', '粒子宇宙学'],
+    url: 'https://indico.ihep.ac.cn/event/31247/',
+  },
+  {
+    id: 'higgs-potential-2026', name: '希格斯势 2026：探索粒子物理与早期宇宙中的对称性破缺', type: 'workshop',
+    region: 'mainland', venueCity: 'beijing', city: '中国北京', format: 'onsite',
+    start: '2026-12-18', end: '2026-12-22', topics: ['希格斯', '电弱对称性破缺', '粒子宇宙学'],
+    url: 'https://indico.ihep.ac.cn/event/29309/',
+  },
   {
     id: 'pearl-river-2026', name: '2026 珠江理论物理冬季学校', type: 'school', region: 'mainland', city: '中国广州',
     start: '2026-12-06', end: '2026-12-11', topics: ['粒子物理', '核物理', '机器学习'],
@@ -70,15 +123,18 @@ export const hepEvents = [
   },
 ].map(event => ({ checkedOn: firstEditionVerifiedOn, ...event }))
 
-export const hepEventTypes = { conference: '会议', workshop: '研讨会', school: '学校 / 暑期学校' }
+export const hepEventTypes = { conference: '会议', workshop: '研讨会', talk: '学术报告 / 讲座', school: '学校 / 暑期学校' }
 export const hepEventRegions = { mainland: '中国内地', hmt: '港澳台', international: '国外' }
+export const hepEventFormats = { onsite: '有线下场地', online: '线上', hybrid: '线上和线下' }
 export const hepDeadlineTypes = { registration: '注册', application: '申请', abstract: '摘要' }
 
-export function selectHepEvents(events, { today, region = '', type = '', search = '' }) {
+export function selectHepEvents(events, { today, region = '', type = '', format = '', search = '' }) {
   const query = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return events.filter(event => {
-    if (event.end < today || (region && event.region !== region) || (type && event.type !== type)) return false
-    const searchable = [event.name, event.city, hepEventTypes[event.type], hepEventRegions[event.region], ...event.topics].join(' ').toLowerCase()
+    const regionMatches = !region || (region === 'beijing' ? event.venueCity === 'beijing' : event.region === region)
+    if (event.end < today || !regionMatches || (type && event.type !== type)) return false
+    if (format === 'online' && !['online', 'hybrid'].includes(event.format)) return false
+    const searchable = [event.name, event.city, event.speaker, event.platform, hepEventFormats[event.format], hepEventTypes[event.type], hepEventRegions[event.region], ...event.topics].join(' ').toLowerCase()
     return query.every(token => searchable.includes(token))
   }).sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name))
 }
