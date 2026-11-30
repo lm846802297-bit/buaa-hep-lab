@@ -1,4 +1,5 @@
 <script setup>
+import HepEventDiscovery from './HepEventDiscovery.vue'
 import { computed, ref } from 'vue'
 import { shanghaiToday } from '../utils/schedule'
 import { renderLatex } from '../utils/latex'
@@ -254,6 +255,7 @@ function formatGroupTitle(monthKey) {
 
 <template>
   <div class="conference-list-view" role="tabpanel" id="tabpanel-conferences" aria-labelledby="tab-conferences">
+    <HepEventDiscovery />
     <!-- 顶部筛选与控制栏 -->
     <div class="conference-toolbar">
       <div class="toolbar-left">
