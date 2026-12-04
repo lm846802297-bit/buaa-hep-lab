@@ -15,6 +15,23 @@ export const hepEventSources = [
 
 export const hepEvents = [
   {
+    id: 'pku-kiaa-fuzzy-dark-matter-dwarfs-2026',
+    name: 'Exploring Fuzzy Dark Matter with Dwarf Galaxy Observations',
+    type: 'talk',
+    region: 'mainland',
+    venueCity: 'beijing',
+    city: '中国北京 · 北大 KIAA Shu Qi Meeting Room',
+    format: 'onsite',
+    start: '2026-12-07',
+    end: '2026-12-07',
+    localStart: '15:30',
+    timeZone: 'Asia/Shanghai',
+    speaker: 'Yu-Ming Yang（IHEP）',
+    topics: ['暗物质', '矮星系', '动力学加热', 'Nube'],
+    url: 'https://kiaa.pku.edu.cn/info/1025/12572.htm',
+    checkedOn: '2026-12-04',
+  },
+  {
     id: "pku-lhcb-symmetry-tests-2026",
     name: "From Symmetries to Asymmetries: Testing Fundamental Physics at LHCb",
     type: "talk",
@@ -231,6 +248,11 @@ export const hepEvents = [
     region: 'mainland', venueCity: 'beijing', city: '中国北京 · 春晖园', format: 'onsite',
     start: '2026-12-17', end: '2026-12-21', topics: ['暗物质', 'BSM', '对撞机唯象', '粒子宇宙学'],
     url: 'https://indico.ihep.ac.cn/event/31247/',
+    checkedOn: '2026-12-04',
+    deadlines: [
+      { kind: 'registration', date: '2026-12-05', url: 'https://indico.ihep.ac.cn/event/31247/registrations/2976/' },
+      { kind: 'abstract', date: '2026-12-05', url: 'https://indico.ihep.ac.cn/event/31247/abstracts/' },
+    ],
   },
   {
     id: 'higgs-potential-2026', name: '希格斯势 2026：探索粒子物理与早期宇宙中的对称性破缺', type: 'workshop',
