@@ -1,16 +1,17 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { shanghaiToday } from '../utils/schedule'
-import { hepEvents, hepEventSources, hepEventRegions, hepEventTypes, hepDeadlineTypes, selectHepEvents } from '../content/hepEvents'
+import { hepEvents, hepEventSources, hepEventRegions, hepEventTypes, hepEventFormats, hepDeadlineTypes, selectHepEvents } from '../content/hepEvents'
 
 const region = ref('')
 const type = ref('')
+const format = ref('')
 const search = ref('')
 const expanded = ref(false)
 const shownLimit = 6
 const today = shanghaiToday()
 const visible = computed(() => selectHepEvents(hepEvents, {
-  today, region: region.value, type: type.value, search: search.value,
+  today, region: region.value, type: type.value, format: format.value, search: search.value,
 }))
 const shown = computed(() => expanded.value ? visible.value : visible.value.slice(0, shownLimit))
 </script>
@@ -18,13 +19,14 @@ const shown = computed(() => expanded.value ? visible.value : visible.value.slic
 <template>
   <section class="glass-card hep-discovery" aria-labelledby="hep-discovery-title">
     <header>
-      <h2 id="hep-discovery-title">高能物理会议与学校</h2>
-      <p class="muted">收录国内外公开活动，侧重粒子物理唯象、SUSY 和其他新物理。这里是外部活动目录，不是组内排期，也不代表已经报名。</p>
+      <h2 id="hep-discovery-title">高能物理会议、讲座与学校</h2>
+      <p class="muted">收录国内外公开活动，侧重粒子物理唯象、SUSY 和其他新物理，兼收北京小型研讨会与可线上参加的报告。这里是外部活动目录，不是组内排期，也不代表已经报名。</p>
     </header>
     <div class="discovery-filters">
       <label>地区
         <select v-model="region">
           <option value="">全部地区</option>
+          <option value="beijing">北京</option>
           <option v-for="(label, key) in hepEventRegions" :key="key" :value="key">{{ label }}</option>
         </select>
       </label>
@@ -34,22 +36,31 @@ const shown = computed(() => expanded.value ? visible.value : visible.value.slic
           <option v-for="(label, key) in hepEventTypes" :key="key" :value="key">{{ label }}</option>
         </select>
       </label>
+      <label>参加方式
+        <select v-model="format">
+          <option value="">不限方式</option>
+          <option value="online">可线上参加</option>
+        </select>
+      </label>
       <label>关键词
-        <input v-model="search" type="search" placeholder="例如 SUSY、唯象学、暗物质">
+        <input v-model="search" type="search" placeholder="例如 SUSY、暗物质、腾讯会议">
       </label>
     </div>
     <p class="discovery-count muted" role="status">{{ visible.length }} 场未来或正在举行的活动</p>
     <ul v-if="visible.length" id="hep-discovery-results" class="discovery-results">
       <li v-for="event in shown" :key="event.id">
         <h3><a :href="event.url" target="_blank" rel="noopener noreferrer">{{ event.name }}</a></h3>
-        <p><time :datetime="event.start">{{ event.start }}</time><template v-if="event.end !== event.start"> 至 <time :datetime="event.end">{{ event.end }}</time></template> · {{ event.city }} · {{ hepEventTypes[event.type] }}</p>
+        <p><time :datetime="event.start">{{ event.start }}</time><template v-if="event.end !== event.start"> 至 <time :datetime="event.end">{{ event.end }}</time></template> · {{ hepEventTypes[event.type] }}<template v-if="event.city"> · {{ event.city }}</template><template v-if="event.format"> · {{ hepEventFormats[event.format] }}</template></p>
+        <p v-if="event.localStart || event.speaker || event.platform" class="muted">
+          <template v-if="event.localStart"><time :datetime="`${event.start}T${event.localStart}`">{{ event.localStart }}</time>（{{ event.timeZone === 'Asia/Shanghai' ? '北京时间' : event.timeZone }}）</template><template v-if="event.speaker"> · {{ event.speaker }}</template><template v-if="event.platform"> · {{ event.platform }}</template>
+        </p>
         <p class="muted">{{ event.topics.join(' · ') }}</p>
         <p v-if="event.deadlines?.length" class="discovery-deadlines">
           <a v-for="deadline in event.deadlines" :key="deadline.kind" :href="deadline.url" target="_blank" rel="noopener noreferrer">
             {{ hepDeadlineTypes[deadline.kind] }}截止：<time :datetime="deadline.date">{{ deadline.date }}</time>{{ deadline.date < today ? "（已过）" : "" }}
           </a>
         </p>
-        <p v-else class="muted">截止日期：见主办方网站</p>
+        <p v-else-if="event.type !== 'talk'" class="muted">截止日期：见主办方网站</p>
         <p v-if="event.fundingNote">{{ event.fundingNote }}</p>
         <p class="muted discovery-checked">来源核对：<time :datetime="event.checkedOn">{{ event.checkedOn }}</time></p>
       </li>
@@ -59,7 +70,7 @@ const shown = computed(() => expanded.value ? visible.value : visible.value.slic
       {{ expanded ? "收起列表" : "显示全部活动" }}
     </button>
     <details class="source-links">
-      <summary>主办方活动日历与学校公告</summary>
+      <summary>主办方活动日历、讲座与学校公告</summary>
       <ul>
         <li v-for="source in hepEventSources" :key="source.url">
           <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.label }}</a>
