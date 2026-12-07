@@ -15,6 +15,157 @@ export const hepEventSources = [
 
 export const hepEvents = [
   {
+    "id": "ictp-pujolas-hecap-2026",
+    "name": "HECAP Seminar by Oriol Pujolàs（题目待公布）",
+    "type": "talk",
+    "region": "international",
+    "city": "意大利的里雅斯特 · ICTP Leonardo Building, Euler Lecture Hall",
+    "format": "hybrid",
+    "start": "2026-12-08",
+    "end": "2026-12-08",
+    "localStart": "16:00",
+    "timeZone": "Europe/Rome",
+    "speaker": "Oriol Pujolàs（IFAE）",
+    "platform": "Zoom（参会方式见主办方公告）",
+    "topics": [
+      "高能物理",
+      "宇宙学",
+      "粒子天体物理"
+    ],
+    "url": "https://indico.ictp.it/event/11509/",
+    "checkedOn": "2026-12-07"
+  },
+  {
+    "id": "bonn-quantum-cosmological-signals-2026",
+    "name": "Quantum sensing of cosmological signals",
+    "type": "talk",
+    "region": "international",
+    "city": "德国波恩 · Kreuzbergweg 24/0.052（FTD）",
+    "format": "hybrid",
+    "start": "2026-12-10",
+    "end": "2026-12-10",
+    "localStart": "10:00",
+    "timeZone": "Europe/Berlin",
+    "speaker": "Takis Kontos（CNRS）",
+    "platform": "Zoom（参会方式见主办方公告）",
+    "topics": [
+      "轴子暗物质",
+      "量子传感",
+      "宇宙学"
+    ],
+    "url": "https://indico.hiskp.uni-bonn.de/event/1884/",
+    "checkedOn": "2026-12-07"
+  },
+  {
+    "id": "mepa-2026",
+    "name": "Workshop on Multi-front Exotic phenomena in Particle and Astrophysics (MEPA 2026)",
+    "type": "workshop",
+    "region": "mainland",
+    "city": "中国深圳 · 香港中文大学（深圳） Conference Complex II 401",
+    "format": "onsite",
+    "start": "2026-12-11",
+    "end": "2026-12-14",
+    "localStart": "15:00",
+    "timeZone": "Asia/Shanghai",
+    "topics": [
+      "暗物质",
+      "中微子",
+      "引力波",
+      "微电荷粒子"
+    ],
+    "url": "https://indico.ihep.ac.cn/event/30088/",
+    "deadlines": [
+      {
+        "kind": "registration",
+        "date": "2026-11-30",
+        "url": "https://indico.ihep.ac.cn/event/30088/registrations/2881/"
+      },
+      {
+        "kind": "abstract",
+        "date": "2026-11-30",
+        "url": "https://indico.ihep.ac.cn/event/30088/abstracts/"
+      }
+    ],
+    "checkedOn": "2026-12-07"
+  },
+  {
+    "id": "tdli-inpac-winter-school-2027",
+    "name": "Joint TDLI & INPAC Winter School in Particle Physics 2027",
+    "type": "school",
+    "region": "mainland",
+    "city": "中国上海 · 李政道研究所",
+    "format": "onsite",
+    "start": "2027-01-20",
+    "end": "2027-01-24",
+    "localStart": "08:00",
+    "timeZone": "Asia/Shanghai",
+    "topics": [
+      "粒子物理",
+      "暗物质",
+      "中微子",
+      "对撞机",
+      "缪子"
+    ],
+    "url": "https://indico-tdli.sjtu.edu.cn/event/5438/overview",
+    "deadlines": [
+      {
+        "kind": "application",
+        "date": "2026-12-25",
+        "url": "https://indico-tdli.sjtu.edu.cn/event/5438/registrations/227/"
+      }
+    ],
+    "fundingNote": "面向已有 2–3 年大学物理教育的学生；录取者获住宿和往返交通报销，交通上限 1000 元。",
+    "checkedOn": "2026-12-07"
+  },
+  {
+    "id": "eic-china-2027",
+    "name": "第二届中国电子离子对撞机相关物理年会",
+    "type": "conference",
+    "region": "mainland",
+    "city": "中国广州 · 黄埔君澜酒店",
+    "format": "onsite",
+    "start": "2027-04-09",
+    "end": "2027-04-12",
+    "localStart": "09:00",
+    "timeZone": "Asia/Shanghai",
+    "topics": [
+      "电子离子对撞机",
+      "QCD",
+      "强子结构",
+      "BSM"
+    ],
+    "url": "https://indico.ihep.ac.cn/event/31143/",
+    "fundingNote": "线上注册已关闭；主办方公告 4 月 9 日可现场注册，学生 1000 元、教职人员及博后 2000 元。",
+    "checkedOn": "2026-12-07"
+  },
+  {
+    "id": "upc-qingdao-2027",
+    "name": "第四届超周边碰撞物理研讨会",
+    "type": "workshop",
+    "region": "mainland",
+    "city": "中国青岛",
+    "format": "onsite",
+    "start": "2027-04-16",
+    "end": "2027-04-19",
+    "localStart": "14:00",
+    "timeZone": "Asia/Shanghai",
+    "topics": [
+      "超周边碰撞",
+      "重离子",
+      "QCD",
+      "强场量子电动力学"
+    ],
+    "url": "https://indico.ihep.ac.cn/event/30778/",
+    "deadlines": [
+      {
+        "kind": "registration",
+        "date": "2026-11-25",
+        "url": "https://indico.ihep.ac.cn/event/30778/registrations/2921/"
+      }
+    ],
+    "checkedOn": "2026-12-07"
+  },
+  {
     id: 'pku-kiaa-fuzzy-dark-matter-dwarfs-2026',
     name: 'Exploring Fuzzy Dark Matter with Dwarf Galaxy Observations',
     type: 'talk',
@@ -215,9 +366,9 @@ export const hepEvents = [
   },
   {
     id: 'itp-kajino-2026', name: 'Solving the Mysteries in Element Genesis: From the Big-Bang to Stellar Explosions',
-    type: 'talk', region: 'mainland', venueCity: 'beijing', city: '中国北京 · 中科院理论物理所',
+    type: 'talk', region: 'mainland', venueCity: 'beijing', city: '中国北京 · 中科院理论物理所北楼 322', format: 'onsite',
     start: '2026-12-09', end: '2026-12-09', localStart: '16:00', timeZone: 'Asia/Shanghai', speaker: 'Taka Kajino',
-    topics: ['核天体物理', '早期宇宙'], url: 'https://www.itp.cas.cn/kxyj/xshd/jrhd/',
+    topics: ['核天体物理', '早期宇宙'], url: 'https://itp.cas.cn/kxyj/xshd/xsbg/202611/t20261109_8307121.html', checkedOn: '2026-12-07',
   },
   {
     id: 'kiaa-neutron-stars-2026', name: 'Oscillations and Instabilities of Neutron Stars: From Dynamical Tides to Rapid Rotation',
