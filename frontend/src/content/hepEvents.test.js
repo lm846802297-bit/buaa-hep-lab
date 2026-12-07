@@ -13,9 +13,20 @@ describe('HEP events discovery', () => {
 
   it('finds Beijing talks without dropping them from mainland and filters remote access independently', () => {
     const ids = rows => rows.map(event => event.id)
-    const beijingTalks = ['itp-kajino-2026', 'kiaa-neutron-stars-2026', 'kiaa-gravity-eft-2026']
+    const beijingTalks = [
+      'pku-lhcb-symmetry-tests-2026',
+      'pku-kiaa-fuzzy-dark-matter-dwarfs-2026',
+      'pku-pinn-generative-models-2026',
+      'pku-onshell-gravitational-waveforms-2026',
+      'itp-kajino-2026',
+      'ihep-string-bootstrap-2026',
+      'itp-higgs-scalars-2026',
+      'kiaa-neutron-stars-2026',
+      'kiaa-gravity-eft-2026',
+    ]
+    const mainlandTalks = ['ihep-dark-freezeout-2026', ...beijingTalks]
     expect(ids(selectHepEvents(hepEvents, { today, region: 'beijing', type: 'talk' }))).toEqual(beijingTalks)
-    expect(ids(selectHepEvents(hepEvents, { today, region: 'mainland', type: 'talk' }))).toEqual(beijingTalks)
+    expect(ids(selectHepEvents(hepEvents, { today, region: 'mainland', type: 'talk' }))).toEqual(mainlandTalks)
     expect(ids(selectHepEvents(hepEvents, { today, format: 'online', search: 'Duhr' }))).toEqual(['universe-plus-duhr-2026'])
     const hybrid = { ...hepEvents.find(event => event.id === 'kiaa-neutron-stars-2026'), format: 'hybrid', platform: '腾讯会议' }
     expect(ids(selectHepEvents([hybrid], { today, format: 'online', region: 'beijing', search: '腾讯会议' }))).toEqual([hybrid.id])
@@ -24,7 +35,7 @@ describe('HEP events discovery', () => {
 
   it('retains ongoing events, excludes ended events and lists by start date', () => {
     const found = selectHepEvents(hepEvents, { today: '2027-07-02' })
-    expect(found.map(event => event.id)).toEqual(['phystev-2027', 'mcnet-2027'])
+    expect(found.map(event => event.id)).toEqual(['phystev-2027', 'mcnet-2027', 'expanding-horizons-2027'])
   })
 
   it('requires distinct IDs, organizer links and ordered, typed dates', () => {
