@@ -8,7 +8,7 @@ describe('HEP events discovery', () => {
     const found = selectHepEvents(hepEvents, { today, region: 'international', type: 'school', search: '  SuSy 韩国 ' })
     expect(found.map(event => event.id)).toEqual(['pre-susy-2027'])
     expect(selectHepEvents(hepEvents, { today, region: 'mainland', type: 'school' }).map(event => event.id))
-      .toEqual(['pearl-river-2026', 'haikou-ai-qc-2026'])
+      .toEqual(['pearl-river-2026', 'haikou-ai-qc-2026', 'tdli-inpac-winter-school-2027'])
   })
 
   it('finds Beijing talks without dropping them from mainland and filters remote access independently', () => {
