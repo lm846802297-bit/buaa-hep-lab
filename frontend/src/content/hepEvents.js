@@ -15,6 +15,70 @@ export const hepEventSources = [
 
 export const hepEvents = [
   {
+    "id": "drd3-solid-state-detectors-2026",
+    "name": "6th DRD3 Week on Solid State Detectors R&D",
+    "type": "workshop",
+    "region": "international",
+    "city": "瑞士日内瓦 · CERN",
+    "format": "hybrid",
+    "start": "2026-12-14",
+    "end": "2026-12-18",
+    "localStart": "13:00",
+    "timeZone": "Europe/Zurich",
+    "platform": "Zoom（线上免费，须注册；以主办方公告为准）",
+    "topics": [
+      "半导体探测器",
+      "粒子物理实验"
+    ],
+    "url": "https://indico.cern.ch/event/1646883/",
+    "checkedOn": "2026-12-10"
+  },
+  {
+    "id": "cosmofondue-2027",
+    "name": "CosmoFONDUE 2027",
+    "type": "workshop",
+    "region": "international",
+    "city": "瑞士日内瓦 · CERN Council Chamber（503/1-001）",
+    "format": "hybrid",
+    "start": "2027-01-25",
+    "end": "2027-01-29",
+    "timeZone": "Europe/Zurich",
+    "platform": "可申请线上参加，须主办方审核",
+    "topics": [
+      "中微子",
+      "粒子宇宙学",
+      "引力波"
+    ],
+    "url": "https://indico.cern.ch/event/1638385/registrations/125018/",
+    "deadlines": [
+      {
+        "kind": "abstract",
+        "date": "2026-11-01",
+        "url": "https://indico.cern.ch/event/1638385/abstracts/"
+      }
+    ],
+    "checkedOn": "2026-12-10"
+  },
+  {
+    "id": "gradient-flow-qcd-2027",
+    "name": "Gradient Flow in QCD and Strongly Coupled Field Theories",
+    "type": "workshop",
+    "region": "mainland",
+    "city": "中国武汉 · 华中师范大学粒子物理研究所中部中心主办",
+    "format": "onsite",
+    "start": "2027-03-02",
+    "end": "2027-03-05",
+    "localStart": "10:00",
+    "timeZone": "Asia/Shanghai",
+    "topics": [
+      "格点 QCD",
+      "强耦合场论",
+      "核理论"
+    ],
+    "url": "https://indico.ihep.ac.cn/event/30090/",
+    "checkedOn": "2026-12-10"
+  },
+  {
     "id": "ictp-pujolas-hecap-2026",
     "name": "HECAP Seminar by Oriol Pujolàs（题目待公布）",
     "type": "talk",
