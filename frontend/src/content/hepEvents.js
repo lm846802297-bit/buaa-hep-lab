@@ -15,6 +15,71 @@ export const hepEventSources = [
 
 export const hepEvents = [
   {
+    "id": "ibs-qcd-eic-lectures-2026",
+    "name": "Lecture Series on QCD and EIC Physics",
+    "type": "talk",
+    "region": "international",
+    "city": "韩国首尔 · 首尔大学天文物理系",
+    "format": "hybrid",
+    "start": "2026-12-14",
+    "end": "2026-12-17",
+    "localStart": "12:30",
+    "timeZone": "Asia/Seoul",
+    "speaker": "Chueng-Ryong Ji",
+    "platform": "Zoom；须提前注册，注册已截止。首尔时间 12 月 14 日 12:30、15 日及 17 日 16:00。",
+    "topics": [
+      "QCD",
+      "EIC",
+      "强子物理"
+    ],
+    "url": "https://indico.ibs.re.kr/event/1435/",
+    "deadlines": [
+      {
+        "kind": "registration",
+        "date": "2026-12-07",
+        "url": "https://indico.ibs.re.kr/event/1435/registrations/323/"
+      }
+    ],
+    "checkedOn": "2026-12-14"
+  },
+  {
+    "id": "ias-irrational-cft-2026",
+    "name": "Irrational Conformal Field Theory as a Noncommutative Space",
+    "type": "talk",
+    "region": "international",
+    "city": "美国普林斯顿 · IAS Bloomberg Lecture Hall",
+    "format": "hybrid",
+    "start": "2026-12-14",
+    "end": "2026-12-14",
+    "localStart": "14:30",
+    "timeZone": "America/New_York",
+    "speaker": "Dalimil Mazac",
+    "platform": "Zoom；向主办方索取链接，联系方式见公告。",
+    "topics": [
+      "量子场论",
+      "共形场论"
+    ],
+    "url": "https://www.ias.edu/sns/events/ias-high-energy-theory-seminar-125",
+    "checkedOn": "2026-12-14"
+  },
+  {
+    "id": "les-houches-worldlines-qft-2027",
+    "name": "Worldlines and Path Integrals in Quantum Field Theory: Wavefunctions, Particles and Fields",
+    "type": "workshop",
+    "region": "international",
+    "city": "法国莱苏什 · École de Physique des Houches",
+    "format": "onsite",
+    "start": "2027-03-22",
+    "end": "2027-04-02",
+    "timeZone": "Europe/Paris",
+    "topics": [
+      "量子场论",
+      "路径积分"
+    ],
+    "url": "https://www.houches-school-physics.com/program/program-2027/worldlines-and-path-integrals-in-quantum-field-theory-wavefunctions-particles-and-fields-1806932.kjsp?RH=1773398412117",
+    "checkedOn": "2026-12-14"
+  },
+  {
     "id": "drd3-solid-state-detectors-2026",
     "name": "6th DRD3 Week on Solid State Detectors R&D",
     "type": "workshop",
