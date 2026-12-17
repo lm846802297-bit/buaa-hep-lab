@@ -15,6 +15,52 @@ export const hepEventSources = [
 
 export const hepEvents = [
   {
+    "id": "fcc-week-2027",
+    "name": "FCC Week 2027",
+    "type": "conference",
+    "region": "international",
+    "city": "西班牙马德里 · Hotel Riu Plaza España",
+    "format": "hybrid",
+    "start": "2027-04-12",
+    "end": "2027-04-16",
+    "localStart": "08:30",
+    "timeZone": "Europe/Madrid",
+    "platform": "线上参会须单独登记，见主办方注册页",
+    "topics": [
+      "未来对撞机",
+      "探测器",
+      "加速器"
+    ],
+    "url": "https://indico.cern.ch/event/1711557/overview",
+    "deadlines": [
+      {
+        "kind": "registration",
+        "date": "2027-03-31",
+        "url": "https://indico.cern.ch/event/1711557/registrations/"
+      }
+    ],
+    "fundingNote": "3 月 31 日截止针对线下注册；线上登记为独立表单。",
+    "checkedOn": "2026-12-17"
+  },
+  {
+    "id": "chipp-winter-school-2027",
+    "name": "CHIPP Winter School of Particle Physics 2027",
+    "type": "school",
+    "region": "international",
+    "city": "瑞士格施塔德 · GolfHotel",
+    "format": "onsite",
+    "start": "2027-01-17",
+    "end": "2027-01-22",
+    "localStart": "18:00",
+    "timeZone": "Europe/Zurich",
+    "topics": [
+      "粒子物理",
+      "对撞机"
+    ],
+    "url": "https://indico.cern.ch/event/1715884/",
+    "checkedOn": "2026-12-17"
+  },
+  {
     "id": "ibs-qcd-eic-lectures-2026",
     "name": "Lecture Series on QCD and EIC Physics",
     "type": "talk",
@@ -578,11 +624,19 @@ export const hepEvents = [
     id: 'pre-susy-2027', name: 'Pre-SUSY School 2027', type: 'school', region: 'international', city: '韩国大田',
     start: '2027-05-25', end: '2027-05-29', topics: ['SUSY', 'BSM'],
     url: 'https://indico.ibs.re.kr/event/1302/',
+    format: 'onsite', localStart: '09:00', timeZone: 'Asia/Seoul',
+    deadlines: [{"kind":"application","date":"2027-03-12","url":"https://indico.ibs.re.kr/event/1302/page/750-registration"}],
+    fundingNote: "韩国时间 3 月 12 日 23:59 学生申请截止，3 月 19 日 23:59 推荐截止。学校免费；申请时可申请住宿，获录取且申请住宿者在学校期间可免费合住双人间。",
+    checkedOn: '2026-12-17',
   },
   {
     id: 'susy-2027', name: 'SUSY 2027', type: 'conference', region: 'international', city: '韩国大田',
     start: '2027-05-31', end: '2027-06-04', topics: ['唯象学', 'SUSY', 'BSM'],
     url: 'https://indico.ibs.re.kr/event/1301/',
+    format: 'onsite', localStart: '09:00', timeZone: 'Asia/Seoul',
+    deadlines: [{"kind":"abstract","date":"2027-03-12","url":"https://indico.ibs.re.kr/event/1301/page/755-abstracts"}],
+    fundingNote: "摘要于 1 月 11 日开放，3 月 12 日韩国时间 23:59 截止。会议注册与学校申请分开。",
+    checkedOn: '2026-12-17',
   },
   {
     id: 'phystev-2027', name: 'PhysTeV 2027: High-Energy Physics Whispers at Low Energies',
