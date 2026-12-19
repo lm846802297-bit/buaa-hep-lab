@@ -25,7 +25,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
       <button class="menu-toggle button secondary" :aria-expanded="menuOpen" aria-controls="public-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
       <nav id="public-navigation" :class="{ open: menuOpen }" :aria-label="t('nav.ariaLabel')">
         <a href="#research" @click="menuOpen = false">{{ t('nav.research') }}</a><a href="#research-guides" @click="menuOpen = false">{{ t('nav.guides') }}</a><router-link to="/publications" @click="menuOpen = false">{{ t('nav.publications') }}</router-link><a href="#physics-resources" @click="menuOpen = false">{{ t('nav.resources') }}</a><a href="#about" @click="menuOpen = false">{{ t('nav.about') }}</a>
-        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link><router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link>
+        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link><router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link><router-link to="/tools" @click="menuOpen = false">{{ t('nav.tools') }}</router-link><router-link to="/join" @click="menuOpen = false">{{ t('nav.join') }}</router-link>
         <router-link v-if="hubEnabled" class="nav-hub" to="/hub">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></router-link>
         <a v-else-if="hubExternalUrl" class="nav-hub" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></a>
       </nav>
@@ -65,8 +65,8 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
       </div>
       <figure class="collision-figure">
         <svg viewBox="0 0 600 600" role="img" :aria-hidden="heroVisualMode !== 'blueprint'" aria-labelledby="collision-title collision-description">
-          <title id="collision-title">叠加在 CMS 探测器照片上的粒子径迹示意</title>
-          <desc id="collision-description">圆形几何环与向外延伸的粒子径迹是叠加在真实 CMS 探测器照片上的装饰性视觉元素，并非该照片对应的真实碰撞事件数据。</desc>
+          <title id="collision-title">{{ t('hero.collisionSvgTitle') }}</title>
+          <desc id="collision-description">{{ t('hero.collisionSvgDesc') }}</desc>
           <defs>
             <radialGradient id="collision-glow"><stop stop-color="#fff3cf" stop-opacity=".95"/><stop offset=".08" stop-color="#f4b45b" stop-opacity=".7"/><stop offset=".25" stop-color="#347dc1" stop-opacity=".24"/><stop offset="1" stop-color="#347dc1" stop-opacity="0"/></radialGradient>
             <linearGradient id="detector-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d4d8d7" stop-opacity=".9"/><stop offset=".5" stop-color="#657b8b" stop-opacity=".5"/><stop offset="1" stop-color="#c9a875" stop-opacity=".65"/></linearGradient>

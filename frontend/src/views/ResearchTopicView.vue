@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { directions, publications, publicContentIndexCheckedAt } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
@@ -9,17 +9,19 @@ import { publicationReviewStatus } from '../utils/publicationReview'
 import { singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
-import {
-  researchTopicDetailsEn,
-  researchTopicDeepGuidesEn,
-  researchTopicResourcesEn,
-  topicSectionCopyEn,
-  topicVisualAltsEn,
-} from '../content/researchTopicsEn'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+
+const enTopicBundle = shallowRef(null)
+async function ensureEnTopicBundle() {
+  if (enTopicBundle.value) return enTopicBundle.value
+  enTopicBundle.value = await import('../content/researchTopicsEn')
+  return enTopicBundle.value
+}
 import { scrollToResearchTopicSection } from '../utils/researchTopicNavigation'
 
 const props = defineProps({ topic: { type: String, default: '' } })
 const { isEn, locale, t } = usePublicLocale()
+watch(isEn, enabled => { if (enabled) void ensureEnTopicBundle() }, { immediate: true })
 
 const rawTopic = computed(() => directions.find(item => item.id === props.topic) || null)
 const topic = computed(() => {
@@ -35,14 +37,14 @@ const topicDetail = computed(() => {
   if (!rawTopic.value) return null
   const zh = researchTopicDetails[rawTopic.value.id] || null
   if (!zh || !isEn.value) return zh
-  const en = researchTopicDetailsEn[rawTopic.value.id]
+  const en = enTopicBundle.value?.researchTopicDetailsEn?.[rawTopic.value.id]
   return en ? { ...zh, ...en } : zh
 })
 const topicDeepGuide = computed(() => {
   if (!rawTopic.value) return null
   const zh = researchTopicDeepGuides[rawTopic.value.id] || null
   if (!zh || !isEn.value) return zh
-  const en = researchTopicDeepGuidesEn[rawTopic.value.id]
+  const en = enTopicBundle.value?.researchTopicDeepGuidesEn?.[rawTopic.value.id]
   return en ? { ...zh, ...en } : zh
 })
 const topicResources = computed(() => {
@@ -52,7 +54,7 @@ const topicResources = computed(() => {
       const base = researchTopicResources.find(resource => resource.id === id)
       if (!base) return null
       if (!isEn.value) return base
-      const en = researchTopicResourcesEn[id]
+      const en = enTopicBundle.value?.researchTopicResourcesEn?.[id]
       return en ? { ...base, ...en } : base
     })
     .filter(Boolean)
@@ -72,9 +74,9 @@ const currentTopicVisual = computed(() => {
   const visual = topicVisuals[id] || null
   if (!visual) return null
   if (!isEn.value) return visual
-  return { ...visual, alt: topicVisualAltsEn[id] || visual.alt }
+  return { ...visual, alt: enTopicBundle.value?.topicVisualAltsEn?.[id] || visual.alt }
 })
-const sectionCopy = computed(() => (isEn.value ? topicSectionCopyEn : {
+const sectionCopy = computed(() => (isEn.value && enTopicBundle.value?.topicSectionCopyEn ? enTopicBundle.value.topicSectionCopyEn : {
   applicableConditions: '适用条件',
   doesNotFollow: '不能直接推出',
   recommendedPrereqs: '建议先掌握',
@@ -126,7 +128,7 @@ async function copyPaperBibtex(paper) {
 const topicSectionTitles = computed(() => Object.fromEntries(
   topicNavigation.value.map(item => [item.target, item.heading]),
 ))
-const contentReview = computed(() => publicationReviewStatus(publicContentIndexCheckedAt))
+const contentReview = computed(() => publicationReviewStatus(publicContentIndexCheckedAt, undefined, undefined, locale.value))
 
 function updateTitle() {
   if (typeof document === 'undefined') return
@@ -584,5 +586,11 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 @media (prefers-reduced-motion: reduce) {
   :global(html) { scroll-behavior:auto; }
   .topic-breadcrumb .topic-breadcrumb-home,.topic-sidebar-home { transition:none; }
+}
+@media print {
+  .breadcrumb, .topic-local-nav, .topic-nav-toggle, .topic-toc-drawer, .paper-actions button, .page-footer { display:none !important; }
+  .topic-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
+  .topic-layout { display:block !important; }
+  section, article, aside { break-inside:avoid; background:#fff !important; border-color:#ccc !important; }
 }
 </style>

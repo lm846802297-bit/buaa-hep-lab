@@ -106,10 +106,10 @@ describe('Public academic website', () => {
     expect(Object.keys(lab).sort()).toEqual(['name', 'provisional', 'shortName', 'institution', 'field', 'english', 'advisor', 'source', 'intro'].sort())
     expect(lab.provisional).toBe(true)
     expect(JSON.stringify(lab)).not.toMatch(/[\w.-]+@[\w.-]+/)
-    expect(Object.keys(advisorProfile).sort()).toEqual(['name', 'groupRole', 'english', 'institution', 'title', 'field', 'topics', 'intro', 'source'].sort())
+    expect(Object.keys(advisorProfile).sort()).toEqual(['name', 'groupRole', 'english', 'institution', 'title', 'field', 'topics', 'intro', 'source', 'orcid', 'inspire_url'].sort())
     expect(JSON.stringify(advisorProfile)).not.toMatch(/邮箱|电话|办公|履历|照片|[\w.-]+@[\w.-]+/)
     for (const person of collaborators) {
-      expect(Object.keys(person).sort()).toEqual(['name', 'english', 'groupRole', 'institution', 'title', 'field', 'intro', 'highlights', 'topics', 'source'].sort())
+      expect(Object.keys(person).sort()).toEqual(['name', 'english', 'groupRole', 'institution', 'title', 'field', 'intro', 'highlights', 'topics', 'source', 'orcid', 'inspire_url'].sort())
       expect(JSON.stringify(person)).not.toMatch(/邮箱|电话|办公|履历|照片|[\w.-]+@[\w.-]+/)
     }
     expect(publications.every(p => /^\d{4}\.\d{4,5}$/.test(p.id))).toBe(true)

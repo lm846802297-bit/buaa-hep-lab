@@ -15,6 +15,7 @@ import {
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications, publicationBibtex, citationText, singlePublicationBibtex } from '../utils/publications'
 import { publicationReviewStatus } from '../utils/publicationReview'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { publicColorScheme } = useThemeStyle()
 const { isEn, locale, t } = usePublicLocale()
@@ -28,8 +29,8 @@ const sortOrder = ref('newest')
 const copyMessage = ref('')
 const years = [...new Set(publications.map(p => p.year))].sort((a, b) => Number(b) - Number(a))
 const reviewNow = ref(new Date())
-const publicationReviews = computed(() => Object.fromEntries(publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value)])))
-const resourceReview = computed(() => publicationReviewStatus(publicResourceCheckedAt, reviewNow.value))
+const publicationReviews = computed(() => Object.fromEntries(publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value, undefined, locale.value)])))
+const resourceReview = computed(() => publicationReviewStatus(publicResourceCheckedAt, reviewNow.value, undefined, locale.value))
 const visiblePapers = computed(() => filterPublications(publications, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
 
 const localizedDirections = computed(() => directions.map(d => {
@@ -117,7 +118,12 @@ function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
   const focus = isEn.value ? t('brand.academicFocus') : publicBrandIdentity.academicFocus
-  document.title = `${brand} | ${focus}`
+  syncPublicHeadMeta({
+    path: '/',
+    title: `${brand} | ${focus}`,
+    description: isEn.value ? t('brand.intro') : lab.intro,
+    locale: locale.value,
+  })
 }
 
 onMounted(() => {
@@ -311,7 +317,7 @@ function downloadBibtex() {
 @media(max-width:1100px) { .physics-resource-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:1100px) {
   .public-header { gap:12px; }
-  .public-header nav { gap:15px; font-size:12px; }
+  .public-header nav { gap:11px; font-size:12px; white-space:nowrap; }
   .public-brand { gap:9px; }
   .public-brand strong { font-size:16px; letter-spacing:.03em; }
 }
@@ -373,7 +379,7 @@ function downloadBibtex() {
 
 .lab-public { background:var(--bg); color:var(--text); position:relative; overflow:hidden; font-family:var(--font); }
 .public-header,.public-hero,.public-section,.public-footer,.research-strip { width:min(1280px,calc(100% - 96px)); margin-inline:auto; }
-.public-header { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:18px; border-bottom:1px solid var(--line); position:relative; z-index:5; background:color-mix(in srgb,var(--bg) 88%,transparent); }
+.public-header { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); position:relative; z-index:5; background:color-mix(in srgb,var(--bg) 88%,transparent); }
 .public-brand { display:flex; align-items:center; gap:14px; text-decoration:none; }
 .brand-mark { width:42px; height:42px; color:var(--accent); stroke:currentColor; stroke-width:1; }
 .public-brand strong { display:block; font-size:20px; font-weight:500; letter-spacing:.08em; }.public-brand small { display:block; font-size:11px; color:var(--muted); letter-spacing:.08em; margin-top:4px; }
@@ -473,7 +479,7 @@ h1.hero-title span { color:var(--accent); }
 }
 .lab-public.worldline-theme .public-brand strong{ font-family: var(--serif, Georgia, serif); letter-spacing: -.025em; font-size: 18px; }
 .lab-public.worldline-theme .public-brand small{ letter-spacing: .035em; }
-.lab-public.worldline-theme .public-header nav{ gap: clamp(12px, 1.8vw, 28px); }
+.lab-public.worldline-theme .public-header nav{ gap: clamp(8px, 1.05vw, 18px); white-space: nowrap; }
 .lab-public.worldline-theme .public-header nav > a:not(.nav-hub){ font-family: var(--serif, Georgia, serif); font-size: 14px; color: var(--text); }
 .lab-public.worldline-theme .public-header nav > a:not(.nav-hub):hover{ text-decoration: underline; text-underline-offset: 7px; }
 .lab-public.worldline-theme .public-header .nav-hub{

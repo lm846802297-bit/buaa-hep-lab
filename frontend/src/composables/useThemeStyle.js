@@ -143,6 +143,7 @@ export const PUBLIC_COLOR_SCHEME_KEY = 'labhub_public_color_scheme'
 const PUBLIC_COLOR_SCHEME_IDS = new Set(COLOR_SCHEMES.map(({ id }) => id))
 
 function getInitialPublicColorScheme() {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_PUBLIC_COLOR_SCHEME
   try {
     const saved = localStorage.getItem(PUBLIC_COLOR_SCHEME_KEY)
     if (PUBLIC_COLOR_SCHEME_IDS.has(saved)) return saved
@@ -189,7 +190,7 @@ export function migrateLegacyStorageNamespace() {
 migrateLegacyStorageNamespace()
 
 export function migratePreviousDefaultUsers() {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
   try {
     if (localStorage.getItem(DEFAULT_MIGRATION_KEY)) return
 
@@ -205,7 +206,7 @@ export function migratePreviousDefaultUsers() {
 migratePreviousDefaultUsers()
 
 function getInitialBgDim() {
-  if (typeof window === 'undefined') return DEFAULT_BG_DIM
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_BG_DIM
   try {
     const saved = localStorage.getItem(BG_DIM_KEY)
     if (saved !== null) {
@@ -306,7 +307,7 @@ export const GLASS_OPTIONS = [
 ]
 
 function getInitialGlassStyle() {
-  if (typeof window === 'undefined') return DEFAULT_GLASS_STYLE
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_GLASS_STYLE
   try {
     const saved = localStorage.getItem(GLASS_STYLE_KEY)
     if (saved === 'liquid' || saved === 'frosted' || saved === 'solid') {
@@ -524,7 +525,7 @@ export function deriveThemePalette(primaryHex, baseHex, customPanelHex = null) {
 }
 
 export function getSavedCustomColorScheme() {
-  if (typeof window === 'undefined') return { ...DEFAULT_CUSTOM_COLOR_SCHEME }
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return { ...DEFAULT_CUSTOM_COLOR_SCHEME }
   try {
     const raw = localStorage.getItem(CUSTOM_COLOR_SCHEME_KEY)
     if (raw) {
@@ -585,7 +586,7 @@ export function saveCustomColorScheme(palette) {
 }
 
 function getInitialColorScheme() {
-  if (typeof window === 'undefined') return DEFAULT_COLOR_SCHEME
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_COLOR_SCHEME
   try {
     const saved = localStorage.getItem(COLOR_SCHEME_KEY)
     if (SUPPORTED_COLOR_SCHEME_IDS.has(saved)) {
@@ -604,7 +605,7 @@ function getInitialColorScheme() {
 }
 
 function getInitialBgType() {
-  if (typeof window === 'undefined') return DEFAULT_BG_TYPE
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_BG_TYPE
   try {
     const saved = localStorage.getItem(BG_TYPE_KEY)
     if (saved === 'paper' || saved === 'galaxy' || saved === 'vanta-fog' || saved === 'clouds-static' || saved === 'custom-local') {

@@ -22,3 +22,14 @@ describe('publication review freshness', () => {
     expect(publicationReviewStatus('2026-10-23', today).status).toBe('invalid')
   })
 })
+
+describe('publication review localization', () => {
+  it('returns English labels when locale is en', () => {
+    const today = new Date('2026-10-21T00:00:00Z')
+    expect(publicationReviewStatus('2026-10-20', today, PUBLICATION_REVIEW_INTERVAL_DAYS, 'en').label).toBe('Verified 2026-10-20')
+    expect(publicationReviewStatus('2026-04-23', today, PUBLICATION_REVIEW_INTERVAL_DAYS, 'en').label).toContain('Review due')
+    expect(publicationReviewStatus('', today, PUBLICATION_REVIEW_INTERVAL_DAYS, 'en').label).toContain('Not yet verified')
+    expect(publicationReviewStatus('2026-10-22', today, PUBLICATION_REVIEW_INTERVAL_DAYS, 'en').label).toContain('Timezone boundary')
+    expect(publicationReviewStatus('2026-10-23', today, PUBLICATION_REVIEW_INTERVAL_DAYS, 'en').label).toContain('future')
+  })
+})

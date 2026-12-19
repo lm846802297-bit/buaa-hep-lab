@@ -6,6 +6,7 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { peopleTranslationsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { isEn, locale, t } = usePublicLocale()
 
@@ -26,12 +27,17 @@ const people = computed(() => publicPeople
   }))
 
 const inquirySteps = computed(() => t('peoplePage.inquirySteps') || [])
-const reviewStatus = person => publicationReviewStatus(person.last_verified_at)
+const reviewStatus = person => publicationReviewStatus(person.last_verified_at, undefined, undefined, locale.value)
 
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
-  document.title = `${t('peoplePage.pageTitle')} | ${brand}`
+  syncPublicHeadMeta({
+    path: '/people',
+    title: `${t('peoplePage.pageTitle')} | ${brand}`,
+    description: t('peoplePage.intro'),
+    locale: locale.value,
+  })
 }
 
 onMounted(updateTitle)
@@ -64,7 +70,11 @@ watch(locale, updateTitle)
         <p class="person-intro">{{ person.intro }}</p>
         <ul class="topic-list"><li v-for="topic in person.topics" :key="topic">{{ topic }}</li></ul>
         <p class="person-review" :class="{ 'is-stale': reviewStatus(person).status !== 'current' }">{{ reviewStatus(person).label }}</p>
-        <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.officialHomepage') }} ↗</a>
+        <div class="person-links">
+          <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.officialHomepage') }} ↗</a>
+          <a v-if="person.inspire_url" class="source-link academic-id-link" :href="person.inspire_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.inspireProfile') }} ↗</a>
+          <a v-if="person.orcid" class="source-link academic-id-link" :href="`https://orcid.org/${person.orcid}`" target="_blank" rel="noopener noreferrer" :aria-label="`${t('peoplePage.orcidProfile')} ${person.orcid}`">ORCID: {{ person.orcid }} ↗</a>
+        </div>
       </article>
     </section>
 
@@ -115,4 +125,12 @@ watch(locale, updateTitle)
 .directory-policy { margin-top:34px; padding:22px 24px; border-left:3px solid var(--accent); background:var(--panel); }.directory-policy h2 { margin-bottom:8px; font-size:18px; font-weight:500; }.directory-policy p { color:var(--muted); font-size:13px; line-height:1.9; }.page-footer { padding-top:26px; }
 @media(max-width:820px) { .inquiry-steps { grid-template-columns:1fr; } }
 @media(max-width:680px) { .people-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.people-grid { grid-template-columns:1fr; gap:14px; }.person-card,.inquiry-section { padding:22px; } }
+.person-links { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-top:12px; }
+.person-links .source-link { margin-top:0; }
+.academic-id-link { font-size:12.5px; opacity:0.92; }
+@media print {
+  .breadcrumb, .inquiry-actions, .page-footer { display:none !important; }
+  .people-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
+  .person-card, .inquiry-section { break-inside:avoid; background:#fff; border-color:#ccc; }
+}
 </style>

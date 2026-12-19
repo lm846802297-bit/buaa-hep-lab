@@ -81,6 +81,7 @@ const routes = [
 
 import { isDemoMode, initDemoAuth } from '../mock/isDemo'
 import { isHubEnabled } from '../utils/siteMode'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -156,7 +157,12 @@ router.afterEach(to => {
   let robots = document.querySelector('meta[name="robots"]')
   if (!robots) { robots = document.createElement('meta'); robots.name = 'robots'; document.head.append(robots) }
   robots.content = isPublic ? 'index,follow' : 'noindex,nofollow'
-  if (!isPublic) document.title = '组内科研协作 | BUAA HEP Hub'
+  if (isPublic) {
+    const activeLang = document.documentElement?.dataset?.publicLocale || 'zh'
+    syncPublicHeadMeta({ path: to.path, locale: activeLang })
+  } else {
+    document.title = '组内科研协作 | BUAA HEP Hub'
+  }
 })
 
 export default router

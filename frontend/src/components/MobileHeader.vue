@@ -59,6 +59,20 @@ function navigateTo(path) {
   router.push(path)
 }
 
+function openWorkspacePalette() {
+  showMenu.value = false
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('labhub:open-workspace-palette'))
+  }
+}
+
+function openHepTools(tab = 'units') {
+  showMenu.value = false
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab } }))
+  }
+}
+
 function logout() {
   showMenu.value = false
   if (!window.confirm('确定要退出登录吗？')) return
@@ -78,14 +92,34 @@ function logout() {
           <span class="brand-title">{{ currentTitle }}</span>
         </router-link>
 
-        <button
-          type="button"
-          class="mobile-avatar-btn"
+        <div class="mobile-header-actions">
+          <button
+            type="button"
+            class="mobile-tool-btn"
+            aria-label="打开快捷命令面板"
+            title="快捷命令面板"
+            @click="openWorkspacePalette"
+          >
+            <span aria-hidden="true">⌘</span>
+          </button>
+          <button
+            type="button"
+            class="mobile-tool-btn"
+            aria-label="打开高能物理单位换算工具"
+            title="高能物理换算"
+            @click="openHepTools('units')"
+          >
+            <span class="tool-badge-text" aria-hidden="true">GeV</span>
+          </button>
+          <button
+            type="button"
+            class="mobile-avatar-btn"
           :aria-label="user ? `${user.name} · ${roleLabel}` : '个人中心'"
           @click="showMenu = !showMenu"
         >
-          <UserAvatar :user="user" />
-        </button>
+            <UserAvatar :user="user" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -112,6 +146,16 @@ function logout() {
           </header>
 
           <div class="sheet-nav-list">
+            <button type="button" class="sheet-nav-item" @click="openWorkspacePalette">
+              <span class="sheet-tool-glyph" aria-hidden="true">⌘</span>
+              <span>快捷命令面板</span>
+              <AppIcon name="right" :size="16" class="nav-arrow" />
+            </button>
+            <button type="button" class="sheet-nav-item" @click="openHepTools('units')">
+              <span class="sheet-tool-glyph" aria-hidden="true">GeV</span>
+              <span>高能物理单位换算 / arXiv 速查</span>
+              <AppIcon name="right" :size="16" class="nav-arrow" />
+            </button>
             <button type="button" class="sheet-nav-item" @click="navigateTo('/library')">
               <AppIcon name="book-open" :size="18" />
               <span>文献库</span>
@@ -626,4 +670,8 @@ function logout() {
     border-top: 1px solid var(--line) !important;
   }
 }
+.mobile-header-actions { display:flex; align-items:center; gap:8px; }
+.mobile-tool-btn { min-width:34px; height:34px; padding:0 8px; border-radius:10px; border:1px solid rgba(184,155,248,0.22); background:rgba(255,255,255,0.06); color:inherit; font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.tool-badge-text { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; letter-spacing:0.02em; }
+.sheet-tool-glyph { width:18px; text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; font-weight:700; color:var(--accent, #b89bf8); }
 </style>

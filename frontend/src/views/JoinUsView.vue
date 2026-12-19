@@ -5,6 +5,7 @@ import { directions, publicPeople, publications } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { directionTranslationsEn, peopleTranslationsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { isEn, locale, t } = usePublicLocale()
 
@@ -99,7 +100,12 @@ const tracks = computed(() => (isEn.value ? [
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
-  document.title = `${t('joinPage.pageTitle')} | ${brand}`
+  syncPublicHeadMeta({
+    path: '/join',
+    title: `${t('joinPage.pageTitle')} | ${brand}`,
+    description: t('joinPage.intro'),
+    locale: locale.value,
+  })
 }
 
 onMounted(updateTitle)
@@ -177,7 +183,8 @@ watch(locale, updateTitle)
           <h3>{{ person.name }} <small>{{ person.english }}</small></h3>
           <p class="channel-aff">{{ person.institution }} · {{ person.title }}</p>
           <p class="channel-field">{{ person.field }}</p>
-          <a
+          <div class="channel-links">
+  <a
             :href="person.source_url"
             target="_blank"
             rel="noopener noreferrer"
@@ -185,6 +192,9 @@ watch(locale, updateTitle)
           >
             {{ t('peoplePage.officialHomepage') }} ↗
           </a>
+  <a v-if="person.inspire_url" :href="person.inspire_url" target="_blank" rel="noopener noreferrer" class="channel-link">INSPIRE-HEP <span aria-hidden="true">↗</span></a>
+  <a v-if="person.orcid" :href="`https://orcid.org/${person.orcid}`" target="_blank" rel="noopener noreferrer" class="channel-link">ORCID <span aria-hidden="true">↗</span></a>
+</div>
         </article>
       </div>
     </section>
@@ -467,5 +477,11 @@ section h2 {
   .tracks-grid {
     grid-template-columns: 1fr;
   }
+}
+.channel-links { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+@media print {
+  .breadcrumb, .hero-actions, .page-footer { display:none !important; }
+  .join-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
+  .track-card, .channel-card { break-inside:avoid; background:#fff; border-color:#ccc; }
 }
 </style>

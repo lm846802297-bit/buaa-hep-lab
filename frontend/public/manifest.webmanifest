@@ -1,0 +1,23 @@
+{
+  "name": "引力之外 | 高能理论与粒子唯象研究",
+  "short_name": "引力之外 · BUAA HEP",
+  "description": "北京航空航天大学粒子物理研究组公开学术门户：暗物质、中微子、希格斯与对撞机、相变引力波与量子计量学。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f1e9",
+  "theme_color": "#29415d",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/LO_logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -22,6 +22,8 @@ export const advisorProfile = {
   topics: ['超出标准模型的新粒子', '暗物质模型与探测', '中微子模型与非标准相互作用', '希格斯物理', '加速器与非加速器新物理探测'],
   intro: '长期从事新物理理论与唯象学研究，关注基本粒子与相互作用的新机制，结合理论模型和实验观测，探索新粒子的可检验信号及不同探测途径的互补性。',
   source: lab.source,
+  orcid: '0000-0002-2258-7741',
+  inspire_url: 'https://inspirehep.net/authors/1074529',
 }
 
 // Group roles confirmed by the user; public academic details checked on faculty homepages.
@@ -37,6 +39,8 @@ export const collaborators = [
     highlights: ['相关研究成果发表于 Physical Review Letters、Nature Communications、Physical Review D、JHEP、JCAP 和 Communications Physics 等学术期刊。'],
     topics: ['暗物质物理', '对撞机物理', '希格斯物理', '中微子物理', '粒子天体物理'],
     source: 'https://faculty.pku.edu.cn/liujia/zh_CN/index.htm',
+    orcid: '0000-0001-7386-0253',
+    inspire_url: 'https://inspirehep.net/authors/1336279',
   },
 ]
 
@@ -178,6 +182,37 @@ export const publicResources = [
 // Bibliographic metadata cross-checked against arXiv and INSPIRE-HEP. arxivSubmitted is the first arXiv submission date; year is the citation/journal year for published papers.
 export const publications = [
   {
+    "id": "2611.35653",
+    "year": "2026",
+    "category": "dark",
+    "categories": [
+      "dark"
+    ],
+    "tags": [
+      "暗物质散射",
+      "高能核反冲",
+      "直接探测"
+    ],
+    "tag": "暗物质散射 · 高能核反冲 · 直接探测",
+    "title": "High-Energy Nuclear Recoils from 2→3 Dark Matter Scattering",
+    "authors": [
+      "Rundong Fang",
+      "Ji-Heng Guo",
+      "Ming Li",
+      "Jia Liu",
+      "Xiao-Ping Wang"
+    ],
+    "journal": "",
+    "doi": "",
+    "summary": "研究 2→3 辐射型暗物质-原子核非弹性散射产生高能核反冲的机制，并讨论其与液氙直接探测实验高能事例的联系。",
+    "arxivSubmitted": "2026-11-26",
+    "status": "preprint",
+    "source_url": "https://arxiv.org/abs/2611.35653",
+    "inspire_url": "https://inspirehep.net/literature/3234457",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "High-Energy Nuclear Recoils from $2\\to3$ Dark Matter Scattering"
+  },
+  {
     "id": "2610.04971",
     "year": "2026",
     "category": "precision",
@@ -241,6 +276,70 @@ export const publications = [
     "citation_title": "An Axial $U_A(1)_{L_\\mu-L_\\tau}$: UV Completion and Experimental Searches"
   },
   {
+    "id": "2608.07995",
+    "year": "2026",
+    "category": "precision",
+    "categories": [
+      "precision",
+      "neutrino"
+    ],
+    "tags": [
+      "有限密度",
+      "量子纠缠",
+      "味-动量关联"
+    ],
+    "tag": "有限密度 · 量子纠缠 · 味-动量关联",
+    "title": "Flavor–Kinetic Entanglement Production from Decay and Scattering at Finite Density",
+    "authors": [
+      "Zekun Li",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Jing-Jun Zhang"
+    ],
+    "journal": "",
+    "doi": "",
+    "summary": "将散射与衰变中的量子纠缠字典拓展至有限密度环境，分析味自由度与动量自由度之间的纠缠产生规律。",
+    "arxivSubmitted": "2026-08-08",
+    "status": "preprint",
+    "source_url": "https://arxiv.org/abs/2608.07995",
+    "inspire_url": "https://inspirehep.net/literature/3189089",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Flavor--Kinetic Entanglement Production from Decay and Scattering at Finite Density"
+  },
+  {
+    "id": "2607.28346",
+    "year": "2026",
+    "category": "precision",
+    "categories": [
+      "precision",
+      "collider"
+    ],
+    "tags": [
+      "自旋层析",
+      "缺失中微子",
+      "对撞机"
+    ],
+    "tag": "自旋层析 · 缺失中微子 · 对撞机",
+    "title": "Collider Spin Tomography with Missing Neutrinos",
+    "authors": [
+      "Tengyu Ai",
+      "Qi Bi",
+      "Yuxin He",
+      "Zekun Li",
+      "Jia Liu",
+      "Xiao-Ping Wang"
+    ],
+    "journal": "",
+    "doi": "",
+    "summary": "针对含不可见中微子的末态建立粗粒化 POVM 自旋层析框架，评估存在运动学歧义时重建自旋密度矩阵的可行性。",
+    "arxivSubmitted": "2026-07-30",
+    "status": "preprint",
+    "source_url": "https://arxiv.org/abs/2607.28346",
+    "inspire_url": "https://inspirehep.net/literature/3184893",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Collider Spin Tomography with Missing Neutrinos"
+  },
+  {
     "id": "2604.01304",
     "year": "2026",
     "category": "phase",
@@ -300,6 +399,38 @@ export const publications = [
     "inspire_url": "https://inspirehep.net/literature/3131006",
     "last_verified_at": "2026-10-20",
     "citation_title": "Ultralight Scalar Dark Matter with Off-Diagonal Flavor Couplings"
+  },
+  {
+    "id": "2511.17321",
+    "year": "2026",
+    "category": "precision",
+    "categories": [
+      "precision",
+      "collider"
+    ],
+    "tags": [
+      "希格斯衰变",
+      "末态纠缠",
+      "参数推断"
+    ],
+    "tag": "希格斯衰变 · 末态纠缠 · 参数推断",
+    "title": "Parameter inference from final-state entanglement in Higgs boson decays",
+    "authors": [
+      "Jia Liu",
+      "Masanori Tanaka",
+      "Xiao-Ping Wang",
+      "Jing-Jun Zhang",
+      "Zifan Zheng"
+    ],
+    "journal": "Phys.Rev.D 114 (2026) 015036",
+    "doi": "10.1103/jynb-w9kq",
+    "summary": "以希格斯玻色子衰变末态纠缠为检验对象，研究量子信息观测量对标准模型与新物理参数推断的敏感度。",
+    "arxivSubmitted": "2025-11-21",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2511.17321",
+    "inspire_url": "https://inspirehep.net/literature/3085487",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Parameter inference from final-state entanglement in Higgs boson decays"
   },
   {
     "id": "2510.20672",
@@ -460,6 +591,67 @@ export const publications = [
     "citation_title": "Scattering Entanglement Entropy and Its Implications for Electroweak Phase Transitions"
   },
   {
+    "id": "2504.20163",
+    "year": "2026",
+    "category": "neutrino",
+    "categories": [
+      "neutrino"
+    ],
+    "tags": [
+      "KM3NeT",
+      "超高能中微子",
+      "中微子自相互作用"
+    ],
+    "tag": "KM3NeT · 超高能中微子 · 中微子自相互作用",
+    "title": "Implications of the KM3NeT ultrahigh-energy event on neutrino self-interactions",
+    "authors": [
+      "Yuxuan He",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Yi-Ming Zhong"
+    ],
+    "journal": "Phys.Rev.D 113 (2026) 043022",
+    "doi": "10.1103/bb85-7kyf",
+    "summary": "结合 KM3NeT 超高能中微子事例分析轻玻色子介导的中微子自相互作用及其对天体中微子能谱的吸收特征。",
+    "arxivSubmitted": "2025-04-28",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2504.20163",
+    "inspire_url": "https://inspirehep.net/literature/2916539",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Implications of the KM3NeT ultrahigh-energy event on neutrino self-interactions"
+  },
+  {
+    "id": "2412.10724",
+    "year": "2025",
+    "category": "neutrino",
+    "categories": [
+      "neutrino",
+      "precision"
+    ],
+    "tags": [
+      "轻子自旋",
+      "第五力",
+      "中微子振荡"
+    ],
+    "tag": "轻子自旋 · 第五力 · 中微子振荡",
+    "title": "Testing the fifth force on lepton spins through neutrino oscillations",
+    "authors": [
+      "Rundong Fang",
+      "Ji-Heng Guo",
+      "Jia Liu",
+      "Xiao-Ping Wang"
+    ],
+    "journal": "Phys.Rev.D 112 (2025) L051701",
+    "doi": "10.1103/r9p5-fxzb",
+    "summary": "研究耦合到轻子自旋与核子的轻矢量玻色子第五力，并利用中微子振荡实验给出参数空间约束。",
+    "arxivSubmitted": "2024-12-14",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2412.10724",
+    "inspire_url": "https://inspirehep.net/literature/2859896",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Testing the fifth force on lepton spins through neutrino oscillations"
+  },
+  {
     "id": "2409.17243",
     "year": "2025",
     "category": "llp",
@@ -522,6 +714,239 @@ export const publications = [
     "inspire_url": "https://inspirehep.net/literature/2808213",
     "last_verified_at": "2026-10-20",
     "citation_title": "Particle Conversions Beyond the WKB Approximation and Solar-Induced Gravitational Waves from Dark Photon Dark Matter"
+  },
+  {
+    "id": "2407.06523",
+    "year": "2026",
+    "category": "dark",
+    "categories": [
+      "dark",
+      "neutrino"
+    ],
+    "tags": [
+      "四费米子算符",
+      "轻子味",
+      "费米子门户暗物质"
+    ],
+    "tag": "四费米子算符 · 轻子味 · 费米子门户暗物质",
+    "title": "Lepton flavor of four-fermion operator and fermion portal dark matter",
+    "authors": [
+      "Yuxuan He",
+      "Gang Li",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Xiang Zhao"
+    ],
+    "journal": "Chin.Phys.C 50 (2026) 063101",
+    "doi": "10.1088/1674-1137/ae4a08",
+    "summary": "研究包含马约拉纳暗物质的半轻子四费米子算符紫外实现，分析轻子味守恒与味破坏过程的一圈效应与检验。",
+    "arxivSubmitted": "2024-07-08",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2407.06523",
+    "inspire_url": "https://inspirehep.net/literature/2806150",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Lepton flavor of four-fermion operator and fermion portal dark matter"
+  },
+  {
+    "id": "2405.02084",
+    "year": "2024",
+    "category": "neutrino",
+    "categories": [
+      "neutrino",
+      "precision"
+    ],
+    "tags": [
+      "缪子反常磁矩",
+      "自旋长程力",
+      "中微子振荡"
+    ],
+    "tag": "缪子反常磁矩 · 自旋长程力 · 中微子振荡",
+    "title": "Muon (g−2), long-range muon spin force, and neutrino oscillations",
+    "authors": [
+      "Rundong Fang",
+      "Ji-Heng Guo",
+      "Jia Liu",
+      "Xiao-Ping Wang"
+    ],
+    "journal": "Phys.Rev.D 110 (2024) 035037",
+    "doi": "10.1103/PhysRevD.110.035037",
+    "summary": "分析地心缪子自旋长程力对缪子反常磁矩的贡献，并讨论中微子振荡观测对该机制的互补限制。",
+    "arxivSubmitted": "2024-05-03",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2405.02084",
+    "inspire_url": "https://inspirehep.net/literature/2783235",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Muon $(g-2)$, long-range muon spin force, and neutrino oscillations"
+  },
+  {
+    "id": "2403.07528",
+    "year": "2024",
+    "category": "dark",
+    "categories": [
+      "dark"
+    ],
+    "tags": [
+      "毫荷暗物质",
+      "单色光子",
+      "暗光子"
+    ],
+    "tag": "毫荷暗物质 · 单色光子 · 暗光子",
+    "title": "Enhanced monochromatic photon emission from millicharged co-interacting dark matter",
+    "authors": [
+      "Mingxuan Du",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Tianhao Wu"
+    ],
+    "journal": "JHEP 10 (2024) 026",
+    "doi": "10.1007/JHEP10(2024)026",
+    "summary": "研究以暗光子为主组分、毫荷费米子为次组分的共相互作用暗物质模型及其增强单色光子发射信号。",
+    "arxivSubmitted": "2024-03-12",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2403.07528",
+    "inspire_url": "https://inspirehep.net/literature/2767780",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Enhanced monochromatic photon emission from millicharged co-interacting dark matter"
+  },
+  {
+    "id": "2311.12934",
+    "year": "2024",
+    "category": "llp",
+    "categories": [
+      "llp",
+      "collider"
+    ],
+    "tags": [
+      "类矢量轻子",
+      "长寿命粒子",
+      "对撞机"
+    ],
+    "tag": "类矢量轻子 · 长寿命粒子 · 对撞机",
+    "title": "Long-lived searches of vectorlike lepton and its accompanying scalar at colliders",
+    "authors": [
+      "Qing-Hong Cao",
+      "Jinhui Guo",
+      "Jia Liu",
+      "Yan Luo",
+      "Xiao-Ping Wang"
+    ],
+    "journal": "Phys.Rev.D 110 (2024) 015029",
+    "doi": "10.1103/PhysRevD.110.015029",
+    "summary": "研究类矢量轻子及其伴随轻标量在对撞机中的长寿命衰变特征与位移信号搜索灵敏度。",
+    "arxivSubmitted": "2023-11-21",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2311.12934",
+    "inspire_url": "https://inspirehep.net/literature/2725482",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Long-lived searches of vectorlike lepton and its accompanying scalar at colliders"
+  },
+  {
+    "id": "2309.16600",
+    "year": "2024",
+    "category": "dark",
+    "categories": [
+      "dark",
+      "precision"
+    ],
+    "tags": [
+      "超轻暗物质",
+      "加速共振搜索",
+      "量子传感"
+    ],
+    "tag": "超轻暗物质 · 加速共振搜索 · 量子传感",
+    "title": "Constraining ultralight dark matter through an accelerated resonant search",
+    "authors": [
+      "Zitong Xu",
+      "Xiaolin Ma",
+      "Kai Wei",
+      "Yuxuan He",
+      "Xing Heng",
+      "Xiaofei Huang",
+      "Tengyu Ai",
+      "Jian Liao",
+      "Wei Ji",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Dmitry Budker"
+    ],
+    "journal": "Commun.Phys. 7 (2024) 226",
+    "doi": "10.1038/s42005-024-01713-7",
+    "summary": "提出并验证突破常规共振带宽限制的加速扫描策略，对超轻暗物质参数空间给出新的实验约束。",
+    "arxivSubmitted": "2023-09-28",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2309.16600",
+    "inspire_url": "https://inspirehep.net/literature/2703879",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Constraining ultralight dark matter through an accelerated resonant search"
+  },
+  {
+    "id": "2309.00231",
+    "year": "2024",
+    "category": "dark",
+    "categories": [
+      "dark"
+    ],
+    "tags": [
+      "暗扇区产生",
+      "散射主导区",
+      "介质振荡"
+    ],
+    "tag": "暗扇区产生 · 散射主导区 · 介质振荡",
+    "title": "Amplifying nonresonant production of dark sector particles in scattering dominance regime",
+    "authors": [
+      "Mingxuan Du",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Tianhao Wu"
+    ],
+    "journal": "Phys.Rev.D 109 (2024) 055041",
+    "doi": "10.1103/PhysRevD.109.055041",
+    "summary": "研究散射主导条件下介质振荡放大暗扇区粒子非共振产生的物理机制及其天体与宇宙学影响。",
+    "arxivSubmitted": "2023-08-31",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2309.00231",
+    "inspire_url": "https://inspirehep.net/literature/2692839",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Amplifying nonresonant production of dark sector particles in scattering dominance regime"
+  },
+  {
+    "id": "2306.08039",
+    "year": "2025",
+    "category": "dark",
+    "categories": [
+      "dark",
+      "precision"
+    ],
+    "tags": [
+      "混合自旋系统",
+      "暗物质探测",
+      "量子传感"
+    ],
+    "tag": "混合自旋系统 · 暗物质探测 · 量子传感",
+    "title": "Dark matter search with a resonantly-coupled hybrid spin system",
+    "authors": [
+      "Kai Wei",
+      "Zitong Xu",
+      "Yuxuan He",
+      "Xiaolin Ma",
+      "Xing Heng",
+      "Xiaofei Huang",
+      "Wei Quan",
+      "Wei Ji",
+      "Jia Liu",
+      "Xiao-Ping Wang",
+      "Dmitry Budker",
+      "Jiancheng Fang"
+    ],
+    "journal": "Rept.Prog.Phys. 88 (2025) 057801",
+    "doi": "10.1088/1361-6633/adca52",
+    "summary": "利用共振耦合混合自旋量子传感体系拓展宽质量区间超轻暗物质的非引力相互作用探测灵敏度。",
+    "arxivSubmitted": "2023-06-13",
+    "status": "published",
+    "source_url": "https://arxiv.org/abs/2306.08039",
+    "inspire_url": "https://inspirehep.net/literature/2668858",
+    "last_verified_at": "2026-12-19",
+    "citation_title": "Dark matter search with a resonantly-coupled hybrid spin system"
   },
   {
     "id": "2210.09335",
@@ -678,7 +1103,7 @@ export const publications = [
 
 
 // Public profile review date. This is editorial review metadata, not a claim of a complete roster.
-export const publicContentIndexCheckedAt = '2026-10-21'
+export const publicContentIndexCheckedAt = '2026-12-19'
 // Backward-compatible alias; this date tracks index/source checking, not independent scientific peer review.
 
 // Only confirmed public profiles are exposed. Do not add student names, personal contacts,
@@ -695,7 +1120,9 @@ export const publicPeople = [
     intro: advisorProfile.intro,
     topics: advisorProfile.topics,
     source_url: advisorProfile.source,
-    last_verified_at: '2026-10-20',
+    orcid: advisorProfile.orcid,
+    inspire_url: advisorProfile.inspire_url,
+    last_verified_at: '2026-12-19',
     visibility: 'public',
   },
   ...collaborators.map((person, index) => ({
@@ -709,7 +1136,9 @@ export const publicPeople = [
     intro: person.intro,
     topics: person.topics,
     source_url: person.source,
-    last_verified_at: '2026-10-20',
+    orcid: person.orcid,
+    inspire_url: person.inspire_url,
+    last_verified_at: '2026-12-19',
     visibility: 'public',
   })),
 ]

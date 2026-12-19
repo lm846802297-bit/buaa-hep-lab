@@ -9,7 +9,6 @@ const isShifting = ref(false)
 const reducedMotion = ref(false)
 const shiftKey = ref(0)
 const shiftPhase = ref('idle')
-const showShiftHud = ref(true)
 const shiftTimelineActive = ref(false)
 
 const excludedRoutes = ['/login', '/setup', '/quick-share']
@@ -541,9 +540,8 @@ function scheduleShiftPhase(delay, phase) {
   phaseTimerIds.push(timerId)
 }
 
-function triggerShift({ showHud = true } = {}) {
+function triggerShift() {
   if (!mounted || typeof window === 'undefined' || reducedMotion.value) return
-  showShiftHud.value = showHud
   clearShiftTimers()
   shiftKey.value += 1
   const currentShiftKey = shiftKey.value
@@ -653,10 +651,6 @@ watch(reducedMotion, reduced => {
   }
 })
 
-watch(() => route.path, (next, previous) => {
-  if (next !== previous && isWorldlineActive.value) triggerShift()
-})
-
 watch([currentColorScheme, publicColorScheme], ([nextWorkspace, nextPublic], [previousWorkspace, previousPublic]) => {
   // Theme tones are read from CSS custom properties and cached; drop the caches so a theme
   // switch cannot paint particles in the previous palette.
@@ -664,14 +658,14 @@ watch([currentColorScheme, publicColorScheme], ([nextWorkspace, nextPublic], [pr
   glowSpriteCache.clear()
   if (route.meta.public) {
     if (nextPublic !== previousPublic && (nextPublic === 'worldline-console' || previousPublic === 'worldline-console')) {
-      triggerShift({ showHud: false })
+      triggerShift()
     }
     return
   }
 
   if (excludedRoutes.includes(route.path)) return
   if (nextWorkspace !== previousWorkspace && (nextWorkspace === 'worldline-console' || previousWorkspace === 'worldline-console')) {
-    triggerShift({ showHud: false })
+    triggerShift()
   }
 })
 
@@ -766,12 +760,5 @@ onBeforeUnmount(() => {
     <div class="worldline-shift-overlay__glitch worldline-shift-overlay__glitch--a"></div>
     <div class="worldline-shift-overlay__glitch worldline-shift-overlay__glitch--b"></div>
     <div class="worldline-shift-overlay__glitch worldline-shift-overlay__glitch--c"></div>
-    <!-- Text HUD is reserved for route transitions; theme switches pass showHud: false. -->
-    <div v-if="showShiftHud" class="worldline-shift-overlay__hud">
-      <span>WORLDLINE SHIFT / FIELD RECONFIGURATION</span>
-      <strong>世界线变动</strong>
-      <div class="worldline-shift-overlay__meter"><span></span></div>
-      <small>OBSERVATION STATE RECONFIGURED · VISUAL EVENT</small>
-    </div>
   </div>
 </template>
