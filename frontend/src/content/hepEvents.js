@@ -100,12 +100,12 @@ export const hepEvents = [
     "localStart": "14:30",
     "timeZone": "America/New_York",
     "speaker": "Dalimil Mazac",
-    "platform": "Zoom；向主办方索取链接，联系方式见公告。",
+    "platform": "活动已结束；主办方页面提供录像。",
     "topics": [
       "量子场论",
       "共形场论"
     ],
-    "url": "https://www.ias.edu/sns/events/ias-high-energy-theory-seminar-125",
+    "url": "https://www.ias.edu/video/irrational-conformal-field-theory-noncommutative-space",
     "checkedOn": "2026-12-14"
   },
   {
