@@ -95,6 +95,16 @@ function downloadBibtex() {
   URL.revokeObjectURL(url)
 }
 
+async function copyFilteredBibtex() {
+  if (!visiblePapers.value.length) return
+  try {
+    await navigator.clipboard.writeText(publicationBibtex(visiblePapers.value))
+    copyMessage.value = `${t('publicationsPage.copiedFilteredBib')}${visiblePapers.value.length}${t('publicationsPage.copiedFilteredBibUnit')}`
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
 function resetFilters() {
   filter.value = 'all'
   statusFilter.value = 'all'
@@ -166,6 +176,14 @@ watch(locale, updateTitle)
           @click="downloadBibtex"
         >
           {{ t('publicationsPage.downloadFilteredBib') }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          :disabled="!visiblePapers.length"
+          @click="copyFilteredBibtex"
+        >
+          {{ t('publicationsPage.copyFilteredBib') }}
         </button>
         <a href="/rss.xml" class="button secondary" target="_blank" rel="noopener noreferrer">
           {{ t('publicationsPage.subscribeRss') }} <span aria-hidden="true">↗</span>
@@ -261,7 +279,7 @@ watch(locale, updateTitle)
             <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a>
           </h2>
           <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
-          <p v-if="!isEn && paper.summary" class="paper-summary">{{ paper.summary }}</p>
+          <p v-if="isEn ? paper.summaryEn : paper.summary" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
           <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
           <a
             v-if="paper.doi"
@@ -280,6 +298,7 @@ watch(locale, updateTitle)
           </p>
           <div class="paper-actions">
             <a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a>
+            <a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a>
             <a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a>
             <button type="button" @click="copyCitation(paper)">{{ t('home.copyCitation') }}</button>
             <button type="button" @click="copyBibtex(paper)">{{ t('home.copyBibtex') }}</button>

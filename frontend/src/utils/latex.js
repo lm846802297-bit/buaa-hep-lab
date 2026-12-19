@@ -1,4 +1,5 @@
 import katex from 'katex'
+import 'katex/dist/katex.min.css'
 
 /**
  * HTML 实体解码函数，全面解码数字实体 (如 &#34; 代表 ") 与各类具名实体

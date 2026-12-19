@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { getFocusableElements, trapDialogTabKey } from '../utils/focusTrap'
 import {
   convertCrossSection,
   convertDecayWidth,
@@ -10,6 +11,8 @@ import {
 
 const isOpen = ref(false)
 const activeTab = ref('units')
+const drawerRef = ref(null)
+let previouslyFocused = null
 const isBrowser = typeof document !== 'undefined'
 
 // Energy converter state
@@ -33,19 +36,33 @@ const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
 const copiedBib = ref(false)
 
 function openDrawer(event) {
+  previouslyFocused = typeof document !== 'undefined' ? document.activeElement : null
   const tab = event?.detail?.tab
   if (tab === 'units' || tab === 'arxiv') activeTab.value = tab
   isOpen.value = true
+  nextTick(() => {
+    const focusables = getFocusableElements(drawerRef.value)
+    focusables[0]?.focus?.()
+  })
 }
 
 function closeDrawer() {
   isOpen.value = false
+  nextTick(() => {
+    previouslyFocused?.focus?.()
+    previouslyFocused = null
+  })
 }
 
 function onKeydown(event) {
-  if (isOpen.value && event.key === 'Escape') {
+  if (!isOpen.value) return
+  if (event.key === 'Escape') {
     event.preventDefault()
     closeDrawer()
+    return
+  }
+  if (event.key === 'Tab') {
+    trapDialogTabKey(event, drawerRef.value)
   }
 }
 
@@ -85,7 +102,7 @@ onBeforeUnmount(() => {
       aria-label="高能物理快捷工具抽屉"
       @click.self="closeDrawer"
     >
-      <aside class="hep-drawer">
+      <aside ref="drawerRef" class="hep-drawer">
         <header class="drawer-head">
           <div>
             <span class="drawer-eyebrow">HEP WORKSPACE UTILITY · ℏ = c = kB = 1</span>

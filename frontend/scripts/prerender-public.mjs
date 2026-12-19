@@ -37,7 +37,7 @@ function routeJsonLd(kind, url, title, description, data = {}) {
   return `<script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`
 }
 
-function withMetadata(template, { title, description, url, css, jsonld = '' }) {
+function withMetadata(template, { title, description, url, css, jsonld = '', extraHead = '' }) {
   let html = template
     .replace('<div id="app"></div>', '<div id="app">__PUBLIC_SSR_CONTENT__</div>')
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
@@ -52,7 +52,7 @@ function withMetadata(template, { title, description, url, css, jsonld = '' }) {
     .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${escapeHtml(description)}" />`)
     .replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`)
     .replace(/<meta name="twitter:description" content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${escapeHtml(description)}" />`)
-    .replace('</head>', `${css}\n${jsonld}\n</head>`)
+    .replace('</head>', `${extraHead ? extraHead + '\n' : ''}${css}\n${jsonld}\n</head>`)
   return html
 }
 
@@ -68,10 +68,14 @@ async function renderPublicRoute(template, manifest, Component, props, meta, css
   const content = meta.path === '/'
     ? `<a href="#research" class="skip-link">跳到研究内容</a><main id="main-content" class="public-workspace">${pageContent}</main>`
     : pageContent
+  const extraHead = meta.path === '/'
+    ? `<link rel="preload" as="image" href="${base}images/particle-accelerator-blueprint-original.png" fetchpriority="high" />`
+    : ''
   let html = withMetadata(template, {
     ...meta,
     css: routeCss(manifest, cssKey),
     jsonld: meta.jsonld || '',
+    extraHead,
   })
   html = html.replace('__PUBLIC_SSR_CONTENT__', content)
   const outputPath = meta.path === '/'
