@@ -160,8 +160,8 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
           <p class="muted">{{ Array.isArray(entry.item?.authors) ? entry.item.authors.join(' · ') : entry.item?.authors }}</p>
           <p class="collection-description" v-html="renderLatex(entry.item?.abstract || entry.item?.description || '暂无简介')"></p>
           <div class="collection-links" v-if="entry.kind === 'paper'">
-            <a class="button small secondary" :href="paperRead(entry.item)" target="_blank" rel="noreferrer">{{ paperReadLabel(entry.item) }}</a>
-            <a :href="paperSource(entry.item)" target="_blank" rel="noreferrer">{{ paperLabel(entry.item) }}</a>
+            <a class="button small secondary" :href="paperRead(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(entry.item) }}</a>
+            <a :href="paperSource(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperLabel(entry.item) }}</a>
           </div>
           <div class="collection-links" v-else>
             <AttachmentLink

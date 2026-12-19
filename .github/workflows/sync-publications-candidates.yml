@@ -1,0 +1,42 @@
+name: Sync INSPIRE-HEP Publication Candidates
+
+on:
+  schedule:
+    # Weekly on Monday at 03:15 UTC (11:15 Asia/Shanghai)
+    - cron: '15 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-candidates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run offline parser self-test
+        run: python3 scripts/sync_inspire_publications.py --self-test
+
+      - name: Query INSPIRE-HEP for review candidates
+        run: python3 scripts/sync_inspire_publications.py
+
+      - name: Publish summary to workflow step summary
+        if: always() && hashFiles('docs/audit/publication-candidates.md') != ''
+        run: cat docs/audit/publication-candidates.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload candidate audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inspire-publication-candidates
+          path: |
+            docs/audit/publication-candidates.json
+            docs/audit/publication-candidates.md
+          retention-days: 30

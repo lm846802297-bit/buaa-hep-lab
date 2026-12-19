@@ -1,5 +1,7 @@
 <script setup>
+import { computed } from 'vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
+import { usePublicLocale } from '../composables/usePublicLocale'
 
 const props = defineProps({
   href: { type: String, default: '#top' },
@@ -9,13 +11,18 @@ const props = defineProps({
     validator: value => ['standard', 'worldline'].includes(value),
   },
 })
+
+const { isEn, t } = usePublicLocale()
+const displayName = computed(() => (isEn.value ? t('brand.name') : publicBrandIdentity.name))
+const displayFocus = computed(() => (isEn.value ? t('brand.academicFocus') : publicBrandIdentity.academicFocus))
+const homeLabel = computed(() => (isEn.value ? t('brand.homeAriaLabel') : `${publicBrandIdentity.name}首页`))
 </script>
 
 <template>
   <a
     :href="props.href"
     :class="props.variant === 'worldline' ? 'worldline-brand' : 'public-brand'"
-    :aria-label="`${publicBrandIdentity.name}首页`"
+    :aria-label="homeLabel"
   >
     <span class="brand-mark-wrap" aria-hidden="true">
       <svg
@@ -31,8 +38,8 @@ const props = defineProps({
       <span class="brand-fraction">{{ publicBrandIdentity.fractionMark }}</span>
     </span>
     <span class="brand-copy">
-      <strong>{{ publicBrandIdentity.name }}</strong>
-      <small>{{ publicBrandIdentity.academicFocus }}</small>
+      <strong>{{ displayName }}</strong>
+      <small>{{ displayFocus }}</small>
     </span>
   </a>
 </template>

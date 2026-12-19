@@ -20,4 +20,17 @@ describe('public academic events page', () => {
     expect(html).toContain('下载公开日历 (.ics)')
     expect(html).not.toContain('/api/seminars')
   })
+
+  it('displays the read-only curated HEP community directory and official source links', async () => {
+    const app = createSSRApp(EventsView)
+    app.component('router-link', {
+      props: ['to'],
+      setup: (props, { slots }) => () => h('a', { href: props.to }, slots.default?.()),
+    })
+    const html = await renderToString(app)
+    expect(html).toContain('HEP COMMUNITY DIRECTORY')
+    expect(html).toContain('高能物理领域公开会议与暑期学校')
+    expect(html).toContain('https://indico.ihep.ac.cn/category/208/')
+    expect(html).not.toContain('/api/seminars')
+  })
 })

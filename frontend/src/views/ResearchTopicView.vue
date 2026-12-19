@@ -1,23 +1,64 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { directions, publications, publicContentIndexCheckedAt } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
+import { directionTranslationsEn } from '../content/publicI18n'
+import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
+import { singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
+import {
+  researchTopicDetailsEn,
+  researchTopicDeepGuidesEn,
+  researchTopicResourcesEn,
+  topicSectionCopyEn,
+  topicVisualAltsEn,
+} from '../content/researchTopicsEn'
 import { scrollToResearchTopicSection } from '../utils/researchTopicNavigation'
 
 const props = defineProps({ topic: { type: String, default: '' } })
-const topic = computed(() => directions.find(item => item.id === props.topic) || null)
-const relatedPapers = computed(() => topic.value
-  ? topic.value.references.map(id => publications.find(paper => paper.id === id)).filter(Boolean)
+const { isEn, locale, t } = usePublicLocale()
+
+const rawTopic = computed(() => directions.find(item => item.id === props.topic) || null)
+const topic = computed(() => {
+  if (!rawTopic.value) return null
+  if (!isEn.value) return rawTopic.value
+  const en = directionTranslationsEn[rawTopic.value.id]
+  return en ? { ...rawTopic.value, ...en } : rawTopic.value
+})
+const relatedPapers = computed(() => rawTopic.value
+  ? rawTopic.value.references.map(id => publications.find(paper => paper.id === id)).filter(Boolean)
   : [])
-const topicDetail = computed(() => topic.value ? researchTopicDetails[topic.value.id] || null : null)
-const topicDeepGuide = computed(() => topic.value ? researchTopicDeepGuides[topic.value.id] || null : null)
-const topicResources = computed(() => topicDetail.value
-  ? topicDetail.value.resourceIds.map(id => researchTopicResources.find(resource => resource.id === id)).filter(Boolean)
-  : [])
+const topicDetail = computed(() => {
+  if (!rawTopic.value) return null
+  const zh = researchTopicDetails[rawTopic.value.id] || null
+  if (!zh || !isEn.value) return zh
+  const en = researchTopicDetailsEn[rawTopic.value.id]
+  return en ? { ...zh, ...en } : zh
+})
+const topicDeepGuide = computed(() => {
+  if (!rawTopic.value) return null
+  const zh = researchTopicDeepGuides[rawTopic.value.id] || null
+  if (!zh || !isEn.value) return zh
+  const en = researchTopicDeepGuidesEn[rawTopic.value.id]
+  return en ? { ...zh, ...en } : zh
+})
+const topicResources = computed(() => {
+  if (!topicDetail.value) return []
+  return topicDetail.value.resourceIds
+    .map(id => {
+      const base = researchTopicResources.find(resource => resource.id === id)
+      if (!base) return null
+      if (!isEn.value) return base
+      const en = researchTopicResourcesEn[id]
+      return en ? { ...base, ...en } : base
+    })
+    .filter(Boolean)
+})
 const topicNavigation = computed(() => topicDetail.value?.navigation || [])
+const copiedId = ref('')
 
 const topicVisuals = {
   dark: { src: '/images/research-topics/dark-matter.svg', alt: '暗物质晕、靶核、核反冲与液氙探测器的概念示意图；曲线不代表实验数据。', labels: ['Dark Matter Halo', 'Target Nucleus', 'Nuclear Recoil', 'Liquid Xenon Detector'] },
@@ -26,7 +67,30 @@ const topicVisuals = {
   phase: { src: '/images/research-topics/phase-gw.svg', alt: '真空泡成核、扩张与碰撞以及引力波的概念示意图；波形不代表定量频谱。', labels: ['Bubble Nucleation', 'Bubble Expansion', 'Bubble Collision', 'Gravitational Waves'] },
   precision: { src: '/images/research-topics/quantum-metrology.svg', alt: 'Bloch 球上的量子态、自旋关联及测量分布的概念示意图；不表示 Fisher 信息计算结果。', labels: ['Bloch Sphere', 'Quantum State', 'Spin Correlations', 'Measurement Distribution', 'Fisher Information (conceptual)'] },
 }
-const currentTopicVisual = computed(() => topicVisuals[topic.value?.id] || null)
+const currentTopicVisual = computed(() => {
+  const id = rawTopic.value?.id
+  const visual = topicVisuals[id] || null
+  if (!visual) return null
+  if (!isEn.value) return visual
+  return { ...visual, alt: topicVisualAltsEn[id] || visual.alt }
+})
+const sectionCopy = computed(() => (isEn.value ? topicSectionCopyEn : {
+  applicableConditions: '适用条件',
+  doesNotFollow: '不能直接推出',
+  recommendedPrereqs: '建议先掌握',
+  workflowIntro: '每一步都应保留输入、假设、软件/数据版本与可追溯证据；不能用一张灵敏度曲线替代完整的理论和实验核查。',
+  stageOutput: '阶段产物：',
+  validationHeading: '必须通过的物理与数值检查',
+  reportingHeading: '最终报告必须保留',
+  assumptionsIntro: '这些检查不是形式上的免责声明，而是决定公式能否用于具体模型、数据和参数空间的条件。',
+  sourcesIntro: '以下是进入原始资料的起点。正式研究时应继续核对具体章节、定义、版本和原始论文，而不是只引用本页概述。',
+  papersIntro: '以下关联来自网站维护的公开专题与论文索引。具体模型假设、数值结果和实验限制应以原始论文为准；此页面不声称独立复现论文计算。',
+  resourcesIntro: '优先链接实验合作组、学术数据库和官方软件文档。外部资源用于追溯原始论文、公开数据和工具说明，不代表本课题组对其所有结论背书。',
+  footerDisclaimer: '本专题是带有来源入口、适用条件与失效边界的研究导读；它不替代原始论文、独立计算或实验分析复现。正式引用时请以所链接的原始来源及其版本为准。',
+  publishedLabel: '已发表',
+  preprintLabel: '预印本',
+  localNavAria: '专题内导航',
+}))
 const activeTopicSection = ref('topic-question')
 const isTopicNavOpen = ref(false)
 let topicSectionObserver
@@ -51,37 +115,56 @@ function navigateToTopicSection(target) {
   activeTopicSection.value = target
   isTopicNavOpen.value = false
 }
+async function copyPaperBibtex(paper) {
+  try {
+    await navigator.clipboard.writeText(singlePublicationBibtex(paper))
+    copiedId.value = paper.id
+  } catch {
+    copiedId.value = ''
+  }
+}
 const topicSectionTitles = computed(() => Object.fromEntries(
   topicNavigation.value.map(item => [item.target, item.heading]),
 ))
 const contentReview = computed(() => publicationReviewStatus(publicContentIndexCheckedAt))
-onMounted(async () => {
+
+function updateTitle() {
+  if (typeof document === 'undefined') return
+  const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
   document.title = topic.value
-    ? `${topic.value.title} | ${publicBrandIdentity.name}`
-    : `研究专题不存在 | ${publicBrandIdentity.name}`
+    ? `${topic.value.title} | ${brand}`
+    : `${t('topicPage.notFoundTitle')} | ${brand}`
+}
+
+onMounted(async () => {
+  updateTitle()
   await nextTick()
   observeTopicSections()
 })
 watch(() => props.topic, async () => {
   activeTopicSection.value = 'topic-question'
   isTopicNavOpen.value = false
+  updateTitle()
   await nextTick()
   observeTopicSections()
 })
+watch(locale, updateTitle)
 onBeforeUnmount(() => topicSectionObserver?.disconnect())
 </script>
 
 <template>
   <main class="research-topic-page">
-    <nav class="topic-breadcrumb" aria-label="面包屑">
+    <PublicPageChrome active="research" />
+
+    <nav class="topic-breadcrumb" :aria-label="isEn ? 'Breadcrumb' : '面包屑'">
       <a href="/" class="topic-breadcrumb-home">
         <span aria-hidden="true">⌂</span>
-        <span>返回{{ publicBrandIdentity.name }}首页</span>
+        <span>{{ t('nav.backHome') }}</span>
       </a>
       <span aria-hidden="true">/</span>
-      <a href="/#research">研究方向</a>
+      <a href="/#research">{{ t('topicPage.breadcrumbResearch') }}</a>
       <span aria-hidden="true">/</span>
-      <span aria-current="page">{{ topic?.title || '专题不存在' }}</span>
+      <span aria-current="page">{{ topic?.title || t('topicPage.notFound') }}</span>
     </nav>
 
     <template v-if="topic">
@@ -94,29 +177,29 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
         <div class="topic-tags">
           <span v-for="tag in topic.tags" :key="tag">{{ tag }}</span>
         </div>
-        <p class="topic-review" :class="{ 'is-stale': contentReview.status !== 'current' }">资料核查：{{ publicContentIndexCheckedAt }} · {{ contentReview.status === 'current' ? '处于 180 天复核周期内' : contentReview.label }} · 本页为带适用条件的研究导读，不等同于独立学术审稿或论文计算复现</p>
+        <p class="topic-review" :class="{ 'is-stale': contentReview.status !== 'current' }">{{ t('topicPage.checkedPrefix') }}{{ publicContentIndexCheckedAt }} · {{ contentReview.status === 'current' ? t('topicPage.checkedCurrent') : contentReview.label }} · {{ t('topicPage.guideDisclaimer') }}</p>
         <div class="topic-hero-actions">
-          <a href="#topic-relations" class="button primary" @click.prevent="navigateToTopicSection('topic-relations')">从关键关系式开始 <span aria-hidden="true">↓</span></a>
-          <a href="#topic-papers" class="button secondary" @click.prevent="navigateToTopicSection('topic-papers')">查看代表论文 <span aria-hidden="true">↗</span></a>
-          <a href="/#research-guides" class="topic-all-guides">浏览全部专题导读 ↗</a>
+          <a href="#topic-relations" class="button primary" @click.prevent="navigateToTopicSection('topic-relations')">{{ t('topicPage.startFromRelations') }} <span aria-hidden="true">↓</span></a>
+          <a href="#topic-papers" class="button secondary" @click.prevent="navigateToTopicSection('topic-papers')">{{ t('topicPage.viewSelectedPapers') }} <span aria-hidden="true">↗</span></a>
+          <a href="/#research-guides" class="topic-all-guides">{{ t('topicPage.allGuides') }} ↗</a>
         </div>
       </header>
 
       <div v-if="currentTopicVisual" class="topic-visual-wrapper">
         <figure class="topic-visual-panel">
           <img :src="currentTopicVisual.src" :alt="currentTopicVisual.alt" width="1000" height="400" loading="lazy" decoding="async">
-          <figcaption>概念插图 · 非真实实验事件或科研数据</figcaption>
+          <figcaption>{{ t('topicPage.visualCaption') }}</figcaption>
         </figure>
-        <ul class="topic-visual-labels" aria-label="插图关键标签">
+        <ul class="topic-visual-labels" :aria-label="isEn ? 'Diagram key labels' : '插图关键标签'">
           <li v-for="label in currentTopicVisual.labels" :key="label">{{ label }}</li>
         </ul>
       </div>
 
       <div class="topic-reading-layout">
-        <aside v-if="topicDetail" class="topic-sidebar" aria-label="专题目录">
+        <aside v-if="topicDetail" class="topic-sidebar" :aria-label="t('topicPage.sidebarToggle')">
           <a href="/" class="topic-sidebar-home">
             <span class="topic-sidebar-home-icon" aria-hidden="true">⌂</span>
-            <span>返回{{ publicBrandIdentity.name }}首页</span>
+            <span>{{ t('nav.backHome') }}</span>
             <span class="topic-sidebar-home-arrow" aria-hidden="true">↗</span>
           </a>
           <div class="topic-sidebar-heading">
@@ -127,11 +210,11 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
               :aria-expanded="isTopicNavOpen"
               @click="isTopicNavOpen = !isTopicNavOpen"
             >
-              <span>专题目录</span>
+              <span>{{ t('topicPage.sidebarToggle') }}</span>
               <span aria-hidden="true">{{ isTopicNavOpen ? '−' : '+' }}</span>
             </button>
           </div>
-          <nav class="topic-local-nav" :class="{ 'is-open': isTopicNavOpen }" aria-label="专题内导航">
+          <nav class="topic-local-nav" :class="{ 'is-open': isTopicNavOpen }" :aria-label="sectionCopy.localNavAria">
             <a
               v-for="(item, index) in topicNavigation"
               :key="item.target"
@@ -180,12 +263,12 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
             <h3>{{ item.title }}</h3>
             <code class="relation-formula">{{ item.formula }}</code>
             <p>{{ item.meaning }}</p>
-            <div class="relation-note"><strong>适用条件</strong><p>{{ item.conditions }}</p></div>
-            <div class="relation-warning"><strong>不能直接推出</strong><p>{{ item.doesNotMean }}</p></div>
+            <div class="relation-note"><strong>{{ sectionCopy.applicableConditions }}</strong><p>{{ item.conditions }}</p></div>
+            <div class="relation-warning"><strong>{{ sectionCopy.doesNotFollow }}</strong><p>{{ item.doesNotMean }}</p></div>
           </article>
         </div>
         <div class="prerequisite-panel">
-          <strong>建议先掌握</strong>
+          <strong>{{ sectionCopy.recommendedPrereqs }}</strong>
           <ul><li v-for="item in topicDeepGuide.prerequisites" :key="item">{{ item }}</li></ul>
         </div>
       </section>
@@ -199,7 +282,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       <section v-if="topicDetail" class="topic-section" aria-labelledby="topic-workflow">
         <p class="eyebrow">05 / FROM MODEL TO EVIDENCE</p>
         <h2 id="topic-workflow">{{ topicSectionTitles['topic-workflow'] || '从理论模型到可检验结论' }}</h2>
-        <p class="section-intro">每一步都应保留输入、假设、软件/数据版本与可追溯证据；不能用一张灵敏度曲线替代完整的理论和实验核查。</p>
+        <p class="section-intro">{{ sectionCopy.workflowIntro }}</p>
         <ol class="topic-workflow">
           <li v-for="item in topicDetail.workflow" :key="item.step">
             <span class="workflow-step">{{ item.step }}</span>
@@ -219,11 +302,11 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
             <div>
               <h3>{{ item.title }}</h3>
               <p>{{ item.detail }}</p>
-              <p class="blueprint-output"><strong>阶段产物：</strong>{{ item.output }}</p>
+              <p class="blueprint-output"><strong>{{ sectionCopy.stageOutput }}</strong>{{ item.output }}</p>
             </div>
           </li>
         </ol>
-        <h3 class="blueprint-subheading">必须通过的物理与数值检查</h3>
+        <h3 class="blueprint-subheading">{{ sectionCopy.validationHeading }}</h3>
         <div class="interpretation-grid">
           <article v-for="item in topicDeepGuide.analysisBlueprint.validationChecks" :key="item.title" class="interpretation-card">
             <span>VALIDATION</span>
@@ -232,7 +315,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
           </article>
         </div>
         <div class="prerequisite-panel">
-          <strong>最终报告必须保留</strong>
+          <strong>{{ sectionCopy.reportingHeading }}</strong>
           <ul>
             <li v-for="item in topicDeepGuide.analysisBlueprint.reportingChecklist" :key="item">{{ item }}</li>
           </ul>
@@ -259,7 +342,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       <section v-if="topicDeepGuide" class="topic-section" aria-labelledby="topic-assumptions">
         <p class="eyebrow">08 / ASSUMPTIONS & FAILURE MODES</p>
         <h2 id="topic-assumptions">{{ topicSectionTitles['topic-assumptions'] || '研究中必须明确的假设与常见误判' }}</h2>
-        <p class="section-intro">这些检查不是形式上的免责声明，而是决定公式能否用于具体模型、数据和参数空间的条件。</p>
+        <p class="section-intro">{{ sectionCopy.assumptionsIntro }}</p>
         <div class="assumption-grid">
           <article v-for="item in topicDeepGuide.assumptions" :key="item.title" class="assumption-card">
             <span aria-hidden="true">!</span><div><h3>{{ item.title }}</h3><p>{{ item.detail }}</p></div>
@@ -280,7 +363,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       <section v-if="topicDeepGuide" class="topic-section topic-source-notes" aria-labelledby="topic-source-notes">
         <p class="eyebrow">10 / SOURCE NOTES</p>
         <h2 id="topic-source-notes">{{ topicSectionTitles['topic-source-notes'] || '关系式与方法的参考依据' }}</h2>
-        <p class="section-intro">以下是进入原始资料的起点。正式研究时应继续核对具体章节、定义、版本和原始论文，而不是只引用本页概述。</p>
+        <p class="section-intro">{{ sectionCopy.sourcesIntro }}</p>
         <div class="topic-source-grid">
           <a v-for="item in topicDeepGuide.references" :key="item.url" :href="item.url" target="_blank" rel="noopener noreferrer" class="topic-source-card">
             <strong>{{ item.title }} <span aria-hidden="true">↗</span></strong><p>{{ item.note }}</p>
@@ -291,15 +374,20 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       <section class="topic-section topic-publications" aria-labelledby="topic-papers">
         <p class="eyebrow">11 / SELECTED PAPERS</p>
         <h2 id="topic-papers">{{ topicSectionTitles['topic-papers'] || '相关代表论文' }}</h2>
-        <p class="section-intro">以下关联来自网站维护的公开专题与论文索引。具体模型假设、数值结果和实验限制应以原始论文为准；此页面不声称独立复现论文计算。</p>
+        <p class="section-intro">{{ sectionCopy.papersIntro }}</p>
         <ul>
           <li v-for="paper in relatedPapers" :key="paper.id">
             <div>
               <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} ↗</a>
               <p>{{ paper.authors.join(', ') }}</p>
-              <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.status === 'published' ? (paper.journal || '已发表') : '预印本' }}</small>
+              <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.status === 'published' ? (paper.journal || sectionCopy.publishedLabel) : sectionCopy.preprintLabel }}</small>
             </div>
-            <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+            <div class="topic-paper-links">
+              <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+              <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
+                {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
+              </button>
+            </div>
           </li>
         </ul>
       </section>
@@ -307,7 +395,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       <section v-if="topicDetail" class="topic-section topic-resource-section" aria-labelledby="topic-resources">
         <p class="eyebrow">12 / RESEARCH LINKS</p>
         <h2 id="topic-resources">{{ topicSectionTitles['topic-resources'] || '本方向常用的专业资源' }}</h2>
-        <p class="section-intro">优先链接实验合作组、学术数据库和官方软件文档。外部资源用于追溯原始论文、公开数据和工具说明，不代表本课题组对其所有结论背书。</p>
+        <p class="section-intro">{{ sectionCopy.resourcesIntro }}</p>
         <div class="topic-resource-grid">
           <a v-for="resource in topicResources" :key="resource.id" class="topic-resource-card" :href="resource.url" target="_blank" rel="noopener noreferrer">
             <span class="resource-category">{{ resource.category }}</span>
@@ -318,23 +406,27 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       </section>
 
       <footer class="topic-footer">
-        <p>本专题是带有来源入口、适用条件与失效边界的研究导读；它不替代原始论文、独立计算或实验分析复现。正式引用时请以所链接的原始来源及其版本为准。</p>
-        <router-link to="/" class="button secondary">返回{{ publicBrandIdentity.name }}首页</router-link>
+        <p>{{ sectionCopy.footerDisclaimer }}</p>
+        <router-link to="/" class="button secondary">{{ t('nav.backHome') }}</router-link>
       </footer>
         </div>
       </div>
     </template>
     <section v-else class="topic-not-found">
       <p class="eyebrow">404 / NOT FOUND</p>
-      <h1>没有找到这个研究专题。</h1>
-      <p>专题链接可能已更名，或该主题尚未公开。</p>
-      <router-link to="/" class="button primary">返回首页</router-link>
+      <h1>{{ isEn ? 'Research topic not found.' : '没有找到这个研究专题。' }}</h1>
+      <p>{{ isEn ? 'This topic link may have changed or is not public yet.' : '专题链接可能已更名，或该主题尚未公开。' }}</p>
+      <router-link to="/" class="button primary">{{ t('nav.backHomeShort') }}</router-link>
     </section>
   </main>
 </template>
 
 <style scoped>
-.research-topic-page { width:min(1280px,calc(100% - 48px)); margin:0 auto; padding:28px 0 80px; color:var(--text); }
+.research-topic-page { width:min(1280px,calc(100% - 48px)); margin:0 auto; padding:16px 0 80px; color:var(--text); }
+.topic-en-note { margin-top:14px; padding:10px 14px; border-left:3px solid var(--accent); background:var(--surface); color:var(--soft); font-size:12px; line-height:1.7; }
+.topic-paper-links { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.bibtex-copy-btn { border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--accent); padding:4px 10px; font-size:12px; cursor:pointer; }
+.bibtex-copy-btn:hover { border-color:var(--accent); }
 .topic-breadcrumb { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted); font-size:13px; margin-bottom:52px; }
 .topic-breadcrumb a { color:var(--accent); }
 .topic-breadcrumb .topic-breadcrumb-home { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:10px 14px; border:1px solid var(--accent); border-radius:10px; background:var(--accent); color:var(--accent-ink); font-size:13px; font-weight:600; text-decoration:none; transition:background .16s ease,border-color .16s ease,transform .16s ease; }

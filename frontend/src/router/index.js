@@ -3,8 +3,11 @@ import { createRouter, createWebHistory } from 'vue-router'
 const routes = [
   { path: '/', name: 'PublicHome', component: () => import('../views/PublicHomeView.vue'), meta: { public: true } },
   { path: '/research/:topic', name: 'ResearchTopic', component: () => import('../views/ResearchTopicView.vue'), props: true, meta: { public: true } },
+  { path: '/publications', name: 'PublicPublications', component: () => import('../views/PublicationsView.vue'), meta: { public: true } },
   { path: '/people', name: 'PublicPeople', component: () => import('../views/PeopleView.vue'), meta: { public: true } },
   { path: '/events', name: 'PublicEvents', component: () => import('../views/EventsView.vue'), meta: { public: true } },
+  { path: '/tools', name: 'PublicTools', component: () => import('../views/ToolsView.vue'), meta: { public: true } },
+  { path: '/join', name: 'PublicJoin', component: () => import('../views/JoinUsView.vue'), meta: { public: true } },
   { path: '/learning/:topic?', name: 'Learning', component: () => import('../views/LearningView.vue'), meta: { requiresAuth: true } },
   { path: '/feedback', component: () => import('../views/FeedbackView.vue'), meta: { requiresAuth: true } },
   { path: '/account', component: () => import('../views/AccountView.vue'), meta: { requiresAuth: true } },
@@ -77,6 +80,7 @@ const routes = [
 ]
 
 import { isDemoMode, initDemoAuth } from '../mock/isDemo'
+import { isHubEnabled } from '../utils/siteMode'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -100,6 +104,8 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   // The public website must remain available before setup and without a backend.
   if (to.meta.public) return next()
+  // Pure static public-site mode (VITE_ENABLE_HUB=false): keep internal hub routes decoupled.
+  if (!isHubEnabled()) return next({ path: '/' })
   if (to.query?.demo === '1' || to.query?.demo === 'true') {
     localStorage.setItem('labhub_force_demo', '1')
   } else if (to.query?.demo === '0' || to.query?.demo === 'false') {

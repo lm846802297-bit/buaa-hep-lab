@@ -1,0 +1,168 @@
+// Pure client-side academic search across verified public portal content.
+// Imports only from ../content/* to satisfy LAYER-001 and CONTENT-001 boundaries.
+
+import { directions, publications, publicPeople, publicResources } from '../content/lab'
+import { hepEvents } from '../content/hepEvents'
+import { directionTranslationsEn, peopleTranslationsEn, resourceDescriptionsEn } from '../content/publicI18n'
+
+function normalizeText(value) {
+  return String(value || '').trim().toLowerCase()
+}
+
+export function buildPublicSearchCorpus(locale = 'zh') {
+  const isEn = locale === 'en'
+  const items = []
+
+  for (const d of directions) {
+    const en = directionTranslationsEn[d.id] || {}
+    items.push({
+      id: `direction:${d.id}`,
+      group: 'direction',
+      title: isEn ? (en.title || d.title) : d.title,
+      subtitle: isEn ? d.title : d.en,
+      snippet: isEn ? (en.text || d.text) : d.text,
+      to: `/research/${d.id}`,
+      external: false,
+      badge: `${d.number} · ${d.symbol}`,
+      keywords: [
+        d.id, d.title, d.en, d.text, d.question, d.methods, d.probes,
+        ...(d.tags || []),
+        en.title, en.text, en.question, ...(en.tags || []),
+      ].filter(Boolean).join(' '),
+    })
+  }
+
+  for (const paper of publications) {
+    items.push({
+      id: `publication:${paper.id}`,
+      group: 'publication',
+      title: paper.title,
+      subtitle: `${paper.authors.join(', ')} · arXiv:${paper.id}`,
+      snippet: paper.journal || (isEn ? 'Preprint' : paper.summary),
+      to: `/publications?q=${encodeURIComponent(paper.id)}`,
+      externalUrl: paper.source_url,
+      external: false,
+      badge: paper.year,
+      keywords: [
+        paper.id, paper.title, paper.citation_title, paper.year,
+        paper.journal, paper.doi, paper.summary, paper.tag,
+        ...(paper.authors || []), ...(paper.tags || []), ...(paper.categories || []),
+      ].filter(Boolean).join(' '),
+    })
+  }
+
+  for (const person of publicPeople.filter(p => p.visibility === 'public')) {
+    const en = peopleTranslationsEn[person.id] || {}
+    items.push({
+      id: `person:${person.id}`,
+      group: 'person',
+      title: isEn ? `${person.english} (${person.name})` : `${person.name} / ${person.english}`,
+      subtitle: isEn ? `${en.title || person.title} · ${en.institution || person.institution}` : `${person.title} · ${person.institution}`,
+      snippet: isEn ? (en.intro || person.intro) : person.intro,
+      to: '/people',
+      external: false,
+      badge: isEn ? (en.groupRole || person.groupRole) : person.groupRole,
+      keywords: [
+        person.name, person.english, person.institution, person.title, person.field, person.intro,
+        ...(person.topics || []),
+        en.institution, en.title, en.field, en.intro, ...(en.topics || []),
+      ].filter(Boolean).join(' '),
+    })
+  }
+
+  for (const resource of publicResources) {
+    items.push({
+      id: `resource:${resource.id}`,
+      group: 'resource',
+      title: resource.name,
+      subtitle: resource.url,
+      snippet: isEn ? (resourceDescriptionsEn[resource.id] || resource.description) : resource.description,
+      to: resource.url,
+      external: true,
+      badge: resource.category,
+      keywords: [
+        resource.id, resource.name, resource.category, resource.description,
+        resourceDescriptionsEn[resource.id],
+      ].filter(Boolean).join(' '),
+    })
+  }
+
+  for (const ev of hepEvents) {
+    items.push({
+      id: `event:${ev.id}`,
+      group: 'event',
+      title: ev.name,
+      subtitle: `${ev.start}${ev.end && ev.end !== ev.start ? ` – ${ev.end}` : ''} · ${ev.city}`,
+      snippet: (ev.topics || []).join(' · '),
+      to: `/events?q=${encodeURIComponent(ev.name)}`,
+      externalUrl: ev.url,
+      external: false,
+      badge: ev.type,
+      keywords: [
+        ev.id, ev.name, ev.city, ev.type, ev.region, ev.speaker, ev.start,
+        ...(ev.topics || []),
+      ].filter(Boolean).join(' '),
+    })
+  }
+
+  items.push(
+    {
+      id: 'page:tools',
+      group: 'page',
+      title: isEn ? 'HEP Toolkits & Reproducibility Checklist' : '高能物理工具与可复现研究清单',
+      subtitle: '/tools',
+      snippet: isEn
+        ? 'Curated HEP databases, simulation frameworks, and an 8-item reproducibility checklist.'
+        : '高能物理常用数据库、计算框架与 8 项科研计算可复现检查清单。',
+      to: '/tools',
+      external: false,
+      badge: 'TOOLS',
+      keywords: 'tools toolkit madgraph feyncalc root hepdata pdg checklist reproducible 工具 清单 复现',
+    },
+    {
+      id: 'page:join',
+      group: 'page',
+      title: isEn ? 'Join Us & Academic Exchange' : '加入我们与学术交流指南',
+      subtitle: '/join',
+      snippet: isEn
+        ? 'Preparation tracks for undergraduates, MSc/PhD applicants, and visiting scholars.'
+        : '面向本科生科研训练、硕博申请及访问交流的阅读路线与官方联系渠道。',
+      to: '/join',
+      external: false,
+      badge: 'JOIN',
+      keywords: 'join us prospective students phd master undergraduate visiting collaboration 加入 招生 推免 交流 合作',
+    },
+  )
+
+  return items
+}
+
+export function searchPublicCorpus(query, { locale = 'zh', limit = 18 } = {}) {
+  const trimmed = normalizeText(query)
+  const corpus = buildPublicSearchCorpus(locale)
+  if (!trimmed) {
+    return corpus.filter(item => item.group === 'direction').slice(0, 5)
+  }
+
+  const tokens = trimmed.split(/\s+/).filter(Boolean)
+  const scored = []
+
+  for (const item of corpus) {
+    const titleNorm = normalizeText(item.title)
+    const haystack = normalizeText(`${item.title} ${item.subtitle} ${item.snippet} ${item.keywords}`)
+    if (!tokens.every(token => haystack.includes(token))) continue
+
+    let score = 0
+    if (titleNorm.includes(trimmed)) score += 10
+    for (const token of tokens) {
+      if (titleNorm.includes(token)) score += 4
+      else score += 1
+    }
+    if (item.group === 'direction') score += 2
+    if (item.group === 'publication') score += 1.5
+    scored.push({ item, score })
+  }
+
+  scored.sort((a, b) => b.score - a.score)
+  return scored.slice(0, limit).map(entry => entry.item)
+}

@@ -278,6 +278,18 @@ onBeforeUnmount(() => {
   if (peekRetractTimer) clearTimeout(peekRetractTimer)
 })
 
+function openCommandPalette() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('labhub:open-workspace-palette'))
+  }
+}
+
+function openHepTools() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: 'units' } }))
+  }
+}
+
 function openFeedback() {
   router.push(user.value?.role === 'admin' ? '/admin/feedback' : '/feedback')
 }
@@ -424,6 +436,38 @@ function logout() {
       </nav>
 
       <div class="sidebar-bottom">
+        <button
+          type="button"
+          class="sidebar-tool iso-pro"
+          aria-label="快捷命令面板 (Ctrl/Cmd+K)"
+          title="快捷命令面板 (⌘K / Ctrl+K)"
+          @click="openCommandPalette"
+        >
+          <span class="iso-layer"></span>
+          <span class="iso-layer"></span>
+          <span class="iso-layer"></span>
+          <div class="iso-icon">
+            <AppIcon name="search" :size="21" />
+          </div>
+          <div class="iso-text">快捷命令</div>
+        </button>
+
+        <button
+          type="button"
+          class="sidebar-tool iso-pro"
+          aria-label="高能物理自然单位换算工具"
+          title="高能物理自然单位换算与 arXiv 速查"
+          @click="openHepTools"
+        >
+          <span class="iso-layer"></span>
+          <span class="iso-layer"></span>
+          <span class="iso-layer"></span>
+          <div class="iso-icon">
+            <AppIcon name="atom" :size="21" />
+          </div>
+          <div class="iso-text">HEP 工具</div>
+        </button>
+
         <router-link to="/favorites" class="sidebar-tool iso-pro" aria-label="我的收藏">
           <span class="iso-layer"></span>
           <span class="iso-layer"></span>

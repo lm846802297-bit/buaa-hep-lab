@@ -174,7 +174,7 @@ watch(() => route.query.q, (newQ) => {
         <span v-if="paper.journal" class="badge">{{ paper.journal }}</span>
         <span v-if="paper.primary_category" class="badge">{{ paper.primary_category }}</span>
       </div>
-      <h2 class="academic"><a :href="paperSource(paper)" target="_blank" rel="noreferrer" v-html="renderLatex(paper.title)"></a></h2>
+      <h2 class="academic"><a :href="paperSource(paper)" target="_blank" rel="noopener noreferrer" v-html="renderLatex(paper.title)"></a></h2>
       <p class="muted">{{ paper.authors.join(' · ') }} <span v-if="paper.published_date">· {{ paper.published_date }}</span></p>
       
       <!-- 推荐理由引用小样：点击直达推荐流与评论区 -->
@@ -192,7 +192,7 @@ watch(() => route.query.q, (newQ) => {
 
       <p class="abstract" v-html="renderLatex(paper.abstract || '已保存文献链接，元数据待补全。')"></p>
       <div class="paper-actions">
-        <a class="button small secondary" :href="paperRead(paper)" target="_blank" rel="noreferrer">{{ paperReadLabel(paper) }}</a>
+        <a class="button small secondary" :href="paperRead(paper)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(paper) }}</a>
         <button
           v-if="paper.recommendation_id || paper.from_recommendation"
           class="button small secondary"

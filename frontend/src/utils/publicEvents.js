@@ -100,3 +100,57 @@ export function buildPublicIcsCalendar(events, now = new Date()) {
   lines.push('END:VCALENDAR')
   return lines.map(foldIcsLine).join('\r\n') + '\r\n'
 }
+
+function formatIcsAllDay(dateStr) {
+  return String(dateStr || '').replace(/-/g, '')
+}
+
+function nextIsoDay(dateStr) {
+  const parsed = new Date(`${dateStr}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return dateStr
+  parsed.setUTCDate(parsed.getUTCDate() + 1)
+  return parsed.toISOString().slice(0, 10)
+}
+
+export function buildCuratedHepIcsCalendar(events, now = new Date()) {
+  const items = (Array.isArray(events) ? events : []).filter(ev =>
+    ev && typeof ev.id === 'string' && typeof ev.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.start || '')
+  )
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//BUAA HEP Hub//Curated HEP Community Events//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:BUAA HEP Hub - Curated HEP Events',
+  ]
+
+  for (const ev of items) {
+    const endDate = /^\d{4}-\d{2}-\d{2}$/.test(ev.end || '') ? ev.end : ev.start
+    const descParts = [
+      ev.speaker ? `Speaker: ${ev.speaker}` : '',
+      ev.topics?.length ? `Topics: ${ev.topics.join(', ')}` : '',
+      ev.platform ? `Notes: ${ev.platform}` : '',
+      ev.fundingNote ? `Registration/Funding: ${ev.fundingNote}` : '',
+      ev.checkedOn ? `Verified on: ${ev.checkedOn}` : '',
+    ].filter(Boolean)
+
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:hep-${encodeURIComponent(ev.id)}@buaa-hep-hub.pages.dev`,
+      `DTSTAMP:${formatIcsDate(now.toISOString())}`,
+      `DTSTART;VALUE=DATE:${formatIcsAllDay(ev.start)}`,
+      `DTEND;VALUE=DATE:${formatIcsAllDay(nextIsoDay(endDate))}`,
+      `SUMMARY:${escapeIcsText(ev.name)}`,
+      ...(ev.city ? [`LOCATION:${escapeIcsText(ev.city)}`] : []),
+      ...(descParts.length ? [`DESCRIPTION:${escapeIcsText(descParts.join(' | '))}`] : []),
+      ...(ev.url ? [`URL:${escapeIcsText(ev.url)}`] : []),
+      'STATUS:CONFIRMED',
+      'END:VEVENT',
+    )
+  }
+
+  lines.push('END:VCALENDAR')
+  return lines.map(foldIcsLine).join('\r\n') + '\r\n'
+}
+

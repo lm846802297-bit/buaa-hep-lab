@@ -1,17 +1,29 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { usePublicLocale } from '../composables/usePublicLocale'
+import { isHubEnabled } from '../utils/siteMode'
 
 defineProps({ keepArtClear: Boolean })
 
-const sections = [
-  { id: 'top', number: '00', label: '首页' },
-  { id: 'research', number: '01', label: '研究方向' },
-  { id: 'research-guides', number: '02', label: '专题导读' },
-  { id: 'publications', number: '03', label: '代表成果' },
-  { id: 'physics-resources', number: '04', label: '物理资源' },
-  { id: 'about', number: '05', label: '关于我们' },
-  { id: 'collaboration', number: '06', label: '组内协作' },
+const { t } = usePublicLocale()
+const hubEnabled = computed(() => isHubEnabled())
+
+const baseSections = [
+  { id: 'top', number: '00' },
+  { id: 'research', number: '01' },
+  { id: 'research-guides', number: '02' },
+  { id: 'publications', number: '03' },
+  { id: 'physics-resources', number: '04' },
+  { id: 'about', number: '05' },
+  { id: 'collaboration', number: '06', requiresHub: true },
 ]
+
+const sections = computed(() => baseSections
+  .filter(item => !item.requiresHub || hubEnabled.value)
+  .map(item => ({
+    ...item,
+    label: t(`sectionNav.items.${item.id}`),
+  })))
 
 const activeId = ref('top')
 const isOpen = ref(false)
@@ -20,9 +32,9 @@ let animationFrame = 0
 function updateActiveSection() {
   if (typeof window === 'undefined') return
   const threshold = Math.min(window.innerHeight * 0.32, 260)
-  let current = sections[0].id
+  let current = sections.value[0]?.id || 'top'
 
-  for (const section of sections) {
+  for (const section of sections.value) {
     const element = document.getElementById(section.id)
     if (element && element.getBoundingClientRect().top <= threshold) current = section.id
   }
@@ -53,7 +65,7 @@ function navigateTo(id) {
 
 onMounted(() => {
   const initialHash = window.location.hash.slice(1)
-  if (sections.some(section => section.id === initialHash)) activeId.value = initialHash
+  if (sections.value.some(section => section.id === initialHash)) activeId.value = initialHash
 
   window.addEventListener('scroll', scheduleActiveSectionUpdate, { passive: true })
   window.addEventListener('resize', scheduleActiveSectionUpdate, { passive: true })
@@ -74,23 +86,23 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <aside class="public-section-nav" :class="{ 'public-section-nav--art-clear': keepArtClear }" aria-label="页面快捷目录">
-    <span class="public-section-nav__title" aria-hidden="true">目录</span>
+    <aside class="public-section-nav" :class="{ 'public-section-nav--art-clear': keepArtClear }" :aria-label="t('sectionNav.ariaLabel')">
+    <span class="public-section-nav__title" aria-hidden="true">{{ t('sectionNav.title') }}</span>
     <button
       class="public-section-nav__toggle"
       type="button"
       :aria-expanded="isOpen"
       aria-controls="public-section-nav-links"
-      :aria-label="isOpen ? '关闭页面目录' : '打开页面目录'"
+      :aria-label="isOpen ? t('sectionNav.closeLabel') : t('sectionNav.openLabel')"
       @click="isOpen = !isOpen"
     >
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M5 6.5h14M5 12h14M5 17.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
       </svg>
-      <span>目录</span>
+      <span>{{ t('sectionNav.title') }}</span>
     </button>
 
-    <nav id="public-section-nav-links" class="public-section-nav__links" :class="{ 'is-open': isOpen }" aria-label="页面目录">
+    <nav id="public-section-nav-links" class="public-section-nav__links" :class="{ 'is-open': isOpen }" :aria-label="t('sectionNav.navAriaLabel')">
       <a
         v-for="section in sections"
         :key="section.id"

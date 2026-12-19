@@ -1,10 +1,26 @@
 <script setup>
-import { computed, onMounted, ref, nextTick } from 'vue'
+import { computed, onMounted, ref, nextTick, watch } from 'vue'
 import { useThemeStyle } from '../composables/useThemeStyle'
+import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/PublicHomeHero.vue'
 import { lab, advisorProfile, collaborators, directions, publications, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/lab'
+import {
+  directionTranslationsEn,
+  peopleTranslationsEn,
+  publicationCategoryLabelsEn,
+  resourceCategoryLabelsEn,
+  resourceDescriptionsEn,
+} from '../content/publicI18n'
+import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
+import { filterPublications, publicationBibtex, citationText, singlePublicationBibtex } from '../utils/publications'
+import { publicationReviewStatus } from '../utils/publicationReview'
+
 const { publicColorScheme } = useThemeStyle()
+const { isEn, locale, t } = usePublicLocale()
+const hubEnabled = computed(() => isHubEnabled())
+const hubExternalUrl = computed(() => getHubExternalUrl())
+
 const filter = ref('all')
 const query = ref('')
 const selectedYear = ref('all')
@@ -15,12 +31,68 @@ const reviewNow = ref(new Date())
 const publicationReviews = computed(() => Object.fromEntries(publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value)])))
 const resourceReview = computed(() => publicationReviewStatus(publicResourceCheckedAt, reviewNow.value))
 const visiblePapers = computed(() => filterPublications(publications, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
-import { filterPublications, publicationBibtex, citationText } from '../utils/publications'
-import { publicationReviewStatus } from '../utils/publicationReview'
-async function copyCitation(paper) {
-  try { await navigator.clipboard.writeText(citationText(paper)); copyMessage.value = `已复制 arXiv:${paper.id} 的引用` }
-  catch { copyMessage.value = '复制未完成，请使用 BibTeX 下载引用' }
+
+const localizedDirections = computed(() => directions.map(d => {
+  if (!isEn.value) return d
+  const en = directionTranslationsEn[d.id]
+  return en ? { ...d, ...en } : d
+}))
+
+const localizedCategories = computed(() => [
+  { id: 'all', label: t('home.allPapers') },
+  ...publicationCategories.map(item => ({
+    id: item.id,
+    label: isEn.value ? (publicationCategoryLabelsEn[item.id] || item.label) : item.label,
+  })),
+])
+
+const localizedAdvisor = computed(() => {
+  if (!isEn.value) return advisorProfile
+  const en = peopleTranslationsEn.advisor
+  return en ? { ...advisorProfile, ...en } : advisorProfile
+})
+
+const localizedCollaborators = computed(() => collaborators.map((person, index) => {
+  if (!isEn.value) return person
+  const en = peopleTranslationsEn[`academic-guidance-${index + 1}`]
+  return en ? { ...person, ...en } : person
+}))
+
+const heroStripItems = computed(() => t('hero.strip') || [])
+
+function paperTagLabel(paper) {
+  if (!isEn.value) return paper.tag
+  return publicationCategoryLabelsEn[paper.category] || paper.tag
 }
+
+function resourceCategoryLabel(cat) {
+  if (!isEn.value) return cat
+  return resourceCategoryLabelsEn[cat] || cat
+}
+
+function resourceDesc(resource) {
+  if (!isEn.value) return resource.description
+  return resourceDescriptionsEn[resource.id] || resource.description
+}
+
+async function copyCitation(paper) {
+  try {
+    await navigator.clipboard.writeText(citationText(paper, locale.value))
+    copyMessage.value = `${t('home.copiedCitation')}${paper.id}`
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyBibtex(paper) {
+  try {
+    await navigator.clipboard.writeText(singlePublicationBibtex(paper))
+    copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
 function showRelatedPapers(event, id) {
   // Native fragment navigation handles history and focus, even without JavaScript.
   // Leave modified clicks alone so opening a separate page does not filter this one.
@@ -35,13 +107,21 @@ function moveResearchTab(event, index) {
   nextTick(() => document.getElementById(`research-tab-${target}`)?.focus())
 }
 const currentDirection = ref(0)
-const activeDirection = computed(() => directions[currentDirection.value])
+const activeDirection = computed(() => localizedDirections.value[currentDirection.value])
 const relatedResearchPapers = computed(() => activeDirection.value.references.map(id => publications.find(paper => paper.id === id)).filter(Boolean))
 const resourceCategory = ref('all')
 const resourceCategories = [...new Set(publicResources.map(resource => resource.category))]
 const visibleResources = computed(() => publicResources.filter(resource => resourceCategory.value === 'all' || resource.category === resourceCategory.value))
+
+function updateTitle() {
+  if (typeof document === 'undefined') return
+  const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
+  const focus = isEn.value ? t('brand.academicFocus') : publicBrandIdentity.academicFocus
+  document.title = `${brand} | ${focus}`
+}
+
 onMounted(() => {
-  document.title = `${publicBrandIdentity.name} | ${publicBrandIdentity.academicFocus}`
+  updateTitle()
 
   // A cross-page hash link can arrive before Vue has rendered the target section.
   // Re-apply the fragment after mount so links such as /#research-guides land correctly.
@@ -50,6 +130,8 @@ onMounted(() => {
     nextTick(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView())
   }
 })
+watch(locale, updateTitle)
+
 function downloadBibtex() {
   const entries = publicationBibtex(visiblePapers.value)
   const url = URL.createObjectURL(new Blob([entries], { type: 'text/plain;charset=utf-8' }))
@@ -60,109 +142,117 @@ function downloadBibtex() {
 <template>
   <div class="lab-public" :class="{ 'worldline-theme': publicColorScheme === 'worldline-console' }">
     <PublicHomeHero />
-    <div class="research-strip"><span>高能粒子物理唯象学</span><span>暗物质</span><span>中微子</span><span>希格斯物理</span><span>超出标准模型</span></div>
+    <div class="research-strip"><span v-for="item in heroStripItems" :key="item">{{ item }}</span></div>
 
     <section id="research" tabindex="-1" class="public-section research-section">
-      <div class="section-top"><div><span class="eyebrow">01 / RESEARCH</span><h2>让理论走向可检验的信号。</h2></div><p>从基本相互作用出发，<br>连接微观模型与实验观测。</p></div>
+      <div class="section-top"><div><span class="eyebrow">01 / RESEARCH</span><h2>{{ t('home.researchTitle') }}</h2></div><p>{{ t('home.researchLeadLine1') }}<br>{{ t('home.researchLeadLine2') }}</p></div>
       <div class="research-layout">
-        <div class="research-tabs" role="tablist" aria-label="研究方向" aria-orientation="vertical">
-          <button v-for="(d, i) in directions" :id="`research-tab-${i}`" :key="d.id" role="tab" :aria-selected="i === currentDirection" aria-controls="research-detail" :tabindex="i === currentDirection ? 0 : -1" :class="{ active: i === currentDirection }" @click="currentDirection = i" @keydown="moveResearchTab($event, i)"><span>{{ d.number }}</span><strong>{{ d.title }}</strong><span aria-hidden="true">↗</span></button>
+        <div class="research-tabs" role="tablist" :aria-label="t('nav.research')" aria-orientation="vertical">
+          <button v-for="(d, i) in localizedDirections" :id="`research-tab-${i}`" :key="d.id" role="tab" :aria-selected="i === currentDirection" aria-controls="research-detail" :tabindex="i === currentDirection ? 0 : -1" :class="{ active: i === currentDirection }" @click="currentDirection = i" @keydown="moveResearchTab($event, i)"><span>{{ d.number }}</span><strong>{{ d.title }}</strong><span aria-hidden="true">↗</span></button>
         </div>
         <article id="research-detail" class="research-detail" role="tabpanel" :aria-labelledby="`research-tab-${currentDirection}`" tabindex="0">
           <span class="research-symbol" aria-hidden="true">{{ activeDirection.symbol }}</span><span class="eyebrow">{{ activeDirection.en }}</span><h3>{{ activeDirection.title }}</h3><p>{{ activeDirection.text }}</p>
-          <dl class="research-explainer"><div><dt>研究问题</dt><dd>{{ activeDirection.question }}</dd></div><div><dt>主要方法</dt><dd>{{ activeDirection.methods }}</dd></div><div><dt>实验联系</dt><dd>{{ activeDirection.probes }}</dd></div></dl>
+          <dl class="research-explainer"><div><dt>{{ t('home.researchQuestion') }}</dt><dd>{{ activeDirection.question }}</dd></div><div><dt>{{ t('home.researchMethods') }}</dt><dd>{{ activeDirection.methods }}</dd></div><div><dt>{{ t('home.researchProbes') }}</dt><dd>{{ activeDirection.probes }}</dd></div></dl>
           <p class="research-scope">{{ activeDirection.detail }}</p>
           <div class="topic-tags"><span v-for="tag in activeDirection.tags" :key="tag">{{ tag }}</span></div>
-          <router-link class="topic-guide-entry" :to="`/research/${activeDirection.id}`" :aria-label="`阅读${activeDirection.title}专题导读`">
-            <div><span>RESEARCH GUIDE / 深入阅读</span><strong>进入{{ activeDirection.title }}专题导读</strong><small>关键关系式 · 适用条件 · 分析流程 · 专业资源</small></div>
+          <router-link class="topic-guide-entry" :to="`/research/${activeDirection.id}`" :aria-label="`${t('home.guideEnterPrefix')}${activeDirection.title}${t('home.guideEnterSuffix')}`">
+            <div><span>{{ t('home.guideEyebrow') }}</span><strong>{{ t('home.guideEnterPrefix') }}{{ activeDirection.title }}{{ t('home.guideEnterSuffix') }}</strong><small>{{ t('home.guideSubtitle') }}</small></div>
             <span class="topic-guide-arrow" aria-hidden="true">↗</span>
           </router-link>
-          <div class="research-evidence"><h4>相关研究选读</h4><ul><li v-for="paper in relatedResearchPapers" :key="paper.id"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} <span aria-hidden="true">↗</span></a><small>arXiv:{{ paper.id }}</small></li></ul></div>
-          <a href="#publications" class="button secondary related-papers" @click="showRelatedPapers($event, activeDirection.id)">本方向代表论文 · <span lang="en">Selected papers</span></a>
+          <div class="research-evidence"><h4>{{ t('home.relatedReading') }}</h4><ul><li v-for="paper in relatedResearchPapers" :key="paper.id"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} <span aria-hidden="true">↗</span></a><small>arXiv:{{ paper.id }}</small></li></ul></div>
+          <a v-if="!isEn" href="#publications" class="button secondary related-papers" @click="showRelatedPapers($event, activeDirection.id)">本方向代表论文 · <span lang="en">Selected papers</span></a>
+          <a v-else href="#publications" class="button secondary related-papers" @click="showRelatedPapers($event, activeDirection.id)">Selected papers for this topic →</a>
         </article>
       </div>
-      <noscript><div class="research-static"><h3>全部研究方向</h3><article v-for="direction in directions" :key="direction.id"><h4>{{ direction.title }}</h4><p>{{ direction.text }}</p><dl><dt>研究问题</dt><dd>{{ direction.question }}</dd><dt>主要方法</dt><dd>{{ direction.methods }}</dd><dt>实验联系</dt><dd>{{ direction.probes }}</dd></dl><p>{{ direction.detail }}</p></article></div></noscript>
+      <noscript><div class="research-static"><h3>{{ t('home.researchAllHeading') }}</h3><article v-for="direction in localizedDirections" :key="direction.id"><h4>{{ direction.title }}</h4><p>{{ direction.text }}</p><dl><dt>{{ t('home.researchQuestion') }}</dt><dd>{{ direction.question }}</dd><dt>{{ t('home.researchMethods') }}</dt><dd>{{ direction.methods }}</dd><dt>{{ t('home.researchProbes') }}</dt><dd>{{ direction.probes }}</dd></dl><p>{{ direction.detail }}</p></article></div></noscript>
     </section>
 
     <section id="research-guides" class="public-section research-guides-section" aria-labelledby="research-guides-title">
       <div class="section-top">
-        <div><span class="eyebrow">02 / RESEARCH GUIDES</span><h2 id="research-guides-title">从概念出发，沿着证据深入。</h2></div>
-        <p>五个方向，各有一份可继续阅读的专题导读。<br>公式附带适用条件，结论标明模型与数据边界。</p>
+        <div><span class="eyebrow">02 / RESEARCH GUIDES</span><h2 id="research-guides-title">{{ t('home.guidesTitle') }}</h2></div>
+        <p>{{ t('home.guidesLeadLine1') }}<br>{{ t('home.guidesLeadLine2') }}</p>
       </div>
       <div class="research-guide-grid">
-        <article v-for="direction in directions" :key="direction.id" class="research-guide-card">
+        <article v-for="direction in localizedDirections" :key="direction.id" class="research-guide-card">
           <div class="research-guide-top"><span>{{ direction.number }} / TOPIC GUIDE</span><span class="research-guide-symbol" aria-hidden="true">{{ direction.symbol }}</span></div>
           <p class="research-guide-kicker">{{ direction.en }}</p>
           <h3>{{ direction.title }}</h3>
           <p class="research-guide-summary">{{ direction.text }}</p>
-          <div class="research-guide-question"><span>核心问题</span><p>{{ direction.question }}</p></div>
+          <div class="research-guide-question"><span>{{ t('home.coreQuestion') }}</span><p>{{ direction.question }}</p></div>
           <div class="research-guide-tags"><span v-for="tag in direction.tags.slice(0, 3)" :key="tag">{{ tag }}</span></div>
-          <a :href="'/research/' + direction.id" class="button primary research-guide-open">打开专题导读 <span aria-hidden="true">↗</span></a>
+          <a :href="'/research/' + direction.id" class="button primary research-guide-open">{{ t('home.openGuide') }} <span aria-hidden="true">↗</span></a>
         </article>
       </div>
-      <p class="research-guides-note">导读用于建立概念地图与追溯原始来源；不替代论文原文、独立计算或实验分析复现。</p>
+      <p class="research-guides-note">{{ t('home.guidesNote') }}</p>
     </section>
 
     <section id="publications" tabindex="-1" aria-labelledby="publications-title" class="public-section publications-section">
-      <div class="section-top"><div><span class="eyebrow">03 / SELECTED PUBLICATIONS</span><h2 id="publications-title">以研究回应问题。</h2></div><button class="button secondary" :disabled="!visiblePapers.length" @click="downloadBibtex">导出 BibTeX <span aria-hidden="true">↓</span></button></div>
-      <p class="section-description">以下为公开代表成果选录，非完整或最新论文列表。16 篇选录已由课题组确认，书目信息交叉核对至 arXiv 与 INSPIRE-HEP；最近核对：2026-10-20。</p>
-      <div class="publication-controls"><div class="segmented" aria-label="论文主题筛选"><button v-for="item in [{ id: 'all', label: '全部成果' }, ...publicationCategories]" :key="item.id" :aria-pressed="filter === item.id" :class="{ selected: filter === item.id }" @click="filter = item.id">{{ item.label }}</button></div><label class="paper-search"><span class="sr-only">搜索论文标题、作者、编号、DOI、期刊或主题</span><input v-model="query" type="search" placeholder="搜索标题、作者、编号或 DOI"/></label></div>
-      <div class="publication-options"><label>年份 <select v-model="selectedYear" aria-label="论文年份"><option value="all">全部年份</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>排序 <select v-model="sortOrder" aria-label="论文排序"><option value="newest">年份由新到旧</option><option value="oldest">年份由旧到新</option></select></label><p role="status">显示 {{ visiblePapers.length }} / {{ publications.length }} 篇</p></div>
+      <div class="section-top">
+        <div><span class="eyebrow">03 / SELECTED PUBLICATIONS</span><h2 id="publications-title">{{ t('home.publicationsTitle') }}</h2></div>
+        <div class="publications-header-actions">
+          <router-link to="/publications" class="button primary">{{ t('home.publicationsFullLink') }} <span aria-hidden="true">→</span></router-link>
+          <button class="button secondary" :disabled="!visiblePapers.length" @click="downloadBibtex">{{ t('home.exportBibtex') }} <span aria-hidden="true">↓</span></button>
+          <a href="/rss.xml" class="button ghost" target="_blank" rel="noopener noreferrer">{{ t('home.rssFeed') }} <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <p class="section-description">{{ t('home.publicationsDesc') }}</p>
+      <div class="publication-controls"><div class="segmented" :aria-label="t('publicationsPage.categoryAria')"><button v-for="item in localizedCategories" :key="item.id" :aria-pressed="filter === item.id" :class="{ selected: filter === item.id }" @click="filter = item.id">{{ item.label }}</button></div><label class="paper-search"><span class="sr-only">{{ t('home.searchSrLabel') }}</span><input v-model="query" type="search" :placeholder="t('home.searchPlaceholder')"/></label></div>
+      <div class="publication-options"><label>{{ t('home.yearLabel') }} <select v-model="selectedYear" :aria-label="t('home.yearLabel')"><option value="all">{{ t('home.allYears') }}</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>{{ t('home.sortLabel') }} <select v-model="sortOrder" :aria-label="t('home.sortLabel')"><option value="newest">{{ t('home.sortNewest') }}</option><option value="oldest">{{ t('home.sortOldest') }}</option></select></label><p role="status">{{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ publications.length }} {{ t('home.showingUnit') }}</p></div>
       <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
       <div class="paper-list">
         <article v-for="paper in visiblePapers" :key="paper.id" class="public-paper">
           <div class="paper-year">{{ paper.year }}<small>hep-ph</small></div>
-          <div class="paper-content"><div class="paper-heading"><span class="paper-tag">{{ paper.tag }}</span><span class="paper-status">{{ paper.status === 'published' ? '已发表' : '预印本' }}</span></div>
+          <div class="paper-content"><div class="paper-heading"><span class="paper-tag">{{ paperTagLabel(paper) }}</span><span class="paper-status">{{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}</span></div>
             <h3><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a></h3>
             <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
-            <p class="paper-summary">{{ paper.summary }}</p>
-            <p class="paper-journal">{{ paper.journal || '预印本 · 暂未检索到期刊出版记录' }}</p>
+            <p v-if="!isEn && paper.summary" class="paper-summary">{{ paper.summary }}</p>
+            <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
             <a v-if="paper.doi" :href="`https://doi.org/${paper.doi}`" target="_blank" rel="noopener noreferrer" class="paper-doi">DOI: {{ paper.doi }}</a>
             <p class="paper-verification" :class="{ 'is-stale': publicationReviews[paper.id].status !== 'current' }">arXiv:{{ paper.id }} · {{ publicationReviews[paper.id].label }}</p>
-            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`阅读论文 ${paper.id}`">arXiv ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`核对论文 ${paper.id} 的 INSPIRE 记录`">INSPIRE ↗</a><button @click="copyCitation(paper)" :aria-label="`复制论文 ${paper.id} 的引用`">复制引用</button></div>
+            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><button type="button" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ t('home.copyCitation') }}</button><button type="button" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ t('home.copyBibtex') }}</button></div>
           </div>
         </article>
-        <div v-if="!visiblePapers.length" class="paper-empty">没有匹配的论文。<button class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">清除筛选</button></div>
+        <div v-if="!visiblePapers.length" class="paper-empty">{{ t('home.noPapers') }}<button class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button></div>
       </div>
     </section>
 
     <section id="physics-resources" class="public-section physics-resources-section" aria-labelledby="physics-resources-title">
-      <div class="section-top"><div><span class="eyebrow">04 / PHYSICS RESOURCES</span><h2 id="physics-resources-title">让每一步探索，都有可靠的起点。</h2></div><p>文献、数据与计算工具，<br>从官方来源继续深入。</p></div>
-      <p class="section-description">精选常用物理网站，点击在新标签页打开。各站点的资料、软件和使用条件以原始来源为准。</p>
-      <div class="physics-resource-controls" role="group" aria-label="物理资源分类"><button type="button" :aria-pressed="resourceCategory === 'all'" :class="{ selected: resourceCategory === 'all' }" @click="resourceCategory = 'all'">全部资源</button><button v-for="category in resourceCategories" :key="category" type="button" :aria-pressed="resourceCategory === category" :class="{ selected: resourceCategory === category }" @click="resourceCategory = category">{{ category }}</button></div>
-      <p class="physics-resource-count" role="status">显示 {{ visibleResources.length }} / {{ publicResources.length }} 项资源</p>
-      <div class="physics-resource-grid"><article v-for="resource in visibleResources" :key="resource.id" class="physics-resource-card"><span>{{ resource.category }}</span><h3><a :href="resource.url" target="_blank" rel="noopener noreferrer" :aria-label="resource.name + '（新标签页）'">{{ resource.name }} <span aria-hidden="true">↗</span></a></h3><p>{{ resource.description }}</p></article></div>
-      <p class="physics-resource-note" :class="{ 'is-stale': resourceReview.status !== 'current' }">资源说明核对：{{ publicResourceCheckedAt }} · {{ resourceReview.status === 'current' ? '处于 180 天复核周期内' : resourceReview.label }}。站内仅提供导航，不代管第三方数据或计算服务。</p>
+      <div class="section-top"><div><span class="eyebrow">04 / PHYSICS RESOURCES</span><h2 id="physics-resources-title">{{ t('home.resourcesTitle') }}</h2></div><p>{{ t('home.resourcesLeadLine1') }}<br>{{ t('home.resourcesLeadLine2') }}</p></div>
+      <p class="section-description">{{ t('home.resourcesDesc') }}</p>
+      <div class="physics-resource-controls" role="group" :aria-label="t('nav.resources')"><button type="button" :aria-pressed="resourceCategory === 'all'" :class="{ selected: resourceCategory === 'all' }" @click="resourceCategory = 'all'">{{ t('home.allResources') }}</button><button v-for="category in resourceCategories" :key="category" type="button" :aria-pressed="resourceCategory === category" :class="{ selected: resourceCategory === category }" @click="resourceCategory = category">{{ resourceCategoryLabel(category) }}</button></div>
+      <p class="physics-resource-count" role="status">{{ t('home.resourcesCountPrefix') }} {{ visibleResources.length }} / {{ publicResources.length }} {{ t('home.resourcesCountUnit') }}</p>
+      <div class="physics-resource-grid"><article v-for="resource in visibleResources" :key="resource.id" class="physics-resource-card"><span>{{ resourceCategoryLabel(resource.category) }}</span><h3><a :href="resource.url" target="_blank" rel="noopener noreferrer" :aria-label="resource.name + (isEn ? ' (new tab)' : '（新标签页）')">{{ resource.name }} <span aria-hidden="true">↗</span></a></h3><p>{{ resourceDesc(resource) }}</p></article></div>
+      <p class="physics-resource-note" :class="{ 'is-stale': resourceReview.status !== 'current' }">{{ t('home.resourcesCheckedPrefix') }}{{ publicResourceCheckedAt }} · {{ resourceReview.status === 'current' ? t('home.resourcesCheckedCurrent') : resourceReview.label }}{{ t('home.resourcesNoteTail') }}</p>
     </section>
 
     <section id="about" class="public-section about-section">
-      <div><span class="eyebrow">05 / ABOUT THE GROUP</span><h2>保持好奇，<br>一起探索基本规律。</h2><p>依托{{ lab.institution }}，聚焦{{ lab.field }}。我们在理论研究、文献研读与学术讨论中，探索新的物理可能性。</p></div>
+      <div><span class="eyebrow">05 / ABOUT THE GROUP</span><h2>{{ t('home.aboutTitleLine1') }}<br>{{ t('home.aboutTitleLine2') }}</h2><p>{{ isEn ? t('home.aboutLead') : `依托${lab.institution}，聚焦${lab.field}。我们在理论研究、文献研读与学术讨论中，探索新的物理可能性。` }}</p></div>
       <div class="about-details">
-        <div class="academic-partner" role="group" :aria-label="advisorProfile.groupRole + '：' + advisorProfile.name">
-          <span>{{ advisorProfile.groupRole }}</span>
-          <strong>{{ advisorProfile.name }} <small> / {{ advisorProfile.english }}</small></strong>
-          <p class="partner-affiliation">{{ advisorProfile.institution }} · {{ advisorProfile.title }}</p>
-          <p>{{ advisorProfile.intro }}</p>
-          <p class="partner-topics">研究方向：{{ advisorProfile.topics.join('、') }}</p>
-          <a :href="advisorProfile.source" target="_blank" rel="noopener noreferrer">北京航空航天大学学院主页 ↗</a>
-          <a href="#publications">查看代表成果 ↓</a>
+        <div class="academic-partner" role="group" :aria-label="`${localizedAdvisor.groupRole}：${localizedAdvisor.name}`">
+          <span>{{ localizedAdvisor.groupRole }}</span>
+          <strong>{{ localizedAdvisor.name }} <small> / {{ localizedAdvisor.english }}</small></strong>
+          <p class="partner-affiliation">{{ localizedAdvisor.institution }} · {{ localizedAdvisor.title }}</p>
+          <p>{{ localizedAdvisor.intro }}</p>
+          <p class="partner-topics">{{ t('home.topicsPrefix') }}{{ localizedAdvisor.topics.join(isEn ? ', ' : '、') }}</p>
+          <a :href="localizedAdvisor.source" target="_blank" rel="noopener noreferrer">{{ t('home.buaaHomepage') }} ↗</a>
+          <router-link to="/publications">{{ t('home.viewSelectedPapers') }} →</router-link>
         </div>
-        <div v-for="person in collaborators" :key="person.source" class="academic-partner" role="group" :aria-label="person.groupRole + '：' + person.name">
+        <div v-for="person in localizedCollaborators" :key="person.source" class="academic-partner" role="group" :aria-label="`${person.groupRole}：${person.name}`">
           <span>{{ person.groupRole }}</span>
           <strong>{{ person.name }} <small> / {{ person.english }}</small></strong>
           <p class="partner-affiliation">{{ person.institution }} · {{ person.title }}</p>
           <p>{{ person.intro }}</p>
-          <p class="partner-topics">研究方向：{{ person.topics.join('、') }}</p>
+          <p class="partner-topics">{{ t('home.topicsPrefix') }}{{ person.topics.join(isEn ? ', ' : '、') }}</p>
           <p v-for="highlight in person.highlights" :key="highlight">{{ highlight }}</p>
-          <a :href="person.source" target="_blank" rel="noopener noreferrer">北京大学教师主页 ↗</a>
+          <a :href="person.source" target="_blank" rel="noopener noreferrer">{{ t('home.pkuHomepage') }} ↗</a>
         </div>
-        <div><span>研究领域</span><strong>{{ lab.field }}</strong></div>
-        <p>更多成员介绍与学术活动将在确认后补充。</p>
+        <div><span>{{ t('home.researchFieldLabel') }}</span><strong>{{ isEn ? t('brand.field') : lab.field }}</strong></div>
+        <p>{{ t('home.moreMembersNote') }}</p>
       </div>
     </section>
 
-    <section id="collaboration" class="public-section collaboration-section"><div><span class="eyebrow">RESEARCH, TOGETHER</span><h2>把日常协作，留给更好的研究。</h2><p>组会安排、文献讨论与研习资料，在同一个工作台持续积累。</p><router-link to="/hub" class="button primary">进入组内协作 <span aria-hidden="true">↗</span></router-link></div><div class="hub-module-list"><span><i>01</i> 组会与学术日程 <small>SEMINARS</small></span><span><i>02</i> 文献推荐与讨论 <small>LITERATURE</small></span><span><i>03</i> 资料库与个人收藏 <small>RESOURCES</small></span><p>工作台需登录访问 · 首次使用由管理员初始化</p></div></section>
-    <footer class="public-footer"><span>{{ lab.shortName }}<small>{{ lab.name }}<template v-if="lab.provisional">（暂定名称）</template></small></span><span>基于 <a href="https://github.com/Chocologism/lab-orbit" target="_blank" rel="noopener noreferrer">LabOrbit</a> 定制 · 非学校官方门户</span><a href="#top">回到顶部 ↑</a></footer>
+    <section v-if="hubEnabled || hubExternalUrl" id="collaboration" class="public-section collaboration-section"><div><span class="eyebrow">RESEARCH, TOGETHER</span><h2>{{ t('home.collabTitle') }}</h2><p>{{ t('home.collabDesc') }}</p><router-link v-if="hubEnabled" to="/hub" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></router-link><a v-else-if="hubExternalUrl" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></a></div><div class="hub-module-list"><span><i>01</i> {{ t('home.collabModule1') }} <small>SEMINARS</small></span><span><i>02</i> {{ t('home.collabModule2') }} <small>LITERATURE</small></span><span><i>03</i> {{ t('home.collabModule3') }} <small>RESOURCES</small></span><p>{{ t('home.collabNote') }}</p></div></section>
+    <footer class="public-footer"><span>{{ isEn ? t('brand.name') : lab.shortName }}<small>{{ isEn ? t('brand.labName') : lab.name }}<template v-if="lab.provisional">（{{ t('brand.provisional') }}）</template></small></span><span>{{ t('home.footerAffiliation') }} · <router-link to="/publications">{{ t('nav.publicationsFull') }}</router-link> · <router-link to="/tools">{{ t('nav.tools') }}</router-link> · <router-link to="/join">{{ t('nav.join') }}</router-link> · <a href="/rss.xml" target="_blank" rel="noopener noreferrer">RSS</a></span><a href="#top">{{ t('nav.top') }} ↑</a></footer>
   </div>
 </template>
 
@@ -880,5 +970,11 @@ h1.hero-title span { color:var(--accent); }
   .hero-visual-controls { top: 10px; right: 10px; gap: 2px; padding: 4px; }
   .hero-visual-controls button { min-height: 28px; padding: 5px 7px; font-size: 9px; }
   .lab-public.hero-visual-terminal .collision-figure figcaption { bottom: 10px; }
+}
+.publications-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
 </style>

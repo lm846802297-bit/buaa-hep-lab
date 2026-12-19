@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { directions, publications, publicPeople, publicResources } from '../content/lab'
+import { hepEvents } from '../content/hepEvents'
+import { buildPublicSearchCorpus, searchPublicCorpus } from './publicSearch'
+
+describe('publicSearch academic corpus and ranking', () => {
+  it('indexes all verified public records across directions, papers, people, resources, HEP events, and portal pages', () => {
+    const corpus = buildPublicSearchCorpus('zh')
+    const publicFacultyCount = publicPeople.filter(p => p.visibility === 'public').length
+    const portalPageCount = corpus.filter(item => item.group === 'page').length
+    expect(portalPageCount).toBe(2)
+    const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + portalPageCount
+    expect(corpus).toHaveLength(expectedTotal)
+  })
+
+  it('returns the five research directions when the query is empty', () => {
+    const results = searchPublicCorpus('', { locale: 'zh' })
+    expect(results).toHaveLength(5)
+    expect(results.every(item => item.group === 'direction')).toBe(true)
+  })
+
+  it('matches papers by arXiv ID, English title terms, Chinese keywords, and portal pages', () => {
+    const byId = searchPublicCorpus('2603.17237', { locale: 'en' })
+    expect(byId.some(item => item.id === 'publication:2603.17237')).toBe(true)
+
+    const byChinese = searchPublicCorpus('暗物质', { locale: 'zh' })
+    expect(byChinese.some(item => item.id === 'direction:dark')).toBe(true)
+
+    const byEvent = searchPublicCorpus('FCC Week', { locale: 'en' })
+    expect(byEvent.some(item => item.group === 'event')).toBe(true)
+
+    const byPortalPage = searchPublicCorpus('reproducibility', { locale: 'en' })
+    expect(byPortalPage.some(item => item.to === '/tools')).toBe(true)
+  })
+})
