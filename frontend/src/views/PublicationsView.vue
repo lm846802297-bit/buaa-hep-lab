@@ -216,7 +216,7 @@ watch(locale, updateTitle)
 
         <label class="select-control">
           <span>{{ t('home.yearLabel') }}</span>
-          <select v-model="selectedYear" :aria-label="t('home.yearLabel')">
+          <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')">
             <option value="all">{{ t('home.allYears') }}</option>
             <option v-for="year in years" :key="year" :value="year">{{ year }}</option>
           </select>
@@ -224,7 +224,7 @@ watch(locale, updateTitle)
 
         <label class="select-control">
           <span>{{ t('home.sortLabel') }}</span>
-          <select v-model="sortOrder" :aria-label="t('home.sortLabel')">
+          <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')">
             <option value="newest">{{ t('home.sortNewest') }}</option>
             <option value="oldest">{{ t('home.sortOldest') }}</option>
           </select>

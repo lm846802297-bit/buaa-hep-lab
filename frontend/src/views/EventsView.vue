@@ -353,6 +353,7 @@ watch(locale, updateTitle)
 .badge-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
 .event-badge { padding:2px 8px; border:1px solid var(--accent); border-radius:999px; color:var(--accent); font-size:11px; }
 .event-badge.muted { border-color:var(--line); color:var(--muted); }
+.event-main { min-width:0; overflow-wrap:anywhere; }
 .event-main h3 { margin:0 0 10px; font-size:19px; font-weight:500; line-height:1.5; }
 .event-main h3 a { color:var(--text); text-decoration:none; }
 .event-main h3 a:hover { color:var(--accent); }

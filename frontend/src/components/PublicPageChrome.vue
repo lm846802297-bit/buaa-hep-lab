@@ -185,9 +185,6 @@ function closeMenu() {
 }
 
 @media (max-width: 900px) {
-  .public-subpage-header {
-    padding-right: 52px;
-  }
   .subpage-menu-toggle {
     display: inline-flex;
     align-items: center;
