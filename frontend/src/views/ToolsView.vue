@@ -1,15 +1,25 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
-import { researchTopicResourcesEn } from '../content/researchTopicsEn'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+
+const CHECKLIST_STORAGE_KEY = 'buaa_hep_repro_checklist_v1'
+const enTopicResources = shallowRef(null)
+async function ensureEnTopicResources() {
+  if (enTopicResources.value) return enTopicResources.value
+  const mod = await import('../content/researchTopicsEn')
+  enTopicResources.value = mod.researchTopicResourcesEn || {}
+  return enTopicResources.value
+}
 import { reproductionChecklist } from '../content/learning'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
 
 const { isEn, locale, t } = usePublicLocale()
+watch(isEn, enabled => { if (enabled) void ensureEnTopicResources() }, { immediate: true })
 
 const checklistEn = [
   'Research question, model definition, field content, and parameter normalizations',
@@ -25,6 +35,40 @@ const checklistEn = [
 const categoryFilter = ref('all')
 const query = ref('')
 const copiedChecklist = ref(false)
+const checkedIndices = ref([])
+
+function loadChecklistState() {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
+  try {
+    const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      checkedIndices.value = parsed.filter(n => Number.isInteger(n) && n >= 0 && n < 32)
+    }
+  } catch {}
+}
+
+function persistChecklistState() {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checkedIndices.value))
+  } catch {}
+}
+
+function toggleChecklistItem(idx) {
+  if (checkedIndices.value.includes(idx)) {
+    checkedIndices.value = checkedIndices.value.filter(i => i !== idx)
+  } else {
+    checkedIndices.value = [...checkedIndices.value, idx].sort((a, b) => a - b)
+  }
+  persistChecklistState()
+}
+
+function resetChecklist() {
+  checkedIndices.value = []
+  persistChecklistState()
+}
 
 const mergedTools = computed(() => {
   const seen = new Map()
@@ -40,7 +84,7 @@ const mergedTools = computed(() => {
   }
   for (const res of researchTopicResources) {
     if (seen.has(res.url)) continue
-    const en = researchTopicResourcesEn[res.id]
+    const en = enTopicResources.value?.[res.id]
     seen.set(res.url, {
       id: res.id,
       name: res.name,
@@ -79,7 +123,11 @@ async function copyChecklistMarkdown() {
   const heading = isEn.value
     ? '# HEP Phenomenology Reproducibility Checklist'
     : '# 高能粒子物理唯象研究可复现检查清单'
-  const lines = [heading, '', ...activeChecklist.value.map(item => `- [ ] ${item}`)]
+  const lines = [
+    heading,
+    '',
+    ...activeChecklist.value.map((item, idx) => `- [${checkedIndices.value.includes(idx) ? 'x' : ' '}] ${item}`),
+  ]
   try {
     await navigator.clipboard.writeText(lines.join('\n'))
     copiedChecklist.value = true
@@ -92,10 +140,18 @@ async function copyChecklistMarkdown() {
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
-  document.title = `${t('toolsPage.pageTitle')} | ${brand}`
+  syncPublicHeadMeta({
+    path: '/tools',
+    title: `${t('toolsPage.pageTitle')} | ${brand}`,
+    description: t('toolsPage.intro'),
+    locale: locale.value,
+  })
 }
 
-onMounted(updateTitle)
+onMounted(() => {
+  loadChecklistState()
+  updateTitle()
+})
 watch(locale, updateTitle)
 </script>
 
@@ -178,14 +234,27 @@ watch(locale, updateTitle)
           <h2>{{ t('toolsPage.checklistHeading') }}</h2>
           <p class="section-intro">{{ t('toolsPage.checklistIntro') }}</p>
         </div>
-        <button type="button" class="button primary" @click="copyChecklistMarkdown">
-          {{ copiedChecklist ? t('toolsPage.copiedChecklist') : t('toolsPage.copyChecklist') }}
-        </button>
+        <div class="checklist-actions">
+          <span class="count-badge" aria-live="polite">{{ t('toolsPage.checklistProgress') }}: {{ checkedIndices.length }} / {{ activeChecklist.length }}</span>
+          <button v-if="checkedIndices.length" type="button" class="button secondary" @click="resetChecklist">{{ t('toolsPage.resetChecklist') }}</button>
+          <button type="button" class="button primary" @click="copyChecklistMarkdown">
+            {{ copiedChecklist ? t('toolsPage.copiedChecklist') : t('toolsPage.copyChecklist') }}
+          </button>
+        </div>
       </div>
+      <p class="checklist-hint">{{ t('toolsPage.checklistSavedHint') }}</p>
       <ol class="checklist-grid">
-        <li v-for="(item, idx) in activeChecklist" :key="item" class="checklist-item">
-          <span class="check-index">{{ String(idx + 1).padStart(2, '0') }}</span>
-          <span>{{ item }}</span>
+        <li v-for="(item, idx) in activeChecklist" :key="idx" class="checklist-item" :class="{ 'is-checked': checkedIndices.includes(idx) }">
+          <label class="checklist-label">
+            <input
+              type="checkbox"
+              class="checklist-checkbox"
+              :checked="checkedIndices.includes(idx)"
+              @change="toggleChecklistItem(idx)"
+            />
+            <span class="check-index">{{ String(idx + 1).padStart(2, '0') }}</span>
+            <span class="check-text">{{ item }}</span>
+          </label>
         </li>
       </ol>
     </section>
@@ -470,5 +539,16 @@ watch(locale, updateTitle)
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+.checklist-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.checklist-hint { margin:0 0 14px; font-size:12.5px; color:var(--muted); }
+.checklist-label { display:flex; align-items:flex-start; gap:10px; width:100%; cursor:pointer; }
+.checklist-checkbox { margin-top:3px; width:16px; height:16px; accent-color:var(--accent); flex:0 0 auto; cursor:pointer; }
+.checklist-item.is-checked { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--surface, transparent)); }
+.checklist-item.is-checked .check-text { text-decoration:line-through; opacity:0.78; }
+@media print {
+  .breadcrumb, .tools-controls, .checklist-actions, .checklist-hint, .page-footer { display:none !important; }
+  .tools-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
+  .tool-card, .checklist-item { break-inside:avoid; background:#fff; border-color:#ccc; }
 }
 </style>

@@ -432,42 +432,18 @@ try {
   await page.bringToFront()
   await page.waitForFunction(() => document.visibilityState === 'visible')
   await page.locator('.topic-guide-entry').first().click()
-  // Capture the short transition before waiting for the lazy-loaded destination view.
-  await expect(page.locator('.worldline-shift-overlay')).toBeVisible()
-  await expect(page.locator('.worldline-shift-overlay__hud')).toBeVisible()
   await expect(page.locator('.research-topic-page')).toBeVisible()
-  // The 1.8 s effect can finish while a lazy route chunk is resolving; assert the
-  // captured phase state rather than requiring the transient overlay to remain mounted.
-  await page.waitForFunction(() => window.__worldlineReadoutSnapshot, null, { timeout: 1500 })
-  const readoutSnapshot = await page.evaluate(() => window.__worldlineReadoutSnapshot || null)
-  check(Boolean(readoutSnapshot?.timelineActive), 'route-triggered worldline keyframes are active during the captured readout phase')
-  check(readoutSnapshot?.phase === 'readout', 'route-triggered HUD snapshot belongs to the readout DOM phase: ' + readoutSnapshot?.phase)
-  await page.screenshot({ path: resolve(output, 'worldline-1440-shift-readout.png') })
-  check(Boolean(readoutSnapshot.backdropVisible), 'Worldline Console enables the clockwork and scientific-drawing background')
-  check(Boolean(readoutSnapshot.backdropShifting), 'route-triggered transition activates the technical backdrop during readout')
-  check(readoutSnapshot.ringCount === 2, 'route-triggered transition draws two expanding instrument-wave rings')
-  check(Boolean(readoutSnapshot.hudVisible), 'route transition retains the HUD readout panel')
-  check(readoutSnapshot.hudAnimationName === 'none', 'worldline HUD is phase-locked instead of racing a wall-clock fade')
-  check(Number(readoutSnapshot.hudOpacity) >= 0.98, 'worldline HUD is fully readable during readout: ' + readoutSnapshot.hudOpacity)
-  check(
-    readoutSnapshot.hudBackgroundColor !== 'rgba(0, 0, 0, 0)'
-      && readoutSnapshot.hudBackgroundColor !== 'transparent'
-      && !/^rgba?\(\s*0\s*,\s*0\s*,\s*0/.test(readoutSnapshot.hudBackgroundColor),
-    'worldline shift HUD uses a light, high-contrast paper panel'
-  )
-  await page.waitForFunction(() => window.__worldlinePhaseLog?.includes('decay') && window.__worldlineDecaySnapshot, null, { timeout: 1500 })
-  const decaySnapshot = await page.evaluate(() => window.__worldlineDecaySnapshot || null)
-  check(decaySnapshot?.phase === 'decay', 'route-triggered HUD reaches the decay DOM phase: ' + decaySnapshot?.phase)
-  check(decaySnapshot?.animationName === 'worldline-hud-decay', 'route-triggered HUD starts its dedicated decay animation: ' + decaySnapshot?.animationName)
-  await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0, { timeout: 2500 })
+  // Route navigation must not pop up the Worldline Shift modal overlay.
+  await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0)
+  await expect(page.locator('.worldline-shift-overlay__hud')).toHaveCount(0)
+  check(!(await page.locator('body').innerText()).includes('世界线变动'), 'navigating to a research topic never displays the Worldline Shift popup')
+  check(await page.locator('.worldline-technical-backdrop').isVisible(), 'Worldline Console keeps the clockwork and scientific-drawing background on route navigation')
   const phaseLog = await page.evaluate(() => {
     if (window.__worldlinePhaseListener) window.removeEventListener('worldline:phase', window.__worldlinePhaseListener)
     delete window.__worldlinePhaseListener
     return Array.isArray(window.__worldlinePhaseLog) ? window.__worldlinePhaseLog : []
   })
-  const expectedPhases = ['ignite', 'propagate', 'disrupt', 'readout', 'decay', 'idle']
-  const phasePositions = expectedPhases.map(phase => phaseLog.indexOf(phase))
-  check(phasePositions.every((position, index) => position >= 0 && (index === 0 || position > phasePositions[index - 1])), 'route-triggered worldline timeline follows ignite → propagate → disrupt → readout → decay → idle')
+  check(phaseLog.length === 0, 'route navigation does not trigger a Worldline Shift timeline overlay')
   check(await page.locator('html').getAttribute('data-color-scheme') === 'worldline-console', 'Worldline Console palette persists on the detailed research-topic route')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Worldline research-topic detail has no desktop horizontal overflow')
   await page.screenshot({ path: resolve(output, 'worldline-1440-topic-dark.png'), fullPage: true })
@@ -513,42 +489,10 @@ try {
     throw new Error('public people route did not render; url=' + page.url() + '; pageErrors=' + errors.slice(-5).join(' | ') + '; consoleErrors=' + consoleErrors.slice(-5).join(' | ') + '; failedRequests=' + failedRequests.slice(-5).join(' | ') + '; body=' + bodyText + '; cause=' + error.message)
   })
   check(await page.locator('html').getAttribute('data-color-scheme') === 'worldline-console', 'worldline skin carries across public route navigation')
-  try {
-    // Route transitions use the same semantic cleanup contract as theme changes.
-    // The browser can delay animation timers under CI load, so wait for idle before
-    // asserting that Vue has removed the overlay.
-    await page.waitForFunction(() =>
-      Array.isArray(window.__peopleRoutePhases) &&
-      window.__peopleRoutePhases.some(entry => entry.phase === 'idle'),
-      null,
-      { timeout: 6000 }
-    )
-    await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0, { timeout: 1000 })
-  } catch (error) {
-    const diagnostic = await page.evaluate(() => {
-      const overlay = document.querySelector('.worldline-shift-overlay')
-      return {
-        route: location.pathname,
-        elapsedMs: Math.round(performance.now() - (window.__peopleRouteStart || performance.now())),
-        visibilityState: document.visibilityState,
-        hasFocus: document.hasFocus(),
-        phases: window.__peopleRoutePhases || [],
-        overlayPresent: Boolean(overlay),
-        overlayPhase: overlay?.getAttribute('data-phase') || null,
-        timelineActive: Boolean(overlay?.classList.contains('is-timeline-active')),
-        hudPresent: Boolean(overlay?.querySelector('.worldline-shift-overlay__hud')),
-        overlayOpacity: overlay ? getComputedStyle(overlay).opacity : null
-      }
-    })
-    throw new Error('Worldline people-route transition did not clean up: ' + JSON.stringify(diagnostic) + '; cause=' + error.message)
-  }
+  await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0)
+  await expect(page.locator('.worldline-shift-overlay__hud')).toHaveCount(0)
   const peopleRoutePhases = await page.evaluate(() => (window.__peopleRoutePhases || []).map(entry => entry.phase))
-  const expectedPeopleRoutePhases = ['ignite', 'propagate', 'disrupt', 'readout', 'decay', 'idle']
-  check(expectedPeopleRoutePhases.every((phase, index) => {
-    const currentIndex = peopleRoutePhases.indexOf(phase)
-    const previousIndex = index === 0 ? -1 : peopleRoutePhases.indexOf(expectedPeopleRoutePhases[index - 1])
-    return currentIndex > previousIndex
-  }), 'worldline route transition completes all phases in order and cleans up')
+  check(peopleRoutePhases.length === 0, 'navigating to the team directory does not trigger a Worldline Shift popup overlay')
   await page.screenshot({ path: resolve(output, 'worldline-1440-team.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 900 })
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Worldline team directory fits the 390px viewport')
@@ -625,7 +569,7 @@ try {
   await page.getByRole('searchbox').fill('nonexistent-paper-for-audit')
   check(await page.getByText('没有匹配的论文。').isVisible(), 'paper search shows an explicit no-results state')
   await page.getByRole('button', { name: '清除筛选' }).click()
-  check(await page.locator('.public-paper').count() === 16, 'all 16 approved publications are available')
+  check(await page.locator('.public-paper').count() === 29, 'all 29 approved publications are available')
   await page.getByRole('combobox', { name: '论文年份' }).selectOption('2026')
   check((await page.locator('.paper-year').allTextContents()).every(text => text.includes('2026')), 'year selection filters the directory')
   await page.getByRole('combobox', { name: '论文年份' }).selectOption('all')
@@ -636,7 +580,7 @@ try {
   const downloaded = await download
   check(downloaded.suggestedFilename().endsWith('.bib'), 'BibTeX download works')
   const bibtex = await readFile(await downloaded.path(), 'utf8')
-  check((bibtex.match(/@article\{/g) || []).length === 13 && (bibtex.match(/@misc\{/g) || []).length === 3, 'BibTeX distinguishes 13 journal articles from 3 preprints')
+  check((bibtex.match(/@article\{/g) || []).length === 23 && (bibtex.match(/@misc\{/g) || []).length === 6, 'BibTeX distinguishes 23 journal articles from 6 preprints')
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('combobox', { name: '论文年份' }).selectOption('2026')
   await page.getByRole('searchbox').fill('nonexistent-paper-for-audit')
@@ -929,7 +873,7 @@ try {
   await staticPage.waitForURL(url => url.pathname === '/' && url.hash === '#publications')
   const staticPapers = staticPage.locator('#publications')
   await expect(staticPapers).toBeFocused()
-  check(await staticPapers.locator('.public-paper').count() === 16, 'native desktop publications link reaches all 16 approved papers with scripts disabled')
+  check(await staticPapers.locator('.public-paper').count() === 29, 'native desktop publications link reaches all 29 approved papers with scripts disabled')
   check(await staticPage.locator('a[href="https://arxiv.org/abs/2210.09335"]').count() > 0, 'static HTML includes approved research links')
   check(await staticPage.locator('.research-static article').count() === 5, 'all five detailed research descriptions are readable without JavaScript')
   check(await staticPage.locator('.physics-resource-card a').count() === 9, 'all public resource links work without JavaScript')

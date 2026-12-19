@@ -213,4 +213,5 @@ function closeMenu() {
     display: none;
   }
 }
+@media print { .public-subpage-chrome { display: none !important; } }
 </style>

@@ -6,6 +6,7 @@ import { hepEvents, hepEventSources } from '../content/hepEvents'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import {
   buildCuratedHepIcsCalendar,
   buildPublicIcsCalendar,
@@ -58,7 +59,7 @@ const filteredHepEvents = computed(() => {
     })
 })
 
-function eventReview(event) { return publicationReviewStatus(event.last_verified_at, now.value) }
+function eventReview(event) { return publicationReviewStatus(event.last_verified_at, now.value, undefined, locale.value) }
 
 function formatTime(value, timezone = 'Asia/Shanghai') {
   try {
@@ -134,7 +135,12 @@ function downloadCuratedCalendar() {
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
-  document.title = `${t('eventsPage.pageTitle')} | ${brand}`
+  syncPublicHeadMeta({
+    path: '/events',
+    title: `${t('eventsPage.pageTitle')} | ${brand}`,
+    description: t('eventsPage.intro'),
+    locale: locale.value,
+  })
 }
 
 onMounted(() => {
@@ -369,4 +375,9 @@ watch(locale, updateTitle)
 .sources-box a:hover { text-decoration:underline; }
 .page-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; padding-top:26px; }.page-footer p { max-width:700px; color:var(--muted); font-size:12px; line-height:1.8; }
 @media(max-width:680px) { .events-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.series-grid { grid-template-columns:1fr; }.event-card { grid-template-columns:1fr; gap:14px; padding:20px; }.event-main h3 { font-size:17px; }.community-count { margin-left:0; width:100%; } }
+@media print {
+  .breadcrumb, .event-controls, .page-footer { display: none !important; }
+  .events-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
+  .event-row, .event-card { break-inside: avoid; background: #fff; border-color: #ccc; }
+}
 </style>

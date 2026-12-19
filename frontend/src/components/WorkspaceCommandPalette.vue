@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTutorial } from '../composables/useTutorial'
+import { trapDialogTabKey } from '../utils/focusTrap'
 
 const emit = defineEmits(['toggle-pin'])
 
@@ -17,6 +18,8 @@ const isOpen = ref(false)
 const query = ref('')
 const activeIndex = ref(0)
 const inputEl = ref(null)
+const dialogEl = ref(null)
+let previouslyFocused = null
 const isBrowser = typeof document !== 'undefined'
 
 const commands = [
@@ -52,11 +55,16 @@ const filteredCommands = computed(() => {
 
 watch(isOpen, async open => {
   if (open) {
+    previouslyFocused = typeof document !== 'undefined' ? document.activeElement : null
     activeIndex.value = 0
     await nextTick()
     inputEl.value?.focus()
   } else {
     query.value = ''
+    if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+      previouslyFocused.focus()
+    }
+    previouslyFocused = null
   }
 })
 
@@ -98,6 +106,10 @@ function onGlobalKeydown(event) {
     return
   }
   if (!isOpen.value) return
+  if (event.key === 'Tab') {
+    trapDialogTabKey(event, dialogEl.value)
+    return
+  }
   if (event.key === 'Escape') {
     event.preventDefault()
     closePalette()
@@ -138,7 +150,7 @@ onBeforeUnmount(() => {
       aria-label="工作区快捷命令面板"
       @click.self="closePalette"
     >
-      <div class="ws-palette-dialog">
+      <div ref="dialogEl" class="ws-palette-dialog">
         <div class="ws-palette-header">
           <span aria-hidden="true">⌘</span>
           <input

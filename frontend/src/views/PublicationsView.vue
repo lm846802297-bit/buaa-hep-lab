@@ -13,6 +13,7 @@ import {
   singlePublicationBibtex,
 } from '../utils/publications'
 import { publicationReviewStatus } from '../utils/publicationReview'
+import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { isEn, locale, t } = usePublicLocale()
 
@@ -50,7 +51,7 @@ const statusTabs = computed(() => [
 ])
 
 const publicationReviews = computed(() => Object.fromEntries(
-  publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value)]),
+  publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value, undefined, locale.value)]),
 ))
 
 const visiblePapers = computed(() => filterPublications(publications, {
@@ -105,7 +106,12 @@ function resetFilters() {
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
-  document.title = `${t('publicationsPage.pageTitle')} | ${brand}`
+  syncPublicHeadMeta({
+    path: '/publications',
+    title: `${t('publicationsPage.pageTitle')} | ${brand}`,
+    description: t('publicationsPage.intro'),
+    locale: locale.value,
+  })
 }
 
 onMounted(() => {
@@ -661,5 +667,10 @@ watch(locale, updateTitle)
     margin-left: 0;
     width: 100%;
   }
+}
+@media print {
+  .breadcrumb, .filters-panel, .paper-actions button, .stats-toggle, .page-footer { display: none !important; }
+  .publications-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
+  .public-paper { break-inside: avoid; border: 1px solid #ccc; background: #fff; }
 }
 </style>

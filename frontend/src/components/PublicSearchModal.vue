@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { searchPublicCorpus } from '../utils/publicSearch'
+import { trapDialogTabKey } from '../utils/focusTrap'
 
 const { locale, t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
 let router = null
@@ -15,16 +16,23 @@ try {
 const query = ref('')
 const activeIndex = ref(0)
 const inputEl = ref(null)
+const dialogEl = ref(null)
+let previouslyFocused = null
 
 const results = computed(() => searchPublicCorpus(query.value, { locale: locale.value, limit: 16 }))
 
 watch(searchModalOpen, async open => {
   if (open) {
+    previouslyFocused = typeof document !== 'undefined' ? document.activeElement : null
     activeIndex.value = 0
     await nextTick()
     inputEl.value?.focus()
   } else {
     query.value = ''
+    if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+      previouslyFocused.focus()
+    }
+    previouslyFocused = null
   }
 })
 
@@ -58,6 +66,10 @@ function onGlobalKeydown(event) {
     return
   }
   if (!searchModalOpen.value) return
+  if (event.key === 'Tab') {
+    trapDialogTabKey(event, dialogEl.value)
+    return
+  }
   if (event.key === 'Escape') {
     event.preventDefault()
     closePublicSearch()
@@ -94,7 +106,7 @@ onBeforeUnmount(() => {
       :aria-label="t('searchModal.title')"
       @click.self="closePublicSearch"
     >
-      <div class="public-search-dialog">
+      <div ref="dialogEl" class="public-search-dialog">
         <div class="public-search-header">
           <span class="search-icon" aria-hidden="true">⌕</span>
           <input

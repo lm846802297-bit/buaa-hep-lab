@@ -43,6 +43,9 @@ function withMetadata(template, { title, description, url, css, jsonld = '' }) {
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${escapeHtml(description)}" />`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${escapeHtml(url)}" />`)
+    .replace(/<link rel="alternate" hreflang="zh-CN" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="zh-CN" href="${escapeHtml(url)}" />`)
+    .replace(/<link rel="alternate" hreflang="en" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="en" href="${escapeHtml(url)}?lang=en" />`)
+    .replace(/<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="x-default" href="${escapeHtml(url)}" />`)
     .replace(/<meta name="robots" content="[^"]*"\s*\/>/, `<meta name="robots" content="${isDemo ? 'noindex,nofollow' : 'index,follow'}" />`)
     .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${escapeHtml(url)}" />`)
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`)
@@ -87,7 +90,7 @@ try {
   const { default: EventsView } = await server.ssrLoadModule('/src/views/EventsView.vue')
   const { default: ToolsView } = await server.ssrLoadModule('/src/views/ToolsView.vue')
   const { default: JoinUsView } = await server.ssrLoadModule('/src/views/JoinUsView.vue')
-  const { lab, publications, directions, publicPeople, publicEvents } = await server.ssrLoadModule('/src/content/lab.js')
+  const { lab, publications, directions, publicPeople, publicEvents, publicContentIndexCheckedAt } = await server.ssrLoadModule('/src/content/lab.js')
   const { publicBrandIdentity } = await server.ssrLoadModule('/src/content/brandIdentity.js')
   const template = await readFile(`${outputDir}/index.html`, 'utf8')
   const manifest = JSON.parse(await readFile(`${outputDir}/.vite/manifest.json`, 'utf8'))
@@ -151,7 +154,14 @@ try {
     description: '仅展示已确认可公开的学术人员资料与官方个人主页；本页面不是完整人员名册。',
     url: routeUrl(peoplePath),
     jsonld: routeJsonLd('CollectionPage', routeUrl(peoplePath), `团队与学术指导 | ${publicBrandIdentity.name}`, '已确认公开的学术人员资料。', {
-      mainEntity: publicPeople.filter(person => person.visibility === 'public').map(person => ({ '@type': 'Person', name: person.name, url: person.source_url, affiliation: person.institution })),
+      mainEntity: publicPeople.filter(person => person.visibility === 'public').map(person => ({
+        '@type': 'Person',
+        name: person.name,
+        alternateName: person.english,
+        url: person.source_url,
+        affiliation: person.institution,
+        sameAs: [person.inspire_url, person.orcid ? `https://orcid.org/${person.orcid}` : null].filter(Boolean),
+      })),
     }),
   }, 'src/views/PeopleView.vue')
 
@@ -186,7 +196,8 @@ try {
 
   if (!isDemo) {
     const publicPaths = ['/', '/publications', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events', '/tools', '/join']
-    const urls = publicPaths.map(path => `  <url><loc>${routeUrl(path)}</loc></url>`).join('\n')
+    const lastmod = publicContentIndexCheckedAt ? `\n    <lastmod>${escapeHtml(publicContentIndexCheckedAt)}</lastmod>` : ''
+    const urls = publicPaths.map(path => `  <url>\n    <loc>${routeUrl(path)}</loc>${lastmod}\n  </url>`).join('\n')
     await writeFile(join(outputDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
   }
 

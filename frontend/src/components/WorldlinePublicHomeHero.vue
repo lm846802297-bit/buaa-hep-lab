@@ -31,6 +31,8 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
         <a href="#about" @click="menuOpen = false">{{ t('nav.about') }}</a>
         <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link>
         <router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link>
+        <router-link to="/tools" @click="menuOpen = false">{{ t('nav.tools') }}</router-link>
+        <router-link to="/join" @click="menuOpen = false">{{ t('nav.join') }}</router-link>
         <router-link v-if="hubEnabled" class="worldline-hub-link" to="/hub" @click="menuOpen = false">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></router-link>
         <a v-else-if="hubExternalUrl" class="worldline-hub-link" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" @click="menuOpen = false">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></a>
       </nav>
@@ -119,8 +121,8 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 .worldline-brand span { display: grid; gap: 2px; }
 .worldline-brand strong { font: 500 15px/1.2 var(--serif, Georgia, serif); letter-spacing: .01em; }
 .worldline-brand small { font-size: 10px; color: var(--wl-muted); white-space: nowrap; }
-.worldline-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.45vw, 25px); margin-inline: auto; }
-.worldline-navigation a { position: relative; padding: 8px 0; color: var(--wl-ink); font-size: 13px; text-decoration: none; white-space: nowrap; }
+.worldline-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.0vw, 16px); margin-inline: auto; }
+.worldline-navigation a { position: relative; padding: 8px 0; color: var(--wl-ink); font-size: 12.5px; white-space: nowrap; text-decoration: none; white-space: nowrap; }
 .worldline-navigation a:not(.worldline-hub-link)::after { position: absolute; right: 0; bottom: 2px; left: 0; height: 1px; background: currentColor; content: ''; transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
 .worldline-navigation a:hover::after, .worldline-navigation a:focus-visible::after { transform: scaleX(1); }
 .worldline-navigation .worldline-hub-link { padding: 10px 14px; border: 1px solid var(--wl-line); background: rgba(255,255,255,.64); }

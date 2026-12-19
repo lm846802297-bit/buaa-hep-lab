@@ -247,12 +247,13 @@ def build_rss_xml(publications: list[dict[str, Any]], origin: str = SITE_ORIGIN)
 STATIC_SITEMAP_ROUTES = ["/", "/publications", "/people", "/events", "/tools", "/join"]
 
 
-def build_sitemap_xml(directions: list[dict[str, Any]], origin: str = SITE_ORIGIN) -> str:
+def build_sitemap_xml(directions: list[dict[str, Any]], origin: str = SITE_ORIGIN, lastmod: str = "") -> str:
     routes = list(STATIC_SITEMAP_ROUTES) + [
         f"/research/{d['id']}" for d in directions if d.get("id")
     ]
+    lastmod_tag = f"\n    <lastmod>{xmlutils.escape(lastmod)}</lastmod>" if lastmod else ""
     urls = "\n".join(
-        f"  <url>\n    <loc>{xmlutils.escape(origin + route)}</loc>\n  </url>"
+        f"  <url>\n    <loc>{xmlutils.escape(origin + route)}</loc>{lastmod_tag}\n  </url>"
         for route in routes
     )
     return (
@@ -346,10 +347,12 @@ def main(argv: list[str] | None = None) -> int:
     directions = extract_js_array(lab_source, "directions")
     publications = extract_js_array(lab_source, "publications")
     hep_events = extract_js_array(events_source, "hepEvents")
+    checked_match = re.search(r"export const publicContentIndexCheckedAt\s*=\s*['\"]([^'\"]+)['\"]", lab_source)
+    sitemap_lastmod = checked_match.group(1) if checked_match else ""
 
     outputs = {
         PUBLIC_DIR / "rss.xml": build_rss_xml(publications),
-        PUBLIC_DIR / "sitemap.xml": build_sitemap_xml(directions),
+        PUBLIC_DIR / "sitemap.xml": build_sitemap_xml(directions, lastmod=sitemap_lastmod),
         PUBLIC_DIR / "buaa-hep-events.ics": build_hep_events_ics(hep_events),
     }
 

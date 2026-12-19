@@ -220,7 +220,8 @@ describe('Scroll Anti-Flicker Architecture & Theme Colors', () => {
     expect(indexCss).toContain(':root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card:hover::after')
     expect(appVue).toContain('<WorldlineEffects />')
     expect(worldlineEffects).toContain('prefers-reduced-motion: reduce')
-    expect(worldlineEffects).toContain('世界线变动')
+    expect(worldlineEffects).not.toContain('世界线变动')
+    expect(worldlineEffects).not.toContain('worldline-shift-overlay__hud')
     const worldlinePaperPalette = indexCss.match(/:root\[data-color-scheme="worldline-console"\]\[data-bg-style="paper"\]\s*\{([^}]+)\}/)?.[1]
     expect(worldlinePaperPalette).toContain('color-scheme: light;')
     expect(worldlinePaperPalette).toContain('--bg: #F4F1E9;')

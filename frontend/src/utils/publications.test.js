@@ -4,15 +4,15 @@ import { publications, publicationCategories, directions } from '../content/lab'
 import { DEMO_ARXIV_PAPERS, DEMO_BASE_DATE_STR, DEMO_BOOKS, DEMO_LIBRARY_PAPERS, DEMO_PAPER_CATALOG, DEMO_RESOURCES_CATEGORIES, DEMO_SEMINARS } from '../mock/demoData'
 
 describe('approved public bibliography', () => {
-  it('publishes exactly the group-approved 16 papers, 6 categories and 5 directions', () => {
-    expect(publications).toHaveLength(16)
+  it('publishes the group-approved 29 papers, 6 categories and 5 directions', () => {
+    expect(publications).toHaveLength(29)
     expect(publicationCategories).toHaveLength(6)
     expect(directions).toHaveLength(5)
-    expect(publications.filter(p => p.status === 'published')).toHaveLength(13)
-    expect(publications.filter(p => p.status === 'preprint')).toHaveLength(3)
+    expect(publications.filter(p => p.status === 'published')).toHaveLength(23)
+    expect(publications.filter(p => p.status === 'preprint')).toHaveLength(6)
     for (const paper of publications) {
       expect(paper.source_url).toBe(`https://arxiv.org/abs/${paper.id}`)
-      expect(paper.last_verified_at).toBe('2026-10-20')
+      expect(['2026-10-20', '2026-12-19']).toContain(paper.last_verified_at)
       expect(paper.arxivSubmitted).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(paper).not.toHaveProperty('published')
       expect(paper.inspire_url).toMatch(/^https:\/\/inspirehep.net\/literature\/\d+$/)
