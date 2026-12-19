@@ -1,9 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useThemeStyle } from '../composables/useThemeStyle'
+import { usePublicLocale } from '../composables/usePublicLocale'
 
 const props = defineProps({ inline: { type: Boolean, default: false } })
 const { colorSchemes, publicColorScheme, setPublicColorScheme } = useThemeStyle()
+const { t } = usePublicLocale()
 const isOpen = ref(false)
 const root = ref(null)
 const activeSchemeName = computed(() => colorSchemes.find(scheme => scheme.id === publicColorScheme.value)?.name || 'Quiet Research')
@@ -47,8 +49,8 @@ onBeforeUnmount(() => {
       type="button"
       :aria-expanded="isOpen"
       :aria-controls="isOpen ? 'public-theme-panel' : undefined"
-      aria-label="切换官网风格"
-      title="切换官网风格"
+      :aria-label="t('theme.triggerLabel')"
+      :title="t('theme.triggerLabel')"
       @click="togglePanel"
     >
       <svg class="theme-tuner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -61,26 +63,26 @@ onBeforeUnmount(() => {
       <span class="theme-trigger-dot" aria-hidden="true"></span>
     </button>
 
-    <div v-if="isOpen" id="public-theme-panel" class="public-theme-panel" role="group" aria-label="官网外观设置">
+    <div v-if="isOpen" id="public-theme-panel" class="public-theme-panel" role="group" :aria-label="t('theme.panelAria')">
       <div class="panel-heading">
         <div>
-          <strong>官网风格</strong>
-          <p>选择公开网站的显示风格</p>
+          <strong>{{ t('theme.heading') }}</strong>
+          <p>{{ t('theme.description') }}</p>
         </div>
-        <button class="panel-close" type="button" aria-label="关闭官网风格面板" @click="closePanel">×</button>
+        <button class="panel-close" type="button" :aria-label="t('theme.closeLabel')" @click="closePanel">×</button>
       </div>
-      <label class="sr-only" for="public-theme-select">选择官网皮肤风格</label>
+      <label class="sr-only" for="public-theme-select">{{ t('theme.selectLabel') }}</label>
       <select
         id="public-theme-select"
         :value="publicColorScheme"
-        aria-label="选择官网皮肤风格"
+        :aria-label="t('theme.selectLabel')"
         @change="handleChange"
       >
         <option v-for="scheme in colorSchemes" :key="scheme.id" :value="scheme.id">
           {{ scheme.name }}
         </option>
       </select>
-      <p class="theme-current" role="status">当前风格：{{ activeSchemeName }}</p>
+      <p class="theme-current" role="status">{{ t('theme.currentPrefix') }}{{ activeSchemeName }}</p>
     </div>
   </div>
 </template>

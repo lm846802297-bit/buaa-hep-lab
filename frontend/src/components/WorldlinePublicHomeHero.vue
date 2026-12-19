@@ -1,14 +1,20 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import PublicThemeSwitcher from './PublicThemeSwitcher.vue'
 import PublicSectionNav from './PublicSectionNav.vue'
+import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
+import { usePublicLocale } from '../composables/usePublicLocale'
 import { lab } from '../content/lab'
 import PublicBrand from './PublicBrand.vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
+import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 
 const menuOpen = ref(false)
 const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisual()
+const { isEn, t, openPublicSearch } = usePublicLocale()
+const hubEnabled = computed(() => isHubEnabled())
+const hubExternalUrl = computed(() => getHubExternalUrl())
 </script>
 
 <template>
@@ -16,18 +22,26 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
     <PublicSectionNav keep-art-clear />
     <header class="worldline-header">
       <PublicBrand variant="worldline" @click="menuOpen = false" />
-      <button class="worldline-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="worldline-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? '关闭菜单' : '菜单' }}</button>
-      <nav id="worldline-navigation" class="worldline-navigation" :class="{ open: menuOpen }" aria-label="官网导航">
-        <a href="#research" @click="menuOpen = false">研究方向</a>
-        <a href="#research-guides" @click="menuOpen = false">专题导读</a>
-        <a href="#publications" @click="menuOpen = false">代表成果</a>
-        <a href="#physics-resources" @click="menuOpen = false">物理资源</a>
-        <a href="#about" @click="menuOpen = false">关于我们</a>
-        <router-link to="/people" @click="menuOpen = false">团队</router-link>
-        <router-link to="/events" @click="menuOpen = false">学术活动</router-link>
-        <router-link class="worldline-hub-link" to="/hub" @click="menuOpen = false">组内协作 <span aria-hidden="true">↗</span></router-link>
+      <button class="worldline-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="worldline-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
+      <nav id="worldline-navigation" class="worldline-navigation" :class="{ open: menuOpen }" :aria-label="t('nav.ariaLabel')">
+        <a href="#research" @click="menuOpen = false">{{ t('nav.research') }}</a>
+        <a href="#research-guides" @click="menuOpen = false">{{ t('nav.guides') }}</a>
+        <router-link to="/publications" @click="menuOpen = false">{{ t('nav.publications') }}</router-link>
+        <a href="#physics-resources" @click="menuOpen = false">{{ t('nav.resources') }}</a>
+        <a href="#about" @click="menuOpen = false">{{ t('nav.about') }}</a>
+        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link>
+        <router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link>
+        <router-link v-if="hubEnabled" class="worldline-hub-link" to="/hub" @click="menuOpen = false">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></router-link>
+        <a v-else-if="hubExternalUrl" class="worldline-hub-link" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" @click="menuOpen = false">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></a>
       </nav>
-      <PublicThemeSwitcher inline />
+      <div class="worldline-header-tools">
+        <button type="button" class="worldline-search-btn" :aria-label="t('nav.searchShortcut')" :title="t('nav.searchShortcut')" @click="openPublicSearch">
+          <span aria-hidden="true">⌕</span>
+          <kbd aria-hidden="true">⌘K</kbd>
+        </button>
+        <PublicLocaleToggle variant="worldline" />
+        <PublicThemeSwitcher inline />
+      </div>
     </header>
 
     <section id="top" class="worldline-hero" aria-labelledby="worldline-hero-title">
@@ -46,11 +60,11 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
       <div class="worldline-copy">
         <div class="worldline-eyebrow"><span aria-hidden="true"></span> {{ publicBrandIdentity.englishDescriptor.toUpperCase() }}</div>
         <h1 id="worldline-hero-title">Particle Physics<br><span>Research<br>Group</span></h1>
-        <p class="worldline-intro">{{ lab.intro }}</p>
+        <p class="worldline-intro">{{ isEn ? t('brand.intro') : lab.intro }}</p>
         <div class="worldline-actions">
-          <a href="#research" class="worldline-primary-action">探索研究方向 <span aria-hidden="true">→</span></a>
-          <a href="#about" class="worldline-secondary-action">关于课题组 <span aria-hidden="true">→</span></a>
-          <a href="#research-guides" class="worldline-text-action">专题导读 <span aria-hidden="true">↓</span></a>
+          <a href="#research" class="worldline-primary-action">{{ t('hero.exploreResearch') }} <span aria-hidden="true">→</span></a>
+          <a href="#about" class="worldline-secondary-action">{{ t('hero.aboutGroup') }} <span aria-hidden="true">→</span></a>
+          <a href="#research-guides" class="worldline-text-action">{{ t('hero.topicGuides') }} <span aria-hidden="true">↓</span></a>
         </div>
         
       </div>
@@ -74,7 +88,7 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
           <span class="worldline-sr-only">The blueprint is conceptual artwork, not experimental event data. ATLAS detector photographs and event displays retain their original source and license attribution.</span>
         </figcaption>
       </figure>
-      <div class="worldline-affiliation">{{ lab.name }}<template v-if="lab.provisional"> / 暂定名称</template></div>
+      <div class="worldline-affiliation">{{ isEn ? t('brand.labName') : lab.name }}<template v-if="lab.provisional"> / {{ t('brand.provisional') }}</template></div>
     </section>
   </div>
 </template>
@@ -111,6 +125,10 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
 .worldline-navigation a:hover::after, .worldline-navigation a:focus-visible::after { transform: scaleX(1); }
 .worldline-navigation .worldline-hub-link { padding: 10px 14px; border: 1px solid var(--wl-line); background: rgba(255,255,255,.64); }
 .worldline-menu-toggle { display: none; }
+.worldline-header-tools { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.worldline-search-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--wl-line); background: rgba(255,255,255,.68); color: var(--wl-ink); font-size: 12px; cursor: pointer; transition: border-color .18s ease, background-color .18s ease; }
+.worldline-search-btn:hover { border-color: var(--wl-ink); background: rgba(255,255,255,.95); }
+.worldline-search-btn kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--wl-muted); }
 .worldline-home :deep(.public-theme-switcher) { flex: 0 0 auto; }
 .worldline-hero { position: relative; display: grid; grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); align-items: center; min-height: clamp(660px, calc(100svh - 64px), 860px); padding: clamp(44px, 5.3vw, 92px) clamp(24px, 5vw, 86px) 64px clamp(24px, calc(50vw - 512px), 640px); }
 .worldline-blueprint-layer { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: rgba(41,65,93,.32); }

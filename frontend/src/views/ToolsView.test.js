@@ -1,0 +1,32 @@
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { describe, expect, it } from 'vitest'
+import ToolsView from './ToolsView.vue'
+import { usePublicLocale } from '../composables/usePublicLocale'
+
+function mountSsr() {
+  const app = createSSRApp(ToolsView)
+  app.component('router-link', {
+    props: ['to'],
+    setup: (props, { slots }) => () => h('a', { href: props.to }, slots.default?.()),
+  })
+  return renderToString(app)
+}
+
+describe('ToolsView (/tools)', () => {
+  it('renders curated HEP tools and 8-item reproducibility checklist in ZH and EN', async () => {
+    const { setLocale } = usePublicLocale()
+    setLocale('zh')
+    const htmlZh = await mountSsr()
+    expect(htmlZh).toContain('高能物理工具与可复现研究清单')
+    expect(htmlZh).toContain('MadGraph5_aMC@NLO')
+    expect(htmlZh).toContain('FeynCalc')
+    expect(htmlZh).toContain('checklist-item')
+
+    setLocale('en')
+    const htmlEn = await mountSsr()
+    expect(htmlEn).toContain('HEP Toolkits &amp; Reproducible Research Checklist')
+    expect(htmlEn).toContain('Copy Markdown Checklist')
+    setLocale('zh')
+  })
+})

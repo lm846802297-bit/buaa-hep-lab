@@ -1,14 +1,20 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import PublicThemeSwitcher from './PublicThemeSwitcher.vue'
 import PublicSectionNav from './PublicSectionNav.vue'
+import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
+import { usePublicLocale } from '../composables/usePublicLocale'
 import { lab } from '../content/lab'
 import PublicBrand from './PublicBrand.vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
+import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 
 const menuOpen = ref(false)
 const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisual()
+const { isEn, t, openPublicSearch } = usePublicLocale()
+const hubEnabled = computed(() => isHubEnabled())
+const hubExternalUrl = computed(() => getHubExternalUrl())
 </script>
 
 <template>
@@ -16,13 +22,20 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
     <PublicSectionNav />
     <header class="public-header">
       <PublicBrand @click="menuOpen = false" />
-      <button class="menu-toggle button secondary" :aria-expanded="menuOpen" aria-controls="public-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? '关闭菜单' : '菜单' }}</button>
-      <nav id="public-navigation" :class="{ open: menuOpen }" aria-label="官网导航">
-        <a href="#research" @click="menuOpen = false">研究方向</a><a href="#research-guides" @click="menuOpen = false">专题导读</a><a href="#publications" @click="menuOpen = false">代表成果</a><a href="#physics-resources" @click="menuOpen = false">物理资源</a><a href="#about" @click="menuOpen = false">关于我们</a>
-        <router-link to="/people" @click="menuOpen = false">团队</router-link><router-link to="/events" @click="menuOpen = false">学术活动</router-link>
-        <router-link class="nav-hub" to="/hub">组内协作 <span aria-hidden="true">↗</span></router-link>
+      <button class="menu-toggle button secondary" :aria-expanded="menuOpen" aria-controls="public-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
+      <nav id="public-navigation" :class="{ open: menuOpen }" :aria-label="t('nav.ariaLabel')">
+        <a href="#research" @click="menuOpen = false">{{ t('nav.research') }}</a><a href="#research-guides" @click="menuOpen = false">{{ t('nav.guides') }}</a><router-link to="/publications" @click="menuOpen = false">{{ t('nav.publications') }}</router-link><a href="#physics-resources" @click="menuOpen = false">{{ t('nav.resources') }}</a><a href="#about" @click="menuOpen = false">{{ t('nav.about') }}</a>
+        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link><router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link>
+        <router-link v-if="hubEnabled" class="nav-hub" to="/hub">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></router-link>
+        <a v-else-if="hubExternalUrl" class="nav-hub" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></a>
       </nav>
-      <PublicThemeSwitcher inline />
+      <div class="public-header-tools">
+        <button type="button" class="public-search-trigger" :aria-label="t('nav.searchShortcut')" :title="t('nav.searchShortcut')" @click="openPublicSearch">
+          <span aria-hidden="true">⌕</span><kbd aria-hidden="true">⌘K</kbd>
+        </button>
+        <PublicLocaleToggle />
+        <PublicThemeSwitcher inline />
+      </div>
     </header>
     
     <section id="top" class="public-hero">
@@ -42,13 +55,13 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
       <div class="hero-copy">
         <div class="hero-eyebrow"><span class="status-dot"></span> {{ publicBrandIdentity.englishDescriptor }} <span class="eyebrow-rule" aria-hidden="true"></span></div>
         <h1 class="hero-title">Particle Physics<br><span>Research Group</span></h1>
-        <p class="hero-intro">{{ lab.intro }}</p>
+        <p class="hero-intro">{{ isEn ? t('brand.intro') : lab.intro }}</p>
         <div class="hero-actions">
-          <a href="#research" class="button primary">探索研究方向 <span aria-hidden="true">→</span></a>
-          <a href="#about" class="button secondary">关于课题组 <span aria-hidden="true">→</span></a>
-          <a href="#research-guides" class="button ghost">专题导读 <span aria-hidden="true">↓</span></a>
+          <a href="#research" class="button primary">{{ t('hero.exploreResearch') }} <span aria-hidden="true">→</span></a>
+          <a href="#about" class="button secondary">{{ t('hero.aboutGroup') }} <span aria-hidden="true">→</span></a>
+          <a href="#research-guides" class="button ghost">{{ t('hero.topicGuides') }} <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="hero-affiliation"><span>BEIHANG UNIVERSITY · HIGH-ENERGY PHYSICS</span><span>{{ lab.name }} <small v-if="lab.provisional">/ 暂定名称</small></span></div>
+        <div class="hero-affiliation"><span>BEIHANG UNIVERSITY · HIGH-ENERGY PHYSICS</span><span>{{ isEn ? t('brand.labName') : lab.name }} <small v-if="lab.provisional">/ {{ t('brand.provisional') }}</small></span></div>
       </div>
       <figure class="collision-figure">
         <svg viewBox="0 0 600 600" role="img" :aria-hidden="heroVisualMode !== 'blueprint'" aria-labelledby="collision-title collision-description">
@@ -111,6 +124,10 @@ nav { display:flex; align-items:center; gap:28px; font-size:13px; } nav>a { padd
 .public-header .nav-hub:hover { transform:translateY(-1px); background:var(--accent); border-color:var(--accent); color:var(--accent-ink,var(--bg)); }
 .public-header .nav-hub span { margin:0; font-size:16px; }
 .menu-toggle { display:none; }
+.public-header-tools { display:inline-flex; align-items:center; gap:8px; flex:0 0 auto; }
+.public-search-trigger { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--soft); font-size:12px; cursor:pointer; transition:border-color .18s ease,color .18s ease; }
+.public-search-trigger:hover { border-color:var(--accent); color:var(--accent); }
+.public-search-trigger kbd { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; color:var(--muted); }
 .public-hero { isolation:isolate; position:relative; display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,1fr); align-items:center; min-height:690px; gap:10px; padding:58px 0 48px; }
 .public-hero::before { content:""; position:absolute; z-index:-2; top:0; bottom:0; left:50%; width:100vw; transform:translateX(-50%); pointer-events:none; background-image:linear-gradient(color-mix(in srgb,var(--muted) 10%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--muted) 10%,transparent) 1px,transparent 1px),radial-gradient(ellipse at 72% 46%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 55%); background-size:8px 8px,8px 8px,auto; opacity:.82; mask-image:linear-gradient(to bottom,transparent 0%,#000 10%,#000 88%,transparent 100%); }
 .public-hero::after { content:""; position:absolute; z-index:-1; pointer-events:none; left:-9vw; top:0; width:50vw; height:100%; opacity:.28; background:radial-gradient(circle at 32% 20%,transparent 0 75px,color-mix(in srgb,var(--muted) 70%,transparent) 76px 77px,transparent 78px),radial-gradient(circle at 32% 20%,transparent 0 105px,color-mix(in srgb,var(--muted) 55%,transparent) 106px 107px,transparent 108px),radial-gradient(circle at 75% 83%,transparent 0 54px,color-mix(in srgb,var(--muted) 65%,transparent) 55px 56px,transparent 57px),radial-gradient(circle at 75% 83%,transparent 0 75px,color-mix(in srgb,var(--muted) 45%,transparent) 76px 77px,transparent 78px); }
