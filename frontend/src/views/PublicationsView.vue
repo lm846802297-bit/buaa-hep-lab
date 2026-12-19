@@ -1,0 +1,665 @@
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import PublicPageChrome from '../components/PublicPageChrome.vue'
+import PublicationStatsCharts from '../components/PublicationStatsCharts.vue'
+import { publications, publicationCategories } from '../content/lab'
+import { publicBrandIdentity } from '../content/brandIdentity'
+import { publicationCategoryLabelsEn } from '../content/publicI18n'
+import { usePublicLocale } from '../composables/usePublicLocale'
+import {
+  citationText,
+  filterPublications,
+  publicationBibtex,
+  singlePublicationBibtex,
+} from '../utils/publications'
+import { publicationReviewStatus } from '../utils/publicationReview'
+
+const { isEn, locale, t } = usePublicLocale()
+
+const filter = ref('all')
+const statusFilter = ref('all')
+const query = ref('')
+const selectedYear = ref('all')
+const sortOrder = ref('newest')
+const copyMessage = ref('')
+const reviewNow = ref(new Date())
+
+const years = [...new Set(publications.map(p => p.year))].sort((a, b) => Number(b) - Number(a))
+const yearSpan = computed(() => {
+  if (!years.length) return '—'
+  const minYear = years[years.length - 1]
+  const maxYear = years[0]
+  return minYear === maxYear ? String(maxYear) : `${minYear}–${maxYear}`
+})
+
+const publishedCount = computed(() => publications.filter(p => p.status === 'published').length)
+const preprintCount = computed(() => publications.filter(p => p.status !== 'published').length)
+
+const categoryTabs = computed(() => [
+  { id: 'all', label: t('home.allPapers') },
+  ...publicationCategories.map(item => ({
+    id: item.id,
+    label: isEn.value ? (publicationCategoryLabelsEn[item.id] || item.label) : item.label,
+  })),
+])
+
+const statusTabs = computed(() => [
+  { id: 'all', label: t('home.allStatuses') },
+  { id: 'published', label: t('home.statusPublished') },
+  { id: 'preprint', label: t('home.statusPreprint') },
+])
+
+const publicationReviews = computed(() => Object.fromEntries(
+  publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value)]),
+))
+
+const visiblePapers = computed(() => filterPublications(publications, {
+  category: filter.value,
+  query: query.value,
+  year: selectedYear.value,
+  sort: sortOrder.value,
+  status: statusFilter.value,
+}))
+
+function categoryTagLabel(paper) {
+  if (!isEn.value) return paper.tag
+  return publicationCategoryLabelsEn[paper.category] || paper.tag
+}
+
+async function copyCitation(paper) {
+  try {
+    await navigator.clipboard.writeText(citationText(paper, locale.value))
+    copyMessage.value = `${t('home.copiedCitation')}${paper.id}`
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyBibtex(paper) {
+  try {
+    await navigator.clipboard.writeText(singlePublicationBibtex(paper))
+    copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+function downloadBibtex() {
+  const entries = publicationBibtex(visiblePapers.value)
+  const url = URL.createObjectURL(new Blob([entries], { type: 'text/plain;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-publications.bib'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function resetFilters() {
+  filter.value = 'all'
+  statusFilter.value = 'all'
+  query.value = ''
+  selectedYear.value = 'all'
+  sortOrder.value = 'newest'
+}
+
+function updateTitle() {
+  if (typeof document === 'undefined') return
+  const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
+  document.title = `${t('publicationsPage.pageTitle')} | ${brand}`
+}
+
+onMounted(() => {
+  updateTitle()
+  if (typeof window !== 'undefined') {
+    const qParam = new URLSearchParams(window.location.search).get('q')
+    if (qParam) query.value = qParam
+  }
+})
+watch(locale, updateTitle)
+</script>
+
+<template>
+  <main class="publications-page">
+    <PublicPageChrome active="publications" />
+
+    <nav class="breadcrumb" :aria-label="isEn ? 'Breadcrumb' : '面包屑'">
+      <router-link to="/">{{ isEn ? t('brand.name') : publicBrandIdentity.name }}</router-link>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ t('publicationsPage.heading') }}</span>
+    </nav>
+
+    <header class="page-hero">
+      <p class="eyebrow">{{ t('publicationsPage.eyebrow') }}</p>
+      <h1>{{ t('publicationsPage.heading') }}</h1>
+      <p class="hero-lead">{{ t('publicationsPage.intro') }}</p>
+
+      <div class="pub-stats" role="list">
+        <div class="stat-item" role="listitem">
+          <strong>{{ publications.length }}</strong>
+          <span>{{ t('publicationsPage.statTotal') }}</span>
+        </div>
+        <div class="stat-item" role="listitem">
+          <strong>{{ publishedCount }}</strong>
+          <span>{{ t('publicationsPage.statPublished') }}</span>
+        </div>
+        <div class="stat-item" role="listitem">
+          <strong>{{ preprintCount }}</strong>
+          <span>{{ t('publicationsPage.statPreprint') }}</span>
+        </div>
+        <div class="stat-item" role="listitem">
+          <strong>{{ yearSpan }}</strong>
+          <span>{{ t('publicationsPage.statSpan') }}</span>
+        </div>
+      </div>
+
+      <div class="hero-toolbar">
+        <button
+          type="button"
+          class="button primary"
+          :disabled="!visiblePapers.length"
+          @click="downloadBibtex"
+        >
+          {{ t('publicationsPage.downloadFilteredBib') }} <span aria-hidden="true">↓</span>
+        </button>
+        <a href="/rss.xml" class="button secondary" target="_blank" rel="noopener noreferrer">
+          {{ t('publicationsPage.subscribeRss') }} <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <p class="verification-banner">{{ t('publicationsPage.verificationBanner') }}</p>
+    </header>
+
+    <PublicationStatsCharts
+      :publications="publications"
+      :categories="publicationCategories"
+      :selected-year="selectedYear"
+      :selected-category="filter"
+      @select-year="selectedYear = $event"
+      @select-category="filter = $event"
+    />
+
+    <section class="archive-controls" :aria-label="t('publicationsPage.categoryAria')">
+      <div class="segmented" role="group" :aria-label="t('publicationsPage.categoryAria')">
+        <button
+          v-for="item in categoryTabs"
+          :key="item.id"
+          type="button"
+          :aria-pressed="filter === item.id"
+          :class="{ selected: filter === item.id }"
+          @click="filter = item.id"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <div class="filter-row">
+        <label class="paper-search">
+          <span class="sr-only">{{ t('home.searchSrLabel') }}</span>
+          <input
+            v-model="query"
+            type="search"
+            :placeholder="t('home.searchPlaceholder')"
+          />
+        </label>
+
+        <div class="status-pills" role="group" :aria-label="t('publicationsPage.statusAria')">
+          <button
+            v-for="item in statusTabs"
+            :key="item.id"
+            type="button"
+            :aria-pressed="statusFilter === item.id"
+            :class="{ selected: statusFilter === item.id }"
+            @click="statusFilter = item.id"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+
+        <label class="select-control">
+          <span>{{ t('home.yearLabel') }}</span>
+          <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')">
+            <option value="all">{{ t('home.allYears') }}</option>
+            <option v-for="year in years" :key="year" :value="year">{{ year }}</option>
+          </select>
+        </label>
+
+        <label class="select-control">
+          <span>{{ t('home.sortLabel') }}</span>
+          <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')">
+            <option value="newest">{{ t('home.sortNewest') }}</option>
+            <option value="oldest">{{ t('home.sortOldest') }}</option>
+          </select>
+        </label>
+
+        <p class="result-count" role="status">
+          {{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ publications.length }} {{ t('home.showingUnit') }}
+        </p>
+      </div>
+
+      <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
+    </section>
+
+    <section class="paper-list" :aria-label="t('publicationsPage.heading')">
+      <article v-for="paper in visiblePapers" :key="paper.id" class="public-paper">
+        <div class="paper-year">
+          {{ paper.year }}
+          <small>hep-ph</small>
+        </div>
+        <div class="paper-content">
+          <div class="paper-heading">
+            <span class="paper-tag">{{ categoryTagLabel(paper) }}</span>
+            <span class="paper-status">
+              {{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}
+            </span>
+          </div>
+          <h2>
+            <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a>
+          </h2>
+          <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
+          <p v-if="!isEn && paper.summary" class="paper-summary">{{ paper.summary }}</p>
+          <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
+          <a
+            v-if="paper.doi"
+            :href="`https://doi.org/${paper.doi}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="paper-doi"
+          >
+            DOI: {{ paper.doi }}
+          </a>
+          <p
+            class="paper-verification"
+            :class="{ 'is-stale': publicationReviews[paper.id].status !== 'current' }"
+          >
+            arXiv:{{ paper.id }} · {{ publicationReviews[paper.id].label }}
+          </p>
+          <div class="paper-actions">
+            <a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a>
+            <a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a>
+            <button type="button" @click="copyCitation(paper)">{{ t('home.copyCitation') }}</button>
+            <button type="button" @click="copyBibtex(paper)">{{ t('home.copyBibtex') }}</button>
+          </div>
+        </div>
+      </article>
+
+      <div v-if="!visiblePapers.length" class="paper-empty">
+        <p>{{ t('home.noPapers') }}</p>
+        <button type="button" class="button secondary" @click="resetFilters">
+          {{ t('publicationsPage.resetFilters') }}
+        </button>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p>{{ t('home.publicationsDesc') }}</p>
+      <router-link to="/" class="button secondary">{{ t('nav.backHomeShort') }}</router-link>
+    </footer>
+  </main>
+</template>
+
+<style scoped>
+.publications-page {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 16px 0 84px;
+  color: var(--text);
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 32px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.breadcrumb a {
+  color: var(--accent);
+}
+
+.page-hero {
+  padding-bottom: 34px;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.page-hero h1 {
+  margin: 14px 0 18px;
+  font-family: var(--serif);
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+.hero-lead {
+  max-width: 780px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.pub-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 26px 0 22px;
+}
+
+.stat-item {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-item strong {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.stat-item span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.hero-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.verification-banner {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.archive-controls {
+  padding: 26px 0 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.segmented button,
+.status-pills button {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.segmented button.selected,
+.status-pills button.selected {
+  background: var(--raised);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+}
+
+.paper-search {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.paper-search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.status-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.select-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.select-control select {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.result-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.citation-status {
+  color: var(--success, var(--accent));
+  font-size: 13px;
+}
+
+.paper-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.public-paper {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 24px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.paper-year {
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.paper-year small {
+  display: block;
+  margin-top: 10px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.paper-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.paper-tag {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.paper-status {
+  font-size: 11px;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.paper-content h2 {
+  margin: 10px 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.paper-content h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.paper-content h2 a:hover {
+  color: var(--accent);
+}
+
+.paper-authors {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+
+.paper-summary {
+  margin: 12px 0;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.paper-journal {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.paper-doi {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.paper-verification {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.paper-verification.is-stale {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.paper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.paper-actions a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.paper-actions a:hover,
+.paper-actions button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.paper-actions button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.paper-empty {
+  padding: 48px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  color: var(--muted);
+}
+
+.page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-top: 28px;
+}
+
+.page-footer p {
+  max-width: 720px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .publications-page {
+    width: calc(100% - 36px);
+    padding-top: 12px;
+  }
+
+  .pub-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .public-paper {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .result-count {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+</style>

@@ -27,7 +27,7 @@
             routePath = normalizedPath.slice(siteBase.length) || '/';
           }
           if (!routePath.startsWith('/')) routePath = '/' + routePath;
-          var isPublicRoute = routePath === '/' || routePath === '/people' || routePath === '/events' || routePath.startsWith('/research/');
+          var isPublicRoute = routePath === '/' || routePath === '/publications' || routePath === '/people' || routePath === '/events' || routePath === '/tools' || routePath === '/join' || routePath.startsWith('/research/');
 
           // Match the live theme module's storage namespace, with a read-only
           // fallback for preferences written by older builds.
@@ -125,6 +125,7 @@
     <meta name="theme-color" content="#F7F5F0" />
     <meta name="description" content="引力之外：高能理论与粒子唯象研究。北京航空航天大学粒子物理研究组（暂定名称）关注暗物质、中微子、希格斯物理与标准模型之外的新物理，并提供经确认的代表论文与公开科研资源。" />
     <link rel="canonical" href="https://buaa-hep-hub.pages.dev/" />
+    <link rel="alternate" type="application/rss+xml" title="引力之外 | BUAA HEP Publications & Events RSS" href="/rss.xml" />
     <meta name="robots" content="index,follow" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />

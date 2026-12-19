@@ -6,7 +6,7 @@ const MobileHeader = defineAsyncComponent(() => import('./components/MobileHeade
 const MobileNavBar = defineAsyncComponent(() => import('./components/MobileNavBar.vue'))
 const FeedbackHost = defineAsyncComponent(() => import('./components/FeedbackHost.vue'))
 const NoticeScanBanner = defineAsyncComponent(() => import('./components/NoticeScanBanner.vue'))
-const PublicThemeSwitcher = defineAsyncComponent(() => import('./components/PublicThemeSwitcher.vue'))
+const PublicSearchModal = defineAsyncComponent(() => import('./components/PublicSearchModal.vue'))
 const WorldlineEffects = defineAsyncComponent(() => import('./components/WorldlineEffects.vue'))
 const ForecastAtmosphere = defineAsyncComponent(() => import('./components/ForecastAtmosphere.vue'))
 const MidAutumnMooncakes = defineAsyncComponent(() => import('./components/MidAutumnMooncakes.vue'))
@@ -15,15 +15,19 @@ const SystemTutorialModal = defineAsyncComponent(() => import('./components/Syst
 const DemoModeBanner = defineAsyncComponent(() => import('./components/DemoModeBanner.vue'))
 import { enterPage, leavePage } from './composables/motion'
 import { useTutorial } from './composables/useTutorial'
+import { usePublicLocale } from './composables/usePublicLocale'
 import { isDemoMode } from './mock/isDemo'
 import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/useThemeStyle'
 
 const WorkspaceSession = defineAsyncComponent(() => import('./components/WorkspaceSession.vue'))
+const WorkspaceCommandPalette = defineAsyncComponent(() => import('./components/WorkspaceCommandPalette.vue'))
+const HepUtilityDrawer = defineAsyncComponent(() => import('./components/HepUtilityDrawer.vue'))
 
 const route = useRoute()
+const { t } = usePublicLocale()
 const isPublic = computed(() => !!route.meta.public)
 // These public views own their main landmark so they can also be prerendered alone.
-const publicPageOwnsMain = computed(() => isPublic.value && ['PublicPeople', 'PublicEvents', 'ResearchTopic'].includes(route.name))
+const publicPageOwnsMain = computed(() => isPublic.value && ['PublicPeople', 'PublicEvents', 'PublicPublications', 'PublicTools', 'PublicJoin', 'ResearchTopic'].includes(route.name))
 watch(isPublic, value => {
   document.documentElement.dataset.publicPage = String(value)
   // Keep the public site on its brand theme, then restore the user's selected
@@ -129,11 +133,11 @@ function onUpdatePinned(val) {
   <div class="app-shell" :class="{ 'is-home': isHome, 'has-sidebar': showNavbar, 'sidebar-collapsed': !isPinned && showNavbar }">
     <WorkspaceSession v-if="showNavbar" />
     <WorldlineEffects />
-    <PublicThemeSwitcher v-if="isPublic && route.path !== '/'" />
+    <PublicSearchModal v-if="isPublic" />
     <ForecastAtmosphere v-if="!isPublic && currentBgType !== 'paper'" />
     <MidAutumnMooncakes v-if="!isPublic" />
     <NationalDayCelebration v-if="!isPublic" />
-    <a href="#main-content" class="skip-link">跳到主要内容</a>
+    <a href="#main-content" class="skip-link">{{ t('nav.skipMain') }}</a>
     <MobileHeader v-if="showNavbar" />
     <Navbar v-if="showNavbar" :pinned="isPinned" @update:pinned="onUpdatePinned" />
     <component :is="publicPageOwnsMain ? 'div' : 'main'" :id="publicPageOwnsMain ? undefined : 'main-content'" :class="!showNavbar ? 'public-workspace' : (isHome ? 'home-workspace' : (isAssistant ? 'assistant-workspace' : 'workspace'))">
@@ -147,6 +151,8 @@ function onUpdatePinned(val) {
       </router-view>
     </component>
     <MobileNavBar v-if="showNavbar" />
+    <WorkspaceCommandPalette v-if="showNavbar" @toggle-pin="onUpdatePinned(!isPinned)" />
+    <HepUtilityDrawer v-if="showNavbar" />
     <FeedbackHost v-if="!isPublic" />
     <NoticeScanBanner v-if="!isPublic" />
     <SystemTutorialModal v-if="!isPublic && showTutorial" />

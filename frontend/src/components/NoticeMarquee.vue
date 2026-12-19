@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import { noticeApi } from '../api/client'
@@ -89,14 +89,20 @@ const marqueeDuration = computed(() => {
   return Math.max(20, count * 14) + 's'
 })
 
+function handleStorageEvent(e) {
+  if (e.key === STORAGE_KEY) {
+    checkHiddenState()
+  }
+}
+
 onMounted(() => {
   checkHiddenState()
   fetchActiveNotices()
-  window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) {
-      checkHiddenState()
-    }
-  })
+  window.addEventListener('storage', handleStorageEvent)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', handleStorageEvent)
 })
 </script>
 

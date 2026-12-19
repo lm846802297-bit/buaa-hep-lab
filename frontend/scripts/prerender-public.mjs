@@ -82,8 +82,11 @@ async function renderPublicRoute(template, manifest, Component, props, meta, css
 try {
   const { default: PublicHome } = await server.ssrLoadModule('/src/views/PublicHomeView.vue')
   const { default: ResearchTopic } = await server.ssrLoadModule('/src/views/ResearchTopicView.vue')
+  const { default: PublicationsView } = await server.ssrLoadModule('/src/views/PublicationsView.vue')
   const { default: PeopleView } = await server.ssrLoadModule('/src/views/PeopleView.vue')
   const { default: EventsView } = await server.ssrLoadModule('/src/views/EventsView.vue')
+  const { default: ToolsView } = await server.ssrLoadModule('/src/views/ToolsView.vue')
+  const { default: JoinUsView } = await server.ssrLoadModule('/src/views/JoinUsView.vue')
   const { lab, publications, directions, publicPeople, publicEvents } = await server.ssrLoadModule('/src/content/lab.js')
   const { publicBrandIdentity } = await server.ssrLoadModule('/src/content/brandIdentity.js')
   const template = await readFile(`${outputDir}/index.html`, 'utf8')
@@ -116,6 +119,31 @@ try {
     }, 'src/views/ResearchTopicView.vue')
   }
 
+  const publicationsPath = '/publications'
+  await renderPublicRoute(template, manifest, PublicationsView, {}, {
+    path: publicationsPath,
+    title: `代表论文与成果库 | ${publicBrandIdentity.name}`,
+    description: '经课题组核验的公开代表论文与预印本目录，支持按研究方向、发表年份、出版状态与关键词检索并导出 BibTeX。',
+    url: routeUrl(publicationsPath),
+    jsonld: routeJsonLd('CollectionPage', routeUrl(publicationsPath), `代表论文与成果库 | ${publicBrandIdentity.name}`, '经课题组核验的公开代表论文与预印本目录。', {
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: publications.map((paper, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          item: {
+            '@type': 'ScholarlyArticle',
+            name: paper.title,
+            url: paper.source_url,
+            identifier: `arXiv:${paper.id}`,
+            author: paper.authors.map(name => ({ '@type': 'Person', name })),
+            ...(paper.doi ? { sameAs: `https://doi.org/${paper.doi}` } : {}),
+          },
+        })),
+      },
+    }),
+  }, 'src/views/PublicationsView.vue')
+
   const peoplePath = '/people'
   await renderPublicRoute(template, manifest, PeopleView, {}, {
     path: peoplePath,
@@ -138,13 +166,31 @@ try {
     }),
   }, 'src/views/EventsView.vue')
 
+  const toolsPath = '/tools'
+  await renderPublicRoute(template, manifest, ToolsView, {}, {
+    path: toolsPath,
+    title: `工具与可复现研究清单 | ${publicBrandIdentity.name}`,
+    description: '高能粒子物理唯象研究常用的公开数据库、计算框架与 8 项科研计算可复现检查清单。',
+    url: routeUrl(toolsPath),
+    jsonld: routeJsonLd('CollectionPage', routeUrl(toolsPath), `工具与可复现研究清单 | ${publicBrandIdentity.name}`, '公开高能物理计算工具与可复现研究清单。'),
+  }, 'src/views/ToolsView.vue')
+
+  const joinPath = '/join'
+  await renderPublicRoute(template, manifest, JoinUsView, {}, {
+    path: joinPath,
+    title: `加入我们与学术交流 | ${publicBrandIdentity.name}`,
+    description: '面向本科生科研训练、硕博申请及访问交流的阅读路线、专题导读入口与高校官方教师主页渠道。',
+    url: routeUrl(joinPath),
+    jsonld: routeJsonLd('WebPage', routeUrl(joinPath), `加入我们与学术交流 | ${publicBrandIdentity.name}`, '高能粒子物理研究组学术准备路线与官方联系渠道。'),
+  }, 'src/views/JoinUsView.vue')
+
   if (!isDemo) {
-    const publicPaths = ['/', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events']
+    const publicPaths = ['/', '/publications', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events', '/tools', '/join']
     const urls = publicPaths.map(path => `  <url><loc>${routeUrl(path)}</loc></url>`).join('\n')
     await writeFile(join(outputDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
   }
 
-  console.log(`Prerendered homepage, ${directions.length} research topics, public people directory and public events page without API or database access.`)
+  console.log(`Prerendered homepage, publications archive, ${directions.length} research topics, people, events, tools, and join pages without API or database access.`)
 } finally {
   await server.close()
 }

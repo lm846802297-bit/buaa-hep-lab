@@ -213,7 +213,7 @@
                 v-if="book.category === '网站' && getWebsiteUrl(book)" 
                 :href="getWebsiteUrl(book)" 
                 target="_blank" 
-                rel="noreferrer" 
+                rel="noopener noreferrer" 
                 class="resource-jump-link"
                 @click.stop
               >
@@ -223,7 +223,7 @@
                 v-if="book.tutorial_url && book.category !== '网站'" 
                 :href="book.tutorial_url" 
                 target="_blank" 
-                rel="noreferrer" 
+                rel="noopener noreferrer" 
                 class="resource-jump-link"
                 @click.stop
               >
@@ -233,7 +233,7 @@
                 v-if="book.exercise_url" 
                 :href="book.exercise_url" 
                 target="_blank" 
-                rel="noreferrer" 
+                rel="noopener noreferrer" 
                 class="resource-jump-link"
                 @click.stop
               >
@@ -243,7 +243,7 @@
                 v-if="book.github_url" 
                 :href="book.github_url" 
                 target="_blank" 
-                rel="noreferrer" 
+                rel="noopener noreferrer" 
                 class="resource-jump-link"
                 @click.stop
               >
@@ -427,7 +427,7 @@
               v-if="activeDetailBook.category === '网站' && getWebsiteUrl(activeDetailBook)" 
               :href="getWebsiteUrl(activeDetailBook)" 
               target="_blank" 
-              rel="noreferrer" 
+              rel="noopener noreferrer" 
               class="button button-primary"
             >
               访问网站 ↗
@@ -436,7 +436,7 @@
               v-if="activeDetailBook.tutorial_url && activeDetailBook.category !== '网站'" 
               :href="activeDetailBook.tutorial_url" 
               target="_blank" 
-              rel="noreferrer" 
+              rel="noopener noreferrer" 
               class="button button-primary"
             >
               {{ activeDetailBook.category === '工具' ? '查看指南 ↗' : '查看讲义 ↗' }}
@@ -445,7 +445,7 @@
               v-if="activeDetailBook.exercise_url" 
               :href="activeDetailBook.exercise_url" 
               target="_blank" 
-              rel="noreferrer" 
+              rel="noopener noreferrer" 
               class="button button-quiet"
             >
               习题解答 ↗
@@ -454,7 +454,7 @@
               v-if="activeDetailBook.github_url" 
               :href="activeDetailBook.github_url" 
               target="_blank" 
-              rel="noreferrer" 
+              rel="noopener noreferrer" 
               class="button button-quiet"
             >
               代码仓库 ↗

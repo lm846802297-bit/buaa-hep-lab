@@ -1,0 +1,491 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//BUAA HEP//Curated HEP Academic Events//ZH
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:引力之外 · 高能物理学术会议与暑期学校日历
+BEGIN:VEVENT
+UID:universe-plus-duhr-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261202T000000Z
+DTSTART;VALUE=DATE:20261202
+DTEND;VALUE=DATE:20261203
+SUMMARY:Feynman integrals and Lie algebras
+LOCATION:
+DESCRIPTION:Speaker: Claude Duhr | Local start: 16:00 (Europe/Berlin) | Format/Access: UNIVERSE+ 系列（经主办方注册） | Topics: 费曼积分\, 散射振幅\, 数学物理 | Organizer URL: https://indico.mpp.mpg.de/event/12316/
+URL:https://indico.mpp.mpg.de/event/12316/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:ihep-dark-freezeout-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261203
+DTEND;VALUE=DATE:20261204
+SUMMARY:A New Paradigm for Dark Matter Freeze-Out and Its Consequences
+LOCATION:
+DESCRIPTION:Speaker: 储晓勇 | Local start: 14:00 (Asia/Shanghai) | Format/Access: 腾讯会议 | Topics: 暗物质\, 粒子宇宙学 | Organizer URL: https://indico.ihep.ac.cn/event/31636/ | Checked on: 2026-12-03
+URL:https://indico.ihep.ac.cn/event/31636/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:cern-bsm-low-lumi-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261205
+SUMMARY:New Opportunities for BSM Physics at Low Luminosity
+LOCATION:瑞士日内瓦 · CERN
+DESCRIPTION:Local start: 09:00 (Europe/Zurich) | Format/Access: Zoom（参会条件见官方公告；最后一节仅限 ALICE） | Topics: BSM\, 对撞机\, 长寿命粒子 | Organizer URL: https://indico.cern.ch/event/1753135/overview | Checked on: 2026-12-03
+URL:https://indico.cern.ch/event/1753135/overview
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:luojia-hep-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261207
+SUMMARY:2026 珞珈高能研讨会
+LOCATION:中国武汉 · 武汉大学物理科学与技术学院 D505
+DESCRIPTION:Topics: QCD\, 中微子\, 希格斯\, 暗物质 | Note: 12 月 4 日报到；主办方公布研究生免注册费。 | Organizer URL: https://indico.ihep.ac.cn/event/31401/overview | Checked on: 2026-12-03
+URL:https://indico.ihep.ac.cn/event/31401/overview
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:pku-lhcb-symmetry-tests-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261205
+SUMMARY:From Symmetries to Asymmetries: Testing Fundamental Physics at LHCb
+LOCATION:中国北京 · 北京大学高能物理中心 B105
+DESCRIPTION:Speaker: 尹航 | Local start: 10:00 (Asia/Shanghai) | Format/Access: 腾讯会议 | Topics: 味物理\, 电弱精密物理\, LHCb | Organizer URL: https://indico.ihep.ac.cn/event/31432/ | Checked on: 2026-12-04
+URL:https://indico.ihep.ac.cn/event/31432/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:pku-muon-scattering-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261207
+SUMMARY:第二届高能缪子散射物理研讨会
+LOCATION:中国北京 · 北京大学物理学院
+DESCRIPTION:Topics: 缪子物理\, 散射\, 对撞机 | Organizer URL: https://indico.ihep.ac.cn/event/30837/
+URL:https://indico.ihep.ac.cn/event/30837/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:pearl-river-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261206T000000Z
+DTSTART;VALUE=DATE:20261206
+DTEND;VALUE=DATE:20261212
+SUMMARY:2026 珠江理论物理冬季学校
+LOCATION:中国广州
+DESCRIPTION:Topics: 粒子物理\, 核物理\, 机器学习 | Organizer URL: https://indico.ihep.ac.cn/event/31307/
+URL:https://indico.ihep.ac.cn/event/31307/
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:pku-kiaa-fuzzy-dark-matter-dwarfs-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261207
+DTEND;VALUE=DATE:20261208
+SUMMARY:Exploring Fuzzy Dark Matter with Dwarf Galaxy Observations
+LOCATION:中国北京 · 北大 KIAA Shu Qi Meeting Room
+DESCRIPTION:Speaker: Yu-Ming Yang（IHEP） | Local start: 15:30 (Asia/Shanghai) | Topics: 暗物质\, 矮星系\, 动力学加热\, Nube | Organizer URL: https://kiaa.pku.edu.cn/info/1025/12572.htm | Checked on: 2026-12-04
+URL:https://kiaa.pku.edu.cn/info/1025/12572.htm
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:ictp-pujolas-hecap-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20261208
+DTEND;VALUE=DATE:20261209
+SUMMARY:HECAP Seminar by Oriol Pujolàs（题目待公布）
+LOCATION:意大利的里雅斯特 · ICTP Leonardo Building\, Euler Lecture Hall
+DESCRIPTION:Speaker: Oriol Pujolàs（IFAE） | Local start: 16:00 (Europe/Rome) | Format/Access: Zoom（参会方式见主办方公告） | Topics: 高能物理\, 宇宙学\, 粒子天体物理 | Organizer URL: https://indico.ictp.it/event/11509/ | Checked on: 2026-12-07
+URL:https://indico.ictp.it/event/11509/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:pku-pinn-generative-models-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261208
+DTEND;VALUE=DATE:20261209
+SUMMARY:物理信息神经网络与生成模型在高能物理中的应用
+LOCATION:中国北京 · 北京大学高能物理中心 B105
+DESCRIPTION:Speaker: 庞龙刚 | Local start: 10:30 (Asia/Shanghai) | Topics: AI for HEP\, 科学计算 | Organizer URL: https://indico.ihep.ac.cn/event/31596/ | Checked on: 2026-12-04
+URL:https://indico.ihep.ac.cn/event/31596/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:tum-mpp-zhang-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261208T000000Z
+DTSTART;VALUE=DATE:20261208
+DTEND;VALUE=DATE:20261209
+SUMMARY:Feynman Integrals Meet Second-Order Partial Differential Equations
+LOCATION:德国加兴 · 慕尼黑工业大学物理系
+DESCRIPTION:Speaker: Hantian Zhang | Local start: 10:45 (Europe/Berlin) | Topics: 费曼积分\, 散射振幅\, 对撞机唯象 | Organizer URL: https://indico.mpp.mpg.de/event/12302/
+URL:https://indico.mpp.mpg.de/event/12302/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:ihep-string-bootstrap-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261209
+DTEND;VALUE=DATE:20261210
+SUMMARY:String bootstrap: How unique are string amplitudes?
+LOCATION:中国北京 · 中科院高能所图书馆楼 319
+DESCRIPTION:Speaker: 周双勇 | Local start: 15:00 (Asia/Shanghai) | Topics: 散射振幅\, 弦论\, S 矩阵自举 | Organizer URL: https://indico.ihep.ac.cn/event/31110/ | Checked on: 2026-12-04
+URL:https://indico.ihep.ac.cn/event/31110/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:itp-kajino-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20261209
+DTEND;VALUE=DATE:20261210
+SUMMARY:Solving the Mysteries in Element Genesis: From the Big-Bang to Stellar Explosions
+LOCATION:中国北京 · 中科院理论物理所北楼 322
+DESCRIPTION:Speaker: Taka Kajino | Local start: 16:00 (Asia/Shanghai) | Topics: 核天体物理\, 早期宇宙 | Organizer URL: https://itp.cas.cn/kxyj/xshd/xsbg/202611/t20261109_8307121.html | Checked on: 2026-12-07
+URL:https://itp.cas.cn/kxyj/xshd/xsbg/202611/t20261109_8307121.html
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:pku-onshell-gravitational-waveforms-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261209
+DTEND;VALUE=DATE:20261210
+SUMMARY:On-shell Approaches for Gravitational Wave Physics: waveform and asymptotic metric
+LOCATION:中国北京 · 北京大学高能物理中心 B105
+DESCRIPTION:Speaker: 滕飞 | Local start: 10:30 (Asia/Shanghai) | Topics: 散射振幅\, 引力波\, 费曼积分 | Organizer URL: https://indico.ihep.ac.cn/event/31595/ | Checked on: 2026-12-04
+URL:https://indico.ihep.ac.cn/event/31595/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:bonn-quantum-cosmological-signals-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:Quantum sensing of cosmological signals
+LOCATION:德国波恩 · Kreuzbergweg 24/0.052（FTD）
+DESCRIPTION:Speaker: Takis Kontos（CNRS） | Local start: 10:00 (Europe/Berlin) | Format/Access: Zoom（参会方式见主办方公告） | Topics: 轴子暗物质\, 量子传感\, 宇宙学 | Organizer URL: https://indico.hiskp.uni-bonn.de/event/1884/ | Checked on: 2026-12-07
+URL:https://indico.hiskp.uni-bonn.de/event/1884/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:hfcpv-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261211T000000Z
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261216
+SUMMARY:第二十三届全国重味物理和 CP 破坏研讨会
+LOCATION:中国广州
+DESCRIPTION:Topics: 唯象学\, 味物理\, QCD\, BSM | Organizer URL: https://indico.ihep.ac.cn/event/30552/overview
+URL:https://indico.ihep.ac.cn/event/30552/overview
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:mepa-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261215
+SUMMARY:Workshop on Multi-front Exotic phenomena in Particle and Astrophysics (MEPA 2026)
+LOCATION:中国深圳 · 香港中文大学（深圳） Conference Complex II 401
+DESCRIPTION:Local start: 15:00 (Asia/Shanghai) | Topics: 暗物质\, 中微子\, 引力波\, 微电荷粒子 | Organizer URL: https://indico.ihep.ac.cn/event/30088/ | Checked on: 2026-12-07
+URL:https://indico.ihep.ac.cn/event/30088/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:drd3-solid-state-detectors-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261210T000000Z
+DTSTART;VALUE=DATE:20261214
+DTEND;VALUE=DATE:20261219
+SUMMARY:6th DRD3 Week on Solid State Detectors R&D
+LOCATION:瑞士日内瓦 · CERN
+DESCRIPTION:Local start: 13:00 (Europe/Zurich) | Format/Access: Zoom（线上免费，须注册；以主办方公告为准） | Topics: 半导体探测器\, 粒子物理实验 | Organizer URL: https://indico.cern.ch/event/1646883/ | Checked on: 2026-12-10
+URL:https://indico.cern.ch/event/1646883/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:ias-irrational-cft-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261214T000000Z
+DTSTART;VALUE=DATE:20261214
+DTEND;VALUE=DATE:20261215
+SUMMARY:Irrational Conformal Field Theory as a Noncommutative Space
+LOCATION:美国普林斯顿 · IAS Bloomberg Lecture Hall
+DESCRIPTION:Speaker: Dalimil Mazac | Local start: 14:30 (America/New_York) | Format/Access: 活动已结束；主办方页面提供录像。 | Topics: 量子场论\, 共形场论 | Organizer URL: https://www.ias.edu/video/irrational-conformal-field-theory-noncommutative-space | Checked on: 2026-12-14
+URL:https://www.ias.edu/video/irrational-conformal-field-theory-noncommutative-space
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:ibs-qcd-eic-lectures-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261214T000000Z
+DTSTART;VALUE=DATE:20261214
+DTEND;VALUE=DATE:20261218
+SUMMARY:Lecture Series on QCD and EIC Physics
+LOCATION:韩国首尔 · 首尔大学天文物理系
+DESCRIPTION:Speaker: Chueng-Ryong Ji | Local start: 12:30 (Asia/Seoul) | Format/Access: Zoom；须提前注册，注册已截止。首尔时间 12 月 14 日 12:30、15 日及 17 日 16:00。 | Topics: QCD\, EIC\, 强子物理 | Organizer URL: https://indico.ibs.re.kr/event/1435/ | Checked on: 2026-12-14
+URL:https://indico.ibs.re.kr/event/1435/
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:cap-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261204T000000Z
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261222
+SUMMARY:Cosmo–Astro–Particle Symposium (CAP 2026)
+LOCATION:中国北京 · 春晖园
+DESCRIPTION:Topics: 暗物质\, BSM\, 对撞机唯象\, 粒子宇宙学 | Organizer URL: https://indico.ihep.ac.cn/event/31247/ | Checked on: 2026-12-04
+URL:https://indico.ihep.ac.cn/event/31247/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:itp-higgs-scalars-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261218
+SUMMARY:The Emergence of New Higgs-like Scalars at the LHC
+LOCATION:中国北京 · 中科院理论物理所南楼 6420
+DESCRIPTION:Speaker: Bruce Mellado | Local start: 10:00 (Asia/Shanghai) | Topics: 希格斯\, BSM\, 对撞机唯象 | Organizer URL: https://itp.cas.cn/kxyj/xshd/xsbg/202612/t20261201_8318390.html | Checked on: 2026-12-03
+URL:https://itp.cas.cn/kxyj/xshd/xsbg/202612/t20261201_8318390.html
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:higgs-potential-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261218T000000Z
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261223
+SUMMARY:希格斯势 2026：探索粒子物理与早期宇宙中的对称性破缺
+LOCATION:中国北京
+DESCRIPTION:Topics: 希格斯\, 电弱对称性破缺\, 粒子宇宙学 | Organizer URL: https://indico.ihep.ac.cn/event/29309/
+URL:https://indico.ihep.ac.cn/event/29309/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:kiaa-neutron-stars-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20261222
+DTEND;VALUE=DATE:20261223
+SUMMARY:Oscillations and Instabilities of Neutron Stars: From Dynamical Tides to Rapid Rotation
+LOCATION:中国北京 · 北大 KIAA Shu Qi 会议室
+DESCRIPTION:Speaker: Yong Gao | Local start: 15:30 (Asia/Shanghai) | Topics: 中子星\, 致密物质\, 引力波 | Organizer URL: https://kiaa.pku.edu.cn/info/1025/12512.htm
+URL:https://kiaa.pku.edu.cn/info/1025/12512.htm
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:haikou-ai-qc-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261227T000000Z
+DTSTART;VALUE=DATE:20261227
+DTEND;VALUE=DATE:20270107
+SUMMARY:高能物理人工智能与量子计算冬季学校
+LOCATION:中国海口
+DESCRIPTION:Topics: 高能物理\, 机器学习\, 量子计算 | Organizer URL: https://indico.ihep.ac.cn/event/31088/
+URL:https://indico.ihep.ac.cn/event/31088/
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:kiaa-gravity-eft-2026@buaa-hep-hub.pages.dev
+DTSTAMP:20261231T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:Metric reconstruction as a solver for black holes in Effective Field Theory extensions of Einstein’s relativity
+LOCATION:中国北京 · 北大 KIAA Shu Qi 会议室
+DESCRIPTION:Speaker: Jierui Hu | Local start: 10:30 (Asia/Shanghai) | Topics: 有效场论\, 引力\, 黑洞 | Organizer URL: https://kiaa.pku.edu.cn/info/1025/12362.htm
+URL:https://kiaa.pku.edu.cn/info/1025/12362.htm
+CATEGORIES:talk
+END:VEVENT
+BEGIN:VEVENT
+UID:chipp-winter-school-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261217T000000Z
+DTSTART;VALUE=DATE:20270117
+DTEND;VALUE=DATE:20270123
+SUMMARY:CHIPP Winter School of Particle Physics 2027
+LOCATION:瑞士格施塔德 · GolfHotel
+DESCRIPTION:Local start: 18:00 (Europe/Zurich) | Topics: 粒子物理\, 对撞机 | Organizer URL: https://indico.cern.ch/event/1715884/ | Checked on: 2026-12-17
+URL:https://indico.cern.ch/event/1715884/
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:hkust-ias-fp-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270123
+SUMMARY:HKUST IAS Program on Fundamental Physics 2027
+LOCATION:中国香港
+DESCRIPTION:Topics: 唯象学\, BSM\, 中微子\, 对撞机\, 宇宙学 | Organizer URL: https://indico.global/event/18670/ | Checked on: 2026-12-03
+URL:https://indico.global/event/18670/
+CATEGORIES:conference
+END:VEVENT
+BEGIN:VEVENT
+UID:tdli-inpac-winter-school-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20270120
+DTEND;VALUE=DATE:20270125
+SUMMARY:Joint TDLI & INPAC Winter School in Particle Physics 2027
+LOCATION:中国上海 · 李政道研究所
+DESCRIPTION:Local start: 08:00 (Asia/Shanghai) | Topics: 粒子物理\, 暗物质\, 中微子\, 对撞机\, 缪子 | Note: 面向已有 2–3 年大学物理教育的学生；录取者获住宿和往返交通报销，交通上限 1000 元。 | Organizer URL: https://indico-tdli.sjtu.edu.cn/event/5438/overview | Checked on: 2026-12-07
+URL:https://indico-tdli.sjtu.edu.cn/event/5438/overview
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:cosmofondue-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261210T000000Z
+DTSTART;VALUE=DATE:20270125
+DTEND;VALUE=DATE:20270130
+SUMMARY:CosmoFONDUE 2027
+LOCATION:瑞士日内瓦 · CERN Council Chamber（503/1-001）
+DESCRIPTION:Format/Access: 可申请线上参加，须主办方审核 | Topics: 中微子\, 粒子宇宙学\, 引力波 | Organizer URL: https://indico.cern.ch/event/1638385/registrations/125018/ | Checked on: 2026-12-10
+URL:https://indico.cern.ch/event/1638385/registrations/125018/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:fcc-ee-het-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270125
+DTEND;VALUE=DATE:20270130
+SUMMARY:FCC-ee Higgs\, Electroweak and Top Workshop
+LOCATION:瑞士日内瓦 · CERN
+DESCRIPTION:Local start: 08:00 (Europe/Zurich) | Topics: 希格斯\, 电弱精密物理\, 顶夸克\, 对撞机 | Organizer URL: https://indico.cern.ch/event/1741347/ | Checked on: 2026-12-03
+URL:https://indico.cern.ch/event/1741347/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:gradient-flow-qcd-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261210T000000Z
+DTSTART;VALUE=DATE:20270302
+DTEND;VALUE=DATE:20270306
+SUMMARY:Gradient Flow in QCD and Strongly Coupled Field Theories
+LOCATION:中国武汉 · 华中师范大学粒子物理研究所中部中心主办
+DESCRIPTION:Local start: 10:00 (Asia/Shanghai) | Topics: 格点 QCD\, 强耦合场论\, 核理论 | Organizer URL: https://indico.ihep.ac.cn/event/30090/ | Checked on: 2026-12-10
+URL:https://indico.ihep.ac.cn/event/30090/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:undark-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20270315T000000Z
+DTSTART;VALUE=DATE:20270315
+DTEND;VALUE=DATE:20270320
+SUMMARY:3rd UNDARK School: Galactic probes of dark matter and fundamental physics
+LOCATION:德国汉堡（DESY）
+DESCRIPTION:Topics: 唯象学\, 暗物质\, 粒子天体物理 | Note: 主办方公布免学费；差旅资助视经费而定。 | Organizer URL: https://indico.cern.ch/event/1731798/
+URL:https://indico.cern.ch/event/1731798/
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:les-houches-worldlines-qft-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261214T000000Z
+DTSTART;VALUE=DATE:20270322
+DTEND;VALUE=DATE:20270403
+SUMMARY:Worldlines and Path Integrals in Quantum Field Theory: Wavefunctions\, Particles and Fields
+LOCATION:法国莱苏什 · École de Physique des Houches
+DESCRIPTION:Topics: 量子场论\, 路径积分 | Organizer URL: https://www.houches-school-physics.com/program/program-2027/worldlines-and-path-integrals-in-quantum-field-theory-wavefunctions-particles-and-fields-1806932.kjsp?RH=1773398412117 | Checked on: 2026-12-14
+URL:https://www.houches-school-physics.com/program/program-2027/worldlines-and-path-integrals-in-quantum-field-theory-wavefunctions-particles-and-fields-1806932.kjsp?RH=1773398412117
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:eic-china-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20270409
+DTEND;VALUE=DATE:20270413
+SUMMARY:第二届中国电子离子对撞机相关物理年会
+LOCATION:中国广州 · 黄埔君澜酒店
+DESCRIPTION:Local start: 09:00 (Asia/Shanghai) | Topics: 电子离子对撞机\, QCD\, 强子结构\, BSM | Note: 线上注册已关闭；主办方公告 4 月 9 日可现场注册，学生 1000 元、教职人员及博后 2000 元。 | Organizer URL: https://indico.ihep.ac.cn/event/31143/ | Checked on: 2026-12-07
+URL:https://indico.ihep.ac.cn/event/31143/
+CATEGORIES:conference
+END:VEVENT
+BEGIN:VEVENT
+UID:fcc-week-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261217T000000Z
+DTSTART;VALUE=DATE:20270412
+DTEND;VALUE=DATE:20270417
+SUMMARY:FCC Week 2027
+LOCATION:西班牙马德里 · Hotel Riu Plaza España
+DESCRIPTION:Local start: 08:30 (Europe/Madrid) | Format/Access: 线上参会须单独登记，见主办方注册页 | Topics: 未来对撞机\, 探测器\, 加速器 | Note: 3 月 31 日截止针对线下注册；线上登记为独立表单。 | Organizer URL: https://indico.cern.ch/event/1711557/overview | Checked on: 2026-12-17
+URL:https://indico.cern.ch/event/1711557/overview
+CATEGORIES:conference
+END:VEVENT
+BEGIN:VEVENT
+UID:upc-qingdao-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261207T000000Z
+DTSTART;VALUE=DATE:20270416
+DTEND;VALUE=DATE:20270420
+SUMMARY:第四届超周边碰撞物理研讨会
+LOCATION:中国青岛
+DESCRIPTION:Local start: 14:00 (Asia/Shanghai) | Topics: 超周边碰撞\, 重离子\, QCD\, 强场量子电动力学 | Organizer URL: https://indico.ihep.ac.cn/event/30778/ | Checked on: 2026-12-07
+URL:https://indico.ihep.ac.cn/event/30778/
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:ihep-mhenp-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20270423T000000Z
+DTSTART;VALUE=DATE:20270423
+DTEND;VALUE=DATE:20270428
+SUMMARY:第二十一届全国中高能核物理大会暨第十五届全国中高能核物理专题研讨会
+LOCATION:中国武汉
+DESCRIPTION:Topics: 中高能核物理\, 强子物理 | Organizer URL: https://indico.ihep.ac.cn/event/29356/
+URL:https://indico.ihep.ac.cn/event/29356/
+CATEGORIES:conference
+END:VEVENT
+BEGIN:VEVENT
+UID:pre-susy-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261217T000000Z
+DTSTART;VALUE=DATE:20270525
+DTEND;VALUE=DATE:20270530
+SUMMARY:Pre-SUSY School 2027
+LOCATION:韩国大田
+DESCRIPTION:Local start: 09:00 (Asia/Seoul) | Topics: SUSY\, BSM | Note: 韩国时间 3 月 12 日 23:59 学生申请截止，3 月 19 日 23:59 推荐截止。学校免费；申请时可申请住宿，获录取且申请住宿者在学校期间可免费合住双人间。 | Organizer URL: https://indico.ibs.re.kr/event/1302/ | Checked on: 2026-12-17
+URL:https://indico.ibs.re.kr/event/1302/
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:lhcp-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270531
+DTEND;VALUE=DATE:20270605
+SUMMARY:15th Large Hadron Collider Physics Conference (LHCP2027)
+LOCATION:加拿大温哥华
+DESCRIPTION:Topics: LHC\, 对撞机\, 唯象学\, 粒子物理实验 | Organizer URL: https://indico.cern.ch/event/1689315/ | Checked on: 2026-12-03
+URL:https://indico.cern.ch/event/1689315/
+CATEGORIES:conference
+END:VEVENT
+BEGIN:VEVENT
+UID:susy-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261217T000000Z
+DTSTART;VALUE=DATE:20270531
+DTEND;VALUE=DATE:20270605
+SUMMARY:SUSY 2027
+LOCATION:韩国大田
+DESCRIPTION:Local start: 09:00 (Asia/Seoul) | Topics: 唯象学\, SUSY\, BSM | Note: 摘要于 1 月 11 日开放，3 月 12 日韩国时间 23:59 截止。会议注册与学校申请分开。 | Organizer URL: https://indico.ibs.re.kr/event/1301/ | Checked on: 2026-12-17
+URL:https://indico.ibs.re.kr/event/1301/
+CATEGORIES:conference
+END:VEVENT
+BEGIN:VEVENT
+UID:phystev-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20270614T000000Z
+DTSTART;VALUE=DATE:20270614
+DTEND;VALUE=DATE:20270703
+SUMMARY:PhysTeV 2027: High-Energy Physics Whispers at Low Energies
+LOCATION:法国莱苏什
+DESCRIPTION:Topics: 唯象学\, 对撞机\, 味物理\, 暗物质\, BSM | Organizer URL: https://www.houches-school-physics.com/program/program-2027/physics-of-the-tev-scale-and-beyond-the-standard-model-phystev-high-energy-physics-whispers-at-low-energies--1782599.kjsp
+URL:https://www.houches-school-physics.com/program/program-2027/physics-of-the-tev-scale-and-beyond-the-standard-model-phystev-high-energy-physics-whispers-at-low-energies--1782599.kjsp
+CATEGORIES:workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:mcnet-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20270704T000000Z
+DTSTART;VALUE=DATE:20270704
+DTEND;VALUE=DATE:20270710
+SUMMARY:MCnet Summer School 2027
+LOCATION:意大利佛罗伦萨
+DESCRIPTION:Topics: 唯象学\, 对撞机\, 蒙特卡洛 | Organizer URL: https://indico.cern.ch/event/1711979/overview
+URL:https://indico.cern.ch/event/1711979/overview
+CATEGORIES:school
+END:VEVENT
+BEGIN:VEVENT
+UID:expanding-horizons-2027@buaa-hep-hub.pages.dev
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270721
+DTEND;VALUE=DATE:20270731
+SUMMARY:Expanding our Horizons\, Second Edition
+LOCATION:瑞士日内瓦 · CERN
+DESCRIPTION:Topics: 对撞机\, FCC-ee\, EIC\, 加速器与探测器 | Organizer URL: https://indico.cern.ch/event/1756580/overview | Checked on: 2026-12-03
+URL:https://indico.cern.ch/event/1756580/overview
+CATEGORIES:school
+END:VEVENT
+END:VCALENDAR

@@ -1,27 +1,61 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
+import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { publicContentIndexCheckedAt, publicPeople } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
+import { peopleTranslationsEn } from '../content/publicI18n'
+import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
 
-const people = computed(() => publicPeople.filter(person => person.visibility === 'public'))
+const { isEn, locale, t } = usePublicLocale()
+
+const people = computed(() => publicPeople
+  .filter(person => person.visibility === 'public')
+  .map(person => {
+    const en = isEn.value ? peopleTranslationsEn[person.id] : null
+    if (!en) return person
+    return {
+      ...person,
+      groupRole: en.groupRole || person.groupRole,
+      institution: en.institution || person.institution,
+      title: en.title || person.title,
+      field: en.field || person.field,
+      intro: en.intro || person.intro,
+      topics: en.topics || person.topics,
+    }
+  }))
+
+const inquirySteps = computed(() => t('peoplePage.inquirySteps') || [])
 const reviewStatus = person => publicationReviewStatus(person.last_verified_at)
-onMounted(() => { document.title = `团队与学术指导 | ${publicBrandIdentity.name}` })
+
+function updateTitle() {
+  if (typeof document === 'undefined') return
+  const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
+  document.title = `${t('peoplePage.pageTitle')} | ${brand}`
+}
+
+onMounted(updateTitle)
+watch(locale, updateTitle)
 </script>
 
 <template>
   <main class="people-page">
-    <nav class="breadcrumb" aria-label="面包屑">
-      <router-link to="/">{{ publicBrandIdentity.name }}</router-link><span aria-hidden="true">/</span><span aria-current="page">团队与学术指导</span>
+    <PublicPageChrome active="people" />
+
+    <nav class="breadcrumb" :aria-label="isEn ? 'Breadcrumb' : '面包屑'">
+      <router-link to="/">{{ isEn ? t('brand.name') : publicBrandIdentity.name }}</router-link>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ t('peoplePage.heading') }}</span>
     </nav>
+
     <header class="page-hero">
-      <p class="eyebrow">PEOPLE & ACADEMIC GUIDANCE</p>
-      <h1>团队与学术指导</h1>
-      <p>展示已经确认可公开的学术人员信息与官方来源。此页面不是完整人员名册；未获确认的学生和成员资料不会被自动公开。</p>
-      <p class="review-note">人员与专题资料核查日期：{{ publicContentIndexCheckedAt }}</p>
+      <p class="eyebrow">{{ t('peoplePage.eyebrow') }}</p>
+      <h1>{{ t('peoplePage.heading') }}</h1>
+      <p>{{ t('peoplePage.intro') }}</p>
+      <p class="review-note">{{ t('peoplePage.checkedPrefix') }}{{ publicContentIndexCheckedAt }}</p>
     </header>
 
-    <section class="people-grid" aria-label="已确认公开的人员资料">
+    <section class="people-grid" :aria-label="isEn ? 'Verified public profiles' : '已确认公开的人员资料'">
       <article v-for="person in people" :key="person.id" class="person-card">
         <p class="person-role">{{ person.groupRole }}</p>
         <h2>{{ person.name }} <span>{{ person.english }}</span></h2>
@@ -30,22 +64,55 @@ onMounted(() => { document.title = `团队与学术指导 | ${publicBrandIdentit
         <p class="person-intro">{{ person.intro }}</p>
         <ul class="topic-list"><li v-for="topic in person.topics" :key="topic">{{ topic }}</li></ul>
         <p class="person-review" :class="{ 'is-stale': reviewStatus(person).status !== 'current' }">{{ reviewStatus(person).label }}</p>
-        <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">官方个人主页 ↗</a>
+        <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.officialHomepage') }} ↗</a>
       </article>
     </section>
 
+    <section class="inquiry-section" aria-labelledby="inquiry-heading">
+      <p class="eyebrow">{{ t('peoplePage.inquiryEyebrow') }}</p>
+      <h2 id="inquiry-heading">{{ t('peoplePage.inquiryHeading') }}</h2>
+      <p class="inquiry-intro">{{ t('peoplePage.inquiryIntro') }}</p>
+      <ol class="inquiry-steps">
+        <li v-for="(step, idx) in inquirySteps" :key="step.title">
+          <span class="step-index">{{ String(idx + 1).padStart(2, '0') }}</span>
+          <div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.detail }}</p>
+          </div>
+        </li>
+      </ol>
+      <div class="inquiry-actions">
+        <a href="/#research-guides" class="button primary">{{ t('peoplePage.browseGuides') }} <span aria-hidden="true">↗</span></a>
+        <router-link to="/publications" class="button secondary">{{ t('peoplePage.browsePapers') }} <span aria-hidden="true">→</span></router-link>
+      </div>
+    </section>
+
     <aside class="directory-policy">
-      <h2>公开资料原则</h2>
-      <p>职务、单位与研究方向以链接的官方个人主页为准。新增人员、照片、联系方式、履历或学生身份前，须确认准确性和公开许可；内部账号与组内日程不作为公开目录的数据源。</p>
+      <h2>{{ t('peoplePage.policyHeading') }}</h2>
+      <p>{{ t('peoplePage.policyBody') }}</p>
     </aside>
-    <footer class="page-footer"><router-link to="/" class="button secondary">返回首页</router-link></footer>
+
+    <footer class="page-footer">
+      <router-link to="/" class="button secondary">{{ t('nav.backHomeShort') }}</router-link>
+    </footer>
   </main>
 </template>
 
 <style scoped>
-.people-page { width:min(1080px,calc(100% - 48px)); margin:0 auto; padding:28px 0 80px; color:var(--text); }
-.breadcrumb { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:44px; color:var(--muted); font-size:13px; }.breadcrumb a { color:var(--accent); }
+.people-page { width:min(1080px,calc(100% - 48px)); margin:0 auto; padding:16px 0 80px; color:var(--text); }
+.breadcrumb { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:32px; color:var(--muted); font-size:13px; }.breadcrumb a { color:var(--accent); }
 .page-hero { max-width:800px; padding:0 0 34px; border-bottom:1px solid var(--line); }.eyebrow { color:var(--accent); font-size:11px; letter-spacing:.14em; }.page-hero h1 { margin:14px 0 18px; font-family:var(--serif); font-size:clamp(34px,5vw,54px); font-weight:400; letter-spacing:-.035em; }.page-hero>p:not(.eyebrow) { max-width:740px; color:var(--soft); font-size:15px; line-height:1.9; }.page-hero .review-note { margin-top:14px; color:var(--muted); font-size:12px; }
-.people-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding-top:30px; }.person-card { min-width:0; padding:28px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }.person-role { color:var(--accent); font-size:12px; letter-spacing:.04em; }.person-card h2 { margin:12px 0 8px; font-family:var(--serif); font-size:27px; font-weight:400; }.person-card h2 span { display:block; margin-top:4px; color:var(--muted); font-family:var(--font); font-size:14px; font-weight:400; }.person-title,.person-field { color:var(--muted); font-size:13px; line-height:1.7; }.person-field { margin-top:8px; color:var(--soft); }.person-intro { margin-top:18px; color:var(--soft); font-size:14px; line-height:1.9; }.topic-list { display:flex; flex-wrap:wrap; gap:7px; padding:0; margin:18px 0 0; list-style:none; }.topic-list li { padding:5px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:11px; }.person-review { margin-top:20px; color:var(--muted); font-size:12px; }.person-review.is-stale { color:var(--warning); font-weight:600; }.source-link { display:inline-block; margin-top:12px; color:var(--accent); font-size:13px; }.directory-policy { margin-top:34px; padding:22px 24px; border-left:3px solid var(--accent); background:var(--panel); }.directory-policy h2 { margin-bottom:8px; font-size:18px; font-weight:500; }.directory-policy p { color:var(--muted); font-size:13px; line-height:1.9; }.page-footer { padding-top:26px; }
-@media(max-width:680px) { .people-page { width:calc(100% - 36px); padding-top:18px; }.breadcrumb { margin-bottom:28px; }.people-grid { grid-template-columns:1fr; gap:14px; }.person-card { padding:22px; } }
+.people-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding-top:30px; }.person-card { min-width:0; padding:28px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }.person-role { color:var(--accent); font-size:12px; letter-spacing:.04em; }.person-card h2 { margin:12px 0 8px; font-family:var(--serif); font-size:27px; font-weight:400; }.person-card h2 span { display:block; margin-top:4px; color:var(--muted); font-family:var(--font); font-size:14px; font-weight:400; }.person-title,.person-field { color:var(--muted); font-size:13px; line-height:1.7; }.person-field { margin-top:8px; color:var(--soft); }.person-intro { margin-top:18px; color:var(--soft); font-size:14px; line-height:1.9; }.topic-list { display:flex; flex-wrap:wrap; gap:7px; padding:0; margin:18px 0 0; list-style:none; }.topic-list li { padding:5px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:11px; }.person-review { margin-top:20px; color:var(--muted); font-size:12px; }.person-review.is-stale { color:var(--warning); font-weight:600; }.source-link { display:inline-block; margin-top:12px; color:var(--accent); font-size:13px; }
+.inquiry-section { margin-top:42px; padding:32px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.inquiry-section h2 { margin:10px 0 14px; font-family:var(--serif); font-size:clamp(24px,3vw,32px); font-weight:400; }
+.inquiry-intro { max-width:740px; color:var(--soft); font-size:14px; line-height:1.85; }
+.inquiry-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; list-style:none; padding:0; margin:24px 0 0; }
+.inquiry-steps li { display:flex; flex-direction:column; gap:10px; padding:18px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.step-index { color:var(--accent); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; letter-spacing:.08em; }
+.inquiry-steps h3 { margin:0 0 6px; font-size:15px; font-weight:500; }
+.inquiry-steps p { margin:0; color:var(--soft); font-size:13px; line-height:1.8; }
+.inquiry-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.directory-policy { margin-top:34px; padding:22px 24px; border-left:3px solid var(--accent); background:var(--panel); }.directory-policy h2 { margin-bottom:8px; font-size:18px; font-weight:500; }.directory-policy p { color:var(--muted); font-size:13px; line-height:1.9; }.page-footer { padding-top:26px; }
+@media(max-width:820px) { .inquiry-steps { grid-template-columns:1fr; } }
+@media(max-width:680px) { .people-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.people-grid { grid-template-columns:1fr; gap:14px; }.person-card,.inquiry-section { padding:22px; } }
 </style>

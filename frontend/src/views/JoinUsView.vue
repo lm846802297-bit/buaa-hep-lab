@@ -1,0 +1,471 @@
+<script setup>
+import { computed, onMounted, watch } from 'vue'
+import PublicPageChrome from '../components/PublicPageChrome.vue'
+import { directions, publicPeople, publications } from '../content/lab'
+import { publicBrandIdentity } from '../content/brandIdentity'
+import { directionTranslationsEn, peopleTranslationsEn } from '../content/publicI18n'
+import { usePublicLocale } from '../composables/usePublicLocale'
+
+const { isEn, locale, t } = usePublicLocale()
+
+const confirmedPeople = computed(() =>
+  publicPeople
+    .filter(person => person.visibility === 'public')
+    .map(person => {
+      if (!isEn.value) return person
+      const en = peopleTranslationsEn[person.id]
+      return en ? { ...person, ...en } : person
+    }),
+)
+
+const localizedDirections = computed(() =>
+  directions.map(d => {
+    if (!isEn.value) return d
+    const en = directionTranslationsEn[d.id]
+    return en ? { ...d, ...en } : d
+  }),
+)
+
+const tracks = computed(() => (isEn.value ? [
+  {
+    code: '01',
+    tag: 'UNDERGRADUATE',
+    title: 'Undergraduate Research & Senior Thesis',
+    summary: 'Build a rigorous foundation in quantum mechanics, special relativity, and computational physics while reading introductory particle phenomenology literature.',
+    prep: [
+      'Complete core courses in analytical mechanics, electrodynamics, and quantum mechanics',
+      'Read at least one of our five public Topic Guides and review the accompanying conceptual questions',
+      'Gain basic fluency with Python (NumPy/SciPy) or Mathematica for numerical checks and plotting',
+    ],
+  },
+  {
+    code: '02',
+    tag: 'GRADUATE (MSc / PhD)',
+    title: 'Prospective Graduate Students',
+    summary: 'Engage directly with open questions in dark matter, neutrinos, collider phenomenology, cosmological phase transitions, gravitational waves, and quantum metrology.',
+    prep: [
+      'Familiarity with quantum field theory (QFT), Standard Model gauge structure, and scattering/decay calculations',
+      'Read 2–3 representative group publications from our Publications Archive and note concrete physics questions',
+      'Familiarity with HEP toolchains (FeynCalc, MadGraph5_aMC@NLO, HEPData, or finite-temperature potential codes) is helpful',
+    ],
+  },
+  {
+    code: '03',
+    tag: 'COLLABORATION & VISITS',
+    title: 'Visiting Scholars & Academic Exchange',
+    summary: 'We welcome seminars, joint phenomenology studies, and cross-institutional collaborations across collider, astroparticle, and cosmological probes.',
+    prep: [
+      'Review our verified public research topics and recent arXiv / INSPIRE-HEP publications',
+      'Check our curated Events directory for upcoming HEP workshops and conferences in China and internationally',
+      'Use official university faculty profile channels listed below for formal invitations and correspondence',
+    ],
+  },
+] : [
+  {
+    code: '01',
+    tag: 'UNDERGRADUATE',
+    title: '本科生科研训练与毕业论文',
+    summary: '在夯实理论物理与计算物理基础的同时，通过专题导读与代表论文逐步进入高能粒子物理唯象研究。',
+    prep: [
+      '完成分析力学、电动力学与量子力学等核心课程学习',
+      '精读本站五个公开研究方向的专题导读，梳理关键物理关系与适用边界',
+      '掌握 Python（NumPy/SciPy）或 Mathematica 基础，能够完成数值检验与绘图',
+    ],
+  },
+  {
+    code: '02',
+    tag: 'GRADUATE (MSc / PhD)',
+    title: '硕博研究生报考与推免准备',
+    summary: '面向暗物质、中微子、希格斯与对撞机、相变引力波及量子计量学等前沿方向开展独立课题研究。',
+    prep: [
+      '具备量子场论基础、标准模型规范结构及散射截面/衰变宽度计算训练',
+      '从本站代表论文库中选读 2–3 篇近期工作，尝试整理研究问题与方法脉络',
+      '了解 FeynCalc、MadGraph5_aMC@NLO、HEPData 或有限温有效势数值工具者更易快速上手',
+    ],
+  },
+  {
+    code: '03',
+    tag: 'COLLABORATION & VISITS',
+    title: '访问交流与科研合作',
+    summary: '欢迎高能理论、唯象学与实验相关方向的同行开展学术报告、专题研讨与跨校联合研究。',
+    prep: [
+      '浏览本站公开研究方向与近期 arXiv / INSPIRE-HEP 代表成果',
+      '关注本站公开学术活动目录中的国内外高能物理会议与研讨会信息',
+      '请通过下方经核验的高校官方教师主页渠道进行正式联系与学术交流',
+    ],
+  },
+]))
+
+function updateTitle() {
+  if (typeof document === 'undefined') return
+  const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
+  document.title = `${t('joinPage.pageTitle')} | ${brand}`
+}
+
+onMounted(updateTitle)
+watch(locale, updateTitle)
+</script>
+
+<template>
+  <main class="join-page">
+    <PublicPageChrome active="join" />
+
+    <nav class="breadcrumb" :aria-label="isEn ? 'Breadcrumb' : '面包屑'">
+      <router-link to="/">{{ isEn ? t('brand.name') : publicBrandIdentity.name }}</router-link>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ t('joinPage.heading') }}</span>
+    </nav>
+
+    <header class="page-hero">
+      <p class="eyebrow">{{ t('joinPage.eyebrow') }}</p>
+      <h1>{{ t('joinPage.heading') }}</h1>
+      <p class="hero-lead">{{ t('joinPage.intro') }}</p>
+      <div class="hero-actions">
+        <router-link to="/publications" class="button primary">
+          {{ t('peoplePage.browsePapers') }} ({{ publications.length }}) <span aria-hidden="true">↗</span>
+        </router-link>
+        <router-link to="/tools" class="button secondary">
+          {{ t('joinPage.openTools') }} <span aria-hidden="true">↗</span>
+        </router-link>
+      </div>
+    </header>
+
+    <section class="tracks-section" :aria-label="t('joinPage.tracksHeading')">
+      <p class="eyebrow">01 / PREPARATION TRACKS</p>
+      <h2>{{ t('joinPage.tracksHeading') }}</h2>
+      <div class="tracks-grid">
+        <article v-for="track in tracks" :key="track.code" class="track-card">
+          <div class="track-top">
+            <span class="track-code">{{ track.code }}</span>
+            <span class="track-tag">{{ track.tag }}</span>
+          </div>
+          <h3>{{ track.title }}</h3>
+          <p class="track-summary">{{ track.summary }}</p>
+          <ul class="track-list">
+            <li v-for="item in track.prep" :key="item">{{ item }}</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="reading-section" :aria-label="t('joinPage.readingHeading')">
+      <p class="eyebrow">02 / RECOMMENDED STARTING GUIDES</p>
+      <h2>{{ t('joinPage.readingHeading') }}</h2>
+      <p class="section-intro">{{ t('joinPage.readingIntro') }}</p>
+      <div class="guide-links-grid">
+        <router-link
+          v-for="dir in localizedDirections"
+          :key="dir.id"
+          :to="`/research/${dir.id}`"
+          class="guide-link-card"
+        >
+          <span class="guide-meta">{{ dir.number }} · {{ dir.symbol }}</span>
+          <strong>{{ dir.title }}</strong>
+          <p>{{ dir.question }}</p>
+          <span class="guide-cta">{{ t('home.openGuide') }} →</span>
+        </router-link>
+      </div>
+    </section>
+
+    <section class="contact-section" :aria-label="t('joinPage.contactHeading')">
+      <p class="eyebrow">03 / OFFICIAL ACADEMIC CHANNELS</p>
+      <h2>{{ t('joinPage.contactHeading') }}</h2>
+      <p class="section-intro">{{ t('joinPage.contactPolicy') }}</p>
+      <div class="channel-grid">
+        <article v-for="person in confirmedPeople" :key="person.id" class="channel-card">
+          <span class="channel-role">{{ person.groupRole }}</span>
+          <h3>{{ person.name }} <small>{{ person.english }}</small></h3>
+          <p class="channel-aff">{{ person.institution }} · {{ person.title }}</p>
+          <p class="channel-field">{{ person.field }}</p>
+          <a
+            :href="person.source_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="channel-link"
+          >
+            {{ t('peoplePage.officialHomepage') }} ↗
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p>{{ t('joinPage.footerPolicy') }}</p>
+      <router-link to="/" class="button secondary">{{ t('nav.backHomeShort') }}</router-link>
+    </footer>
+  </main>
+</template>
+
+<style scoped>
+.join-page {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 20px 0 84px;
+  color: var(--text);
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.breadcrumb a {
+  color: var(--soft, var(--text));
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--accent);
+}
+
+.page-hero {
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  margin-bottom: 34px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+}
+
+.page-hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.2;
+}
+
+.hero-lead {
+  max-width: 760px;
+  margin: 0 0 20px;
+  color: var(--soft, var(--muted));
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.button.secondary {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.button:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+section {
+  margin-bottom: 42px;
+}
+
+section h2 {
+  margin: 0 0 12px;
+  font-size: clamp(20px, 2.5vw, 26px);
+}
+
+.section-intro {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 780px;
+}
+
+.tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.track-card,
+.channel-card {
+  padding: 20px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  border-radius: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.track-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+}
+
+.track-code {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.track-tag,
+.channel-role {
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-family: var(--font-mono, monospace);
+}
+
+.track-card h3,
+.channel-card h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.channel-card h3 small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.track-summary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--soft, var(--text));
+}
+
+.track-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.guide-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.guide-link-card {
+  padding: 18px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  border-radius: 14px;
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.guide-link-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.guide-meta {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.guide-link-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.guide-cta {
+  margin-top: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.channel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.channel-aff,
+.channel-field {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.channel-link {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.channel-link:hover {
+  text-decoration: underline;
+}
+
+.page-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.page-footer p {
+  margin: 0;
+  max-width: 680px;
+  line-height: 1.65;
+}
+
+@media (max-width: 880px) {
+  .tracks-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

@@ -1283,7 +1283,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
           <h3 class="academic" v-html="renderLatex(selectedItem.paper.title)"></h3>
           <p class="mono">{{ paperLabel(selectedItem.paper) }} · {{ selectedItem.paper.primary_category || 'General' }}</p>
           <p v-html="renderLatex(selectedItem.paper.abstract)"></p>
-          <a class="button small secondary" :href="paperRead(selectedItem.paper)" target="_blank" rel="noreferrer">阅读原文 <AppIcon name="external" /></a>
+          <a class="button small secondary" :href="paperRead(selectedItem.paper)" target="_blank" rel="noopener noreferrer">阅读原文 <AppIcon name="external" /></a>
         </div>
         <div class="detail-block">
           <h3>arXiv 文献分享 · {{ selectedItem.presentations?.length || 0 }} 人</h3>
@@ -1310,7 +1310,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
                   :key="aid"
                   :href="`https://arxiv.org/abs/${aid}`"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   class="arxiv-link"
                 >arXiv:{{ aid }} ↗</a>
               </template>
