@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isJournal, paperLabel, paperSource, paperRead, paperReadLabel, extractAllArxivIds, getPresentationArxivList } from './papers'
+import { isJournal, paperLabel, paperSource, paperRead, paperReadLabel, sanitizePaperUrl, extractAllArxivIds, getPresentationArxivList } from './papers'
 
 describe('frontend papers utils', () => {
   it('identifies journal / non-arxiv papers properly', () => {
@@ -68,5 +68,15 @@ describe('frontend papers utils', () => {
     expect(getPresentationArxivList('')).toEqual([])
     expect(getPresentationArxivList(null)).toEqual([])
     expect(getPresentationArxivList('Custom Topic Presentation')).toEqual(['Custom Topic Presentation'])
+  })
+
+  it('blocks unsafe URL protocols in paperSource, paperRead, and sanitizePaperUrl', () => {
+    expect(sanitizePaperUrl('javascript:alert(1)')).toBe('')
+    expect(sanitizePaperUrl('data:text/html,<script>alert(1)</script>')).toBe('')
+    expect(sanitizePaperUrl('//evil.example/paper.pdf')).toBe('')
+    expect(sanitizePaperUrl('/api/files/abc-123')).toBe('/api/files/abc-123')
+    expect(paperSource({ arxiv_id: '2502.03530', source_url: 'javascript:alert(1)' })).toBe('https://arxiv.org/abs/2502.03530')
+    expect(paperRead({ arxiv_id: '2502.03530', pdf_url: 'javascript:alert(1)' })).toBe('https://arxiv.org/pdf/2502.03530')
+    expect(paperSource({ arxiv_id: 'custom:1', source_url: 'data:text/html,xss' })).toBe('')
   })
 })

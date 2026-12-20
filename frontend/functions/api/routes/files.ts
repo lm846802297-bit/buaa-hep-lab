@@ -6,17 +6,69 @@ import { uploadLimit } from '../utils/uploadPolicy';
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
-const ALLOWED_TYPES = new Set([
-  'application/pdf',
+const SAFE_INLINE_IMAGE_TYPES = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
-  'image/gif',
+  'image/gif'
+]);
+
+const ACTIVE_UNSAFE_MIME_TYPES = new Set([
+  'image/svg+xml',
+  'text/html',
+  'application/xhtml+xml',
+  'text/xml',
+  'application/xml',
+  'text/javascript',
+  'application/javascript',
+  'application/x-javascript',
+  'application/ecmascript'
+]);
+
+const ACTIVE_UNSAFE_EXT_RE = /\.(svg|svgz|html?|xhtml|js|mjs|cjs|xml)$/i;
+
+const ALLOWED_TYPES = new Set([
+  'application/pdf',
+  ...SAFE_INLINE_IMAGE_TYPES,
   'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 ]);
+
+const SAFE_EXT_MIME_MAP: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+};
+
+export function isSafeInlineImageMime(contentType: string): boolean {
+  const normalized = String(contentType || '').split(';')[0].trim().toLowerCase();
+  return SAFE_INLINE_IMAGE_TYPES.has(normalized);
+}
+
+export function sanitizeUploadMimeType(rawType: string, filename = ''): string {
+  const normalized = String(rawType || '').split(';')[0].trim().toLowerCase();
+  const cleanName = String(filename || '').trim();
+  if (ACTIVE_UNSAFE_MIME_TYPES.has(normalized) || ACTIVE_UNSAFE_EXT_RE.test(cleanName)) {
+    return 'application/octet-stream';
+  }
+  if (!normalized || normalized === 'application/octet-stream') {
+    const ext = (cleanName.split('.').pop() || '').toLowerCase();
+    return SAFE_EXT_MIME_MAP[ext] || 'application/octet-stream';
+  }
+  if (!ALLOWED_TYPES.has(normalized)) {
+    return 'application/octet-stream';
+  }
+  return normalized;
+}
 
 function toDigestArrayBuffer(input: ArrayBuffer | Uint8Array): ArrayBuffer {
   if (input instanceof ArrayBuffer) return input;
@@ -129,28 +181,9 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
     return c.json({ detail: '请选择 PDF 文件' }, 400);
   }
 
-  // Determine mime type
-  let contentType = file.type;
-  if (!contentType || contentType === 'application/octet-stream') {
-    const ext = (file.name.split('.').pop() || '').toLowerCase();
-    const mimeMap: Record<string, string> = {
-      pdf: 'application/pdf',
-      png: 'image/png',
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      webp: 'image/webp',
-      gif: 'image/gif',
-      ppt: 'application/vnd.ms-powerpoint',
-      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      doc: 'application/msword',
-      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    };
-    contentType = mimeMap[ext] || 'application/octet-stream';
-  }
-
-  if (!contentType) {
-    contentType = 'application/octet-stream';
-  }
+  // Determine and sanitize mime type to prevent active content (e.g. SVG/HTML) inline execution
+  const contentType = sanitizeUploadMimeType(file.type, file.name);
+  const r2Disposition = (isSafeInlineImageMime(contentType) || contentType === 'application/pdf') ? 'inline' : 'attachment';
 
   const buffer = await file.arrayBuffer();
   const hash = await computeSha256(buffer);
@@ -177,7 +210,7 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
       await c.env.FILES_BUCKET.put(fileId, buffer, {
         httpMetadata: {
           contentType,
-          contentDisposition: `inline; filename="${encodeURIComponent(file.name)}"`
+          contentDisposition: `${r2Disposition}; filename="${encodeURIComponent(file.name)}"`
         }
       });
       savedToR2 = true;
@@ -232,7 +265,10 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
 app.post('', authMiddleware, c => uploadAttachment(c));
 
 app.get('/:id', authMiddleware, async (c) => {
-  const fileId = c.req.param('id');
+  const fileId = (c.req.param('id') || '').trim();
+  if (!fileId || fileId.length > 128 || !/^[a-zA-Z0-9._-]+$/.test(fileId)) {
+    return c.json({ detail: '无效的附件 ID' }, 400);
+  }
 
   const meta = await c.env.DB.prepare('SELECT * FROM uploaded_files WHERE id = ?')
     .bind(fileId)
@@ -265,31 +301,27 @@ app.get('/:id', authMiddleware, async (c) => {
     responseBody = new Uint8Array(body);
   }
 
-  const contentType = meta.content_type || 'application/octet-stream';
-  const isImage = contentType.startsWith('image/');
-  const isPdf = contentType === 'application/pdf';
+  const rawContentType = (meta.content_type || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+  const isActiveOrUnsafe = ACTIVE_UNSAFE_MIME_TYPES.has(rawContentType) || ACTIVE_UNSAFE_EXT_RE.test(meta.filename || '');
+  const isSafeInlineImage = !isActiveOrUnsafe && isSafeInlineImageMime(rawContentType);
+  const isPdf = !isActiveOrUnsafe && rawContentType === 'application/pdf';
+  const contentType = isActiveOrUnsafe ? 'application/octet-stream' : rawContentType;
 
   if (isPdf && responseBody instanceof Uint8Array) {
     responseBody = repairPdfIfTruncated(responseBody);
   }
 
   const forceDownload = c.req.query('download') === '1' || c.req.query('download') === 'true';
-  const disposition = (forceDownload || (!isImage && !isPdf)) ? 'attachment' : 'inline';
+  const disposition = (forceDownload || isActiveOrUnsafe || (!isSafeInlineImage && !isPdf)) ? 'attachment' : 'inline';
 
   const headers = new Headers();
   headers.set('Content-Type', contentType);
   headers.set('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(meta.filename)}`);
   headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Cache-Control', 'private, max-age=3600');
 
-  if (isImage) {
-    headers.set('Cache-Control', 'private, max-age=3600');
-  } else if (isPdf) {
-    headers.set('Cache-Control', 'private, max-age=3600');
-  } else {
-    headers.set('Cache-Control', 'private, max-age=3600');
-    if (contentType === 'text/html' || contentType === 'image/svg+xml') {
-      headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
-    }
+  if (!isPdf) {
+    headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
   }
 
   return new Response(responseBody, {

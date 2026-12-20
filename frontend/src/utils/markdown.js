@@ -20,17 +20,31 @@ export function createMarkdownRenderer(options = {}) {
       html({ text }) {
         return escapeHtml(text)
       },
-      // 超链接安全处理：内部链接(/ 或 # 开头)使用 SPA 路由标记，外部链接保留 target="_blank"
-      link({ href, title, text }) {
+      // 超链接安全处理：拒绝协议相对路径(//)，内部单斜杠路径与锚点使用 SPA 路由标记，外部链接保留 target="_blank"，并对链接文本走行内安全解析
+      link({ href, title, text, tokens }) {
         const cleanHref = (href || '').trim()
-        const isSafe = /^(https?:\/\/|mailto:|\/|#)/i.test(cleanHref)
+        const isProtocolRelative = /^\/\//.test(cleanHref)
+        const isSafe = !isProtocolRelative && /^(https?:\/\/|mailto:|\/|#)/i.test(cleanHref)
         const safeHref = isSafe ? escapeHtml(cleanHref) : '#'
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
-        const isInternal = cleanHref.startsWith('/') || cleanHref.startsWith('#')
+        const renderedText = tokens ? this.parser.parseInline(tokens) : escapeHtml(text || '')
+        const isInternal = isSafe && (cleanHref.startsWith('/') || cleanHref.startsWith('#'))
         if (isInternal) {
-          return `<a href="${safeHref}" class="chat-internal-link" target="_self"${titleAttr}>${text}</a>`
+          return `<a href="${safeHref}" class="chat-internal-link" target="_self"${titleAttr}>${renderedText}</a>`
         }
-        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer"${titleAttr}>${text}</a>`
+        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer"${titleAttr}>${renderedText}</a>`
+      },
+      // 图片安全处理：仅允许 http(s) 与站内单斜杠相对路径，阻断 javascript:/data:/协议相对路径
+      image({ href, title, text }) {
+        const cleanHref = (href || '').trim()
+        const isSafeImage = !/^\/\//.test(cleanHref) && /^(https?:\/\/|\/(?!\/))/i.test(cleanHref)
+        if (!isSafeImage) {
+          return escapeHtml(text || '')
+        }
+        const safeHref = escapeHtml(cleanHref)
+        const safeAlt = escapeHtml(text || '')
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
+        return `<img src="${safeHref}" alt="${safeAlt}"${titleAttr} loading="lazy" />`
       },
       // 纯文本节点：支持非公式区域的裸 TeX 符号转 Unicode（如 \sim -> ∼），且支持 \textsc 等 TeX 文本样式排版
       text(token) {

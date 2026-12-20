@@ -12,12 +12,14 @@ describe('Glass Style & Notice Email Attachment Suite', () => {
   const indexCss = readFileSync(resolve(__dirname, '../index.css'), 'utf-8')
 
   it('verifies PDF CSP directive allows embedded Chromium/Safari preview and supports ?download=1', () => {
-    // Check that sandbox directive is only applied to html/svg, not application/pdf
-    expect(filesTs).toContain("if (contentType === 'text/html' || contentType === 'image/svg+xml') {")
+    // Check that sandbox directive is applied to non-PDF responses (including svg/html) while allowing embedded PDF preview
+    expect(filesTs).toContain("if (!isPdf) {")
     expect(filesTs).toContain("headers.set('Content-Security-Policy', \"default-src 'none'; sandbox\")")
+    expect(filesTs).toContain("'image/svg+xml'")
+    expect(filesTs).toContain("'text/html'")
     // Check download query param support
     expect(filesTs).toContain("const forceDownload = c.req.query('download') === '1' || c.req.query('download') === 'true'")
-    expect(filesTs).toContain("const disposition = (forceDownload || (!isImage && !isPdf)) ? 'attachment' : 'inline'")
+    expect(filesTs).toContain("const disposition = (forceDownload || isActiveOrUnsafe || (!isSafeInlineImage && !isPdf)) ? 'attachment' : 'inline'")
   })
 
   it('correctly classifies notices from graduate departments and administrative keywords', () => {
