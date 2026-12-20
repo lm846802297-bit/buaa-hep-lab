@@ -8,6 +8,8 @@ import {
   convertCrossSection,
   convertDecayWidth,
   convertEnergyScale,
+  estimateColliderSignificance,
+  estimateFoptGwPeak,
   formatSci,
   parseArxivInput,
 } from '../utils/hepUnits'
@@ -61,6 +63,46 @@ const xsecResult = computed(() => convertCrossSection(xsecValue.value, xsecUnit.
 const arxivInput = ref('2611.35653')
 const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
 const copiedArxivBib = ref(false)
+
+// FOPT Gravitational Wave peak frequency estimator state
+const gwTempGeV = ref('100')
+const gwBetaOverH = ref('100')
+const gwWallVelocity = ref('0.9')
+const gwGStar = ref('106.75')
+const gwResult = computed(() => estimateFoptGwPeak({
+  tempGeV: gwTempGeV.value,
+  betaOverH: gwBetaOverH.value,
+  wallVelocity: gwWallVelocity.value,
+  gStar: gwGStar.value,
+}))
+
+const gwPresets = [
+  { label: 'EWPT (100 GeV)', temp: '100', beta: '100', vw: '0.9', g: '106.75' },
+  { label: 'Strong EWPT (150 GeV)', temp: '150', beta: '30', vw: '0.95', g: '106.75' },
+  { label: 'QCD / Dark PT (0.15 GeV)', temp: '0.15', beta: '10', vw: '0.9', g: '15' },
+  { label: 'TeV BSM (2 TeV)', temp: '2000', beta: '300', vw: '0.9', g: '106.75' },
+]
+
+// Collider event yield & Asimov significance estimator state
+const colSigFb = ref('0.25')
+const colBkgFb = ref('2.0')
+const colLumiFbInv = ref('300')
+const colEff = ref('0.65')
+const colSystPct = ref('5')
+const colliderResult = computed(() => estimateColliderSignificance({
+  signalFb: colSigFb.value,
+  backgroundFb: colBkgFb.value,
+  luminosityFbInv: colLumiFbInv.value,
+  efficiency: colEff.value,
+  bgSystPercent: colSystPct.value,
+}))
+
+const colliderPresets = [
+  { label: 'LHC Run 3 (300 fb⁻¹)', sig: '0.25', bkg: '2.0', lumi: '300', eff: '0.65', syst: '5' },
+  { label: 'HL-LHC (3000 fb⁻¹)', sig: '0.08', bkg: '1.5', lumi: '3000', eff: '0.50', syst: '5' },
+  { label: 'CEPC / FCC-ee (5.6 ab⁻¹)', sig: '0.05', bkg: '0.4', lumi: '5600', eff: '0.70', syst: '1' },
+  { label: 'Low-Bkg LLP (300 fb⁻¹)', sig: '0.04', bkg: '0.02', lumi: '300', eff: '0.80', syst: '0' },
+]
 
 const energyPresets = [
   { label: 'Higgs (125.1 GeV)', value: '125.1', unit: 'GeV' },
@@ -296,6 +338,24 @@ watch(locale, updateTitle)
           <button
             type="button"
             role="tab"
+            :aria-selected="calcTab === 'gw'"
+            :class="{ selected: calcTab === 'gw' }"
+            @click="calcTab = 'gw'"
+          >
+            {{ t('toolsPage.calcTabGw') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="calcTab === 'collider'"
+            :class="{ selected: calcTab === 'collider' }"
+            @click="calcTab = 'collider'"
+          >
+            {{ t('toolsPage.calcTabCollider') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
             :aria-selected="calcTab === 'arxiv'"
             :class="{ selected: calcTab === 'arxiv' }"
             @click="calcTab = 'arxiv'"
@@ -392,6 +452,111 @@ watch(locale, updateTitle)
           </dl>
           <p v-else class="calc-error">{{ t('toolsPage.calcInvalidNumber') }}</p>
         </article>
+      </div>
+
+      <div v-else-if="calcTab === 'gw'" class="calc-card calc-wide-card">
+        <div class="calc-wide-head">
+          <div>
+            <h3>{{ t('toolsPage.calcGwHeading') }}</h3>
+            <p class="calc-subintro">{{ t('toolsPage.calcGwIntro') }}</p>
+          </div>
+          <span v-if="gwResult" class="calc-tier-badge" :data-tier="gwResult.detectorBandId">
+            {{ isEn ? gwResult.detectorBandLabel : gwResult.detectorBandLabelZh }}
+          </span>
+        </div>
+        <div class="calc-presets">
+          <span class="preset-label">{{ t('toolsPage.calcPresetsLabel') }}</span>
+          <button
+            v-for="p in gwPresets"
+            :key="p.label"
+            type="button"
+            class="preset-pill"
+            @click="gwTempGeV = p.temp; gwBetaOverH = p.beta; gwWallVelocity = p.vw; gwGStar = p.g"
+          >
+            {{ p.label }}
+          </button>
+        </div>
+        <div class="calc-form-grid">
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcGwTempLabel') }}</span>
+            <input v-model="gwTempGeV" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcGwBetaLabel') }}</span>
+            <input v-model="gwBetaOverH" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcGwVwLabel') }}</span>
+            <input v-model="gwWallVelocity" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcGwGstarLabel') }}</span>
+            <input v-model="gwGStar" type="text" inputmode="decimal" />
+          </label>
+        </div>
+        <dl v-if="gwResult" class="calc-results calc-results-cols">
+          <div><dt>f_sw (Hz)</dt><dd>{{ formatSci(gwResult.fSwHz) }}</dd></div>
+          <div><dt>f_sw (mHz)</dt><dd>{{ formatSci(gwResult.fSwMHz) }}</dd></div>
+          <div><dt>f_turb (Hz)</dt><dd>{{ formatSci(gwResult.fTurbHz) }}</dd></div>
+          <div><dt>H* (GeV)</dt><dd>{{ formatSci(gwResult.hubbleGeV) }}</dd></div>
+          <div><dt>H* / ℏ (s⁻¹)</dt><dd>{{ formatSci(gwResult.hubbleHz) }}</dd></div>
+        </dl>
+        <p v-else class="calc-error">{{ t('toolsPage.calcGwInvalid') }}</p>
+      </div>
+
+      <div v-else-if="calcTab === 'collider'" class="calc-card calc-wide-card">
+        <div class="calc-wide-head">
+          <div>
+            <h3>{{ t('toolsPage.calcColliderHeading') }}</h3>
+            <p class="calc-subintro">{{ t('toolsPage.calcColliderIntro') }}</p>
+          </div>
+          <span v-if="colliderResult" class="calc-tier-badge" :data-tier="colliderResult.tierId">
+            {{ isEn ? colliderResult.tierLabel : colliderResult.tierLabelZh }}
+          </span>
+        </div>
+        <div class="calc-presets">
+          <span class="preset-label">{{ t('toolsPage.calcPresetsLabel') }}</span>
+          <button
+            v-for="p in colliderPresets"
+            :key="p.label"
+            type="button"
+            class="preset-pill"
+            @click="colSigFb = p.sig; colBkgFb = p.bkg; colLumiFbInv = p.lumi; colEff = p.eff; colSystPct = p.syst"
+          >
+            {{ p.label }}
+          </button>
+        </div>
+        <div class="calc-form-grid">
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcSigLabel') }}</span>
+            <input v-model="colSigFb" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcBkgLabel') }}</span>
+            <input v-model="colBkgFb" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcLumiLabel') }}</span>
+            <input v-model="colLumiFbInv" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcEffLabel') }}</span>
+            <input v-model="colEff" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcSystLabel') }}</span>
+            <input v-model="colSystPct" type="text" inputmode="decimal" />
+          </label>
+        </div>
+        <dl v-if="colliderResult" class="calc-results calc-results-cols">
+          <div><dt>S (events)</dt><dd>{{ formatSci(colliderResult.signalEvents) }}</dd></div>
+          <div><dt>B (events)</dt><dd>{{ formatSci(colliderResult.backgroundEvents) }}</dd></div>
+          <div><dt>S / B</dt><dd>{{ Number.isFinite(colliderResult.sOverB) ? formatSci(colliderResult.sOverB) : '∞' }}</dd></div>
+          <div><dt>S / √B</dt><dd>{{ Number.isFinite(colliderResult.zGauss) ? formatSci(colliderResult.zGauss) : '∞' }}</dd></div>
+          <div><dt>Z_A (stat)</dt><dd>{{ Number.isFinite(colliderResult.zAsimov) ? formatSci(colliderResult.zAsimov) : '∞' }} σ</dd></div>
+          <div><dt>Z_A (stat+syst)</dt><dd>{{ Number.isFinite(colliderResult.zAsimovSyst) ? formatSci(colliderResult.zAsimovSyst) : '∞' }} σ</dd></div>
+        </dl>
+        <p v-else class="calc-error">{{ t('toolsPage.calcColliderInvalid') }}</p>
       </div>
 
       <div v-else class="arxiv-card">
@@ -902,6 +1067,80 @@ watch(locale, updateTitle)
   font-size: 12.5px;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   color: var(--muted);
+}
+
+.calc-wide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.calc-subintro {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 680px;
+}
+
+.calc-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.calc-tier-badge[data-tier="discovery"] {
+  border-color: color-mix(in srgb, #1f7a53 48%, var(--line));
+  background: color-mix(in srgb, #1f7a53 14%, transparent);
+  color: #1f7a53;
+}
+
+.calc-tier-badge[data-tier="below"] {
+  border-color: var(--line, rgba(41, 65, 93, 0.24));
+  background: transparent;
+  color: var(--muted);
+}
+
+.calc-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.calc-field {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.calc-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 14px;
+}
+
+.calc-results-cols {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 6px 20px;
 }
 
 @media print {

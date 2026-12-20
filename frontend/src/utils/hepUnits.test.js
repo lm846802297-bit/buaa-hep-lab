@@ -4,6 +4,8 @@ import {
   convertCrossSection,
   convertDecayWidth,
   convertEnergyScale,
+  estimateColliderSignificance,
+  estimateFoptGwPeak,
   formatSci,
   parseArxivInput,
 } from './hepUnits'
@@ -56,5 +58,71 @@ describe('HEP natural unit conversions (PDG/CODATA)', () => {
     const legacy = parseArxivInput('arXiv:hep-ph/0404175')
     expect(legacy.baseId).toBe('hep-ph/0404175')
     expect(parseArxivInput('not-an-id')).toBeNull()
+  })
+})
+
+describe('FOPT gravitational wave peak frequency estimator', () => {
+  it('places an electroweak phase transition benchmark in the LISA / Taiji / TianQin band', () => {
+    const ewpt = estimateFoptGwPeak({ tempGeV: 100, betaOverH: 100, wallVelocity: 0.9, gStar: 106.75 })
+    expect(ewpt).not.toBeNull()
+    // f_sw = 1.9e-5 * (1/0.9) * 100 * 1 * (1.0675)^(1/6) ~= 2.134e-3 Hz
+    expect(ewpt.fSwHz).toBeCloseTo(2.1342e-3, 5)
+    expect(ewpt.fTurbHz).toBeGreaterThan(ewpt.fSwHz)
+    expect(ewpt.detectorBandId).toBe('lisa')
+    expect(ewpt.hubbleGeV).toBeCloseTo(1.404e-14, 16)
+  })
+
+  it('classifies QCD/dark-sector PT in PTA band and TeV PT in DECIGO band', () => {
+    const pta = estimateFoptGwPeak({ tempGeV: 0.15, betaOverH: 10, wallVelocity: 0.9, gStar: 15 })
+    expect(pta.detectorBandId).toBe('pta')
+    const decigo = estimateFoptGwPeak({ tempGeV: 2000, betaOverH: 300, wallVelocity: 0.9, gStar: 106.75 })
+    expect(decigo.detectorBandId).toBe('decigo')
+  })
+
+  it('rejects unphysical parameters such as v_w > 1 or T <= 0', () => {
+    expect(estimateFoptGwPeak({ tempGeV: 0, betaOverH: 100 })).toBeNull()
+    expect(estimateFoptGwPeak({ tempGeV: 100, betaOverH: 100, wallVelocity: 1.2 })).toBeNull()
+    expect(estimateFoptGwPeak({ tempGeV: 100, betaOverH: -10 })).toBeNull()
+  })
+})
+
+describe('Collider event yield and Cowan-Cranmer-Gross-Vitells Asimov significance', () => {
+  it('computes yields, exact Asimov Z_A, and systematic-degraded Z_A accurately', () => {
+    const res = estimateColliderSignificance({
+      signalFb: 0.25,
+      backgroundFb: 2.0,
+      luminosityFbInv: 300,
+      efficiency: 0.65,
+      bgSystPercent: 5,
+    })
+    expect(res).not.toBeNull()
+    expect(res.signalEvents).toBeCloseTo(48.75, 6)
+    expect(res.backgroundEvents).toBeCloseTo(600, 6)
+    expect(res.zGauss).toBeCloseTo(48.75 / Math.sqrt(600), 6)
+    // Exact Asimov is slightly smaller than S/sqrt(B) for S > 0
+    expect(res.zAsimov).toBeGreaterThan(1.9)
+    expect(res.zAsimov).toBeLessThan(res.zGauss)
+    // Including 5% systematic uncertainty lowers significance
+    expect(res.zAsimovSyst).toBeLessThan(res.zAsimov)
+    expect(res.tierId).toBe('below')
+  })
+
+  it('reduces smoothly to statistical Asimov when background systematic is 0% and detects >=5sigma', () => {
+    const res = estimateColliderSignificance({
+      signalFb: 0.5,
+      backgroundFb: 1.0,
+      luminosityFbInv: 300,
+      efficiency: 0.8,
+      bgSystPercent: 0,
+    })
+    expect(res.zAsimovSyst).toBeCloseTo(res.zAsimov, 10)
+    expect(res.zAsimov).toBeGreaterThan(5)
+    expect(res.tierId).toBe('discovery')
+  })
+
+  it('rejects invalid collider parameters cleanly', () => {
+    expect(estimateColliderSignificance({ signalFb: -1, backgroundFb: 1, luminosityFbInv: 300 })).toBeNull()
+    expect(estimateColliderSignificance({ signalFb: 1, backgroundFb: 1, luminosityFbInv: 300, efficiency: 1.5 })).toBeNull()
+    expect(estimateColliderSignificance({ signalFb: 1, backgroundFb: 1, luminosityFbInv: 300, bgSystPercent: 100 })).toBeNull()
   })
 })

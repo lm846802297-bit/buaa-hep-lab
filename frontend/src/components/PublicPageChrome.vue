@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PublicBrand from './PublicBrand.vue'
 import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import PublicThemeSwitcher from './PublicThemeSwitcher.vue'
@@ -13,14 +13,38 @@ const props = defineProps({
   },
 })
 
-const { t, openPublicSearch } = usePublicLocale()
+const { isEn, t, openPublicSearch } = usePublicLocale()
 const menuOpen = ref(false)
 const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 
+const showBackTop = ref(false)
+
 function closeMenu() {
   menuOpen.value = false
 }
+
+function onScroll() {
+  if (typeof window === 'undefined') return
+  showBackTop.value = window.scrollY > 420
+}
+
+function scrollToTop() {
+  if (typeof window === 'undefined') return
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined') return
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  if (typeof window === 'undefined') return
+  window.removeEventListener('scroll', onScroll)
+})
 </script>
 
 <template>
@@ -81,6 +105,17 @@ function closeMenu() {
       <PublicThemeSwitcher inline />
     </div>
   </header>
+  <button
+    v-show="showBackTop"
+    type="button"
+    class="subpage-back-top"
+    :aria-label="isEn ? 'Back to top' : '返回顶部'"
+    :title="isEn ? 'Back to top' : '返回顶部'"
+    @click="scrollToTop"
+  >
+    <span aria-hidden="true">↑</span>
+    <span class="back-top-label">{{ isEn ? 'Top' : '顶部' }}</span>
+  </button>
 </template>
 
 <style scoped>
@@ -213,5 +248,65 @@ function closeMenu() {
     display: none;
   }
 }
-@media print { .public-subpage-chrome { display: none !important; } }
+.subpage-back-top {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-solid, var(--surface)) 94%, transparent);
+  color: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(24, 34, 48, 0.12);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.subpage-back-top:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.subpage-back-top:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .subpage-back-top {
+    right: 14px;
+    bottom: 16px;
+    padding: 0 11px;
+  }
+  .back-top-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subpage-back-top {
+    transition: none;
+  }
+  .subpage-back-top:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  .public-subpage-chrome,
+  .public-subpage-header,
+  .subpage-back-top {
+    display: none !important;
+  }
+}
 </style>

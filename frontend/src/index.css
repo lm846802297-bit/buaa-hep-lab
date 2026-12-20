@@ -2435,27 +2435,15 @@ html[data-bg-style="clouds-static"] body {
 :root[data-color-scheme="worldline-console"][data-bg-style="paper"] body {
   background-color: var(--bg);
   background-image:
-    linear-gradient(to right, rgba(41, 65, 93, .04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .04) 1px, transparent 1px),
-    linear-gradient(to right, rgba(41, 65, 93, .016) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .016) 1px, transparent 1px),
-    radial-gradient(ellipse at 78% 24%, var(--worldline-cyan-ambient), transparent 40%),
-    radial-gradient(ellipse at 12% 74%, var(--worldline-blue-ambient), transparent 36%),
-    repeating-linear-gradient(0deg, var(--worldline-screenline) 0, var(--worldline-screenline) 1px, transparent 1px, transparent 8px);
-  background-size: 32px 32px, 32px 32px, 8px 8px, 8px 8px, auto, auto, auto;
+    radial-gradient(ellipse at 78% 24%, var(--worldline-cyan-ambient), transparent 42%),
+    radial-gradient(ellipse at 12% 74%, var(--worldline-blue-ambient), transparent 38%);
   background-attachment: fixed;
 }
 :root[data-color-scheme="worldline-console"][data-public-page="true"] .lab-public {
   background-color: var(--bg);
   background-image:
-    linear-gradient(to right, rgba(41, 65, 93, .04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .04) 1px, transparent 1px),
-    linear-gradient(to right, rgba(41, 65, 93, .016) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .016) 1px, transparent 1px),
-    radial-gradient(ellipse at 78% 24%, var(--worldline-cyan-ambient), transparent 40%),
-    radial-gradient(ellipse at 12% 74%, var(--worldline-blue-ambient), transparent 36%),
-    repeating-linear-gradient(0deg, var(--worldline-screenline) 0, var(--worldline-screenline) 1px, transparent 1px, transparent 8px);
-  background-size: 32px 32px, 32px 32px, 8px 8px, 8px 8px, auto, auto, auto;
+    radial-gradient(ellipse at 78% 24%, var(--worldline-cyan-ambient), transparent 42%),
+    radial-gradient(ellipse at 12% 74%, var(--worldline-blue-ambient), transparent 38%);
   background-attachment: fixed;
 }
 :root[data-color-scheme="worldline-console"][data-bg-style="paper"] ::selection { background: color-mix(in srgb, var(--worldline-cyan) 16%, #FFFFFF); color: var(--text); }
@@ -2849,7 +2837,6 @@ html[data-color-scheme="worldline-console"] .app-shell > .public-workspace {
   opacity: .72;
   border: 1px solid color-mix(in srgb, var(--worldline-hardware) 14%, transparent);
   background:
-    repeating-linear-gradient(0deg, color-mix(in srgb, var(--worldline-blue) 3%, transparent) 0 1px, transparent 1px 5px),
     linear-gradient(var(--worldline-cyan) 0 0) left top / 26px 1px no-repeat,
     linear-gradient(var(--worldline-cyan) 0 0) left top / 1px 26px no-repeat,
     linear-gradient(var(--worldline-blue) 0 0) right top / 26px 1px no-repeat,
