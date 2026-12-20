@@ -192,6 +192,36 @@ function selectTrack(trackId) {
 
 let loggedSandboxTimer = null
 let copiedReportTimer = null
+let copiedTrackLinkTimer = null
+const copiedTrackLink = ref(false)
+
+function onTrackTabKeydown(event) {
+  const idx = researchProjectTracks.findIndex(item => item.id === activeTrack.value.id)
+  if (idx === -1) return
+  let nextIdx = -1
+  if (event.key === 'ArrowRight') nextIdx = (idx + 1) % researchProjectTracks.length
+  else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + researchProjectTracks.length) % researchProjectTracks.length
+  else if (event.key === 'Home') nextIdx = 0
+  else if (event.key === 'End') nextIdx = researchProjectTracks.length - 1
+  if (nextIdx === -1) return
+  event.preventDefault()
+  selectTrack(researchProjectTracks[nextIdx].id)
+  const tabs = event.currentTarget?.querySelectorAll?.('[role="tab"]')
+  tabs?.[nextIdx]?.focus?.()
+}
+
+async function copyTrackLink() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.clipboard) return
+  syncTrackUrl()
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copiedTrackLink.value = true
+    if (copiedTrackLinkTimer) clearTimeout(copiedTrackLinkTimer)
+    copiedTrackLinkTimer = setTimeout(() => { copiedTrackLink.value = false }, 2200)
+  } catch {
+    copiedTrackLink.value = false
+  }
+}
 
 function applyGuideQuery(source) {
   const param = readQueryParam(source, 'track')
@@ -403,6 +433,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (loggedSandboxTimer) clearTimeout(loggedSandboxTimer)
   if (copiedReportTimer) clearTimeout(copiedReportTimer)
+  if (copiedTrackLinkTimer) clearTimeout(copiedTrackLinkTimer)
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', handlePopState)
   }
@@ -444,7 +475,7 @@ watch(locale, updateHead)
           <h2>{{ t('guidePage.selectTrackHeading') }}</h2>
         </div>
       </div>
-      <div class="track-grid" role="tablist" :aria-label="t('guidePage.selectTrackHeading')">
+      <div class="track-grid" role="tablist" :aria-label="t('guidePage.selectTrackHeading')" @keydown="onTrackTabKeydown">
         <button
           v-for="track in researchProjectTracks"
           :key="track.id"
@@ -517,6 +548,9 @@ watch(locale, updateHead)
           </button>
           <button type="button" class="button secondary" @click="copyReportMarkdown">
             {{ copiedReport ? t('guidePage.copiedArchive') : t('guidePage.copyArchive') }}
+          </button>
+          <button type="button" class="button secondary copy-track-link-btn" @click="copyTrackLink">
+            {{ copiedTrackLink ? (isEn ? 'Copied Track Link' : '已复制路线链接') : (isEn ? 'Copy Track Link' : '复制路线链接') }}
           </button>
           <router-link :to="`/tools?tab=${activeTrack.toolTab}#hep-calculator`" class="button secondary">
             {{ t('guidePage.openFullCalc') }} →
@@ -682,8 +716,8 @@ watch(locale, updateHead)
                 <label><span>m₂ (GeV)</span><input v-model="colChild2GeV" type="text" inputmode="decimal" /></label>
                 <label><span>γ / cτ (mm)</span>
                   <div class="dual-input">
-                    <input v-model="colGamma" type="text" inputmode="decimal" aria-label="Boost gamma" />
-                    <input v-model="colCtauMm" type="text" inputmode="decimal" aria-label="Proper ctau mm" />
+                    <input v-model="colGamma" type="text" inputmode="decimal" :aria-label="isEn ? 'Boost gamma' : '洛伦兹助推因子 gamma'" />
+                    <input v-model="colCtauMm" type="text" inputmode="decimal" :aria-label="isEn ? 'Proper ctau mm' : '固有衰变长度 ctau (mm)'" />
                   </div>
                 </label>
               </div>
@@ -701,8 +735,8 @@ watch(locale, updateHead)
                 <label><span>L (fb⁻¹)</span><input v-model="colLumi" type="text" inputmode="decimal" /></label>
                 <label><span>ε / δ_B (%)</span>
                   <div class="dual-input">
-                    <input v-model="colEff" type="text" inputmode="decimal" aria-label="Selection efficiency" />
-                    <input v-model="colSyst" type="text" inputmode="decimal" aria-label="Background systematic percent" />
+                    <input v-model="colEff" type="text" inputmode="decimal" :aria-label="isEn ? 'Selection efficiency' : '筛选效率'" />
+                    <input v-model="colSyst" type="text" inputmode="decimal" :aria-label="isEn ? 'Background systematic percent' : '本底系统误差百分比'" />
                   </div>
                 </label>
               </div>
@@ -753,8 +787,8 @@ watch(locale, updateHead)
               <label>
                 <span>{{ isEn ? 'm_Z′ (MeV) / g_Z′' : '媒介质量 m_Z′ (MeV) / g_Z′' }}</span>
                 <div class="dual-input">
-                  <input v-model="cevnsMzpMeV" type="text" inputmode="decimal" aria-label="Z-prime mass MeV" />
-                  <input v-model="cevnsGzp" type="text" inputmode="decimal" aria-label="Z-prime coupling" />
+                  <input v-model="cevnsMzpMeV" type="text" inputmode="decimal" :aria-label="isEn ? 'Z-prime mass MeV' : 'Z-prime 媒介子质量 (MeV)'" />
+                  <input v-model="cevnsGzp" type="text" inputmode="decimal" :aria-label="isEn ? 'Z-prime coupling' : 'Z-prime 耦合常数'" />
                 </div>
               </label>
             </div>
@@ -795,22 +829,22 @@ watch(locale, updateHead)
               <label>
                 <span>{{ isEn ? 'ρ_DM (GeV/cm³) / v_0' : '局域密度 ρ_DM / 速度 v_0' }}</span>
                 <div class="dual-input">
-                  <input v-model="axionRho" type="text" inputmode="decimal" aria-label="Local DM density" />
-                  <input v-model="axionVelKmS" type="text" inputmode="decimal" aria-label="Halo virial velocity" />
+                  <input v-model="axionRho" type="text" inputmode="decimal" :aria-label="isEn ? 'Local DM density' : '局域暗物质密度'" />
+                  <input v-model="axionVelKmS" type="text" inputmode="decimal" :aria-label="isEn ? 'Halo virial velocity' : '暗物质晕特征速度'" />
                 </div>
               </label>
               <label>
                 <span>{{ isEn ? 'B (T) / Volume V (L)' : '磁场 B (T) / 腔体 V (L)' }}</span>
                 <div class="dual-input">
-                  <input v-model="axionBFieldT" type="text" inputmode="decimal" aria-label="Magnetic field Tesla" />
-                  <input v-model="axionVolL" type="text" inputmode="decimal" aria-label="Cavity volume liters" />
+                  <input v-model="axionBFieldT" type="text" inputmode="decimal" :aria-label="isEn ? 'Magnetic field Tesla' : '谐振腔磁场强度 (T)'" />
+                  <input v-model="axionVolL" type="text" inputmode="decimal" :aria-label="isEn ? 'Cavity volume liters' : '谐振腔体积 (L)'" />
                 </div>
               </label>
               <label>
                 <span>{{ isEn ? 'Loaded Q_L / Form C' : '品质因子 Q_L / 形状因子 C' }}</span>
                 <div class="dual-input">
-                  <input v-model="axionCavityQ" type="text" inputmode="decimal" aria-label="Loaded cavity Q" />
-                  <input v-model="axionFormC" type="text" inputmode="decimal" aria-label="Cavity form factor" />
+                  <input v-model="axionCavityQ" type="text" inputmode="decimal" :aria-label="isEn ? 'Loaded cavity Q' : '谐振腔品质因数 Q'" />
+                  <input v-model="axionFormC" type="text" inputmode="decimal" :aria-label="isEn ? 'Cavity form factor' : '谐振腔几何形状因子 C'" />
                 </div>
               </label>
             </div>

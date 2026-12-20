@@ -155,6 +155,33 @@ export function buildCuratedHepIcsCalendar(events, now = new Date()) {
 }
 
 
+export function buildGoogleCalendarUrl(ev) {
+  if (!ev || typeof ev.name !== 'string' || !ev.name.trim()) return ''
+  const start = String(ev.start || '').slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return ''
+  const rawEnd = String(ev.end || '').slice(0, 10)
+  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(rawEnd) && rawEnd >= start ? rawEnd : start
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: ev.name.trim(),
+    dates: `${formatIcsAllDay(start)}/${formatIcsAllDay(nextIsoDay(endDate))}`,
+  })
+  if (ev.city && String(ev.city).trim()) {
+    params.set('location', String(ev.city).trim())
+  }
+  const details = [
+    ev.speaker ? `Speaker: ${ev.speaker}` : '',
+    ev.topics?.length ? `Topics: ${ev.topics.join(', ')}` : '',
+    ev.platform ? `Notes: ${ev.platform}` : '',
+    ev.fundingNote ? `Registration/Funding: ${ev.fundingNote}` : '',
+    ev.url ? `Official URL: ${ev.url}` : '',
+  ].filter(Boolean).join('\n')
+  if (details) {
+    params.set('details', details)
+  }
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+
 export function hepEventCountdown(ev, todayIso) {
   const start = String(ev?.start || '').slice(0, 10)
   const end = String(ev?.end || start).slice(0, 10)

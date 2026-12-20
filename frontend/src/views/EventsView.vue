@@ -10,6 +10,7 @@ import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import { hasQueryKeys, readQueryParam, replaceUrlPreservingState, useOptionalRoute } from '../utils/publicRouteQuery'
 import {
   buildCuratedHepIcsCalendar,
+  buildGoogleCalendarUrl,
   buildPublicIcsCalendar,
   hepEventCountdown,
   listPublicArchivedEvents,
@@ -135,6 +136,69 @@ function hepFormatLabel(format) {
   return format || ''
 }
 
+function hepDeadlineKindLabel(kind) {
+  if (kind === 'abstract') return isEn.value ? 'Abstract' : '摘要投稿'
+  if (kind === 'application') return isEn.value ? 'Application' : '申请'
+  if (kind === 'registration') return isEn.value ? 'Registration' : '注册'
+  return kind || ''
+}
+
+function hepScopeLabel(scope) {
+  if (scope === 'upcoming') return t('eventsPage.communityScopeUpcoming')
+  if (scope === 'archive') return t('eventsPage.communityScopeArchive')
+  return t('eventsPage.communityScopeAll')
+}
+
+function hepRegionLabel(region) {
+  if (region === 'domestic') return t('eventsPage.communityDomestic')
+  if (region === 'international') return t('eventsPage.communityInternational')
+  return t('eventsPage.communityAllRegions')
+}
+
+const activeEventFilterChips = computed(() => {
+  const chips = []
+  if (hepScope.value !== 'upcoming') {
+    chips.push({
+      key: 'scope',
+      label: `${isEn.value ? 'Scope' : '时间'}: ${hepScopeLabel(hepScope.value)}`,
+      clear: () => { hepScope.value = 'upcoming' },
+    })
+  }
+  if (hepRegion.value !== 'all') {
+    chips.push({
+      key: 'region',
+      label: `${isEn.value ? 'Region' : '地区'}: ${hepRegionLabel(hepRegion.value)}`,
+      clear: () => { hepRegion.value = 'all' },
+    })
+  }
+  if (hepType.value !== 'all') {
+    chips.push({
+      key: 'type',
+      label: `${isEn.value ? 'Type' : '类型'}: ${hepTypeLabel(hepType.value)}`,
+      clear: () => { hepType.value = 'all' },
+    })
+  }
+  if (hepQuery.value.trim()) {
+    chips.push({
+      key: 'query',
+      label: `${isEn.value ? 'Search' : '检索'}: “${hepQuery.value.trim()}”`,
+      clear: () => { hepQuery.value = '' },
+    })
+  }
+  return chips
+})
+
+function isTopicQueryActive(topic) {
+  const normTopic = String(topic || '').trim().toLowerCase()
+  return Boolean(normTopic) && hepQuery.value.trim().toLowerCase() === normTopic
+}
+
+function toggleTopicFilter(topic) {
+  const value = String(topic || '').trim()
+  if (!value) return
+  hepQuery.value = isTopicQueryActive(value) ? '' : value
+}
+
 function hepDateRange(ev) {
   if (!ev.start) return ''
   if (!ev.end || ev.end === ev.start) return ev.start
@@ -143,6 +207,13 @@ function hepDateRange(ev) {
 
 function resetHepFilters() {
   hepScope.value = 'all'
+  hepRegion.value = 'all'
+  hepType.value = 'all'
+  hepQuery.value = ''
+}
+
+function resetHepFiltersToDefault() {
+  hepScope.value = 'upcoming'
   hepRegion.value = 'all'
   hepType.value = 'all'
   hepQuery.value = ''
@@ -376,15 +447,15 @@ watch(locale, updateTitle)
 
       <div class="community-controls">
         <div class="pill-group" role="group" :aria-label="t('eventsPage.communityHeading')">
-          <button type="button" :class="{ selected: hepScope === 'upcoming' }" @click="hepScope = 'upcoming'">{{ t('eventsPage.communityScopeUpcoming') }}</button>
-          <button type="button" :class="{ selected: hepScope === 'all' }" @click="hepScope = 'all'">{{ t('eventsPage.communityScopeAll') }}</button>
-          <button type="button" :class="{ selected: hepScope === 'archive' }" @click="hepScope = 'archive'">{{ t('eventsPage.communityScopeArchive') }}</button>
+          <button type="button" :aria-pressed="hepScope === 'upcoming'" :class="{ selected: hepScope === 'upcoming' }" @click="hepScope = 'upcoming'">{{ t('eventsPage.communityScopeUpcoming') }}</button>
+          <button type="button" :aria-pressed="hepScope === 'all'" :class="{ selected: hepScope === 'all' }" @click="hepScope = 'all'">{{ t('eventsPage.communityScopeAll') }}</button>
+          <button type="button" :aria-pressed="hepScope === 'archive'" :class="{ selected: hepScope === 'archive' }" @click="hepScope = 'archive'">{{ t('eventsPage.communityScopeArchive') }}</button>
         </div>
 
         <div class="pill-group" role="group" :aria-label="t('eventsPage.communityAllRegions')">
-          <button type="button" :class="{ selected: hepRegion === 'all' }" @click="hepRegion = 'all'">{{ t('eventsPage.communityAllRegions') }}</button>
-          <button type="button" :class="{ selected: hepRegion === 'domestic' }" @click="hepRegion = 'domestic'">{{ t('eventsPage.communityDomestic') }}</button>
-          <button type="button" :class="{ selected: hepRegion === 'international' }" @click="hepRegion = 'international'">{{ t('eventsPage.communityInternational') }}</button>
+          <button type="button" :aria-pressed="hepRegion === 'all'" :class="{ selected: hepRegion === 'all' }" @click="hepRegion = 'all'">{{ t('eventsPage.communityAllRegions') }}</button>
+          <button type="button" :aria-pressed="hepRegion === 'domestic'" :class="{ selected: hepRegion === 'domestic' }" @click="hepRegion = 'domestic'">{{ t('eventsPage.communityDomestic') }}</button>
+          <button type="button" :aria-pressed="hepRegion === 'international'" :class="{ selected: hepRegion === 'international' }" @click="hepRegion = 'international'">{{ t('eventsPage.communityInternational') }}</button>
         </div>
 
         <div class="filter-bar">
@@ -407,6 +478,28 @@ watch(locale, updateTitle)
           <p class="community-count" role="status">
             {{ t('eventsPage.communityShowing') }} {{ filteredHepEvents.length }} / {{ hepEvents.length }} {{ t('eventsPage.communityUnit') }}
           </p>
+        </div>
+
+        <div
+          v-if="activeEventFilterChips.length"
+          class="active-filter-bar"
+          role="region"
+          :aria-label="isEn ? 'Active event filters' : '当前生效筛选条件'"
+        >
+          <button
+            v-for="chip in activeEventFilterChips"
+            :key="chip.key"
+            type="button"
+            class="active-filter-chip"
+            :aria-label="isEn ? `Remove filter ${chip.label}` : `移除筛选 ${chip.label}`"
+            @click="chip.clear()"
+          >
+            <span>{{ chip.label }}</span>
+            <span aria-hidden="true">×</span>
+          </button>
+          <button type="button" class="clear-filters-btn" @click="resetHepFiltersToDefault">
+            {{ isEn ? 'Clear all' : '清除全部' }}
+          </button>
         </div>
       </div>
 
@@ -432,17 +525,34 @@ watch(locale, updateTitle)
             <p v-if="ev.fundingNote" class="event-note">{{ ev.fundingNote }}</p>
             <div v-if="ev.deadlines && ev.deadlines.length" class="deadline-list">
               <span v-for="(d, idx) in ev.deadlines" :key="idx" class="deadline-chip">
-                {{ t('eventsPage.communityDeadline') }} ({{ d.kind }}): {{ d.date }}
+                {{ t('eventsPage.communityDeadline') }} ({{ hepDeadlineKindLabel(d.kind) }}): {{ d.date }}
               </span>
             </div>
             <div v-if="ev.topics && ev.topics.length" class="topic-chips">
-              <span v-for="topic in ev.topics" :key="topic">{{ topic }}</span>
+              <button
+                v-for="topic in ev.topics"
+                :key="topic"
+                type="button"
+                class="topic-chip-btn"
+                :class="{ active: isTopicQueryActive(topic) }"
+                :aria-pressed="isTopicQueryActive(topic)"
+                @click="toggleTopicFilter(topic)"
+              >{{ topic }}</button>
             </div>
             <p class="event-review">
               <a :href="ev.url" target="_blank" rel="noopener noreferrer">{{ t('eventsPage.communityOrganizer') }} ↗</a>
               <button type="button" class="event-ics-btn" @click="downloadSingleHepEvent(ev)">
                 {{ isEn ? '+ Add .ics' : '+ 导出 .ics' }}
               </button>
+              <a
+                v-if="buildGoogleCalendarUrl(ev)"
+                :href="buildGoogleCalendarUrl(ev)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="event-gcal-link"
+              >
+                {{ isEn ? '+ Google Calendar ↗' : '+ Google 日历 ↗' }}
+              </a>
               <span v-if="ev.checkedOn"> · {{ t('eventsPage.communityVerified') }}: {{ ev.checkedOn }}</span>
             </p>
           </div>
@@ -499,7 +609,13 @@ watch(locale, updateTitle)
 .event-series { color:var(--accent); font-size:11px; letter-spacing:.05em; margin-bottom:6px; }.event-speaker,.event-location { margin-top:6px; color:var(--muted); font-size:13px; }.event-abstract,.event-note { margin:10px 0; color:var(--soft); font-size:13px; line-height:1.8; }
 .deadline-list,.topic-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
 .deadline-chip { padding:3px 9px; border-radius:6px; background:var(--raised); color:var(--text); font-size:11px; }
-.topic-chips span { padding:3px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:11px; }
+.topic-chip-btn { padding:3px 9px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--muted); font-size:11px; cursor:pointer; transition:border-color .16s ease, color .16s ease, background-color .16s ease; }
+.topic-chip-btn:hover, .topic-chip-btn.active { border-color:var(--accent); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); }
+.active-filter-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:4px; }
+.active-filter-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line)); border-radius:999px; background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--text); font-size:12px; cursor:pointer; }
+.active-filter-chip:hover { border-color:var(--accent); }
+.clear-filters-btn { padding:4px 10px; border:1px dashed var(--line); border-radius:999px; background:transparent; color:var(--muted); font-size:12px; cursor:pointer; }
+.clear-filters-btn:hover { border-color:var(--accent); color:var(--accent); }
 .event-review { margin-top:12px; color:var(--muted); font-size:12px; }.event-review a { color:var(--accent); text-decoration:none; }.event-review a:hover { text-decoration:underline; }.event-review.is-stale { color:var(--warning); font-weight:600; }
 .sources-box { margin-top:28px; padding:22px 24px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
 .sources-box h3 { margin:0 0 12px; font-size:15px; font-weight:500; }
@@ -509,10 +625,12 @@ watch(locale, updateTitle)
 .page-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; padding-top:26px; }.page-footer p { max-width:700px; color:var(--muted); font-size:12px; line-height:1.8; }
 @media(max-width:680px) { .events-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.series-grid { grid-template-columns:1fr; }.event-card { grid-template-columns:1fr; gap:14px; padding:20px; }.event-main h3 { font-size:17px; }.community-count { margin-left:0; width:100%; } }
 @media print {
-  .breadcrumb, .hero-actions, .community-controls, .event-ics-btn, .sources-box, .page-footer { display: none !important; }
+  .breadcrumb, .hero-actions, .community-controls, .active-filter-bar, .event-ics-btn, .event-gcal-link, .sources-box, .page-footer { display: none !important; }
   .events-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
   .event-row, .event-card { break-inside: avoid; background: #fff; border-color: #ccc; }
 }
 .event-ics-btn { margin-left:10px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--accent); font-size:11.5px; cursor:pointer; transition:border-color .16s ease,background-color .16s ease; }
 .event-ics-btn:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); }
+.event-gcal-link { display:inline-block; margin-left:8px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--accent); font-size:11.5px; text-decoration:none; transition:border-color .16s ease,background-color .16s ease; }
+.event-gcal-link:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); text-decoration:none; }
 </style>

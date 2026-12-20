@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPublicIcsCalendar, listPublicUpcomingEvents, listPublicArchivedEvents, hepEventCountdown } from './publicEvents'
+import { buildGoogleCalendarUrl, buildPublicIcsCalendar, listPublicUpcomingEvents, listPublicArchivedEvents, hepEventCountdown } from './publicEvents'
 
 const now = new Date('2026-10-21T00:00:00.000Z')
 const event = (overrides = {}) => ({
@@ -81,5 +81,33 @@ describe('hepEventCountdown status calculation', () => {
     expect(hepEventCountdown({ start: '2026-07-01', end: '2026-07-05' }, '2026-07-03')).toEqual({ state: 'ongoing', days: 0 })
     expect(hepEventCountdown({ start: '2026-07-10', end: '2026-07-12' }, '2026-07-01')).toEqual({ state: 'upcoming', days: 9 })
     expect(hepEventCountdown({ start: '2026-06-01', end: '2026-06-05' }, '2026-07-01')).toEqual({ state: 'past', days: 0 })
+  })
+})
+
+describe('buildGoogleCalendarUrl', () => {
+  it('generates an all-day Google Calendar link with exclusive end date and metadata', () => {
+    const url = buildGoogleCalendarUrl({
+      name: 'ICHEP 2026',
+      start: '2026-07-30',
+      end: '2026-08-05',
+      city: 'Natal, Brazil',
+      topics: ['Collider', 'Dark Matter'],
+      url: 'https://ichep2026.org/',
+    })
+    expect(url).toContain('https://calendar.google.com/calendar/render?')
+    const parsed = new URL(url)
+    expect(parsed.searchParams.get('action')).toBe('TEMPLATE')
+    expect(parsed.searchParams.get('text')).toBe('ICHEP 2026')
+    expect(parsed.searchParams.get('dates')).toBe('20260730/20260806')
+    expect(parsed.searchParams.get('location')).toBe('Natal, Brazil')
+    expect(parsed.searchParams.get('details')).toContain('Topics: Collider, Dark Matter')
+    expect(parsed.searchParams.get('details')).toContain('Official URL: https://ichep2026.org/')
+  })
+
+  it('defaults single-day end date and rejects invalid event dates', () => {
+    const single = new URL(buildGoogleCalendarUrl({ name: 'HEP Talk', start: '2026-09-10' }))
+    expect(single.searchParams.get('dates')).toBe('20260910/20260911')
+    expect(buildGoogleCalendarUrl({ name: '', start: '2026-09-10' })).toBe('')
+    expect(buildGoogleCalendarUrl({ name: 'Bad date', start: 'not-a-date' })).toBe('')
   })
 })

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { directions, publicPeople, publications } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
@@ -8,6 +8,57 @@ import { usePublicLocale } from '../composables/usePublicLocale'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { isEn, locale, t } = usePublicLocale()
+const copiedInquiry = ref(false)
+let copiedInquiryTimer = null
+
+function buildInquiryTemplate() {
+  if (isEn.value) {
+    return [
+      'Subject: [Prospective Student / Academic Exchange] Inquiry on Particle Physics Phenomenology — [Your Name]',
+      '',
+      'Dear Prof. [Faculty Name],',
+      '',
+      'I am [Your Name], currently a [Year / Degree, e.g., 3rd-year Physics Undergraduate / MSc Student] at [Institution].',
+      'I am writing to express my interest in [Undergraduate Research / MSc or PhD Application / Visiting Exchange] with your group on [Dark Matter / Neutrinos / Collider Phenomenology / Phase Transitions & GWs / Quantum Metrology].',
+      '',
+      'Preparation & Reading Notes:',
+      '- Completed coursework: [Quantum Mechanics, QFT, Statistical Mechanics, Computational Physics]',
+      '- Group papers / topic guides reviewed: [e.g., arXiv:XXXX.XXXXX, key physics question]',
+      '- Computational tools: [Python, Mathematica, FeynCalc, MadGraph5_aMC@NLO, etc.]',
+      '',
+      'Attached: CV, academic transcript, and brief research/reading notes.',
+      '(Please send via the official university faculty homepage channel listed on /join.)',
+    ].join('\n')
+  }
+  return [
+    '主题：【科研训练 / 推免报考 / 学术访问】粒子物理唯象研究联系 — [你的姓名]',
+    '',
+    '尊敬的[导师姓名]老师：',
+    '',
+    '您好！我是[所在高校与年级/专业，如：XX大学物理学院大三本科生/硕士生][你的姓名]。',
+    '我对课题组在[暗物质 / 中微子 / 希格斯与对撞机 / 相变引力波 / 量子精密测量]方向的工作非常感兴趣，希望能申请[本科科研训练 / 硕博推免报考 / 学术访问交流]。',
+    '',
+    '课程与文献准备情况：',
+    '- 核心课程与基础：[量子力学、电动力学、统计物理、量子场论等]',
+    '- 精读课题组论文/专题导读：[如 arXiv:XXXX.XXXXX，简述 1–2 个具体物理问题]',
+    '- 数值与计算工具：[Python、Mathematica、FeynCalc、MadGraph5 等]',
+    '',
+    '附件：个人简历、成绩单及简短的文献阅读/研究兴趣说明。',
+    '（请通过下方经核验的高校官方教师主页公开渠道发送。）',
+  ].join('\n')
+}
+
+async function copyInquiryTemplate() {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(buildInquiryTemplate())
+    copiedInquiry.value = true
+    if (copiedInquiryTimer) clearTimeout(copiedInquiryTimer)
+    copiedInquiryTimer = setTimeout(() => { copiedInquiry.value = false }, 2200)
+  } catch {
+    copiedInquiry.value = false
+  }
+}
 
 const confirmedPeople = computed(() =>
   publicPeople
@@ -109,6 +160,9 @@ function updateTitle() {
 }
 
 onMounted(updateTitle)
+onBeforeUnmount(() => {
+  if (copiedInquiryTimer) clearTimeout(copiedInquiryTimer)
+})
 watch(locale, updateTitle)
 </script>
 
@@ -180,6 +234,14 @@ watch(locale, updateTitle)
       <p class="eyebrow">03 / OFFICIAL ACADEMIC CHANNELS</p>
       <h2>{{ t('joinPage.contactHeading') }}</h2>
       <p class="section-intro">{{ t('joinPage.contactPolicy') }}</p>
+      <div class="contact-template-bar">
+        <button type="button" class="button secondary copy-inquiry-btn" @click="copyInquiryTemplate">
+          {{ copiedInquiry ? (isEn ? 'Copied Email Outline' : '已复制邮件模板') : (isEn ? 'Copy Inquiry Email Template' : '复制学术联系邮件模板') }}
+        </button>
+        <span class="contact-template-note">
+          {{ isEn ? 'Structured academic outline (no private emails published — send via official faculty channels below).' : '结构化首信提纲（本站不公开私人邮箱，请通过下方高校官方教师主页渠道联系）。' }}
+        </span>
+      </div>
       <div class="channel-grid">
         <article v-for="person in confirmedPeople" :key="person.id" class="channel-card">
           <span class="channel-role">{{ person.groupRole }}</span>
@@ -482,8 +544,10 @@ section h2 {
   }
 }
 .channel-links { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+.contact-template-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:0 0 18px; }
+.contact-template-note { color:var(--muted); font-size:12.5px; line-height:1.5; }
 @media print {
-  .breadcrumb, .hero-actions, .page-footer { display:none !important; }
+  .breadcrumb, .hero-actions, .contact-template-bar, .page-footer { display:none !important; }
   .join-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .track-card, .channel-card { break-inside:avoid; background:#fff; border-color:#ccc; }
 }
