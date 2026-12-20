@@ -154,10 +154,13 @@ async function syncLibraryRecommendationAccess(db: D1Database, libraryId: number
     }
   }
 
-  await db.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(libraryId).run();
-  for (const uid of accessUserIds) {
-    await db.prepare('INSERT OR IGNORE INTO library_access (paper_id, user_id) VALUES (?, ?)').bind(libraryId, uid).run();
-  }
+  const accessBatch = [
+    db.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(libraryId),
+    ...Array.from(accessUserIds).map((uid) =>
+      db.prepare('INSERT OR IGNORE INTO library_access (paper_id, user_id) VALUES (?, ?)').bind(libraryId, uid)
+    ),
+  ];
+  await db.batch(accessBatch);
 }
 
 async function formatPaperOut(db: D1Database, p: any, currentUserId: number) {
@@ -342,12 +345,14 @@ app.post('/recommend', async (c) => {
 
   const paperId = res.meta.last_row_id;
 
-  // Handle visibility audience
+  // Handle visibility audience atomically
   if (is_direct) {
-    await c.env.DB.prepare('INSERT INTO recommendation_audiences (paper_id) VALUES (?)').bind(paperId).run();
-    for (const rId of recipient_ids) {
-      await c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_recipients (paper_id, user_id) VALUES (?, ?)').bind(paperId, rId).run();
-    }
+    await c.env.DB.batch([
+      c.env.DB.prepare('INSERT INTO recommendation_audiences (paper_id) VALUES (?)').bind(paperId),
+      ...recipient_ids.map((rId) =>
+        c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_recipients (paper_id, user_id) VALUES (?, ?)').bind(paperId, rId)
+      ),
+    ]);
   }
 
   // Archive into library_papers if not exists
@@ -372,10 +377,12 @@ app.post('/recommend', async (c) => {
      VALUES (?, ?, ?, ?)`
   ).bind(libPaper.id, paperId, is_direct ? 0 : 1, JSON.stringify(userIdsForSource)).run();
 
-  if (is_direct) {
-    for (const uid of userIdsForSource) {
-      await c.env.DB.prepare('INSERT OR IGNORE INTO library_access (paper_id, user_id) VALUES (?, ?)').bind(libPaper.id, uid).run();
-    }
+  if (is_direct && userIdsForSource.length > 0) {
+    await c.env.DB.batch(
+      userIdsForSource.map((uid) =>
+        c.env.DB.prepare('INSERT OR IGNORE INTO library_access (paper_id, user_id) VALUES (?, ?)').bind(libPaper.id, uid)
+      )
+    );
   }
   await syncLibraryRecommendationAccess(c.env.DB, libPaper.id);
 
@@ -750,19 +757,26 @@ app.put('/:id/visibility', async (c) => {
   }
 
   const visibility = readOptionalString(body.visibility, 'public') || 'public';
+  if (visibility !== 'public' && visibility !== 'direct') {
+    return c.json({ detail: '无效的可见范围，仅支持 public 或 direct' }, 400);
+  }
   const recipient_ids: number[] = Array.isArray(body.recipient_ids)
     ? Array.from(new Set(body.recipient_ids.map((id: unknown) => parsePositiveIntId(id as any)).filter((id: number | null): id is number => id !== null)))
     : [];
 
   if (visibility === 'direct') {
-    await c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_audiences (paper_id) VALUES (?)').bind(paperId).run();
-    await c.env.DB.prepare('DELETE FROM recommendation_recipients WHERE paper_id = ?').bind(paperId).run();
-    for (const rId of recipient_ids) {
-      await c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_recipients (paper_id, user_id) VALUES (?, ?)').bind(paperId, rId).run();
-    }
+    await c.env.DB.batch([
+      c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_audiences (paper_id) VALUES (?)').bind(paperId),
+      c.env.DB.prepare('DELETE FROM recommendation_recipients WHERE paper_id = ?').bind(paperId),
+      ...recipient_ids.map((rId) =>
+        c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_recipients (paper_id, user_id) VALUES (?, ?)').bind(paperId, rId)
+      ),
+    ]);
   } else {
-    await c.env.DB.prepare('DELETE FROM recommendation_recipients WHERE paper_id = ?').bind(paperId).run();
-    await c.env.DB.prepare('DELETE FROM recommendation_audiences WHERE paper_id = ?').bind(paperId).run();
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM recommendation_recipients WHERE paper_id = ?').bind(paperId),
+      c.env.DB.prepare('DELETE FROM recommendation_audiences WHERE paper_id = ?').bind(paperId),
+    ]);
   }
 
   // Synchronize library archiving provenance
@@ -908,7 +922,7 @@ app.post('/:id/read-toggle', async (c) => {
     return c.json({ is_read: false });
   } else {
     await c.env.DB.prepare(
-      'INSERT INTO paper_read_marks (paper_id, user_id, created_at) VALUES (?, ?, datetime(\'now\'))'
+      'INSERT OR IGNORE INTO paper_read_marks (paper_id, user_id, created_at) VALUES (?, ?, datetime(\'now\'))'
     ).bind(paperId, user.id).run();
     return c.json({ is_read: true });
   }
@@ -1124,13 +1138,15 @@ app.delete('/:id', async (c) => {
   }
 
   const libSource = await c.env.DB.prepare('SELECT library_id FROM library_recommendation_sources WHERE recommendation_id = ?').bind(paperId).first<{ library_id: number }>();
-  await c.env.DB.prepare('DELETE FROM paper_comments WHERE paper_id = ?').bind(paperId).run();
-  await c.env.DB.prepare('DELETE FROM paper_likes WHERE paper_id = ?').bind(paperId).run();
-  await c.env.DB.prepare('DELETE FROM paper_read_marks WHERE paper_id = ?').bind(paperId).run();
-  await c.env.DB.prepare('DELETE FROM recommendation_recipients WHERE paper_id = ?').bind(paperId).run();
-  await c.env.DB.prepare('DELETE FROM recommendation_audiences WHERE paper_id = ?').bind(paperId).run();
-  await c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE recommendation_id = ?').bind(paperId).run();
-  await c.env.DB.prepare('DELETE FROM arxiv_papers WHERE id = ?').bind(paperId).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM paper_comments WHERE paper_id = ?').bind(paperId),
+    c.env.DB.prepare('DELETE FROM paper_likes WHERE paper_id = ?').bind(paperId),
+    c.env.DB.prepare('DELETE FROM paper_read_marks WHERE paper_id = ?').bind(paperId),
+    c.env.DB.prepare('DELETE FROM recommendation_recipients WHERE paper_id = ?').bind(paperId),
+    c.env.DB.prepare('DELETE FROM recommendation_audiences WHERE paper_id = ?').bind(paperId),
+    c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE recommendation_id = ?').bind(paperId),
+    c.env.DB.prepare('DELETE FROM arxiv_papers WHERE id = ?').bind(paperId),
+  ]);
 
   if (libSource) {
     await syncLibraryRecommendationAccess(c.env.DB, libSource.library_id);

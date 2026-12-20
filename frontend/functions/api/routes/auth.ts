@@ -401,6 +401,7 @@ app.patch('/members/:id/role', authMiddleware, adminOnlyMiddleware, async (c) =>
   const updated = await c.env.DB.prepare('SELECT id, name, real_name, nickname, email, role, identity, can_manage_seminars, avatar, bio, created_at FROM users WHERE id = ?')
     .bind(id)
     .first();
+  if (!updated) return c.json({ detail: '用户不存在' }, 404);
   return c.json(updated);
 });
 
@@ -408,7 +409,10 @@ app.patch('/members/:id/identity', authMiddleware, adminOnlyMiddleware, async (c
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的用户 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
-  const identity = body.identity === 'teacher' ? 'teacher' : 'student';
+  if (body.identity !== 'teacher' && body.identity !== 'student') {
+    return c.json({ detail: '无效的身份类型，仅支持 student 或 teacher' }, 400);
+  }
+  const identity = body.identity;
 
   await c.env.DB.prepare('UPDATE users SET identity = ? WHERE id = ?')
     .bind(identity, id)
@@ -417,6 +421,7 @@ app.patch('/members/:id/identity', authMiddleware, adminOnlyMiddleware, async (c
   const updated = await c.env.DB.prepare('SELECT id, name, real_name, nickname, email, role, identity, can_manage_seminars, avatar, bio, created_at FROM users WHERE id = ?')
     .bind(id)
     .first();
+  if (!updated) return c.json({ detail: '用户不存在' }, 404);
   return c.json(updated);
 });
 
@@ -424,6 +429,9 @@ app.patch('/members/:id/seminar-permission', authMiddleware, adminOnlyMiddleware
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的用户 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  if (typeof body.can_manage_seminars !== 'boolean') {
+    return c.json({ detail: '组会管理权限参数必须为布尔值' }, 400);
+  }
   const canManage = body.can_manage_seminars ? 1 : 0;
 
   await c.env.DB.prepare('UPDATE users SET can_manage_seminars = ? WHERE id = ?')
@@ -433,6 +441,7 @@ app.patch('/members/:id/seminar-permission', authMiddleware, adminOnlyMiddleware
   const updated = await c.env.DB.prepare('SELECT id, name, real_name, nickname, email, role, identity, can_manage_seminars, avatar, bio, created_at FROM users WHERE id = ?')
     .bind(id)
     .first();
+  if (!updated) return c.json({ detail: '用户不存在' }, 404);
   return c.json(updated);
 });
 
@@ -448,7 +457,7 @@ app.post('/members', authMiddleware, adminOnlyMiddleware, async (c) => {
   const canManage = role === 'admin' || Boolean(body.can_manage_seminars) ? 1 : 0;
 
   if (!name) return c.json({ detail: '姓名不能为空' }, 400);
-  if (!email || !email.includes('@')) return c.json({ detail: '请输入有效的邮箱地址' }, 400);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ detail: '请输入有效的邮箱地址' }, 400);
   if (!password || passwordError(password)) return c.json({ detail: '密码至少需要 8 个字符' }, 400);
 
   const existing = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(email) = ?')

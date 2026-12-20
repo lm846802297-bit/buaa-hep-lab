@@ -61,28 +61,29 @@ async function cleanupOrphanPosters(db: D1Database, filesBucket: any, fileUrls: 
   for (const fileId of cleanedFileIds) {
     const fileUrl = `/api/files/${fileId}`;
     try {
-      // 1. 保护学术日程与学术会议中引用的海报、手册、说明正文等
-      const talkRef = await db.prepare(
-        "SELECT id FROM observatory_talks WHERE poster_url = ? OR handbook_url = ? OR notes LIKE ?"
-      ).bind(fileUrl, fileUrl, `%${fileId}%`).first().catch(() => null);
-      if (talkRef) continue;
-
-      // 2. 保护周组会中引用的幻灯片课件或说明
-      const semPresRef = await db.prepare(
-        "SELECT id FROM seminar_presentations WHERE slides_url = ?"
-      ).bind(fileUrl).first().catch(() => null);
-      if (semPresRef) continue;
-
-      const semSchedRef = await db.prepare(
-        "SELECT id FROM seminar_schedules WHERE notes LIKE ?"
-      ).bind(`%${fileId}%`).first().catch(() => null);
-      if (semSchedRef) continue;
-
-      // 3. 保护其他仍保存在本地缓存的邮件引用
-      const emailRef = await db.prepare(
-        "SELECT id FROM user_cached_emails WHERE poster_url = ? OR attachments LIKE ? OR body_html LIKE ?"
-      ).bind(fileUrl, `%${fileId}%`, `%${fileId}%`).first().catch(() => null);
-      if (emailRef) continue;
+      const fileLike = `%${fileId}%`;
+      // 并行检查所有可能引用该附件的业务表（含通知与待审核日程导入），防止误删仍被引用的附件
+      const [talkRef, semPresRef, semSchedRef, emailRef, noticeRef, pendingImportRef] = await Promise.all([
+        db.prepare(
+          "SELECT id FROM observatory_talks WHERE poster_url = ? OR handbook_url = ? OR notes LIKE ?"
+        ).bind(fileUrl, fileUrl, fileLike).first().catch(() => null),
+        db.prepare(
+          "SELECT id FROM seminar_presentations WHERE slides_url = ?"
+        ).bind(fileUrl).first().catch(() => null),
+        db.prepare(
+          "SELECT id FROM seminar_schedules WHERE notes LIKE ?"
+        ).bind(fileLike).first().catch(() => null),
+        db.prepare(
+          "SELECT id FROM user_cached_emails WHERE poster_url = ? OR attachments LIKE ? OR body_html LIKE ?"
+        ).bind(fileUrl, fileLike, fileLike).first().catch(() => null),
+        db.prepare(
+          "SELECT id FROM notices WHERE attachments LIKE ? OR content LIKE ?"
+        ).bind(fileLike, fileLike).first().catch(() => null),
+        db.prepare(
+          "SELECT id FROM pending_schedule_imports WHERE attachments LIKE ? OR poster_url = ?"
+        ).bind(fileLike, fileUrl).first().catch(() => null),
+      ]);
+      if (talkRef || semPresRef || semSchedRef || emailRef || noticeRef || pendingImportRef) continue;
 
       await db.prepare('DELETE FROM uploaded_files WHERE id = ?').bind(fileId).run();
       if (filesBucket) {
@@ -760,8 +761,10 @@ app.delete('/config', async (c) => {
       fileUrls.push(...extractFileUrlsFromEmailRow(em));
     }
 
-    await c.env.DB.prepare('DELETE FROM user_mail_configs WHERE user_id = ?').bind(user.id).run();
-    await c.env.DB.prepare('DELETE FROM user_cached_emails WHERE user_id = ?').bind(user.id).run();
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM user_mail_configs WHERE user_id = ?').bind(user.id),
+      c.env.DB.prepare('DELETE FROM user_cached_emails WHERE user_id = ?').bind(user.id),
+    ]);
 
     if (fileUrls.length > 0) {
       c.executionCtx.waitUntil(cleanupOrphanPosters(c.env.DB, c.env.FILES_BUCKET, fileUrls));
