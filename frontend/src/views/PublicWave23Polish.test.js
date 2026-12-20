@@ -87,6 +87,8 @@ describe('Wave 23 interactive plots CSV export, charts a11y, and keyboard polish
       expect(src).toContain('@keydown.escape=')
       expect(src).toContain('aria-live="polite"')
     }
+    const homeSrc = readSrc('views/PublicHomeView.vue')
+    expect(homeSrc).toContain("visiblePapers.length && (filter !== 'all' || selectedYear !== 'all' || query.trim())")
     const topicSrc = readSrc('views/ResearchTopicView.vue')
     expect(topicSrc).toContain('aria-live="polite"')
   })
