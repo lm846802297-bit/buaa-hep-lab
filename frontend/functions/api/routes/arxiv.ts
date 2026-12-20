@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt } from '../utils/params';
+import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt, sanitizeSafeUrl } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -295,10 +295,13 @@ app.post('/recommend', async (c) => {
   const abstract = body.abstract || '';
   let primary_category = (body.primary_category || '').trim();
   const published_date = body.published_date || '';
-  const pdf_url = body.pdf_url || '';
+  const pdf_url = sanitizeSafeUrl(body.pdf_url);
   const recommend_comment = body.recommend_comment || '';
   let journal = (body.journal || '').trim();
-  const source_url = body.source_url || '';
+  const source_url = sanitizeSafeUrl(body.source_url);
+  if (pdf_url === null || source_url === null) {
+    return c.json({ detail: '论文链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
 
   // 严格按学术身份：只有导师推荐才标记为导师重点，学生管理员推送仍为普通推荐
   const is_teacher = user.identity === 'teacher';

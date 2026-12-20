@@ -4,9 +4,6 @@ import { renderLatex, hasLatex } from '../utils/latex'
 import { refreshArxivUnread } from '../utils/arxivUnread'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { gsap } from 'gsap'
-import { Flip } from 'gsap/Flip'
-import { Draggable } from 'gsap/Draggable'
 import { seminarApi, arxivApi, talkApi, authApi, mailboxApi, scheduleImportApi } from '../api/client'
 import { buildSeminarNoticeBody, parseExternalEmails, formatSeminarDateTime, formatNoticeBodyToHtml } from '../utils/smtpNotice'
 import ScheduleOverview from '../components/ScheduleOverview.vue'
@@ -27,7 +24,6 @@ import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
 import { confirmAction, notify } from '../composables/feedback'
 import { addDays, dateString, effectiveSeminarStatus, filterSeminars, findConflicts, isSeminarCompleted, monday, moveDraft, nextSeminar, parseDate, previewSeminars, railDates, reconcileChanges, seminarIcs, shanghaiToday, sortSeminars, statusLabel } from '../utils/schedule'
 
-gsap.registerPlugin(Flip, Draggable)
 
 const route = useRoute()
 const router = useRouter()
@@ -628,7 +624,27 @@ watch(talkManager, (instance) => {
 })
 const targetSeminarId = ref(route.query.target_seminar ? Number(route.query.target_seminar) : null)
 const disableAutoReset = ref(route.query.no_reset === '1' || route.query.no_reset === 'true')
-let motionContext, dragInstances = []
+let dragInstances = []
+let dragInitGen = 0
+let seminarAlive = true
+let gsapDraggablePromise = null
+
+function loadGsapDraggable() {
+  if (!gsapDraggablePromise) {
+    gsapDraggablePromise = Promise.all([import('gsap'), import('gsap/Draggable')])
+      .then(([gsapMod, dragMod]) => {
+        const gsapInstance = gsapMod.gsap || gsapMod.default
+        const DraggablePlugin = dragMod.Draggable || dragMod.default
+        gsapInstance.registerPlugin(DraggablePlugin)
+        return { gsap: gsapInstance, Draggable: DraggablePlugin }
+      })
+      .catch((err) => {
+        gsapDraggablePromise = null
+        throw err
+      })
+  }
+  return gsapDraggablePromise
+}
 
 const tabOrder = ['timeline', 'week', 'conferences']
 
@@ -966,9 +982,17 @@ async function persistChanges() {
   } finally { saving.value = false }
 }
 async function safeReload() { try { const current = await seminarApi.getSeminars(); seminars.value = sortSeminars(current); return current } catch { return null } }
-function initDraggable() {
+async function initDraggable() {
+  const gen = ++dragInitGen
   dragInstances.forEach(instance => instance.kill()); dragInstances = []
   if (!adjustmentMode.value || !rail.value || window.innerWidth <= 650 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  let gsap, Draggable
+  try {
+    ({ gsap, Draggable } = await loadGsapDraggable())
+  } catch {
+    return
+  }
+  if (!seminarAlive || gen !== dragInitGen || !adjustmentMode.value || !rail.value) return
   const lanes = [...rail.value.querySelectorAll('.day-lane')]
   const cards = [...rail.value.querySelectorAll('.seminar-card[data-movable="true"]')]
 
@@ -1007,6 +1031,7 @@ function initDraggable() {
       onDragEnd() {
         lanes.forEach(l => l.classList.remove('drop-active'))
         this.target.classList.remove('dragging')
+        if (!rail.value) return
 
         const railRect = rail.value.getBoundingClientRect()
         const cardRect = this.target.getBoundingClientRect()
@@ -1136,16 +1161,18 @@ function onGlobalInterestUpdated(e) {
 
 watch([adjustmentMode, staged, dates], () => nextTick(initDraggable), { deep: true, flush: 'post' })
 onMounted(async () => {
-  motionContext = gsap.context(() => {}, root.value)
+  seminarAlive = true
   window.addEventListener('schedule-interest-updated', onGlobalInterestUpdated)
   await load()
   refreshPendingImportsCount()
   if (route.query.seminar) selected.value = seminars.value.find(item => item.id === Number(route.query.seminar)) || null
 })
 onBeforeUnmount(() => {
+  seminarAlive = false
+  dragInitGen += 1
   window.removeEventListener('schedule-interest-updated', onGlobalInterestUpdated)
-  motionContext?.revert()
   dragInstances.forEach(instance => instance.kill())
+  dragInstances = []
 })
 onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('离开后未保存的改期会丢失。', { title: '离开排期页面', confirmLabel: '放弃并离开', danger: true }))
 </script>

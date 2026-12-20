@@ -50,6 +50,19 @@ function handleGlobalKeydown(e) {
   if (e?.key === 'Escape' && isExpanded.value) {
     isExpanded.value = false
     setStatus('已还原窗口大小。')
+    return
+  }
+  if (e && (e.ctrlKey || e.metaKey) && !e.altKey) {
+    if (e.key === '=' || e.key === '+') {
+      e.preventDefault()
+      zoomIn()
+    } else if (e.key === '-') {
+      e.preventDefault()
+      zoomOut()
+    } else if (e.key === '0') {
+      e.preventDefault()
+      resetZoom()
+    }
   }
 }
 
