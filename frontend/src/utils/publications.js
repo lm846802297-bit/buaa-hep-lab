@@ -90,6 +90,46 @@ export function publicationRis(papers) {
   return papers.map(singlePublicationRis).join('\r\n\r\n') + (papers.length ? '\r\n' : '')
 }
 
+function escapeCsvCell(value) {
+  const str = String(value ?? '')
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`
+  }
+  return str
+}
+
+export function publicationCsv(papers) {
+  const header = [
+    'arxiv_id',
+    'year',
+    'status',
+    'title',
+    'authors',
+    'venue',
+    'doi',
+    'category',
+    'featured',
+    'arxiv_url',
+    'inspire_url',
+    'pdf_url',
+  ]
+  const rows = (papers || []).map(paper => [
+    paper.id || '',
+    paper.year || '',
+    paper.status || '',
+    paper.title || '',
+    Array.isArray(paper.authors) ? paper.authors.join('; ') : '',
+    paper.journal || paper.venue || '',
+    paper.doi || '',
+    Array.isArray(paper.categories) && paper.categories.length ? paper.categories.join('; ') : (paper.category || ''),
+    paper.featured ? 'true' : 'false',
+    paper.source_url || (paper.id ? `https://arxiv.org/abs/${paper.id}` : ''),
+    paper.inspire_url || '',
+    paper.id ? `https://arxiv.org/pdf/${paper.id}` : '',
+  ].map(escapeCsvCell).join(','))
+  return `\uFEFF${header.join(',')}\n${rows.join('\n')}${rows.length ? '\n' : ''}`
+}
+
 /**
  * Extract normalized top journal counts from published records (e.g. "Phys.Rev.D", "JHEP").
  */

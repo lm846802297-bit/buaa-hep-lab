@@ -11,6 +11,7 @@ import {
   filterPublications,
   matchesAuthorFilter,
   publicationBibtex,
+  publicationCsv,
   publicationRis,
   singlePublicationBibtex,
 } from '../utils/publications'
@@ -135,6 +136,74 @@ function downloadRis() {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+function downloadCsv() {
+  if (!visiblePapers.value.length) return
+  const csv = publicationCsv(visiblePapers.value)
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-publications.csv'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+const activeFilterChips = computed(() => {
+  const chips = []
+  if (filter.value !== 'all') {
+    const cat = publicationCategories.find(c => c.id === filter.value)
+    const label = isEn.value
+      ? (publicationCategoryLabelsEn[filter.value] || cat?.label || filter.value)
+      : (cat?.label || filter.value)
+    chips.push({
+      id: 'category',
+      label: isEn.value ? `Area: ${label}` : `方向：${label}`,
+      clear: () => { filter.value = 'all' },
+    })
+  }
+  if (authorFilter.value !== 'all') {
+    const map = {
+      xpwang: t('publicationsPage.authorXpWang'),
+      jialiu: t('publicationsPage.authorJiaLiu'),
+      both: t('publicationsPage.authorCoauthored'),
+    }
+    chips.push({
+      id: 'author',
+      label: isEn.value ? `Author: ${map[authorFilter.value] || authorFilter.value}` : `成员：${map[authorFilter.value] || authorFilter.value}`,
+      clear: () => { authorFilter.value = 'all' },
+    })
+  }
+  if (statusFilter.value !== 'all') {
+    const label = statusFilter.value === 'published' ? t('home.statusPublished') : t('home.statusPreprint')
+    chips.push({
+      id: 'status',
+      label: isEn.value ? `Status: ${label}` : `状态：${label}`,
+      clear: () => { statusFilter.value = 'all' },
+    })
+  }
+  if (featuredOnly.value) {
+    chips.push({
+      id: 'featured',
+      label: t('publicationsPage.featuredOnly'),
+      clear: () => { featuredOnly.value = false },
+    })
+  }
+  if (selectedYear.value !== 'all') {
+    chips.push({
+      id: 'year',
+      label: isEn.value ? `Year: ${selectedYear.value}` : `年份：${selectedYear.value}`,
+      clear: () => { selectedYear.value = 'all' },
+    })
+  }
+  if (query.value.trim()) {
+    chips.push({
+      id: 'query',
+      label: isEn.value ? `Query: "${query.value.trim()}"` : `关键词：“${query.value.trim()}”`,
+      clear: () => { query.value = '' },
+    })
+  }
+  return chips
+})
 
 async function copyFilteredBibtex() {
   if (!visiblePapers.value.length) return
@@ -318,6 +387,14 @@ watch(locale, updateTitle)
         <button
           type="button"
           class="button secondary"
+          :disabled="!visiblePapers.length"
+          @click="downloadCsv"
+        >
+          {{ isEn ? 'Download CSV (.csv)' : '导出 CSV (.csv)' }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
           @click="copyFilterLink"
         >
           {{ isEn ? 'Copy Filter Link' : '复制筛选链接' }}
@@ -438,6 +515,24 @@ watch(locale, updateTitle)
         <p class="result-count" role="status">
           {{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ publications.length }} {{ t('home.showingUnit') }}
         </p>
+      </div>
+
+      <div v-if="activeFilterChips.length" class="active-filter-bar" role="region" :aria-label="isEn ? 'Active filters' : '当前生效筛选条件'">
+        <span class="active-filter-label">{{ isEn ? 'Active filters:' : '当前筛选：' }}</span>
+        <button
+          v-for="chip in activeFilterChips"
+          :key="chip.id"
+          type="button"
+          class="active-filter-chip"
+          :aria-label="isEn ? `Remove filter ${chip.label}` : `移除筛选 ${chip.label}`"
+          @click="chip.clear()"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="chip-close" aria-hidden="true">×</span>
+        </button>
+        <button type="button" class="active-filter-clear" @click="resetFilters">
+          {{ isEn ? 'Clear all' : '清除全部' }}
+        </button>
       </div>
 
       <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
@@ -714,6 +809,59 @@ watch(locale, updateTitle)
   margin-left: auto;
   color: var(--muted);
   font-size: 13px;
+}
+
+.active-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.active-filter-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--ink);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.active-filter-chip:hover {
+  border-color: var(--accent);
+}
+
+.chip-close {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.active-filter-clear {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.active-filter-clear:hover {
+  color: var(--ink);
+  border-color: var(--accent);
 }
 
 .citation-status {

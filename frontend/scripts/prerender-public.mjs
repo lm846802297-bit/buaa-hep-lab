@@ -25,7 +25,22 @@ function routeCss(manifest, key) {
   return (manifest[key]?.css || []).map(file => `<link rel="stylesheet" href="${base}${file}">`).join('\n')
 }
 
-function routeJsonLd(kind, url, title, description, data = {}) {
+function breadcrumbJsonLd(crumbs = []) {
+  if (!crumbs.length) return ''
+  const item = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.name,
+      item: crumb.url,
+    })),
+  }
+  return `<script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`
+}
+
+function routeJsonLd(kind, url, title, description, data = {}, crumbs = []) {
   const item = {
     '@context': 'https://schema.org',
     '@type': kind,
@@ -34,7 +49,9 @@ function routeJsonLd(kind, url, title, description, data = {}) {
     description,
     ...data,
   }
-  return `<script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`
+  const primary = `<script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`
+  const bc = breadcrumbJsonLd(crumbs)
+  return bc ? `${primary}\n${bc}` : primary
 }
 
 function withMetadata(template, { title, description, url, css, jsonld = '' }) {
@@ -129,7 +146,11 @@ try {
     const jsonld = routeJsonLd('Article', routeUrl(path), title, description, {
       about: topic.tags.map(name => ({ '@type': 'Thing', name })),
       citation: topic.references.map(id => publications.find(paper => paper.id === id)?.source_url).filter(Boolean),
-    })
+    }, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '研究方向', url: `${routeUrl('/')}#research` },
+      { name: topic.title, url: routeUrl(path) },
+    ])
     await renderPublicRoute(template, manifest, ResearchTopic, { topic: topic.id }, {
       path, title, description, url: routeUrl(path), jsonld,
     }, 'src/views/ResearchTopicView.vue')
@@ -139,7 +160,7 @@ try {
   await renderPublicRoute(template, manifest, PublicationsView, {}, {
     path: publicationsPath,
     title: `代表论文与成果库 | ${publicBrandIdentity.name}`,
-    description: '完整收录课题组王小平导师与刘佳学术指导经 arXiv 与 INSPIRE-HEP 核验的全部 108 篇研究论文与预印本（2008–2026），支持按成员、方向、年份与关键词检索并导出 BibTeX / RIS。',
+    description: '完整收录课题组王小平导师与刘佳学术指导经 arXiv 与 INSPIRE-HEP 核验的全部 108 篇研究论文与预印本（2008–2026），支持按成员、方向、年份与关键词检索并导出 BibTeX / RIS / CSV。',
     url: routeUrl(publicationsPath),
     jsonld: routeJsonLd('CollectionPage', routeUrl(publicationsPath), `代表论文与成果库 | ${publicBrandIdentity.name}`, '经课题组核验的公开代表论文与预印本目录。', {
       mainEntity: {
@@ -157,7 +178,10 @@ try {
           },
         })),
       },
-    }),
+    }, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '代表论文与成果库', url: routeUrl(publicationsPath) },
+    ]),
   }, 'src/views/PublicationsView.vue')
 
   const peoplePath = '/people'
@@ -175,7 +199,10 @@ try {
         affiliation: person.institution,
         sameAs: [person.inspire_url, person.orcid ? `https://orcid.org/${person.orcid}` : null].filter(Boolean),
       })),
-    }),
+    }, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '团队与学术指导', url: routeUrl(peoplePath) },
+    ]),
   }, 'src/views/PeopleView.vue')
 
   const eventsPath = '/events'
@@ -196,7 +223,10 @@ try {
           url: ev.url,
         })),
       ],
-    }),
+    }, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '公开学术活动', url: routeUrl(eventsPath) },
+    ]),
   }, 'src/views/EventsView.vue')
 
   const toolsPath = '/tools'
@@ -222,7 +252,10 @@ try {
           'arXiv Identifier Parser & BibTeX Stub Generator',
         ],
       },
-    }),
+    }, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '工具与可复现研究清单', url: routeUrl(toolsPath) },
+    ]),
   }, 'src/views/ToolsView.vue')
 
   const guidePath = '/guide'
@@ -245,7 +278,10 @@ try {
           { '@type': 'HowToStep', position: 6, name: 'Synthesis, Publication Figures & Archival Deliverable' },
         ],
       },
-    }),
+    }, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '科研项目研究导航教学', url: routeUrl(guidePath) },
+    ]),
   }, 'src/views/ResearchProjectGuideView.vue')
 
   const joinPath = '/join'
@@ -254,7 +290,10 @@ try {
     title: `加入我们与学术交流 | ${publicBrandIdentity.name}`,
     description: '面向本科生科研训练、硕博申请及访问交流的阅读路线、专题导读入口与高校官方教师主页渠道。',
     url: routeUrl(joinPath),
-    jsonld: routeJsonLd('WebPage', routeUrl(joinPath), `加入我们与学术交流 | ${publicBrandIdentity.name}`, '高能粒子物理研究组学术准备路线与官方联系渠道。'),
+    jsonld: routeJsonLd('WebPage', routeUrl(joinPath), `加入我们与学术交流 | ${publicBrandIdentity.name}`, '高能粒子物理研究组学术准备路线与官方联系渠道。', {}, [
+      { name: publicBrandIdentity.name, url: routeUrl('/') },
+      { name: '加入我们与学术交流', url: routeUrl(joinPath) },
+    ]),
   }, 'src/views/JoinUsView.vue')
 
   if (!isDemo) {
