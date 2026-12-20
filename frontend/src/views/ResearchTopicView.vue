@@ -5,6 +5,7 @@ import { directions, publications, publicContentIndexCheckedAt } from '../conten
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { directionTranslationsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
+import { resourceDescriptionsEn } from '../content/publicI18n'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
@@ -382,10 +383,13 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
             <div>
               <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} ↗</a>
               <p>{{ paper.authors.join(', ') }}</p>
+              <p v-if="isEn ? paper.summaryEn : paper.summary" class="topic-paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
               <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.status === 'published' ? (paper.journal || sectionCopy.publishedLabel) : sectionCopy.preprintLabel }}</small>
             </div>
             <div class="topic-paper-links">
+              <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
               <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+              <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
               <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
                 {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
               </button>
@@ -402,7 +406,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
           <a v-for="resource in topicResources" :key="resource.id" class="topic-resource-card" :href="resource.url" target="_blank" rel="noopener noreferrer">
             <span class="resource-category">{{ resource.category }}</span>
             <strong>{{ resource.name }} <span aria-hidden="true">↗</span></strong>
-            <p>{{ resource.description }}</p>
+            <p>{{ isEn ? (resourceDescriptionsEn[resource.id] || resource.description) : resource.description }}</p>
           </a>
         </div>
       </section>
@@ -426,7 +430,8 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 <style scoped>
 .research-topic-page { width:min(1280px,calc(100% - 48px)); margin:0 auto; padding:16px 0 80px; color:var(--text); }
 .topic-en-note { margin-top:14px; padding:10px 14px; border-left:3px solid var(--accent); background:var(--surface); color:var(--soft); font-size:12px; line-height:1.7; }
-.topic-paper-links { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.topic-paper-links { display:flex; flex-wrap:wrap; align-items:center; gap:10px; flex-shrink:0; }
+.topic-paper-summary { margin-top:6px; color:var(--muted); font-size:13px; line-height:1.75; }
 .bibtex-copy-btn { border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--accent); padding:4px 10px; font-size:12px; cursor:pointer; }
 .bibtex-copy-btn:hover { border-color:var(--accent); }
 .topic-breadcrumb { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted); font-size:13px; margin-bottom:52px; }

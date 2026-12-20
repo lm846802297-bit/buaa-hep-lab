@@ -100,19 +100,18 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   --wl-ink: #202b38;
   --wl-muted: #5d6874;
   --wl-line: rgba(41, 65, 93, .2);
-  --wl-paper: #f5f5f3;
+  --wl-paper: #f8f7f6;
   position: relative;
   isolation: isolate;
   overflow: clip;
   color: var(--wl-ink);
   background-color: var(--wl-paper);
   background-image:
-    linear-gradient(to right, rgba(41, 65, 93, .045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .045) 1px, transparent 1px),
-    linear-gradient(to right, rgba(41, 65, 93, .018) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .018) 1px, transparent 1px),
-    radial-gradient(ellipse at 70% 38%, rgba(255,255,255,.9), transparent 58%);
-  background-size: 6px 6px, 6px 6px, 36px 36px, 36px 36px, auto;
+    linear-gradient(to right, rgba(41, 65, 93, .036) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(41, 65, 93, .036) 1px, transparent 1px),
+    linear-gradient(to right, rgba(41, 65, 93, .072) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(41, 65, 93, .072) 1px, transparent 1px);
+  background-size: 6px 6px, 6px 6px, 36px 36px, 36px 36px;
   font-family: var(--font, Inter, Arial, sans-serif);
 }
 .worldline-header { position: relative; z-index: 10; display: flex; align-items: center; gap: clamp(12px, 2vw, 34px); width: min(calc(100% - 64px), 1216px); min-height: 64px; margin-inline: auto; padding: 8px 0; border-bottom: 1px solid var(--wl-line); background: rgba(246,246,244,.9); }
@@ -167,9 +166,11 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   background-color: var(--wl-paper);
   /* Echo the artwork's fine grid through the faded areas and under live text. */
   background-image:
-    linear-gradient(to right, rgb(41 65 93 / 2.4%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(41 65 93 / 2.4%) 1px, transparent 1px);
-  background-size: 6px 6px;
+    linear-gradient(to right, rgb(41 65 93 / 3.4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(41 65 93 / 3.4%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(41 65 93 / 6.8%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(41 65 93 / 6.8%) 1px, transparent 1px);
+  background-size: 6px 6px, 6px 6px, 36px 36px, 36px 36px;
 }
 .worldline-home.visual-blueprint .worldline-detector-figure::before { display: none; }
 /* The supplied 1672×941 design is a flattened mockup. The first 81 rows

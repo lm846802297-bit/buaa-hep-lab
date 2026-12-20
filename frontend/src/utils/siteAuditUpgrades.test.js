@@ -95,4 +95,20 @@ describe('P1/P2/P3 site audit upgrades', () => {
     expect(drawerVue).toContain('trapDialogTabKey')
     expect(drawerVue).toContain('getFocusableElements')
   })
+
+  it('exposes bilingual summaries, PDF/INSPIRE links on topic pages, and indexes calculator & summaryEn in global search', async () => {
+    const topicView = readFileSync(resolve(__dirname, '../views/ResearchTopicView.vue'), 'utf-8')
+    const toolsView = readFileSync(resolve(__dirname, '../views/ToolsView.vue'), 'utf-8')
+    expect(topicView).toContain('paper.summaryEn')
+    expect(topicView).toContain('https://arxiv.org/pdf/${paper.id}')
+    expect(topicView).toContain('paper.inspire_url')
+    expect(toolsView).toContain('id="hep-calculator"')
+    expect(toolsView).not.toContain('var(--border)')
+
+    const { searchPublicCorpus } = await import('./publicSearch')
+    const calcHits = searchPublicCorpus('ctau', { locale: 'en' })
+    expect(calcHits.some(item => item.to === '/tools#hep-calculator')).toBe(true)
+    const orcidHits = searchPublicCorpus('0000-0002-2258-7741', { locale: 'en' })
+    expect(orcidHits.some(item => item.to === '/people')).toBe(true)
+  })
 })
