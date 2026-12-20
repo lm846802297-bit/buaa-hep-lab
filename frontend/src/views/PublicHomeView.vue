@@ -461,14 +461,12 @@ h1.hero-title span { color:var(--accent); }
   --theme-tuner-button-border: #c8cdd1;
   --theme-tuner-button-background: #f7f5ef;
   --theme-tuner-button-shadow: 0 4px 12px rgb(32 42 54 / 9%);
-  --atelier-paper: color-mix(in srgb, var(--bg) 92%, #f5f5f3);
+  --atelier-paper: color-mix(in srgb, var(--bg) 92%, #f8f7f6);
   background-color: var(--atelier-paper);
   background-image:
-    linear-gradient(color-mix(in srgb, var(--muted) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--muted) 6%, transparent) 1px, transparent 1px),
-    radial-gradient(ellipse at 12% 9%, color-mix(in srgb, #d2c7b1 17%, transparent), transparent 32%),
-    radial-gradient(ellipse at 87% 18%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 38%);
-  background-size: 12px 12px, 12px 12px, auto, auto;
+    radial-gradient(ellipse at 12% 9%, color-mix(in srgb, #d2c7b1 12%, transparent), transparent 32%),
+    radial-gradient(ellipse at 87% 18%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 38%);
+  background-size: auto, auto;
 }
 .lab-public.worldline-theme .public-header{
   width: min(100% - 64px, 1512px);
@@ -505,10 +503,8 @@ h1.hero-title span { color:var(--accent); }
   z-index: -3;
   opacity: .76;
   background-image:
-    linear-gradient(color-mix(in srgb, var(--muted) 10%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--muted) 10%, transparent) 1px, transparent 1px),
-    radial-gradient(ellipse at 72% 46%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%);
-  background-size: 6px 6px, 6px 6px, auto;
+    radial-gradient(ellipse at 72% 46%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%);
+  background-size: auto;
   mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
 }
 .lab-public.worldline-theme .public-hero::after{
@@ -633,10 +629,8 @@ h1.hero-title span { color:var(--accent); }
   bottom: 0;
   z-index: -1;
   pointer-events: none;
-  background-image:
-    linear-gradient(90deg, transparent 0 calc(50% - .5px), color-mix(in srgb, var(--muted) 6%, transparent) 50%, transparent calc(50% + .5px)),
-    linear-gradient(color-mix(in srgb, var(--muted) 4%, transparent) 1px, transparent 1px);
-  background-size: auto, 24px 24px;
+  background-image: none;
+  background-size: auto;
   opacity: .45;
 }
 .lab-public.worldline-theme .section-top{ margin-bottom: 42px; }
@@ -796,20 +790,16 @@ h1.hero-title span { color:var(--accent); }
   grid-template-columns: minmax(0, 1fr);
   padding-top: clamp(64px, 8vh, 96px);
   padding-bottom: clamp(58px, 7vh, 88px);
-  background: var(--atelier-paper, #f5f5f3);
+  background: var(--atelier-paper, #f8f7f6);
   background-image:
-    linear-gradient(90deg, rgb(255 255 255 / 84%) 0%, rgb(255 255 255 / 68%) 33%, rgb(255 255 255 / 10%) 64%, transparent 100%),
-    repeating-linear-gradient(0deg, transparent 0 5px, rgb(39 57 75 / 5%) 5px 6px),
-    repeating-linear-gradient(90deg, transparent 0 5px, rgb(39 57 75 / 5%) 5px 6px);
+    linear-gradient(90deg, rgb(255 255 255 / 72%) 0%, rgb(255 255 255 / 45%) 33%, transparent 64%);
 }
 .lab-public.worldline-theme.hero-visual-blueprint .public-hero::before {
   z-index: -1;
   opacity: .8;
   background-image:
-    linear-gradient(rgb(39 57 75 / 7%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(39 57 75 / 7%) 1px, transparent 1px),
-    radial-gradient(ellipse at 73% 47%, rgb(66 111 145 / 16%), transparent 56%);
-  background-size: 12px 12px, 12px 12px, auto;
+    radial-gradient(ellipse at 73% 47%, rgb(66 111 145 / 12%), transparent 56%);
+  background-size: auto;
   mask-image: none;
 }
 .lab-public.worldline-theme.hero-visual-blueprint .public-hero::after {

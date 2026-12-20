@@ -72,6 +72,37 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
       </div>
 
       <figure class="worldline-detector-figure" :aria-label="heroVisualMode === 'blueprint' ? activeHeroVisual.alt : undefined">
+        <svg v-if="heroVisualMode === 'blueprint'" class="worldline-field-curves" viewBox="0 0 1440 860" preserveAspectRatio="xMinYMid slice" fill="none" aria-hidden="true">
+          <g stroke-linecap="round">
+            <path d="M-40 165 C280 235 620 170 1120 285" stroke="#456480" stroke-width="1.15" stroke-opacity="0.24"/>
+            <path d="M-30 340 C310 290 660 395 1160 330" stroke="#7d99b0" stroke-width="0.95" stroke-opacity="0.22" stroke-dasharray="5 5"/>
+            <path d="M-20 560 C340 470 690 535 1180 445" stroke="#c78e3e" stroke-width="1.2" stroke-opacity="0.3"/>
+            <path d="M-40 720 C380 610 740 685 1140 565" stroke="#4c7882" stroke-width="1.05" stroke-opacity="0.23"/>
+            <path d="M120 860 C420 590 780 360 1180 235" stroke="#456480" stroke-width="0.85" stroke-opacity="0.17" stroke-dasharray="2 5"/>
+            <ellipse cx="330" cy="440" rx="210" ry="95" transform="rotate(-22 330 440)" stroke="#456480" stroke-width="0.85" stroke-opacity="0.18"/>
+            <ellipse cx="330" cy="440" rx="270" ry="122" transform="rotate(-22 330 440)" stroke="#7d99b0" stroke-width="0.75" stroke-opacity="0.16" stroke-dasharray="4 5"/>
+            <path d="M260 480 C248 442 276 410 314 416 C352 422 372 460 356 494 C341 524 304 532 282 512 C264 496 266 470 284 460 C298 452 314 462 312 478 C310 490 296 494 290 484" stroke="#26405c" stroke-width="1.0" stroke-opacity="0.26"/>
+            <path d="M180 218 Q196 206 212 218 T244 218 T276 218" stroke="#4c7882" stroke-width="0.9" stroke-opacity="0.24"/>
+          </g>
+          <g>
+            <circle cx="165" cy="205" r="2.6" fill="#456480" fill-opacity="0.34"/>
+            <circle cx="165" cy="205" r="7.5" stroke="#456480" stroke-width="0.7" stroke-opacity="0.22"/>
+            <circle cx="260" cy="480" r="2.8" fill="#26405c" fill-opacity="0.36"/>
+            <circle cx="260" cy="480" r="8.2" stroke="#26405c" stroke-width="0.75" stroke-opacity="0.24"/>
+            <circle cx="410" cy="330" r="2.4" fill="#c78e3e" fill-opacity="0.44"/>
+            <circle cx="410" cy="330" r="6.5" fill="#d99f4c" fill-opacity="0.12"/>
+            <circle cx="495" cy="512" r="2.8" fill="#c78e3e" fill-opacity="0.46"/>
+            <circle cx="495" cy="512" r="7.8" stroke="#c78e3e" stroke-width="0.75" stroke-opacity="0.26"/>
+            <circle cx="340" cy="625" r="2.3" fill="#4c7882" fill-opacity="0.34"/>
+            <circle cx="590" cy="215" r="2.2" fill="#456480" fill-opacity="0.3"/>
+            <circle cx="195" cy="680" r="2.4" fill="#4c7882" fill-opacity="0.32"/>
+            <circle cx="195" cy="680" r="7" stroke="#4c7882" stroke-width="0.7" stroke-opacity="0.2"/>
+            <circle cx="520" cy="665" r="2.1" fill="#7d99b0" fill-opacity="0.3"/>
+            <circle cx="115" cy="365" r="2.0" fill="#c78e3e" fill-opacity="0.36"/>
+            <circle cx="445" cy="190" r="2.0" fill="#4c7882" fill-opacity="0.28"/>
+            <circle cx="670" cy="465" r="2.2" fill="#c78e3e" fill-opacity="0.38"/>
+          </g>
+        </svg>
         <div v-if="heroVisualMode === 'blueprint'" class="worldline-blueprint-window" aria-hidden="true">
           <div class="worldline-blueprint-content">
             <img class="worldline-blueprint-art" src="/images/particle-accelerator-blueprint-original.png"
@@ -106,12 +137,8 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   overflow: clip;
   color: var(--wl-ink);
   background-color: var(--wl-paper);
-  background-image:
-    linear-gradient(to right, rgba(41, 65, 93, .036) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .036) 1px, transparent 1px),
-    linear-gradient(to right, rgba(41, 65, 93, .072) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(41, 65, 93, .072) 1px, transparent 1px);
-  background-size: 6px 6px, 6px 6px, 36px 36px, 36px 36px;
+  background-image: linear-gradient(180deg, #faf9f7 0%, #f7f6f3 100%);
+  background-size: auto;
   font-family: var(--font, Inter, Arial, sans-serif);
 }
 .worldline-header { position: relative; z-index: 10; display: flex; align-items: center; gap: clamp(12px, 2vw, 34px); width: min(calc(100% - 64px), 1216px); min-height: 64px; margin-inline: auto; padding: 8px 0; border-bottom: 1px solid var(--wl-line); background: rgba(246,246,244,.9); }
@@ -164,13 +191,16 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 .worldline-home.visual-blueprint .worldline-detector-figure {
   top: 0; right: 0; bottom: 0; left: 0; width: 100%;
   background-color: var(--wl-paper);
-  /* Echo the artwork's fine grid through the faded areas and under live text. */
-  background-image:
-    linear-gradient(to right, rgb(41 65 93 / 3.4%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(41 65 93 / 3.4%) 1px, transparent 1px),
-    linear-gradient(to right, rgb(41 65 93 / 6.8%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(41 65 93 / 6.8%) 1px, transparent 1px);
-  background-size: 6px 6px, 6px 6px, 36px 36px, 36px 36px;
+  background-image: none;
+}
+.worldline-field-curves {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
 }
 .worldline-home.visual-blueprint .worldline-detector-figure::before { display: none; }
 /* The supplied 1672×941 design is a flattened mockup. The first 81 rows
@@ -178,6 +208,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
    copy. The unmasked detector, structure, and annotations stay at full opacity. */
 .worldline-blueprint-window {
   position: absolute;
+  z-index: 1;
   top: 0;
   right: 0;
   width: auto;
@@ -251,6 +282,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   .worldline-detector-figure::before { background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(245,245,243,.92) 9%, rgba(245,245,243,.48) 36%, transparent 70%); }
 }
 @media (max-width: 820px) {
+  .worldline-field-curves { display: none; }
   .worldline-home.visual-blueprint .worldline-detector-figure { position: relative; inset: auto; width: calc(100% + 44px); height: auto; margin: 20px -22px 0; }
   .worldline-blueprint-window { position: relative; width: 100%; height: auto; --wl-art-fade: linear-gradient(to bottom, transparent, #000 min(20%, 76px)); }
   .worldline-home.visual-blueprint .worldline-image-credit { position: static; max-width: none; padding: 8px 14px; border-top: 1px solid var(--wl-line); }
