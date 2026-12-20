@@ -15,7 +15,7 @@ import { isMidAutumnFestival } from '../utils/midAutumn'
 import { isNationalDayHoliday } from '../utils/nationalDay'
 import { useWeekDrag } from '../composables/useWeekDrag'
 import { currentBgType, currentColorScheme, currentGlassStyle } from '../composables/themeRuntime'
-import HomeWidgetRenderer from '../components/widgets/HomeWidgetRenderer.vue'
+const HomeWidgetRenderer = defineAsyncComponent(() => import('../components/widgets/HomeWidgetRenderer.vue'))
 const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/HomeWidgetAddDrawer.vue'))
 import { useHomeGridEngine } from '../composables/useHomeGridEngine'
 import { useSiteConfig } from '../composables/useSiteConfig'
