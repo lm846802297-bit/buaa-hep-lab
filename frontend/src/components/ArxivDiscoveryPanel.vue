@@ -1,0 +1,1094 @@
+<template>
+  <section class="discovery-shell" aria-label="个性化 arXiv 文献推荐">
+    <div class="discovery-header-card">
+      <div class="discovery-header-top">
+        <div class="discovery-title-group">
+          <div class="discovery-eyebrow">
+            <span class="badge cyan">智能方向匹配</span>
+            <span v-if="sourceLabel" class="discovery-source-pill">{{ sourceLabel }}</span>
+            <span v-if="fetchedTimeLabel" class="discovery-updated">更新于 {{ fetchedTimeLabel }}</span>
+          </div>
+          <h2>按你的研究方向推荐最新 arXiv 文献</h2>
+          <p class="discovery-subtitle">
+            选择感兴趣的高能物理方向、arXiv 学科分类与关键词，系统自动抓取近期预印本并按相关度排序。
+          </p>
+        </div>
+        <div class="discovery-header-actions">
+          <button
+            type="button"
+            class="button small secondary"
+            :disabled="loading || saving"
+            @click="showConfig = !showConfig"
+          >
+            <AppIcon name="settings" :size="14" />
+            <span>{{ showConfig ? '收起方向设置' : '设置感兴趣方向' }}</span>
+          </button>
+          <button
+            type="button"
+            class="button small primary"
+            :disabled="loading || saving"
+            @click="loadDiscovery(true)"
+          >
+            <AppIcon name="refresh" :size="14" />
+            <span>{{ loading ? '抓取中…' : '刷新推荐' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="!showConfig && activeSummaryTags.length" class="active-interest-bar">
+        <span class="active-interest-label">当前关注：</span>
+        <span v-for="tag in activeSummaryTags" :key="tag.key" :class="['interest-pill', tag.kind]">
+          {{ tag.label }}
+        </span>
+        <button
+          v-if="dismissedCount > 0"
+          type="button"
+          class="reset-dismissed-btn"
+          :disabled="resettingDismissed"
+          @click="handleResetDismissed"
+        >
+          恢复 {{ dismissedCount }} 篇已屏蔽
+        </button>
+      </div>
+
+      <Transition name="expand-spring">
+        <div v-if="showConfig" class="interest-config-panel">
+          <div class="config-block">
+            <div class="config-block-head">
+              <h3>1. 选择感兴趣的研究方向（可多选）</h3>
+              <span class="config-hint">已选 {{ draft.directions.length }} / 8 个方向</span>
+            </div>
+            <div class="direction-grid">
+              <button
+                v-for="preset in presets"
+                :key="preset.id"
+                type="button"
+                class="direction-card"
+                :class="{ selected: draft.directions.includes(preset.id) }"
+                :aria-pressed="draft.directions.includes(preset.id)"
+                @click="toggleDirection(preset)"
+              >
+                <div class="direction-card-head">
+                  <strong>{{ preset.label }}</strong>
+                  <span class="direction-en">{{ preset.label_en }}</span>
+                </div>
+                <p class="direction-desc">{{ preset.description }}</p>
+                <div class="direction-cats">
+                  <span v-for="cat in preset.categories" :key="cat" class="mini-cat">{{ cat }}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="config-block">
+            <div class="config-block-head">
+              <h3>2. arXiv 学科分类</h3>
+              <span class="config-hint">选中方向时自动联动，也可自由增减</span>
+            </div>
+            <div class="category-chip-row">
+              <button
+                v-for="cat in commonCategories"
+                :key="cat"
+                type="button"
+                class="category-chip"
+                :class="{ selected: draft.categories.includes(cat) }"
+                :aria-pressed="draft.categories.includes(cat)"
+                @click="toggleCategory(cat)"
+              >
+                {{ cat }}
+              </button>
+            </div>
+          </div>
+
+          <div class="config-two-col">
+            <div class="config-block">
+              <div class="config-block-head">
+                <h3>3. 自定义关注关键词（加权优先）</h3>
+                <span class="config-hint">回车或逗号添加</span>
+              </div>
+              <div class="tag-input-row">
+                <input
+                  v-model="keywordInput"
+                  type="text"
+                  class="tag-text-input"
+                  placeholder="例如 axion, SMEFT, LISA, dark photon"
+                  maxlength="60"
+                  @keydown.enter.prevent="addKeyword('keywords')"
+                  @keydown="handleCommaKey($event, 'keywords')"
+                />
+                <button type="button" class="button small secondary" @click="addKeyword('keywords')">添加</button>
+              </div>
+              <div v-if="draft.keywords.length" class="custom-tag-list">
+                <span v-for="kw in draft.keywords" :key="kw" class="custom-tag include">
+                  {{ kw }}
+                  <button type="button" class="tag-remove-btn" :aria-label="`移除关键词 ${kw}`" @click="removeTag('keywords', kw)">×</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="config-block">
+              <div class="config-block-head">
+                <h3>4. 排除关键词（可选过滤）</h3>
+                <span class="config-hint">命中标题或摘要时隐藏</span>
+              </div>
+              <div class="tag-input-row">
+                <input
+                  v-model="excludeInput"
+                  type="text"
+                  class="tag-text-input"
+                  placeholder="例如 lattice, string theory"
+                  maxlength="60"
+                  @keydown.enter.prevent="addKeyword('exclude_keywords')"
+                  @keydown="handleCommaKey($event, 'exclude_keywords')"
+                />
+                <button type="button" class="button small secondary" @click="addKeyword('exclude_keywords')">添加</button>
+              </div>
+              <div v-if="draft.exclude_keywords.length" class="custom-tag-list">
+                <span v-for="kw in draft.exclude_keywords" :key="kw" class="custom-tag exclude">
+                  {{ kw }}
+                  <button type="button" class="tag-remove-btn" :aria-label="`移除排除词 ${kw}`" @click="removeTag('exclude_keywords', kw)">×</button>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-footer">
+            <label class="max-results-picker">
+              <span>每次推荐数量</span>
+              <select v-model.number="draft.max_results">
+                <option :value="10">10 篇</option>
+                <option :value="15">15 篇</option>
+                <option :value="20">20 篇</option>
+                <option :value="30">30 篇</option>
+              </select>
+            </label>
+            <div class="config-footer-actions">
+              <button v-if="preferences.configured" type="button" class="button small secondary" :disabled="saving" @click="showConfig = false">
+                取消
+              </button>
+              <button
+                type="button"
+                class="button small primary"
+                :disabled="saving || !canSaveInterests"
+                @click="handleSaveInterests"
+              >
+                {{ saving ? '保存中…' : '保存方向并生成推荐' }}
+              </button>
+            </div>
+          </div>
+          <p v-if="configError" class="inline-error" role="alert">{{ configError }}</p>
+        </div>
+      </Transition>
+    </div>
+
+    <p v-if="notice" class="discovery-notice" role="status">
+      <AppIcon name="info" :size="15" />
+      <span>{{ notice }}</span>
+    </p>
+
+    <LoadingState v-if="loading && !items.length" message="正在按你的研究方向从 arXiv 筛选最新论文…" />
+
+    <section v-else-if="loadError" class="empty-state discovery-empty">
+      <AppIcon name="warning" :size="28" />
+      <h2>暂时无法获取 arXiv 推荐</h2>
+      <p>{{ loadError }}</p>
+      <button type="button" class="button button-quiet" @click="loadDiscovery(true)">重试抓取</button>
+    </section>
+
+    <section v-else-if="!items.length" class="empty-state discovery-empty">
+      <AppIcon name="file-text" :size="28" />
+      <h2>当前条件下暂无匹配的新论文</h2>
+      <p>可以放宽排除词、勾选更多 arXiv 分类，或恢复已屏蔽论文后重新刷新。</p>
+      <div class="empty-actions">
+        <button type="button" class="button small secondary" @click="showConfig = true">调整方向设置</button>
+        <button v-if="dismissedCount > 0" type="button" class="button small secondary" @click="handleResetDismissed">
+          恢复 {{ dismissedCount }} 篇已屏蔽
+        </button>
+      </div>
+    </section>
+
+    <section v-else class="discovery-list">
+      <article v-for="paper in items" :key="paper.arxiv_id" class="discovery-paper-card">
+        <div class="discovery-paper-meta">
+          <div class="discovery-meta-left">
+            <span class="score-badge" :class="scoreTier(paper.match_score)" :title="`方向与关键词综合匹配度 ${paper.match_score}%`">
+              匹配 {{ paper.match_score }}%
+            </span>
+            <span class="meta-category">{{ paper.primary_category || 'arXiv' }}</span>
+            <span class="meta-id">arXiv:{{ paper.arxiv_id }}</span>
+            <span v-if="paper.published_date" class="meta-date">{{ paper.published_date }}</span>
+            <span v-if="paper.already_in_feed" class="badge cyan">组内已收录</span>
+          </div>
+          <button
+            type="button"
+            class="dismiss-btn"
+            title="不感兴趣，不再推荐这篇论文"
+            :disabled="dismissingId === paper.arxiv_id"
+            @click="handleDismiss(paper)"
+          >
+            <AppIcon name="close" :size="14" />
+            <span>不感兴趣</span>
+          </button>
+        </div>
+
+        <h3 class="discovery-paper-title">
+          <a :href="paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`" target="_blank" rel="noopener noreferrer" v-html="renderLatex(paper.title)"></a>
+        </h3>
+
+        <p v-if="paper.authors?.length" class="discovery-authors">
+          {{ formatAuthors(paper.authors) }}
+        </p>
+
+        <div v-if="paper.matched_directions?.length || paper.matched_keywords?.length" class="match-reason-row">
+          <span v-for="dir in paper.matched_directions" :key="`d-${dir}`" class="reason-chip direction">
+            {{ dir }}
+          </span>
+          <span v-for="kw in paper.matched_keywords" :key="`k-${kw}`" class="reason-chip keyword">
+            #{{ kw }}
+          </span>
+        </div>
+
+        <p
+          v-if="paper.abstract"
+          class="discovery-abstract"
+          :class="{ collapsed: !expandedAbstracts[paper.arxiv_id] }"
+          v-html="renderLatex(paper.abstract)"
+        ></p>
+
+        <div class="discovery-card-actions">
+          <button
+            v-if="paper.abstract && paper.abstract.length > 220"
+            type="button"
+            class="action-link-btn"
+            @click="toggleAbstract(paper.arxiv_id)"
+          >
+            {{ expandedAbstracts[paper.arxiv_id] ? '收起摘要' : '展开摘要' }}
+          </button>
+          <div class="discovery-card-cta">
+            <a
+              class="button small secondary"
+              :href="paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              arXiv 原文
+            </a>
+            <a
+              class="button small secondary"
+              :href="paper.pdf_url || `https://arxiv.org/pdf/${paper.arxiv_id}.pdf`"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              PDF
+            </a>
+            <button type="button" class="button small secondary" @click="$emit('discuss-paper', paper)">
+              AI 伴读
+            </button>
+            <button type="button" class="button small primary" @click="$emit('share-paper', paper)">
+              {{ paper.already_in_feed ? '再次分享到组内' : '推荐给课题组' }}
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </section>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { arxivApi } from '../api/client'
+import { notify } from '../composables/feedback'
+import { renderLatex } from '../utils/latex'
+import { ARXIV_COMMON_CATEGORIES, ARXIV_DIRECTION_PRESETS } from '../utils/arxivDiscoveryPresets'
+import AppIcon from './AppIcon.vue'
+import LoadingState from './LoadingState.vue'
+
+defineEmits(['share-paper', 'discuss-paper'])
+
+const presets = ref([...ARXIV_DIRECTION_PRESETS])
+const commonCategories = ref([...ARXIV_COMMON_CATEGORIES])
+const preferences = ref({
+  directions: ['dark_matter', 'collider_higgs'],
+  categories: ['hep-ph', 'hep-ex', 'astro-ph.CO'],
+  keywords: [],
+  exclude_keywords: [],
+  max_results: 15,
+  configured: false,
+  updated_at: null,
+})
+
+const draft = reactive({
+  directions: ['dark_matter', 'collider_higgs'],
+  categories: ['hep-ph', 'hep-ex', 'astro-ph.CO'],
+  keywords: [],
+  exclude_keywords: [],
+  max_results: 15,
+})
+
+const items = ref([])
+const loading = ref(false)
+const saving = ref(false)
+const loadError = ref('')
+const configError = ref('')
+const notice = ref('')
+const source = ref('')
+const cached = ref(false)
+const fetchedAt = ref('')
+const dismissedCount = ref(0)
+const dismissingId = ref('')
+const resettingDismissed = ref(false)
+const showConfig = ref(false)
+const keywordInput = ref('')
+const excludeInput = ref('')
+const expandedAbstracts = ref({})
+
+let discoveryRequestId = 0
+
+function syncDraftFromPreferences(prefs) {
+  draft.directions = [...(prefs?.directions || [])]
+  draft.categories = [...(prefs?.categories || [])]
+  draft.keywords = [...(prefs?.keywords || [])]
+  draft.exclude_keywords = [...(prefs?.exclude_keywords || [])]
+  draft.max_results = Number(prefs?.max_results) || 15
+}
+
+const canSaveInterests = computed(() => {
+  return draft.directions.length > 0 || draft.categories.length > 0 || draft.keywords.length > 0
+})
+
+const activeSummaryTags = computed(() => {
+  const tags = []
+  const presetMap = new Map(presets.value.map((p) => [p.id, p]))
+  for (const dirId of preferences.value.directions || []) {
+    const p = presetMap.get(dirId)
+    if (p) tags.push({ key: `d-${dirId}`, label: p.label, kind: 'direction' })
+  }
+  for (const cat of (preferences.value.categories || []).slice(0, 5)) {
+    tags.push({ key: `c-${cat}`, label: cat, kind: 'category' })
+  }
+  for (const kw of (preferences.value.keywords || []).slice(0, 5)) {
+    tags.push({ key: `k-${kw}`, label: `#${kw}`, kind: 'keyword' })
+  }
+  return tags
+})
+
+const sourceLabel = computed(() => {
+  if (source.value === 'demo') return 'Demo 智能匹配演示'
+  if (source.value === 'arxiv-rss') return 'arXiv 每日 RSS'
+  if (source.value === 'arxiv-api') return 'arXiv 实时检索'
+  if (source.value === 'cache' || cached.value) return 'arXiv 缓存加速'
+  return ''
+})
+
+const fetchedTimeLabel = computed(() => {
+  if (!fetchedAt.value) return ''
+  const d = new Date(fetchedAt.value)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+})
+
+function toggleDirection(preset) {
+  const idx = draft.directions.indexOf(preset.id)
+  if (idx >= 0) {
+    draft.directions.splice(idx, 1)
+  } else if (draft.directions.length < 8) {
+    draft.directions.push(preset.id)
+    for (const cat of preset.categories || []) {
+      if (!draft.categories.includes(cat) && draft.categories.length < 10) {
+        draft.categories.push(cat)
+      }
+    }
+  }
+}
+
+function toggleCategory(cat) {
+  const idx = draft.categories.indexOf(cat)
+  if (idx >= 0) {
+    draft.categories.splice(idx, 1)
+  } else if (draft.categories.length < 10) {
+    draft.categories.push(cat)
+  }
+}
+
+function addKeyword(targetKey) {
+  const inputRef = targetKey === 'keywords' ? keywordInput : excludeInput
+  const raw = String(inputRef.value || '')
+  const parts = raw.split(/[,，;\n]+/).map((s) => s.trim()).filter(Boolean)
+  if (!parts.length) return
+  const list = draft[targetKey]
+  const existing = new Set(list.map((s) => s.toLowerCase()))
+  for (const part of parts) {
+    const cleaned = part.slice(0, 60)
+    if (!cleaned || existing.has(cleaned.toLowerCase()) || list.length >= 20) continue
+    existing.add(cleaned.toLowerCase())
+    list.push(cleaned)
+  }
+  inputRef.value = ''
+}
+
+function handleCommaKey(event, targetKey) {
+  if (event.key === ',' || event.key === '，') {
+    event.preventDefault()
+    addKeyword(targetKey)
+  }
+}
+
+function removeTag(targetKey, value) {
+  draft[targetKey] = draft[targetKey].filter((item) => item !== value)
+}
+
+function scoreTier(score) {
+  if (score >= 78) return 'tier-high'
+  if (score >= 52) return 'tier-mid'
+  return 'tier-base'
+}
+
+function formatAuthors(authors) {
+  if (!Array.isArray(authors) || !authors.length) return ''
+  if (authors.length <= 4) return authors.join(', ')
+  return `${authors.slice(0, 4).join(', ')} 等 ${authors.length} 位作者`
+}
+
+function toggleAbstract(arxivId) {
+  expandedAbstracts.value[arxivId] = !expandedAbstracts.value[arxivId]
+}
+
+async function loadDiscovery(forceRefresh = false) {
+  const reqId = ++discoveryRequestId
+  loading.value = true
+  loadError.value = ''
+  try {
+    const res = await arxivApi.discover(forceRefresh ? { refresh: 1 } : {})
+    if (reqId !== discoveryRequestId) return
+    if (Array.isArray(res?.presets) && res.presets.length) presets.value = res.presets
+    if (Array.isArray(res?.common_categories) && res.common_categories.length) commonCategories.value = res.common_categories
+    if (res?.preferences) {
+      preferences.value = res.preferences
+      syncDraftFromPreferences(res.preferences)
+      if (!res.preferences.configured && !items.value.length) {
+        showConfig.value = true
+      }
+    }
+    items.value = Array.isArray(res?.items) ? res.items : []
+    dismissedCount.value = Number(res?.dismissed_count || 0)
+    source.value = res?.source || ''
+    cached.value = Boolean(res?.cached)
+    fetchedAt.value = res?.fetched_at || ''
+    notice.value = res?.notice || ''
+  } catch (err) {
+    if (reqId === discoveryRequestId) {
+      loadError.value = err?.message || '请稍后重试'
+    }
+  } finally {
+    if (reqId === discoveryRequestId) loading.value = false
+  }
+}
+
+async function handleSaveInterests() {
+  addKeyword('keywords')
+  addKeyword('exclude_keywords')
+  configError.value = ''
+  if (!canSaveInterests.value) {
+    configError.value = '请至少选择一个研究方向、arXiv 分类或自定义关键词'
+    return
+  }
+  saving.value = true
+  try {
+    const res = await arxivApi.updateInterests({
+      directions: draft.directions,
+      categories: draft.categories,
+      keywords: draft.keywords,
+      exclude_keywords: draft.exclude_keywords,
+      max_results: draft.max_results,
+    })
+    if (res?.preferences) {
+      preferences.value = res.preferences
+      syncDraftFromPreferences(res.preferences)
+    }
+    showConfig.value = false
+    notify('研究方向偏好已保存，正在为你生成最新 arXiv 推荐')
+    await loadDiscovery(false)
+  } catch (err) {
+    configError.value = err?.message || '保存方向偏好失败'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleDismiss(paper) {
+  if (!paper?.arxiv_id) return
+  dismissingId.value = paper.arxiv_id
+  try {
+    await arxivApi.dismissDiscovery(paper.arxiv_id)
+    items.value = items.value.filter((item) => item.arxiv_id !== paper.arxiv_id)
+    dismissedCount.value += 1
+    notify('已隐藏该推荐论文')
+  } catch (err) {
+    notify(err?.message || '操作失败', 'error')
+  } finally {
+    dismissingId.value = ''
+  }
+}
+
+async function handleResetDismissed() {
+  resettingDismissed.value = true
+  try {
+    await arxivApi.clearDismissedDiscovery()
+    dismissedCount.value = 0
+    notify('已恢复所有屏蔽记录，正在重新加载推荐')
+    await loadDiscovery(false)
+  } catch (err) {
+    notify(err?.message || '恢复失败', 'error')
+  } finally {
+    resettingDismissed.value = false
+  }
+}
+
+onMounted(() => {
+  loadDiscovery(false)
+})
+</script>
+
+<style scoped>
+.discovery-shell {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.discovery-header-card {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  display: grid;
+  gap: 14px;
+}
+
+.discovery-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.discovery-title-group {
+  display: grid;
+  gap: 6px;
+  max-width: 680px;
+}
+
+.discovery-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.discovery-source-pill,
+.discovery-updated {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.discovery-title-group h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.discovery-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.discovery-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.discovery-header-actions .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.active-interest-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.active-interest-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.interest-pill {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.interest-pill.direction {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.interest-pill.category {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+}
+
+.interest-pill.keyword {
+  color: var(--muted);
+}
+
+.reset-dismissed-btn {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 2px 4px;
+}
+
+.reset-dismissed-btn:hover {
+  color: var(--accent);
+}
+
+.interest-config-panel {
+  display: grid;
+  gap: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.config-block {
+  display: grid;
+  gap: 10px;
+}
+
+.config-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.config-block-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.config-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.direction-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.direction-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  gap: 6px;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.direction-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  transform: translateY(-1px);
+}
+
+.direction-card.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.direction-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.direction-card-head strong {
+  font-size: 13.5px;
+}
+
+.direction-en {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.direction-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.direction-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mini-cat {
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.category-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.category-chip.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.config-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tag-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tag-text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.custom-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+}
+
+.custom-tag.include {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.custom-tag.exclude {
+  background: color-mix(in srgb, #ef4444 10%, var(--surface));
+  border-color: color-mix(in srgb, #ef4444 35%, var(--line));
+}
+
+.tag-remove-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.config-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.max-results-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.max-results-picker select {
+  width: auto;
+  min-width: 92px;
+}
+
+.config-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.discovery-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.discovery-empty {
+  margin-top: 4px;
+}
+
+.empty-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.discovery-list {
+  display: grid;
+  gap: 14px;
+}
+
+.discovery-paper-card {
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: grid;
+  gap: 10px;
+}
+
+.discovery-paper-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.discovery-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.score-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.score-badge.tier-high {
+  background: color-mix(in srgb, #10b981 18%, transparent);
+  color: #10b981;
+  border: 1px solid color-mix(in srgb, #10b981 40%, transparent);
+}
+
+.score-badge.tier-mid {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.score-badge.tier-base {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.meta-category,
+.meta-id,
+.meta-date {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+}
+
+.dismiss-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.dismiss-btn:hover {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.discovery-paper-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.discovery-paper-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.discovery-paper-title a:hover {
+  color: var(--accent);
+}
+
+.discovery-authors {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.match-reason-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reason-chip {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.reason-chip.direction {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.reason-chip.keyword {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.discovery-abstract {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--text);
+  opacity: 0.9;
+}
+
+.discovery-abstract.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.discovery-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.action-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.discovery-card-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .config-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .discovery-header-card,
+  .discovery-paper-card {
+    padding: 16px;
+  }
+
+  .discovery-card-cta {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+</style>

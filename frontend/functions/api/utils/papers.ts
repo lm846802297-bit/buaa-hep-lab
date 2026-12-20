@@ -594,23 +594,34 @@ export async function resolveOrCreateSeminarPaper(
   return newPaperId;
 }
 
+const ensuredLibrarySeminarIdDbs = new WeakSet<D1Database>();
+const ensuredArxivSeminarIdDbs = new WeakSet<D1Database>();
+const ensuredArxivTranslationDbs = new WeakSet<D1Database>();
+const ensuredUserZoteroDbs = new WeakSet<D1Database>();
+const ensuredArxivFeedViewsDbs = new WeakSet<D1Database>();
+
 export async function ensureLibrarySeminarIdColumn(db: D1Database): Promise<void> {
+  if (ensuredLibrarySeminarIdDbs.has(db)) return;
   try {
     await db.prepare('ALTER TABLE library_papers ADD COLUMN seminar_id INTEGER').run();
   } catch (e) {
     // Column already exists or table not ready
   }
+  ensuredLibrarySeminarIdDbs.add(db);
 }
 
 export async function ensureArxivSeminarIdColumn(db: D1Database): Promise<void> {
+  if (ensuredArxivSeminarIdDbs.has(db)) return;
   try {
     await db.prepare('ALTER TABLE arxiv_papers ADD COLUMN seminar_id INTEGER').run();
   } catch (e) {
     // Column already exists or table not ready
   }
+  ensuredArxivSeminarIdDbs.add(db);
 }
 
 export async function ensureArxivTranslationColumns(db: D1Database): Promise<void> {
+  if (ensuredArxivTranslationDbs.has(db)) return;
   try {
     await db.prepare("ALTER TABLE arxiv_papers ADD COLUMN title_zh TEXT DEFAULT ''").run();
   } catch (e) {}
@@ -623,9 +634,11 @@ export async function ensureArxivTranslationColumns(db: D1Database): Promise<voi
   try {
     await db.prepare('ALTER TABLE arxiv_papers ADD COLUMN translated_at DATETIME').run();
   } catch (e) {}
+  ensuredArxivTranslationDbs.add(db);
 }
 
 export async function ensureUserZoteroColumns(db: D1Database): Promise<void> {
+  if (ensuredUserZoteroDbs.has(db)) return;
   try {
     await db.prepare("ALTER TABLE users ADD COLUMN zotero_user_id TEXT DEFAULT ''").run();
   } catch (e) {}
@@ -635,6 +648,7 @@ export async function ensureUserZoteroColumns(db: D1Database): Promise<void> {
   try {
     await db.prepare("ALTER TABLE users ADD COLUMN zotero_default_collection TEXT DEFAULT ''").run();
   } catch (e) {}
+  ensuredUserZoteroDbs.add(db);
 }
 
 /**
@@ -998,6 +1012,7 @@ export async function unarchiveSeminarPresentationArxiv(
 }
 
 export async function ensureArxivFeedViewsTable(db: D1Database): Promise<void> {
+  if (ensuredArxivFeedViewsDbs.has(db)) return;
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS arxiv_feed_views (
       user_id INTEGER PRIMARY KEY,
@@ -1005,4 +1020,5 @@ export async function ensureArxivFeedViewsTable(db: D1Database): Promise<void> {
       last_viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `).run().catch(() => {});
+  ensuredArxivFeedViewsDbs.add(db);
 }

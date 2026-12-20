@@ -20,6 +20,17 @@ app.use('*', async (c, next) => {
 });
 
 import { extractArxivId, extractAllArxivIds, extractDoi, fetchArxivMetadata, fetchDoiMetadata, ensureArxivSeminarIdColumn, ensureArxivTranslationColumns, ensureArxivFeedViewsTable, decodeHtmlEntities } from '../utils/papers';
+import {
+  ARXIV_COMMON_CATEGORIES,
+  ARXIV_DIRECTION_PRESETS,
+  ensureArxivDiscoveryTables,
+  extractStrictBaseArxivId,
+  fetchArxivDiscoveryCandidates,
+  normalizeBaseArxivId,
+  normalizeInterestPreferences,
+  parseInterestRow,
+  rankRecommendedPapers,
+} from '../utils/arxivDiscovery';
 
 function getBeijingDateStr(): string {
   const d = new Date();
@@ -626,6 +637,131 @@ app.get('/feed', async (c) => {
   });
 
   return c.json(formattedList);
+});
+
+
+app.get('/interests', async (c) => {
+  const user = c.get('user');
+  await ensureArxivDiscoveryTables(c.env.DB);
+  const row = await c.env.DB.prepare(
+    'SELECT * FROM user_arxiv_interests WHERE user_id = ?'
+  ).bind(user.id).first();
+  const dismissalCountRow = await c.env.DB.prepare(
+    'SELECT COUNT(*) as cnt FROM user_arxiv_discovery_dismissals WHERE user_id = ?'
+  ).bind(user.id).first<{ cnt: number }>();
+
+  return c.json({
+    preferences: parseInterestRow(row),
+    presets: ARXIV_DIRECTION_PRESETS,
+    common_categories: ARXIV_COMMON_CATEGORIES,
+    dismissed_count: Number(dismissalCountRow?.cnt || 0),
+  });
+});
+
+app.put('/interests', async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => ({}));
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ detail: '无效的兴趣配置参数' }, 400);
+  }
+  const normalized = normalizeInterestPreferences(body);
+  if (normalized.directions.length === 0 && normalized.categories.length === 0 && normalized.keywords.length === 0) {
+    return c.json({ detail: '请至少选择一个研究方向、arXiv 分类或自定义关键词' }, 400);
+  }
+
+  await ensureArxivDiscoveryTables(c.env.DB);
+  await c.env.DB.prepare(
+    `INSERT INTO user_arxiv_interests (
+       user_id, directions_json, categories_json, keywords_json, exclude_keywords_json, max_results, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id) DO UPDATE SET
+       directions_json = excluded.directions_json,
+       categories_json = excluded.categories_json,
+       keywords_json = excluded.keywords_json,
+       exclude_keywords_json = excluded.exclude_keywords_json,
+       max_results = excluded.max_results,
+       updated_at = datetime('now')`
+  ).bind(
+    user.id,
+    JSON.stringify(normalized.directions),
+    JSON.stringify(normalized.categories),
+    JSON.stringify(normalized.keywords),
+    JSON.stringify(normalized.exclude_keywords),
+    normalized.max_results
+  ).run();
+
+  const saved = await c.env.DB.prepare(
+    'SELECT * FROM user_arxiv_interests WHERE user_id = ?'
+  ).bind(user.id).first();
+
+  return c.json({
+    preferences: parseInterestRow(saved),
+    presets: ARXIV_DIRECTION_PRESETS,
+    common_categories: ARXIV_COMMON_CATEGORIES,
+  });
+});
+
+app.get('/discover', async (c) => {
+  const user = c.get('user');
+  const forceRefresh = c.req.query('refresh') === '1' || c.req.query('refresh') === 'true';
+
+  await ensureArxivDiscoveryTables(c.env.DB);
+  const [interestRow, dismissedRes, existingFeedRes] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM user_arxiv_interests WHERE user_id = ?').bind(user.id).first(),
+    c.env.DB.prepare('SELECT arxiv_id FROM user_arxiv_discovery_dismissals WHERE user_id = ?').bind(user.id).all<{ arxiv_id: string }>(),
+    c.env.DB.prepare('SELECT arxiv_id FROM arxiv_papers ORDER BY id DESC LIMIT 400').all<{ arxiv_id: string }>(),
+  ]);
+
+  const preferences = parseInterestRow(interestRow);
+  const dismissedIds = new Set(
+    (dismissedRes.results || []).map((r) => normalizeBaseArxivId(r.arxiv_id).toLowerCase()).filter(Boolean)
+  );
+  const existingArxivIds = new Set(
+    (existingFeedRes.results || []).map((r) => normalizeBaseArxivId(r.arxiv_id).toLowerCase()).filter(Boolean)
+  );
+
+  try {
+    const fetched = await fetchArxivDiscoveryCandidates(c.env.DB, preferences, { forceRefresh });
+    const items = rankRecommendedPapers(fetched.candidates, preferences, dismissedIds, existingArxivIds);
+    return c.json({
+      items,
+      preferences,
+      presets: ARXIV_DIRECTION_PRESETS,
+      common_categories: ARXIV_COMMON_CATEGORIES,
+      dismissed_count: dismissedIds.size,
+      total_candidates: fetched.candidates.length,
+      source: fetched.source,
+      cached: fetched.cached,
+      fetched_at: fetched.fetched_at,
+      notice: fetched.notice,
+    });
+  } catch (err: any) {
+    return c.json({ detail: err?.message || '获取个性化 arXiv 推荐失败，请稍后重试' }, 502);
+  }
+});
+
+app.post('/discover/dismiss', async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => ({}));
+  const baseId = extractStrictBaseArxivId(readOptionalString(body.arxiv_id));
+  if (!baseId) {
+    return c.json({ detail: '无效的 arXiv 编号' }, 400);
+  }
+  await ensureArxivDiscoveryTables(c.env.DB);
+  await c.env.DB.prepare(
+    `INSERT OR IGNORE INTO user_arxiv_discovery_dismissals (user_id, arxiv_id, created_at)
+     VALUES (?, ?, datetime('now'))`
+  ).bind(user.id, baseId).run();
+  return c.json({ success: true, arxiv_id: baseId });
+});
+
+app.delete('/discover/dismiss', async (c) => {
+  const user = c.get('user');
+  await ensureArxivDiscoveryTables(c.env.DB);
+  await c.env.DB.prepare(
+    'DELETE FROM user_arxiv_discovery_dismissals WHERE user_id = ?'
+  ).bind(user.id).run();
+  return c.json({ success: true });
 });
 
 app.get('/unread-summary', async (c) => {
