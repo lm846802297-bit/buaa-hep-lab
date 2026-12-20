@@ -46,6 +46,15 @@ function onScroll() {
   showBackTop.value = window.scrollY > 420
 }
 
+function skipToMainHeading() {
+  if (typeof document === 'undefined') return
+  const target = document.querySelector('main h1, .page-hero, .topic-hero')
+  if (!target) return
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+  target.focus?.()
+  target.scrollIntoView?.({ block: 'start' })
+}
+
 function scrollToTop() {
   if (typeof window === 'undefined') return
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -69,6 +78,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <a href="#main-heading" class="subpage-skip-link" @click.prevent="skipToMainHeading">
+    {{ isEn ? 'Skip to main content' : '跳至正文内容' }}
+  </a>
   <header ref="headerRef" class="public-subpage-header">
     <PublicBrand href="/" variant="worldline" @click="closeMenu(false)" />
 
@@ -325,7 +337,30 @@ onBeforeUnmount(() => {
   }
 }
 
+.subpage-skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 10100;
+  padding: 9px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel-solid, var(--surface));
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+
+.subpage-skip-link:focus {
+  top: 14px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 @media print {
+  .subpage-skip-link,
   .public-subpage-chrome,
   .public-subpage-header,
   .subpage-back-top {

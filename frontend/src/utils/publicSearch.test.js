@@ -3,7 +3,7 @@ import { directions, publications, publicPeople, publicResources } from '../cont
 import { hepEvents } from '../content/hepEvents'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 import { researchProjectTracks } from '../content/researchProjectGuide'
-import { buildPublicSearchCorpus, searchPublicCorpus } from './publicSearch'
+import { buildPublicSearchCorpus, searchPublicCorpus, splitSearchHighlights } from './publicSearch'
 
 describe('publicSearch academic corpus and ranking', () => {
   it('indexes all verified public records across directions, papers, people, resources, HEP events, and portal pages', () => {
@@ -86,5 +86,19 @@ describe('publicSearch academic corpus and ranking', () => {
 
     const arxivPrefixed = searchPublicCorpus('arXiv:2603.17237', { locale: 'en' })
     expect(arxivPrefixed[0]?.id).toBe('publication:2603.17237')
+  })
+
+  it('supports scoped group filtering and safe highlight segment splitting', () => {
+    const pubOnly = searchPublicCorpus('dark', { locale: 'en', groups: ['publication'], limit: 10 })
+    expect(pubOnly.length).toBeGreaterThan(0)
+    expect(pubOnly.every(item => item.group === 'publication')).toBe(true)
+
+    const emptyEventBrowse = searchPublicCorpus('', { locale: 'zh', groups: ['event'], limit: 6 })
+    expect(emptyEventBrowse).toHaveLength(6)
+    expect(emptyEventBrowse.every(item => item.group === 'event')).toBe(true)
+
+    const segs = splitSearchHighlights('Axion Haloscope Search', 'axion search')
+    expect(segs.filter(s => s.match).map(s => s.text.toLowerCase())).toEqual(['axion', 'search'])
+    expect(segs.map(s => s.text).join('')).toBe('Axion Haloscope Search')
   })
 })

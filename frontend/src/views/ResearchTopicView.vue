@@ -198,6 +198,39 @@ function navigateToTopicSection(target) {
   activeTopicSection.value = target
   isTopicNavOpen.value = false
 }
+const copiedTopicLink = ref(false)
+let copiedTopicLinkTimer = null
+
+const localizedDirectionList = computed(() => directions.map(d => {
+  if (!isEn.value) return d
+  const en = directionTranslationsEn[d.id]
+  return en ? { ...d, title: en.title || d.title } : d
+}))
+
+const currentTopicIndex = computed(() =>
+  localizedDirectionList.value.findIndex(item => item.id === props.topic),
+)
+const prevTopic = computed(() =>
+  currentTopicIndex.value > 0 ? localizedDirectionList.value[currentTopicIndex.value - 1] : null,
+)
+const nextTopic = computed(() =>
+  currentTopicIndex.value >= 0 && currentTopicIndex.value < localizedDirectionList.value.length - 1
+    ? localizedDirectionList.value[currentTopicIndex.value + 1]
+    : null,
+)
+
+async function copyTopicLink() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copiedTopicLink.value = true
+    if (copiedTopicLinkTimer) clearTimeout(copiedTopicLinkTimer)
+    copiedTopicLinkTimer = setTimeout(() => { copiedTopicLink.value = false }, 2200)
+  } catch {
+    copiedTopicLink.value = false
+  }
+}
+
 let copiedResetTimer = null
 async function copyPaperBibtex(paper) {
   try {
@@ -255,6 +288,7 @@ watch(locale, updateTitle)
 onBeforeUnmount(() => {
   topicSectionObserver?.disconnect()
   if (copiedResetTimer) clearTimeout(copiedResetTimer)
+  if (copiedTopicLinkTimer) clearTimeout(copiedTopicLinkTimer)
   if (typeof document !== 'undefined') {
     document.removeEventListener('keydown', onTopicKeydown)
   }
@@ -290,6 +324,9 @@ onBeforeUnmount(() => {
         <div class="topic-hero-actions">
           <a href="#topic-relations" class="button primary" @click.prevent="navigateToTopicSection('topic-relations')">{{ t('topicPage.startFromRelations') }} <span aria-hidden="true">↓</span></a>
           <a href="#topic-papers" class="button secondary" @click.prevent="navigateToTopicSection('topic-papers')">{{ t('topicPage.viewSelectedPapers') }} <span aria-hidden="true">↗</span></a>
+          <button type="button" class="button secondary copy-topic-link-btn" @click="copyTopicLink">
+            {{ copiedTopicLink ? (isEn ? 'Copied Topic Link' : '已复制专题链接') : (isEn ? 'Copy Topic Link' : '复制专题链接') }}
+          </button>
           <a href="/#research-guides" class="topic-all-guides">{{ t('topicPage.allGuides') }} ↗</a>
         </div>
       </header>
@@ -612,6 +649,22 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
+      <nav
+        v-if="prevTopic || nextTopic"
+        class="topic-pager"
+        :aria-label="isEn ? 'Adjacent research topics' : '相邻研究方向导航'"
+      >
+        <router-link v-if="prevTopic" :to="`/research/${prevTopic.id}`" class="topic-pager-card is-prev">
+          <span class="topic-pager-dir">← {{ isEn ? 'Previous Direction' : '上一研究方向' }} · {{ prevTopic.number }} {{ prevTopic.symbol }}</span>
+          <strong>{{ prevTopic.title }}</strong>
+        </router-link>
+        <span v-else class="topic-pager-spacer" aria-hidden="true"></span>
+        <router-link v-if="nextTopic" :to="`/research/${nextTopic.id}`" class="topic-pager-card is-next">
+          <span class="topic-pager-dir">{{ nextTopic.number }} {{ nextTopic.symbol }} · {{ isEn ? 'Next Direction' : '下一研究方向' }} →</span>
+          <strong>{{ nextTopic.title }}</strong>
+        </router-link>
+      </nav>
+
       <footer class="topic-footer">
         <p>{{ sectionCopy.footerDisclaimer }}</p>
         <router-link to="/" class="button secondary">{{ t('nav.backHome') }}</router-link>
@@ -814,8 +867,50 @@ onBeforeUnmount(() => {
   :global(html) { scroll-behavior:auto; }
   .topic-breadcrumb .topic-breadcrumb-home,.topic-sidebar-home { transition:none; }
 }
+.topic-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.topic-pager-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color .16s ease, transform .16s ease;
+}
+.topic-pager-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.topic-pager-card.is-next {
+  text-align: right;
+  align-items: flex-end;
+}
+.topic-pager-dir {
+  color: var(--accent);
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.topic-pager-card strong {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+@media (max-width: 680px) {
+  .topic-pager { grid-template-columns: 1fr; }
+  .topic-pager-card.is-next { text-align: left; align-items: flex-start; }
+}
 @media print {
-  .breadcrumb, .topic-local-nav, .topic-nav-toggle, .topic-toc-drawer, .paper-actions button, .page-footer { display:none !important; }
+  .breadcrumb, .topic-local-nav, .topic-nav-toggle, .topic-toc-drawer, .copy-topic-link-btn, .topic-pager, .paper-actions button, .page-footer { display:none !important; }
   .topic-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .topic-layout { display:block !important; }
   section, article, aside { break-inside:avoid; background:#fff !important; border-color:#ccc !important; }

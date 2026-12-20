@@ -144,6 +144,21 @@ function handlePublicSearchShortcut(event) {
     event.preventDefault()
     if (searchModalOpen.value) closePublicSearch()
     else openPublicSearch()
+    return
+  }
+  if (
+    event.key === '/' &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !searchModalOpen.value
+  ) {
+    const tag = event.target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) {
+      return
+    }
+    event.preventDefault()
+    openPublicSearch()
   }
 }
 
