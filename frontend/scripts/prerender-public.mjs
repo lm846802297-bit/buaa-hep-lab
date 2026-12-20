@@ -229,13 +229,13 @@ try {
   await renderPublicRoute(template, manifest, ResearchProjectGuideView, {}, {
     path: guidePath,
     title: `科研项目研究导航教学 | ${publicBrandIdentity.name}`,
-    description: '面向访客与研究生的端到端高能粒子物理唯象科研导航：暗物质探测、对撞机 LLP 与一阶相变引力波三条 6 阶段实战路线及离线计算沙盒。',
+    description: '面向访客与研究生的端到端高能粒子物理唯象科研导航：暗物质探测、对撞机 LLP、一阶相变引力波、中微子 CEνNS 与轴子/超轻暗物质五条 6 阶段实战路线及离线计算沙盒。',
     url: routeUrl(guidePath),
     jsonld: routeJsonLd('WebPage', routeUrl(guidePath), `科研项目研究导航教学 | ${publicBrandIdentity.name}`, '高能粒子物理唯象科研项目端到端导航教学与离线计算沙盒。', {
       mainEntity: {
         '@type': 'HowTo',
         name: 'Complete an End-to-End HEP Phenomenology Research Project',
-        description: 'Six-stage guided phenomenology workflow covering dark matter direct detection, collider long-lived particle searches, and cosmological first-order phase transition gravitational waves.',
+        description: 'Six-stage guided phenomenology workflows covering dark matter direct detection, collider long-lived particles, cosmological phase-transition gravitational waves, neutrino CEvNS/NSI, and axion/ultralight dark matter precision searches.',
         step: [
           { '@type': 'HowToStep', position: 1, name: 'Problem Scoping & Physics Hypothesis' },
           { '@type': 'HowToStep', position: 2, name: 'Literature Survey & Experimental Baseline Audit' },
@@ -264,7 +264,7 @@ try {
     await writeFile(join(outputDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
   }
 
-  console.log(`Prerendered homepage, publications archive, ${directions.length} research topics, people, events, tools, and join pages without API or database access.`)
+  console.log(`Prerendered homepage, publications archive, ${directions.length} research topics, people, events, tools, guide, and join pages without API or database access.`)
 } finally {
   await server.close()
 }

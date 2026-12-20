@@ -29,8 +29,12 @@ assert(!html.includes('rel="preload" as="image"'), 'Global background preload mu
 
 const publicRoutes = [
   ...directions.map(topic => ({ path: `research/${topic.id}`, title: `${topic.title} | ${publicBrandIdentity.name}`, content: topic.question })),
+  { path: 'publications', title: `代表论文与成果库 | ${publicBrandIdentity.name}`, content: '代表论文与成果库' },
   { path: 'people', title: `团队与学术指导 | ${publicBrandIdentity.name}`, content: '不是完整人员名册' },
   { path: 'events', title: `公开学术活动 | ${publicBrandIdentity.name}`, content: '内部组会排期' },
+  { path: 'tools', title: `工具与可复现研究清单 | ${publicBrandIdentity.name}`, content: '高能物理自然单位换算' },
+  { path: 'guide', title: `科研项目研究导航教学 | ${publicBrandIdentity.name}`, content: '选择你的科研项目实战路线' },
+  { path: 'join', title: `加入我们与学术交流 | ${publicBrandIdentity.name}`, content: '加入我们' },
 ]
 const publicHtml = [html]
 for (const route of publicRoutes) {
@@ -39,6 +43,7 @@ for (const route of publicRoutes) {
   assert(routeHtml.includes(`<link rel="canonical" href="https://buaa-hep-hub.pages.dev/${route.path}" />`), `Missing canonical URL for /${route.path}`)
   assert(routeHtml.includes('content="index,follow"'), `Public route /${route.path} must be indexable`)
   assert(routeHtml.includes(route.content), `Missing prerendered content for /${route.path}`)
+  assert.equal([...routeHtml.matchAll(/<main\b/g)].length, 1, `Prerendered /${route.path} needs exactly one main landmark`)
   publicHtml.push(routeHtml)
 }
 for (const person of publicPeople) {
@@ -73,7 +78,7 @@ for (const route of privateHeaderRules) {
   assert(block && /X-Robots-Tag:\s*noindex,\s*nofollow/i.test(block), `Missing HTTP noindex header rule for ${route}`)
 }
 const sitemap = await readFile('dist/sitemap.xml', 'utf8')
-for (const path of ['/', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events']) {
+for (const path of ['/', '/publications', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events', '/tools', '/guide', '/join']) {
   assert(sitemap.includes(`<loc>https://buaa-hep-hub.pages.dev${path === '/' ? '/' : path}</loc>`), `Sitemap is missing public route ${path}`)
 }
 for (const privatePath of ['/hub', '/library', '/seminars', '/mailbox', '/account', '/login']) {

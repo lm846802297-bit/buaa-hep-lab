@@ -1,4 +1,4 @@
-import { DEMO_MEMBERS } from './demoData'
+import { DEMO_MEMBERS } from './demoMembers'
 
 export function isDemoMode() {
   const storage = typeof localStorage !== 'undefined' ? localStorage : (typeof globalThis !== 'undefined' ? globalThis.localStorage : null)

@@ -27,7 +27,7 @@
             routePath = normalizedPath.slice(siteBase.length) || '/';
           }
           if (!routePath.startsWith('/')) routePath = '/' + routePath;
-          var isPublicRoute = routePath === '/' || routePath === '/publications' || routePath === '/people' || routePath === '/events' || routePath === '/tools' || routePath === '/join' || routePath.startsWith('/research/');
+          var isPublicRoute = routePath === '/' || routePath === '/publications' || routePath === '/people' || routePath === '/events' || routePath === '/tools' || routePath === '/guide' || routePath === '/join' || routePath.startsWith('/research/');
 
           // Match the live theme module's storage namespace, with a read-only
           // fallback for preferences written by older builds.

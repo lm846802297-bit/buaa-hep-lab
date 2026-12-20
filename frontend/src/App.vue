@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, defineAsyncComponent } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 const Navbar = defineAsyncComponent(() => import('./components/Navbar.vue'))
 const MobileHeader = defineAsyncComponent(() => import('./components/MobileHeader.vue'))
@@ -14,7 +14,6 @@ const NationalDayCelebration = defineAsyncComponent(() => import('./components/N
 const SystemTutorialModal = defineAsyncComponent(() => import('./components/SystemTutorialModal.vue'))
 const DemoModeBanner = defineAsyncComponent(() => import('./components/DemoModeBanner.vue'))
 import { enterPage, leavePage } from './composables/motion'
-import { useTutorial } from './composables/useTutorial'
 import { usePublicLocale } from './composables/usePublicLocale'
 import { isDemoMode } from './mock/isDemo'
 import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/useThemeStyle'
@@ -24,7 +23,9 @@ const WorkspaceCommandPalette = defineAsyncComponent(() => import('./components/
 const HepUtilityDrawer = defineAsyncComponent(() => import('./components/HepUtilityDrawer.vue'))
 
 const route = useRoute()
-const { t } = usePublicLocale()
+const { t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
+const searchModalLoaded = ref(false)
+watch(searchModalOpen, open => { if (open) searchModalLoaded.value = true }, { immediate: true })
 const isPublic = computed(() => !!route.meta.public)
 // These public views own their main landmark so they can also be prerendered alone.
 const publicPageOwnsMain = computed(() => isPublic.value && ['PublicPeople', 'PublicEvents', 'PublicPublications', 'PublicTools', 'PublicGuide', 'PublicJoin', 'ResearchTopic'].includes(route.name))
@@ -42,7 +43,19 @@ const isExcludedRoute = computed(() => isPublic.value || ['/setup', '/login', '/
 
 const isPinned = ref(localStorage.getItem('sidebar_pinned') === 'true')
 
-const { openTutorial, closeTutorial, showTutorial } = useTutorial()
+const tutorialStore = shallowRef(null)
+let tutorialModulePromise = null
+async function ensureTutorialStore() {
+  if (tutorialStore.value) return tutorialStore.value
+  if (!tutorialModulePromise) {
+    tutorialModulePromise = import('./composables/useTutorial').then(mod => {
+      tutorialStore.value = mod.useTutorial()
+      return tutorialStore.value
+    })
+  }
+  return tutorialModulePromise
+}
+const showTutorial = computed(() => Boolean(tutorialStore.value?.showTutorial?.value))
 let checkedTutorialToken = null
 let tutorialCheckToken = null
 let tutorialCheckPromise = null
@@ -98,7 +111,8 @@ async function checkTutorialEligibility() {
         return
       }
 
-      openTutorial({ role: user.role, mandatory: true })
+      const tutorial = await ensureTutorialStore()
+      tutorial.openTutorial({ role: user.role, mandatory: true })
     } catch {}
   })()
 
@@ -117,11 +131,33 @@ async function checkTutorialEligibility() {
 watch(() => route.path, (to, from) => {
   isPinned.value = localStorage.getItem('sidebar_pinned') === 'true'
   if (isPublic.value || to === '/setup' || to === '/login' || to === '/quick-share') {
-    closeTutorial()
+    tutorialStore.value?.closeTutorial()
   } else {
+    void ensureTutorialStore()
     checkTutorialEligibility()
   }
 }, { immediate: true })
+
+function handlePublicSearchShortcut(event) {
+  if (!isPublic.value) return
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    if (searchModalOpen.value) closePublicSearch()
+    else openPublicSearch()
+  }
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', handlePublicSearchShortcut)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handlePublicSearchShortcut)
+  }
+})
 
 function onUpdatePinned(val) {
   isPinned.value = val
@@ -133,7 +169,7 @@ function onUpdatePinned(val) {
   <div class="app-shell" :class="{ 'is-home': isHome, 'has-sidebar': showNavbar, 'sidebar-collapsed': !isPinned && showNavbar }">
     <WorkspaceSession v-if="showNavbar" />
     <WorldlineEffects />
-    <PublicSearchModal v-if="isPublic" />
+    <PublicSearchModal v-if="isPublic && searchModalLoaded" />
     <ForecastAtmosphere v-if="!isPublic && currentBgType !== 'paper'" />
     <MidAutumnMooncakes v-if="!isPublic" />
     <NationalDayCelebration v-if="!isPublic" />

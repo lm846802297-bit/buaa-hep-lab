@@ -1,17 +1,12 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { routerKey } from 'vue-router'
 import { useTutorial } from '../composables/useTutorial'
 import { trapDialogTabKey } from '../utils/focusTrap'
 
 const emit = defineEmits(['toggle-pin'])
 
-let router = null
-try {
-  router = useRouter()
-} catch {
-  router = null
-}
+const router = inject(routerKey, null)
 
 const { openTutorial } = useTutorial()
 const isOpen = ref(false)
