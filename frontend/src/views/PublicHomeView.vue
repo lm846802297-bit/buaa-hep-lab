@@ -461,7 +461,7 @@ h1.hero-title span { color:var(--accent); }
   --theme-tuner-button-border: #c8cdd1;
   --theme-tuner-button-background: #f7f5ef;
   --theme-tuner-button-shadow: 0 4px 12px rgb(32 42 54 / 9%);
-  --atelier-paper: color-mix(in srgb, var(--bg) 91%, #f3efe4);
+  --atelier-paper: color-mix(in srgb, var(--bg) 92%, #f5f5f3);
   background-color: var(--atelier-paper);
   background-image:
     linear-gradient(color-mix(in srgb, var(--muted) 6%, transparent) 1px, transparent 1px),
@@ -796,7 +796,7 @@ h1.hero-title span { color:var(--accent); }
   grid-template-columns: minmax(0, 1fr);
   padding-top: clamp(64px, 8vh, 96px);
   padding-bottom: clamp(58px, 7vh, 88px);
-  background: var(--atelier-paper, #f5f2e9);
+  background: var(--atelier-paper, #f5f5f3);
   background-image:
     linear-gradient(90deg, rgb(255 255 255 / 84%) 0%, rgb(255 255 255 / 68%) 33%, rgb(255 255 255 / 10%) 64%, transparent 100%),
     repeating-linear-gradient(0deg, transparent 0 5px, rgb(39 57 75 / 5%) 5px 6px),
