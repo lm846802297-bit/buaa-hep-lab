@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
         <div class="topic-hero-actions">
           <a href="#topic-relations" class="button primary" @click.prevent="navigateToTopicSection('topic-relations')">{{ t('topicPage.startFromRelations') }} <span aria-hidden="true">↓</span></a>
           <a href="#topic-papers" class="button secondary" @click.prevent="navigateToTopicSection('topic-papers')">{{ t('topicPage.viewSelectedPapers') }} <span aria-hidden="true">↗</span></a>
-          <button type="button" class="button secondary copy-topic-link-btn" @click="copyTopicLink">
+          <button type="button" class="button secondary copy-topic-link-btn" aria-live="polite" @click="copyTopicLink">
             {{ copiedTopicLink ? (isEn ? 'Copied Topic Link' : '已复制专题链接') : (isEn ? 'Copy Topic Link' : '复制专题链接') }}
           </button>
           <a href="/#research-guides" class="topic-all-guides">{{ t('topicPage.allGuides') }} ↗</a>
@@ -620,10 +620,10 @@ onBeforeUnmount(() => {
                 <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
                 <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
                 <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
-                <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" @click="copyPaperCitation(paper)">
+                <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" aria-live="polite" @click="copyPaperCitation(paper)">
                   {{ copiedCitationId === paper.id ? (isEn ? 'Copied ✓' : '已复制引用 ✓') : t('home.copyCitation') }}
                 </button>
-                <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" @click="copyPaperBibtex(paper)">
+                <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" aria-live="polite" @click="copyPaperBibtex(paper)">
                   {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}
                 </button>
               </div>
@@ -645,10 +645,10 @@ onBeforeUnmount(() => {
               <div class="topic-paper-links">
                 <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
                 <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
-                <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" @click="copyPaperCitation(paper)">
+                <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" aria-live="polite" @click="copyPaperCitation(paper)">
                   {{ copiedCitationId === paper.id ? (isEn ? 'Copied ✓' : '已复制引用 ✓') : t('home.copyCitation') }}
                 </button>
-                <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" @click="copyPaperBibtex(paper)">
+                <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" aria-live="polite" @click="copyPaperBibtex(paper)">
                   {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}
                 </button>
               </div>

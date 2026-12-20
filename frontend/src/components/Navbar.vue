@@ -479,6 +479,7 @@ function logout() {
         </router-link>
 
         <button
+          type="button"
           class="sidebar-tool iso-pro"
           :aria-label="user?.role === 'admin' ? '反馈管理' : '我的反馈'"
           @click="openFeedback"
@@ -1468,6 +1469,32 @@ function logout() {
   border-color: rgba(197, 230, 223, 0.45) !important;
   color: var(--accent, #8eedd1) !important;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), 0 0 12px rgba(197, 230, 223, 0.2) !important;
+}
+
+.sidebar-link:focus-visible,
+.sidebar-tool:focus-visible,
+.pin-sidebar-btn:focus-visible {
+  outline: 2px solid var(--accent, #b89bf8);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar-link,
+  .sidebar-tool,
+  .iso-layer,
+  .pin-pulse-ring {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .sidebar,
+  .sidebar-grip-handle,
+  .pin-guide-tooltip {
+    display: none !important;
+  }
 }
 </style>
 

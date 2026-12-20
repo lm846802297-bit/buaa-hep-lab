@@ -353,4 +353,21 @@ function isActive(item) {
     text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent) !important;
   }
 }
+.mobile-nav-item:focus-visible {
+  outline: 2px solid var(--accent, #b89bf8);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav-bar,
+  .mobile-nav-item,
+  .nav-active-glow {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media print {
+  .mobile-nav-bar {
+    display: none !important;
+  }
+}
 </style>

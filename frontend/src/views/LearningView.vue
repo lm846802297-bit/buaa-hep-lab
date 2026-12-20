@@ -43,7 +43,7 @@ watch(() => route.params.topic, async (_, previous) => {
     </header>
     <div class="learning-status"><strong>{{ learningRevision.status }}</strong><p>面向具有场论基础的组内成员。当前为基于公开资料整理的学习指南，学术维护者{{ learningRevision.maintainer }}；来源核对与独立复现分别记录。</p><span>v{{ learningRevision.version }} · 来源核查 {{ learningRevision.checkedAt }}</span></div>
     <nav class="learning-shortcuts" aria-label="学习页面目录"><a href="#study-topics">学习路线</a><a href="#study-notes">专题正文</a><a href="#study-sources">权威资源</a><a href="#study-reproduction">复现记录</a></nav>
-    <label class="learning-search">搜索专题与资源<input v-model="query" type="search" placeholder="例如：EFT、维数、实验数据、FeynCalc" /></label>
+    <label class="learning-search">搜索专题与资源<input v-model="query" type="search" placeholder="例如：EFT、维数、实验数据、FeynCalc" @keydown.escape="query = ''" /></label>
     <div class="learning-layout">
       <aside id="study-topics" class="learning-topic-panel">
         <h2>建议学习顺序</h2><p>按前置知识推进，也可直接选择专题。</p>
@@ -57,7 +57,7 @@ watch(() => route.params.topic, async (_, previous) => {
         <section v-for="section in selected.sections" :id="'note-' + section.id" :key="section.id" class="learning-section">
           <h3>{{ section.title }}</h3><p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
           <StudyFormula v-for="formula in section.formulas || []" :key="formula.label" :formula="formula"><template #loading><pre class="formula-loading">{{ formula.latex }}</pre></template></StudyFormula>
-          <div v-if="section.code" class="learning-code-wrap"><div class="learning-code-bar"><span>可执行校验代码</span><button type="button" class="code-copy-btn" @click="copySectionCode(section.id, section.code)">{{ copiedCodeId === section.id ? '已复制代码' : '复制代码' }}</button></div><pre class="learning-code" tabindex="0" aria-label="本机运行示例代码"><code>{{ section.code }}</code></pre></div>
+          <div v-if="section.code" class="learning-code-wrap"><div class="learning-code-bar"><span>可执行校验代码</span><button type="button" class="code-copy-btn" aria-live="polite" @click="copySectionCode(section.id, section.code)">{{ copiedCodeId === section.id ? '已复制代码' : '复制代码' }}</button></div><pre class="learning-code" tabindex="0" aria-label="本机运行示例代码"><code>{{ section.code }}</code></pre></div>
           <div class="section-sources"><span>本节参考</span><a v-for="id in section.sources" :key="id" :href="sourceById(id).url" target="_blank" rel="noopener noreferrer">{{ sourceById(id).name }} ↗</a></div>
         </section>
         <section id="note-assumptions" class="learning-assumptions"><h3>假设、近似与适用范围</h3><ul><li v-for="assumption in selected.assumptions" :key="assumption">{{ assumption }}</li></ul></section>
@@ -68,7 +68,7 @@ watch(() => route.params.topic, async (_, previous) => {
     </div>
     <section id="study-sources" class="learning-resource-panel">
       <div class="learning-section-heading"><div><p class="eyebrow">CURATED RESOURCES</p><h2>权威资源索引</h2><p>跳转前了解资料用途；数值与软件版本以原始来源为准。</p></div><label>资源类别<select v-model="resourceCategory"><option value="all">全部资源</option><option v-for="category in resourceCategories" :key="category" :value="category">{{ category }}</option></select></label></div>
-      <p role="status" class="learning-result-count">找到 {{ sourceMatches.length }} 项资源</p>
+      <p role="status" aria-live="polite" class="learning-result-count">找到 {{ sourceMatches.length }} 项资源</p>
       <div class="learning-resource-grid"><article v-for="source in sourceMatches" :key="source.id" class="learning-resource"><span>{{ source.category }}</span><h3><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.name }} ↗</a></h3><p>{{ source.use }}</p><small>{{ source.checked }}</small></article></div>
       <div v-if="!sourceMatches.length" class="learning-empty"><p>没有匹配的资源。</p><button type="button" class="button secondary" @click="query = ''; resourceCategory = 'all'">清除资源筛选</button></div>
     </section>

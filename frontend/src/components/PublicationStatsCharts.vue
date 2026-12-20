@@ -80,7 +80,7 @@ function toggleJournal(journalName) {
         </div>
       </div>
 
-      <div class="year-bars" role="list">
+      <div class="year-bars" role="group" :aria-label="isEn ? 'Filter publications by year' : '按年份筛选论文'">
         <button
           v-for="item in yearlyStats"
           :key="item.year"
@@ -131,7 +131,7 @@ function toggleJournal(journalName) {
         <span class="chart-total-badge">{{ publications.length }} {{ isEn ? 'verified' : '篇已核验' }}</span>
       </div>
 
-      <div class="category-bars" role="list">
+      <div class="category-bars" role="group" :aria-label="isEn ? 'Filter publications by research area' : '按研究方向筛选论文'">
         <button
           v-for="item in categoryStats"
           :key="item.id"
@@ -159,7 +159,7 @@ function toggleJournal(journalName) {
         </div>
         <p class="chart-hint">{{ t('publicationsPage.topJournalsHint') }}</p>
       </div>
-      <div class="journal-pills" role="list">
+      <div class="journal-pills" role="group" :aria-label="isEn ? 'Filter publications by journal' : '按期刊筛选论文'">
         <button
           v-for="item in topJournals"
           :key="item.journal"
@@ -434,5 +434,35 @@ function toggleJournal(journalName) {
 .journal-pill:hover strong,
 .journal-pill.is-selected strong {
   color: #fff;
+}
+
+.year-col:focus-visible,
+.cat-row:focus-visible,
+.journal-pill:focus-visible {
+  outline: 2px solid var(--accent, #245787);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-col,
+  .cat-row,
+  .cat-fill,
+  .journal-pill {
+    transition: none;
+  }
+}
+
+@media print {
+  .pub-charts {
+    gap: 10px;
+  }
+  .chart-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+  }
+  .chart-hint {
+    display: none;
+  }
 }
 </style>

@@ -377,6 +377,7 @@ watch(locale, updateTitle)
         <button
           type="button"
           class="button secondary"
+          aria-live="polite"
           @click="copyEventsFilterLink"
         >
           {{ copiedFilterLink ? (isEn ? 'Copied Filter Link' : '已复制筛选链接') : (isEn ? 'Copy Filter Link' : '复制筛选链接') }}
@@ -473,9 +474,10 @@ watch(locale, updateTitle)
             class="community-search"
             :placeholder="t('eventsPage.communitySearchPlaceholder')"
             :aria-label="t('eventsPage.communitySearchPlaceholder')"
+            @keydown.escape="hepQuery = ''"
           />
 
-          <p class="community-count" role="status">
+          <p class="community-count" role="status" aria-live="polite">
             {{ t('eventsPage.communityShowing') }} {{ filteredHepEvents.length }} / {{ hepEvents.length }} {{ t('eventsPage.communityUnit') }}
           </p>
         </div>

@@ -674,4 +674,7 @@ function logout() {
 .mobile-tool-btn { min-width:34px; height:34px; padding:0 8px; border-radius:10px; border:1px solid rgba(184,155,248,0.22); background:rgba(255,255,255,0.06); color:inherit; font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
 .tool-badge-text { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; letter-spacing:0.02em; }
 .sheet-tool-glyph { width:18px; text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; font-weight:700; color:var(--accent, #b89bf8); }
+.mobile-tool-btn:focus-visible, .mobile-avatar-btn:focus-visible, .sheet-close-btn:focus-visible, .sheet-nav-item:focus-visible, .sheet-logout-btn:focus-visible { outline:2px solid var(--accent, #b89bf8); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { .mobile-header, .mobile-profile-sheet, .sheet-nav-item { transition:none !important; animation:none !important; } }
+@media print { .mobile-header, .mobile-profile-overlay { display:none !important; } }
 </style>
