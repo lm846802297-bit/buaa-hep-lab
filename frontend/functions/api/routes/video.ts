@@ -1,9 +1,12 @@
 import { Hono } from 'hono';
 import { Env } from '../types';
+import { parseHttpByteRange } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env }>();
 
 const TOTAL_SIZE = 105165866;
+const MAX_RANGE_BYTES = 5 * 1024 * 1024;
+const DEFAULT_NO_RANGE_BYTES = 2 * 1024 * 1024;
 const CHUNKS = [
   { index: 0, path: '/assets/forecast/raw/earth-orbit-part-00.bin', start: 0, end: 20971519, size: 20971520 },
   { index: 1, path: '/assets/forecast/raw/earth-orbit-part-01.bin', start: 20971520, end: 41943039, size: 20971520 },
@@ -15,26 +18,14 @@ const CHUNKS = [
 
 app.get('/earth-orbit', async (c) => {
   const rangeHeader = c.req.header('range');
-  let start = 0;
-  let end = TOTAL_SIZE - 1;
-
-  if (rangeHeader) {
-    const match = rangeHeader.match(/bytes=(\d*)-(\d*)/);
-    if (match) {
-      if (match[1]) start = parseInt(match[1], 10);
-      if (match[2]) end = parseInt(match[2], 10);
-      else end = Math.min(start + 5 * 1024 * 1024 - 1, TOTAL_SIZE - 1);
-    }
-  } else {
-    end = Math.min(2 * 1024 * 1024 - 1, TOTAL_SIZE - 1);
-  }
-
-  if (start >= TOTAL_SIZE || end >= TOTAL_SIZE || start > end) {
+  const parsedRange = parseHttpByteRange(rangeHeader, TOTAL_SIZE, MAX_RANGE_BYTES, DEFAULT_NO_RANGE_BYTES);
+  if (!parsedRange) {
     return new Response(null, {
       status: 416,
       headers: { 'Content-Range': 'bytes */' + TOTAL_SIZE }
     });
   }
+  const { start, end } = parsedRange;
 
   const chunksToFetch = CHUNKS.filter(chunk => chunk.end >= start && chunk.start <= end);
   const slices: Uint8Array[] = [];

@@ -91,3 +91,70 @@ export function validatePublicMailHost(raw: string | null | undefined): string |
   if (/^\d+$/.test(tld)) return null;
   return trimmed;
 }
+
+export function escapeHtml(raw: string | null | undefined): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export async function fetchWithTimeout(
+  url: string,
+  init: RequestInit | undefined,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...(init || {}), signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface HttpByteRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * Parse an HTTP Range header (single byte-range spec) and clamp the returned
+ * slice length to `maxRangeBytes` so a single request cannot exhaust Worker RAM.
+ * Returns null when the Range header is malformed or unsatisfiable (HTTP 416).
+ */
+export function parseHttpByteRange(
+  rangeHeader: string | null | undefined,
+  totalSize: number,
+  maxRangeBytes: number,
+  defaultNoRangeBytes: number
+): HttpByteRange | null {
+  if (!Number.isSafeInteger(totalSize) || totalSize <= 0) return null;
+  if (!rangeHeader) {
+    return { start: 0, end: Math.min(defaultNoRangeBytes - 1, totalSize - 1) };
+  }
+  const match = rangeHeader.trim().match(/^bytes=(\d*)-(\d*)$/i);
+  if (!match || (!match[1] && !match[2])) {
+    return null;
+  }
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return null;
+    const cappedSuffix = Math.min(suffix, maxRangeBytes, totalSize);
+    return { start: totalSize - cappedSuffix, end: totalSize - 1 };
+  }
+  const start = Number(match[1]);
+  if (!Number.isSafeInteger(start) || start < 0 || start >= totalSize) {
+    return null;
+  }
+  if (match[2]) {
+    const rawEnd = Number(match[2]);
+    if (!Number.isSafeInteger(rawEnd) || rawEnd < start) return null;
+    const end = Math.min(rawEnd, start + maxRangeBytes - 1, totalSize - 1);
+    return { start, end };
+  }
+  const end = Math.min(start + maxRangeBytes - 1, totalSize - 1);
+  return { start, end };
+}

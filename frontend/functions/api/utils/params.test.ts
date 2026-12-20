@@ -5,6 +5,8 @@ import {
   parsePort,
   parsePositiveIntId,
   safeDecodeURIComponent,
+  escapeHtml,
+  parseHttpByteRange,
   validatePublicMailHost,
 } from './params';
 
@@ -95,5 +97,31 @@ describe('API route parameter validation helpers', () => {
     expect(validatePublicMailHost('imap.qq.com/inbox')).toBeNull();
     expect(validatePublicMailHost('-bad.example.org')).toBeNull();
     expect(validatePublicMailHost('a..b.com')).toBeNull();
+  });
+
+  it('escapeHtml encodes HTML metacharacters to prevent injection into rich-text notes', () => {
+    expect(escapeHtml('<script>alert("x")</script> & \'q\'')).toBe(
+      '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;q&#39;'
+    );
+    expect(escapeHtml(null)).toBe('');
+  });
+
+  it('parseHttpByteRange clamps huge byte ranges to maxRangeBytes and rejects malformed headers', () => {
+    const TOTAL = 105_165_866;
+    const MAX = 5 * 1024 * 1024;
+    const DEF = 2 * 1024 * 1024;
+
+    expect(parseHttpByteRange(undefined, TOTAL, MAX, DEF)).toEqual({ start: 0, end: DEF - 1 });
+    expect(parseHttpByteRange('bytes=0-1023', TOTAL, MAX, DEF)).toEqual({ start: 0, end: 1023 });
+    expect(parseHttpByteRange(`bytes=0-${TOTAL - 1}`, TOTAL, MAX, DEF)).toEqual({ start: 0, end: MAX - 1 });
+    expect(parseHttpByteRange('bytes=1000-', TOTAL, MAX, DEF)).toEqual({ start: 1000, end: 1000 + MAX - 1 });
+    expect(parseHttpByteRange('bytes=-4096', TOTAL, MAX, DEF)).toEqual({ start: TOTAL - 4096, end: TOTAL - 1 });
+    expect(parseHttpByteRange('bytes=-999999999', TOTAL, MAX, DEF)).toEqual({ start: TOTAL - MAX, end: TOTAL - 1 });
+
+    expect(parseHttpByteRange('bytes=-', TOTAL, MAX, DEF)).toBeNull();
+    expect(parseHttpByteRange('bytes=abc-def', TOTAL, MAX, DEF)).toBeNull();
+    expect(parseHttpByteRange('bytes=500-100', TOTAL, MAX, DEF)).toBeNull();
+    expect(parseHttpByteRange(`bytes=${TOTAL}-`, TOTAL, MAX, DEF)).toBeNull();
+    expect(parseHttpByteRange('bytes=0-10, 20-30', TOTAL, MAX, DEF)).toBeNull();
   });
 });

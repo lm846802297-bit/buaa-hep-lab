@@ -1,3 +1,7 @@
+import { fetchWithTimeout } from './params';
+
+const EXTERNAL_PAPER_FETCH_TIMEOUT_MS = 10000;
+
 import { D1Database } from '@cloudflare/workers-types';
 
 export function extractArxivId(input: string): string | null {
@@ -163,12 +167,12 @@ export async function fetchArxivMetadata(arxivId: string) {
   // 1. 优先尝试从 arXiv.org 页面直接解析元数据（经全球 CDN 加速，响应极快，无 export.arxiv.org API 的 429 限流问题）
   try {
     const absUrl = cleanId.includes('/') ? `https://arxiv.org/abs/${cleanId}` : `https://arxiv.org/abs/${encodeURIComponent(cleanId)}`;
-    const res = await fetch(absUrl, {
+    const res = await fetchWithTimeout(absUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 (LabOrbit/1.0)',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
       }
-    });
+    }, EXTERNAL_PAPER_FETCH_TIMEOUT_MS);
     if (res.ok) {
       const html = await res.text();
       const meta = parseArxivAbsHtml(html, arxivId);
@@ -182,7 +186,7 @@ export async function fetchArxivMetadata(arxivId: string) {
 
   // 2. 回退机制：使用 arXiv 官方 export API
   const url = `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(cleanId)}&max_results=1`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' } });
+  const res = await fetchWithTimeout(url, { headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' } }, EXTERNAL_PAPER_FETCH_TIMEOUT_MS);
   if (!res.ok) {
     if (res.status === 429) {
       throw new Error('arXiv 服务器访问频次受限 (HTTP 429)，请稍候片刻重试');
@@ -224,7 +228,7 @@ export async function fetchDoiMetadata(doi: string) {
   // 若匹配到对应 arXiv 预印本，则能直接获得标准 arXiv 编号、摘要、主分类及免翻墙的 open-access PDF 链接
   try {
     const arxivUrl = `https://export.arxiv.org/api/query?search_query=doi:${encodeURIComponent(cleanDoi)}&max_results=1`;
-    const res = await fetch(arxivUrl, { headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' } });
+    const res = await fetchWithTimeout(arxivUrl, { headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' } }, EXTERNAL_PAPER_FETCH_TIMEOUT_MS);
     if (res.ok) {
       const text = await res.text();
       const entryMatch = text.match(/<entry>[\s\S]*?<\/entry>/);
@@ -248,9 +252,9 @@ export async function fetchDoiMetadata(doi: string) {
           if (abstract && title) {
             let journal = '';
             try {
-              const crossrefRes = await fetch(`https://api.crossref.org/works/${encodeURIComponent(cleanDoi)}`, {
+              const crossrefRes = await fetchWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(cleanDoi)}`, {
                 headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' }
-              });
+              }, EXTERNAL_PAPER_FETCH_TIMEOUT_MS);
               if (crossrefRes.ok) {
                 const crData: any = await crossrefRes.json();
                 const crMsg = crData.message || {};
@@ -279,7 +283,7 @@ export async function fetchDoiMetadata(doi: string) {
 
   // 2. 回退机制：从 Crossref 抓取基础元数据
   const url = `https://api.crossref.org/works/${encodeURIComponent(cleanDoi)}`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' } });
+  const res = await fetchWithTimeout(url, { headers: { 'User-Agent': 'LabOrbit/1.0 (mailto:admin@example.org)' } }, EXTERNAL_PAPER_FETCH_TIMEOUT_MS);
   if (!res.ok) throw new Error(`Crossref API 返回 HTTP ${res.status}`);
   const data: any = await res.json();
   const msg = data.message || {};
@@ -293,9 +297,9 @@ export async function fetchDoiMetadata(doi: string) {
   // 3. 若 Crossref 缺失摘要，从 Semantic Scholar 补全
   if (!abstract) {
     try {
-      const s2Res = await fetch(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(cleanDoi)}?fields=title,abstract,authors,year,journal,openAccessPdf`, {
+      const s2Res = await fetchWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(cleanDoi)}?fields=title,abstract,authors,year,journal,openAccessPdf`, {
         headers: { 'User-Agent': 'LabOrbit/1.0' }
-      });
+      }, EXTERNAL_PAPER_FETCH_TIMEOUT_MS);
       if (s2Res.ok) {
         const s2Data: any = await s2Res.json();
         if (s2Data?.abstract) {

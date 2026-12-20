@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { ensureUserZoteroColumns, decodeHtmlEntities } from '../utils/papers';
+import { escapeHtml, fetchWithTimeout, parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -9,6 +10,7 @@ app.use('*', authMiddleware);
 
 const ZOTERO_API_VERSION = '3';
 const ZOTERO_USER_AGENT = 'LabOrbit/1.0 (https://lab-orbit.pages.dev)';
+const ZOTERO_FETCH_TIMEOUT_MS = 12000;
 
 interface ZoteroUserConfig {
   zotero_user_id: string;
@@ -47,24 +49,26 @@ app.put('/config', async (c) => {
   const apiKey = (body.api_key || '').trim();
   const defaultCollection = (body.default_collection || '').trim();
 
-  if (!userId) {
-    return c.json({ detail: '请提供 Zotero User ID（在 zotero.org/settings/keys 中查看）' }, 400);
+  const parsedZoteroUserId = parsePositiveIntId(userId);
+  if (parsedZoteroUserId === null) {
+    return c.json({ detail: '请提供有效的数字 Zotero User ID（在 zotero.org/settings/keys 中查看）' }, 400);
   }
+  const normalizedUserId = String(parsedZoteroUserId);
   if (!apiKey) {
     return c.json({ detail: '请提供有效的 Zotero API Key' }, 400);
   }
 
   // 向 Zotero 官方 API 验证密钥合法性
   try {
-    const testUrl = `https://api.zotero.org/users/${encodeURIComponent(userId)}/collections?limit=1`;
-    const resp = await fetch(testUrl, {
+    const testUrl = `https://api.zotero.org/users/${encodeURIComponent(normalizedUserId)}/collections?limit=1`;
+    const resp = await fetchWithTimeout(testUrl, {
       method: 'GET',
       headers: {
         'Zotero-API-Key': apiKey,
         'Zotero-API-Version': ZOTERO_API_VERSION,
         'User-Agent': ZOTERO_USER_AGENT
       }
-    });
+    }, ZOTERO_FETCH_TIMEOUT_MS);
 
     if (resp.status === 403 || resp.status === 401) {
       return c.json({ detail: 'Zotero 身份验证失败，请检查 User ID 与 API Key 是否正确（需勾选 Allow library access）' }, 400);
@@ -82,7 +86,7 @@ app.put('/config', async (c) => {
   await ensureUserZoteroColumns(c.env.DB);
   await c.env.DB.prepare(
     'UPDATE users SET zotero_user_id = ?, zotero_api_key = ?, zotero_default_collection = ? WHERE id = ?'
-  ).bind(userId, apiKey, defaultCollection, user.id).run();
+  ).bind(normalizedUserId, apiKey, defaultCollection, user.id).run();
 
   return c.json({
     ok: true,
@@ -108,17 +112,21 @@ app.get('/collections', async (c) => {
   if (!cfg?.zotero_user_id || !cfg.zotero_api_key) {
     return c.json({ detail: '尚未绑定 Zotero，请先配置 User ID 与 API Key' }, 400);
   }
+  const validZoteroUserId = parsePositiveIntId(cfg.zotero_user_id);
+  if (validZoteroUserId === null) {
+    return c.json({ detail: '已保存的 Zotero User ID 格式无效，请重新配置' }, 400);
+  }
 
   try {
-    const url = `https://api.zotero.org/users/${encodeURIComponent(cfg.zotero_user_id)}/collections?limit=100`;
-    const resp = await fetch(url, {
+    const url = `https://api.zotero.org/users/${encodeURIComponent(String(validZoteroUserId))}/collections?limit=100`;
+    const resp = await fetchWithTimeout(url, {
       method: 'GET',
       headers: {
         'Zotero-API-Key': cfg.zotero_api_key,
         'Zotero-API-Version': ZOTERO_API_VERSION,
         'User-Agent': ZOTERO_USER_AGENT
       }
-    });
+    }, ZOTERO_FETCH_TIMEOUT_MS);
 
     if (!resp.ok) {
       return c.json({ detail: `获取 Zotero 收藏夹失败 (HTTP ${resp.status})` }, 502);
@@ -164,6 +172,11 @@ app.post('/push', async (c) => {
   if (!cfg?.zotero_user_id || !cfg.zotero_api_key) {
     return c.json({ detail: '尚未绑定个人 Zotero 账号，请先在个人中心或弹窗中完成配置' }, 400);
   }
+  const validZoteroUserId = parsePositiveIntId(cfg.zotero_user_id);
+  if (validZoteroUserId === null) {
+    return c.json({ detail: '已保存的 Zotero User ID 格式无效，请重新配置' }, 400);
+  }
+  const safeZoteroUserId = String(validZoteroUserId);
 
   const body = await c.req.json().catch(() => ({}));
   const rawArxiv = String(body.arxiv_id || '').trim();
@@ -249,12 +262,12 @@ app.post('/push', async (c) => {
 
   let parentItemKey = '';
   try {
-    const itemUrl = `https://api.zotero.org/users/${encodeURIComponent(cfg.zotero_user_id)}/items`;
-    const itemResp = await fetch(itemUrl, {
+    const itemUrl = `https://api.zotero.org/users/${encodeURIComponent(safeZoteroUserId)}/items`;
+    const itemResp = await fetchWithTimeout(itemUrl, {
       method: 'POST',
       headers,
       body: JSON.stringify([itemPayload])
-    });
+    }, ZOTERO_FETCH_TIMEOUT_MS);
 
     if (!itemResp.ok) {
       const errText = await itemResp.text().catch(() => '');
@@ -286,11 +299,11 @@ app.post('/push', async (c) => {
         url: `https://arxiv.org/pdf/${cleanId}.pdf`,
         contentType: 'application/pdf'
       };
-      await fetch(`https://api.zotero.org/users/${encodeURIComponent(cfg.zotero_user_id)}/items`, {
+      await fetchWithTimeout(`https://api.zotero.org/users/${encodeURIComponent(safeZoteroUserId)}/items`, {
         method: 'POST',
         headers,
         body: JSON.stringify([pdfAttachment])
-      });
+      }, ZOTERO_FETCH_TIMEOUT_MS);
     } catch (e) {
       console.warn('Attach PDF link failed non-fatally:', e);
     }
@@ -316,22 +329,22 @@ app.post('/push', async (c) => {
 
       if (hasCustomNote) {
         noteParts.push('<p><strong>研读笔记 (Note)：</strong></p>');
-        noteParts.push(`<blockquote><p>${decodeHtmlEntities(customNote).replace(/\n/g, '<br/>')}</p></blockquote>`);
+        noteParts.push(`<blockquote><p>${escapeHtml(decodeHtmlEntities(customNote)).replace(/\n/g, '<br/>')}</p></blockquote>`);
       }
 
       if (hasRec) {
-        const recommender = body.recommender_name ? ` (${body.recommender_name})` : '';
+        const recommender = body.recommender_name ? ` (${escapeHtml(String(body.recommender_name).trim())})` : '';
         noteParts.push(`<p><strong>课题组推荐语${recommender}：</strong></p>`);
-        noteParts.push(`<blockquote><p>${decodeHtmlEntities(recComment).replace(/\n/g, '<br/>')}</p></blockquote>`);
+        noteParts.push(`<blockquote><p>${escapeHtml(decodeHtmlEntities(recComment)).replace(/\n/g, '<br/>')}</p></blockquote>`);
       }
 
       if (hasZh) {
         noteParts.push('<p><strong>全篇学术中文译本：</strong></p>');
         if (titleZh) {
-          noteParts.push(`<p><strong>【中文标题】</strong>${decodeHtmlEntities(titleZh)}</p>`);
+          noteParts.push(`<p><strong>【中文标题】</strong>${escapeHtml(decodeHtmlEntities(titleZh))}</p>`);
         }
         if (abstractZh) {
-          noteParts.push(`<p><strong>【中文摘要】</strong><br/>${decodeHtmlEntities(abstractZh).replace(/\n/g, '<br/>')}</p>`);
+          noteParts.push(`<p><strong>【中文摘要】</strong><br/>${escapeHtml(decodeHtmlEntities(abstractZh)).replace(/\n/g, '<br/>')}</p>`);
         }
       }
 
@@ -342,11 +355,11 @@ app.post('/push', async (c) => {
         tags: [{ tag: 'LabOrbit' }, { tag: 'AI-Translation' }]
       };
 
-      await fetch(`https://api.zotero.org/users/${encodeURIComponent(cfg.zotero_user_id)}/items`, {
+      await fetchWithTimeout(`https://api.zotero.org/users/${encodeURIComponent(safeZoteroUserId)}/items`, {
         method: 'POST',
         headers,
         body: JSON.stringify([notePayload])
-      });
+      }, ZOTERO_FETCH_TIMEOUT_MS);
     } catch (e) {
       console.warn('Attach Zotero note failed non-fatally:', e);
     }

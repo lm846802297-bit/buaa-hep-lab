@@ -585,9 +585,9 @@ app.post('/interest-toggle', async (c) => {
   }
   const body = await c.req.json().catch(() => ({}));
   const itemType = (body.item_type || body.type || '').trim().toLowerCase();
-  const itemId = Number(body.item_id || body.id);
+  const itemId = parsePositiveIntId(body.item_id ?? body.id);
 
-  if (!['seminar', 'talk', 'conference'].includes(itemType) || !Number.isInteger(itemId) || itemId <= 0) {
+  if (!['seminar', 'talk', 'conference'].includes(itemType) || itemId === null) {
     return c.json({ detail: '无效的日程参数' }, 400);
   }
 
@@ -995,14 +995,14 @@ async function handlePresentationShare(c: ApiContext) {
 app.post('/link-presentation-paper', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
-  const seminarId = Number(body.seminar_id);
-  const presentationId = Number(body.presentation_id);
+  const seminarId = parsePositiveIntId(body.seminar_id);
+  const presentationId = parsePositiveIntId(body.presentation_id);
   const rawArxiv = String(body.arxiv_id || '').trim();
   const mode = body.mode === 'replace' ? 'replace' : 'append';
   const shareToFeed = body.share_to_feed !== false;
   const recommendComment = typeof body.recommend_comment === 'string' ? body.recommend_comment.trim() : '';
 
-  if (!seminarId || !presentationId || !rawArxiv) {
+  if (seminarId === null || presentationId === null || !rawArxiv) {
     return c.json({ detail: '请提供有效的组会ID、分享槽位ID以及 arXiv 编号' }, 400);
   }
 
