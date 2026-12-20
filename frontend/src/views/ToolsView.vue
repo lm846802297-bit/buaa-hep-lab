@@ -275,7 +275,7 @@ const mergedTools = computed(() => {
       name: res.name,
       url: res.url,
       category: res.category,
-      categoryLabel: isEn.value ? (en?.category || res.category) : res.category,
+      categoryLabel: isEn.value ? (en?.category || resourceCategoryLabelsEn[res.category] || res.category) : res.category,
       description: isEn.value ? (en?.description || res.description) : res.description,
     })
   }

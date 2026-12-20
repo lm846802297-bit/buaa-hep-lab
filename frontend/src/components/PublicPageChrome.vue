@@ -67,14 +67,14 @@ onBeforeUnmount(() => {
       :class="{ open: menuOpen }"
       :aria-label="t('nav.ariaLabel')"
     >
-      <router-link to="/" :class="{ active: props.active === 'home' }" @click="closeMenu">{{ t('nav.home') }}</router-link>
-      <a href="/#research-guides" :class="{ active: props.active === 'research' }" @click="closeMenu">{{ t('nav.guides') }}</a>
-      <router-link to="/publications" :class="{ active: props.active === 'publications' }" @click="closeMenu">{{ t('nav.publicationsFull') }}</router-link>
-      <router-link to="/people" :class="{ active: props.active === 'people' }" @click="closeMenu">{{ t('nav.people') }}</router-link>
-      <router-link to="/events" :class="{ active: props.active === 'events' }" @click="closeMenu">{{ t('nav.events') }}</router-link>
-      <router-link to="/tools" :class="{ active: props.active === 'tools' }" @click="closeMenu">{{ t('nav.tools') }}</router-link>
-      <router-link to="/guide" :class="{ active: props.active === 'guide' }" @click="closeMenu">{{ t('nav.projectGuide') }}</router-link>
-      <router-link to="/join" :class="{ active: props.active === 'join' }" @click="closeMenu">{{ t('nav.join') }}</router-link>
+      <router-link to="/" :class="{ active: props.active === 'home' }" :aria-current="props.active === 'home' ? 'page' : undefined" @click="closeMenu">{{ t('nav.home') }}</router-link>
+      <a href="/#research-guides" :class="{ active: props.active === 'research' }" :aria-current="props.active === 'research' ? 'page' : undefined" @click="closeMenu">{{ t('nav.guides') }}</a>
+      <router-link to="/publications" :class="{ active: props.active === 'publications' }" :aria-current="props.active === 'publications' ? 'page' : undefined" @click="closeMenu">{{ t('nav.publicationsFull') }}</router-link>
+      <router-link to="/people" :class="{ active: props.active === 'people' }" :aria-current="props.active === 'people' ? 'page' : undefined" @click="closeMenu">{{ t('nav.people') }}</router-link>
+      <router-link to="/events" :class="{ active: props.active === 'events' }" :aria-current="props.active === 'events' ? 'page' : undefined" @click="closeMenu">{{ t('nav.events') }}</router-link>
+      <router-link to="/tools" :class="{ active: props.active === 'tools' }" :aria-current="props.active === 'tools' ? 'page' : undefined" @click="closeMenu">{{ t('nav.tools') }}</router-link>
+      <router-link to="/guide" :class="{ active: props.active === 'guide' }" :aria-current="props.active === 'guide' ? 'page' : undefined" @click="closeMenu">{{ t('nav.projectGuide') }}</router-link>
+      <router-link to="/join" :class="{ active: props.active === 'join' }" :aria-current="props.active === 'join' ? 'page' : undefined" @click="closeMenu">{{ t('nav.join') }}</router-link>
       <router-link v-if="hubEnabled" to="/hub" class="subpage-hub-link" @click="closeMenu">
         {{ t('nav.hub') }} <span aria-hidden="true">↗</span>
       </router-link>

@@ -993,4 +993,32 @@ h1.hero-title span { color:var(--accent); }
   gap: 10px;
   align-items: center;
 }
+
+@media print {
+  .public-header,
+  .public-search-btn,
+  .public-locale-toggle,
+  .public-theme-switcher,
+  .publication-controls,
+  .publication-options,
+  .paper-copy-btn,
+  .paper-bib-btn,
+  .skip-link,
+  .nav-menu-toggle {
+    display: none !important;
+  }
+  .lab-public {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .public-section {
+    break-inside: avoid-page;
+    padding: 20px 0 !important;
+  }
+  .public-paper,
+  .research-guide-card,
+  .physics-resource-card {
+    break-inside: avoid;
+  }
+}
 </style>
