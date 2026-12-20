@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { parsePositiveIntId } from '../utils/params';
+import {parsePositiveIntId, parseBoundedInt } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars, isAssignedPresenter, adminOnlyMiddleware, seminarManagerMiddleware } from '../middleware/auth';
 import { resolveOrCreateSeminarPaper, archiveSeminarPresentationArxiv, unarchiveSeminarPresentationArxiv, extractArxivId, extractAllArxivIds, fetchArxivMetadata, decodeHtmlEntities } from '../utils/papers';
@@ -247,8 +247,8 @@ app.get('/reminders', async (c) => {
 
   const absSetting = await c.env.DB.prepare("SELECT value FROM system_settings WHERE key = 'abstract_reminder_days'").first<{ value: string }>();
   const arxSetting = await c.env.DB.prepare("SELECT value FROM system_settings WHERE key = 'arxiv_reminder_days'").first<{ value: string }>();
-  const absDays = absSetting && !isNaN(parseInt(absSetting.value, 10)) ? parseInt(absSetting.value, 10) : 7;
-  const arxDays = arxSetting && !isNaN(parseInt(arxSetting.value, 10)) ? parseInt(arxSetting.value, 10) : 7;
+  const absDays = parseBoundedInt(absSetting?.value, 0, 365) ?? 7;
+  const arxDays = parseBoundedInt(arxSetting?.value, 0, 365) ?? 7;
 
   const remindersList: any[] = [];
 
@@ -315,15 +315,18 @@ app.get('/settings', async (c) => {
   const abs = await c.env.DB.prepare("SELECT value FROM system_settings WHERE key = 'abstract_reminder_days'").first<{ value: string }>();
   const arx = await c.env.DB.prepare("SELECT value FROM system_settings WHERE key = 'arxiv_reminder_days'").first<{ value: string }>();
   return c.json({
-    abstract_reminder_days: abs ? parseInt(abs.value, 10) : 7,
-    arxiv_reminder_days: arx ? parseInt(arx.value, 10) : 7,
+    abstract_reminder_days: parseBoundedInt(abs?.value, 0, 365) ?? 7,
+    arxiv_reminder_days: parseBoundedInt(arx?.value, 0, 365) ?? 7,
   });
 });
 
 app.put('/settings', adminOnlyMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const absDays = body.abstract_reminder_days ?? 7;
-  const arxDays = body.arxiv_reminder_days ?? 7;
+  const absDays = parseBoundedInt(body.abstract_reminder_days ?? 7, 0, 365);
+  const arxDays = parseBoundedInt(body.arxiv_reminder_days ?? 7, 0, 365);
+  if (absDays === null || arxDays === null) {
+    return c.json({ detail: '提醒提前天数必须为 0 到 365 之间的整数' }, 400);
+  }
 
   await c.env.DB.prepare(
     "INSERT INTO system_settings (key, value) VALUES ('abstract_reminder_days', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"

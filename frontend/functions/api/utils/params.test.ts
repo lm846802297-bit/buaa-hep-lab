@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseBoundedInt,
   parseNonNegativeInt,
+  parsePort,
   parsePositiveIntId,
   safeDecodeURIComponent,
 } from './params';
@@ -38,5 +40,28 @@ describe('API route parameter validation helpers', () => {
     expect(safeDecodeURIComponent('2401.12345')).toBe('2401.12345');
     expect(safeDecodeURIComponent('%E0%A4%A')).toBeNull();
     expect(safeDecodeURIComponent('%ZZ')).toBeNull();
+  });
+
+  it('parseBoundedInt enforces inclusive integer bounds and rejects out-of-range or malformed inputs', () => {
+    expect(parseBoundedInt('0', 0, 365)).toBe(0);
+    expect(parseBoundedInt('7', 0, 365)).toBe(7);
+    expect(parseBoundedInt(365, 0, 365)).toBe(365);
+    expect(parseBoundedInt('-1', 0, 365)).toBeNull();
+    expect(parseBoundedInt('366', 0, 365)).toBeNull();
+    expect(parseBoundedInt('7days', 0, 365)).toBeNull();
+    expect(parseBoundedInt('7.5', 0, 365)).toBeNull();
+    expect(parseBoundedInt('', 0, 365)).toBeNull();
+  });
+
+  it('parsePort falls back on empty input and strictly validates TCP ports 1..65535', () => {
+    expect(parsePort('', 993)).toBe(993);
+    expect(parsePort(undefined, 465)).toBe(465);
+    expect(parsePort(null, 995)).toBe(995);
+    expect(parsePort('993', 993)).toBe(993);
+    expect(parsePort(587, 465)).toBe(587);
+    expect(parsePort('0', 993)).toBeNull();
+    expect(parsePort('-1', 993)).toBeNull();
+    expect(parsePort('65536', 993)).toBeNull();
+    expect(parsePort('993abc', 993)).toBeNull();
   });
 });

@@ -652,7 +652,6 @@
 </template>
 
 <script setup>
-import JournalPaperForm from '../components/JournalPaperForm.vue'
 import PaperChatBox from '../components/PaperChatBox.vue'
 import PaperAuthors from '../components/PaperAuthors.vue'
 import { renderLatex } from '../utils/latex'
@@ -675,8 +674,9 @@ import { generatePaperRis, downloadRisFile } from '../utils/risExport'
 import { calculateArxivUnread, broadcastArxivUnread, refreshArxivUnread, clearArxivUnread, markArxivFeedViewed } from '../utils/arxivUnread'
 import { formatRecommendDate } from '../utils/date'
 import BaseDialog from '../components/BaseDialog.vue'
-import RecommendationAudience from '../components/RecommendationAudience.vue'
 const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/ZoteroCollectionTree.vue'))
+const JournalPaperForm = defineAsyncComponent(() => import('../components/JournalPaperForm.vue'))
+const RecommendationAudience = defineAsyncComponent(() => import('../components/RecommendationAudience.vue'))
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingState from '../components/LoadingState.vue'
