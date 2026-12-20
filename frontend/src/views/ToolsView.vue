@@ -336,6 +336,104 @@ function updateTitle() {
 
 const calcTabOrder = ['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv']
 const validCalcTabs = new Set(calcTabOrder)
+const copiedCalcSummary = ref(false)
+const copiedToolsLink = ref(false)
+let copiedCalcSummaryTimer = null
+let copiedToolsLinkTimer = null
+
+function buildActiveCalcSummary() {
+  const en = isEn.value
+  const tab = calcTab.value
+  if (tab === 'units') {
+    const lines = [en ? '## HEP Natural Units Summary' : '## 高能物理自然单位制换算摘要']
+    if (energyResult.value) {
+      lines.push(`- Energy: ${energyValue.value} ${energyUnit.value} -> ${formatSci(energyResult.value.GeV)} GeV | λ = ${formatSci(energyResult.value.wavelengthFm)} fm | T = ${formatSci(energyResult.value.tempK)} K | f = ${formatSci(energyResult.value.freqPerSec)} Hz`)
+    }
+    if (widthResult.value) {
+      lines.push(`- Decay Width: ${widthValue.value} ${widthUnit.value} -> τ = ${formatSci(widthResult.value.lifetimeSec)} s | cτ = ${formatSci(widthResult.value.ctauMm)} mm (${formatSci(widthResult.value.ctauM)} m)`)
+    }
+    if (xsecResult.value) {
+      lines.push(`- Cross Section: ${xsecValue.value} ${xsecUnit.value} -> ${formatSci(xsecResult.value.pb)} pb | ${formatSci(xsecResult.value.fb)} fb | ${formatSci(xsecResult.value.cm2)} cm² | ${formatSci(xsecResult.value.gevInv2)} GeV⁻²`)
+    }
+    return lines.join('\n')
+  }
+  if (tab === 'kinematics') {
+    const lines = [en ? '## Two-Body Kinematics & DM Recoil Summary' : '## 两体衰变运动学与暗物质核反冲摘要']
+    if (twoBodyResult.value) {
+      lines.push(`- Decay (M=${decayParentGeV.value} GeV -> ${decayChild1GeV.value} + ${decayChild2GeV.value} GeV, γ=${decayGamma.value}, cτ=${decayCtauMm.value} mm): allowed=${twoBodyResult.value.allowed}, p*=${formatSci(twoBodyResult.value.pStarGeV)} GeV, L_lab=${formatSci(twoBodyResult.value.labDecayMm)} mm`)
+    }
+    if (dmRecoilResult.value) {
+      lines.push(`- DM Recoil (m_χ=${dmMassGeV.value} GeV, target=${selectedDmTarget.value.id}, E_R=${dmRecoilKeV.value} keV, δ=${dmDeltaKeV.value} keV): v_min=${formatSci(dmRecoilResult.value.vMinKmS)} km/s, q=${formatSci(dmRecoilResult.value.qMeV)} MeV, δ_max=${formatSci(dmRecoilResult.value.deltaMaxKeV)} keV (${en ? dmRecoilResult.value.statusLabel : dmRecoilResult.value.statusLabelZh})`)
+    }
+    return lines.join('\n')
+  }
+  if (tab === 'gw' && gwResult.value) {
+    return [
+      en ? '## FOPT Gravitational Wave Peak Summary' : '## 一阶相变引力波峰值频率摘要',
+      `- Inputs: T* = ${gwTempGeV.value} GeV, β/H = ${gwBetaOverH.value}, v_w = ${gwWallVelocity.value}, g* = ${gwGStar.value}`,
+      `- f_sw = ${formatSci(gwResult.value.fSwHz)} Hz (${formatSci(gwResult.value.fSwMHz)} mHz), f_turb = ${formatSci(gwResult.value.fTurbHz)} Hz, H* = ${formatSci(gwResult.value.hubbleHz)} Hz`,
+      `- Band: ${en ? gwResult.value.detectorBandLabel : gwResult.value.detectorBandLabelZh}`,
+    ].join('\n')
+  }
+  if (tab === 'collider' && colliderResult.value) {
+    return [
+      en ? '## Collider Yield & Asimov Significance Summary' : '## 对撞机事例产率与 Asimov 显著度摘要',
+      `- Inputs: σ_S = ${colSigFb.value} fb, σ_B = ${colBkgFb.value} fb, L = ${colLumiFbInv.value} fb⁻¹, ε = ${colEff.value}, syst = ${colSystPct.value}%`,
+      `- S = ${formatSci(colliderResult.value.signalEvents)}, B = ${formatSci(colliderResult.value.backgroundEvents)}, S/B = ${formatSci(colliderResult.value.sOverB)}`,
+      `- Z_Asimov = ${formatSci(colliderResult.value.zAsimov)} σ, Z_Asimov(syst) = ${formatSci(colliderResult.value.zAsimovSyst)} σ (${en ? colliderResult.value.tierLabel : colliderResult.value.tierLabelZh})`,
+    ].join('\n')
+  }
+  if (tab === 'cevns' && cevnsResult.value) {
+    return [
+      en ? "## CEνNS Recoil & Light Z' Summary" : "## CEνNS 核反冲与轻媒介子 Z' 摘要",
+      `- Inputs: E_ν = ${cevnsEnuMeV.value} MeV, target = ${cevnsTargetId.value}, E_R = ${cevnsErKeV.value} keV, m_Z' = ${cevnsMzpMeV.value} MeV, g_Z' = ${cevnsGzp.value}`,
+      `- E_R,max = ${formatSci(cevnsResult.value.erMaxKeV)} keV, |F(q²)|² = ${formatSci(cevnsResult.value.formFactorSq)}, dσ/dE_R (SM) = ${formatSci(cevnsResult.value.dsdErSmCm2KeV)} cm²/keV, BSM/SM = ${formatSci(cevnsResult.value.bsmRatio)}`,
+    ].join('\n')
+  }
+  if (tab === 'axion' && axionResult.value) {
+    return [
+      en ? '## Axion / Ultralight DM Haloscope Summary' : '## 轴子与超轻暗物质谐振腔探测摘要',
+      `- Inputs: m_a = ${axionMassEv.value} eV, ρ = ${axionRho.value} GeV/cm³, v_0 = ${axionVelKmS.value} km/s, B = ${axionBFieldT.value} T, V = ${axionVolL.value} L, Q_L = ${axionCavityQ.value}, C = ${axionFormC.value}`,
+      `- f_a = ${formatSci(axionResult.value.freqGHz)} GHz, Δf = ${formatSci(axionResult.value.linewidthHz)} Hz, τ_coh = ${formatSci(axionResult.value.coherenceTimeS)} s, P_KSVZ = ${formatSci(axionResult.value.powerKsvzW)} W, P_DFSZ = ${formatSci(axionResult.value.powerDfszW)} W`,
+    ].join('\n')
+  }
+  if (tab === 'arxiv' && parsedArxiv.value) {
+    return [
+      en ? '## arXiv Quick Lookup Summary' : '## arXiv 快速解析摘要',
+      `- ID: ${parsedArxiv.value.id}`,
+      `- Abstract: ${parsedArxiv.value.absUrl}`,
+      `- PDF: ${parsedArxiv.value.pdfUrl}`,
+      `- INSPIRE: ${parsedArxiv.value.inspireSearchUrl}`,
+    ].join('\n')
+  }
+  return ''
+}
+
+async function copyCalcSummary() {
+  const text = buildActiveCalcSummary()
+  if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedCalcSummary.value = true
+    if (copiedCalcSummaryTimer) clearTimeout(copiedCalcSummaryTimer)
+    copiedCalcSummaryTimer = setTimeout(() => { copiedCalcSummary.value = false }, 2200)
+  } catch {
+    copiedCalcSummary.value = false
+  }
+}
+
+async function copyToolsLink() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.clipboard) return
+  syncCalcTabUrl()
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copiedToolsLink.value = true
+    if (copiedToolsLinkTimer) clearTimeout(copiedToolsLinkTimer)
+    copiedToolsLinkTimer = setTimeout(() => { copiedToolsLink.value = false }, 2200)
+  } catch {
+    copiedToolsLink.value = false
+  }
+}
 
 function onCalcTabKeydown(event) {
   const idx = calcTabOrder.indexOf(calcTab.value)
@@ -399,6 +497,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (copiedCalcSummaryTimer) clearTimeout(copiedCalcSummaryTimer)
+  if (copiedToolsLinkTimer) clearTimeout(copiedToolsLinkTimer)
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', handlePopState)
   }
@@ -557,6 +657,15 @@ watch(locale, updateTitle)
             {{ t('toolsPage.calcTabArxiv') }}
           </button>
         </div>
+      </div>
+
+      <div class="calc-utility-actions">
+        <button type="button" class="button secondary calc-summary-btn" @click="copyCalcSummary">
+          {{ copiedCalcSummary ? (isEn ? 'Copied Summary' : '已复制计算摘要') : (isEn ? 'Copy Summary' : '复制当前计算摘要') }}
+        </button>
+        <button type="button" class="button secondary calc-link-btn" @click="copyToolsLink">
+          {{ copiedToolsLink ? (isEn ? 'Copied Link' : '已复制工具链接') : (isEn ? 'Copy Link' : '复制工具链接') }}
+        </button>
       </div>
 
       <div v-if="calcTab === 'units'" class="calc-grid">
@@ -1616,7 +1725,9 @@ watch(locale, updateTitle)
   gap: 6px 20px;
 }
 
+.calc-utility-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
 @media print {
+  .calc-utility-actions { display: none !important; }
   .breadcrumb, .tools-controls, .checklist-actions, .checklist-hint, .page-footer { display:none !important; }
   .tools-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .tool-card, .checklist-item { break-inside:avoid; background:#fff; border-color:#ccc; }

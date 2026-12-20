@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { directions, publicContentIndexCheckedAt, publicPeople, publications } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
@@ -28,6 +28,20 @@ const people = computed(() => publicPeople
   }))
 
 const inquirySteps = computed(() => t('peoplePage.inquirySteps') || [])
+const copiedOrcid = ref('')
+let copiedOrcidTimer = null
+
+async function copyOrcid(orcid) {
+  if (!orcid || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(String(orcid))
+    copiedOrcid.value = String(orcid)
+    if (copiedOrcidTimer) clearTimeout(copiedOrcidTimer)
+    copiedOrcidTimer = setTimeout(() => { copiedOrcid.value = '' }, 2200)
+  } catch {
+    copiedOrcid.value = ''
+  }
+}
 const reviewStatus = person => publicationReviewStatus(person.last_verified_at, undefined, undefined, locale.value)
 function mentorPaperCount(person) {
   const key = String(person.english || '').trim().toLowerCase()
@@ -76,6 +90,9 @@ function updateTitle() {
 }
 
 onMounted(updateTitle)
+onBeforeUnmount(() => {
+  if (copiedOrcidTimer) clearTimeout(copiedOrcidTimer)
+})
 watch(locale, updateTitle)
 </script>
 
@@ -109,6 +126,15 @@ watch(locale, updateTitle)
           <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.officialHomepage') }} ↗</a>
           <a v-if="person.inspire_url" class="source-link academic-id-link" :href="person.inspire_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.inspireProfile') }} ↗</a>
           <a v-if="person.orcid" class="source-link academic-id-link" :href="`https://orcid.org/${person.orcid}`" target="_blank" rel="noopener noreferrer" :aria-label="`${t('peoplePage.orcidProfile')} ${person.orcid}`">ORCID: {{ person.orcid }} ↗</a>
+          <button
+            v-if="person.orcid"
+            type="button"
+            class="copy-orcid-btn"
+            :aria-label="isEn ? `Copy ORCID ${person.orcid}` : `复制 ORCID ${person.orcid}`"
+            @click="copyOrcid(person.orcid)"
+          >
+            {{ copiedOrcid === person.orcid ? (isEn ? 'Copied ORCID' : '已复制 ORCID') : (isEn ? 'Copy ORCID' : '复制 ORCID') }}
+          </button>
           <router-link v-if="mentorPaperCount(person) > 0" class="source-link academic-id-link" :to="mentorPublicationsLink(person)">
             {{ isEn ? `Verified Papers (${mentorPaperCount(person)})` : `全部核验论文 (${mentorPaperCount(person)})` }} →
           </router-link>
@@ -222,8 +248,10 @@ watch(locale, updateTitle)
 .person-links { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-top:12px; }
 .person-links .source-link { margin-top:0; }
 .academic-id-link { font-size:12.5px; opacity:0.92; }
+.copy-orcid-btn { padding:2px 9px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--accent); font-size:11.5px; cursor:pointer; transition:border-color .16s ease, background-color .16s ease; }
+.copy-orcid-btn:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); }
 @media print {
-  .breadcrumb, .inquiry-actions, .page-footer { display:none !important; }
+  .breadcrumb, .copy-orcid-btn, .inquiry-actions, .page-footer { display:none !important; }
   .people-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .person-card, .inquiry-section { break-inside:avoid; background:#fff; border-color:#ccc; }
 }
