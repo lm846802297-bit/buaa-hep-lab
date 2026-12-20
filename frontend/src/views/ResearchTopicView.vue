@@ -3,9 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { directions, publications, publicContentIndexCheckedAt } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
-import { directionTranslationsEn } from '../content/publicI18n'
+import { directionTranslationsEn, resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
-import { resourceDescriptionsEn } from '../content/publicI18n'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
@@ -100,14 +99,38 @@ const topicVisuals = {
   phase: { src: '/images/research-topics/phase-gw.svg', alt: '真空泡成核、扩张与碰撞以及引力波的概念示意图；波形不代表定量频谱。', labels: ['Bubble Nucleation', 'Bubble Expansion', 'Bubble Collision', 'Gravitational Waves'] },
   precision: { src: '/images/research-topics/quantum-metrology.svg', alt: 'Bloch 球上的量子态、自旋关联及测量分布的概念示意图；不表示 Fisher 信息计算结果。', labels: ['Bloch Sphere', 'Quantum State', 'Spin Correlations', 'Measurement Distribution', 'Fisher Information (conceptual)'] },
 }
+const topicVisualAltsEnFallback = {
+  dark: 'Conceptual schematic of a dark matter halo, target nucleus, nuclear recoil, and liquid xenon detector; curves are schematic rather than experimental data.',
+  neutrino: 'Conceptual schematic of neutrino flavor oscillation and PMNS mixing matrix structure; patterns are schematic rather than quantitative fits.',
+  collider: 'Conceptual schematic of layered collider detectors, particle tracks, interaction vertices, and missing transverse momentum; not a real event display.',
+  phase: 'Conceptual schematic of vacuum bubble nucleation, expansion, collision, and gravitational waves; waveforms do not represent quantitative spectra.',
+  precision: 'Conceptual schematic of a quantum state on the Bloch sphere, spin correlations, and measurement distribution; not a Fisher-information calculation.',
+}
 const currentTopicVisual = computed(() => {
   const id = rawTopic.value?.id
   const visual = topicVisuals[id] || null
   if (!visual) return null
   if (!isEn.value) return visual
-  return { ...visual, alt: enTopicBundle.value?.topicVisualAltsEn?.[id] || visual.alt }
+  return { ...visual, alt: enTopicBundle.value?.topicVisualAltsEn?.[id] || topicVisualAltsEnFallback[id] || visual.alt }
 })
-const sectionCopy = computed(() => (isEn.value && enTopicBundle.value?.topicSectionCopyEn ? enTopicBundle.value.topicSectionCopyEn : {
+const sectionCopyEnFallback = {
+  applicableConditions: 'Applicable Conditions',
+  doesNotFollow: 'Does Not Automatically Follow',
+  recommendedPrereqs: 'Recommended Background',
+  workflowIntro: 'Every stage should retain explicit inputs, assumptions, software/data versions, and traceable evidence; a single sensitivity curve never replaces full theoretical and experimental checks.',
+  stageOutput: 'Stage Output: ',
+  validationHeading: 'Required Physical & Numerical Checks',
+  reportingHeading: 'Must Be Retained in Final Report',
+  assumptionsIntro: 'These checks are not boilerplate disclaimers; they determine whether a relation holds for a specific model, dataset, and parameter space.',
+  sourcesIntro: 'Entry points to primary literature and official documentation. Always verify definitions, conventions, versions, and original papers directly.',
+  papersIntro: 'Linked from the group public topic and publication index. Consult original papers for exact model assumptions, numerical results, and experimental bounds.',
+  resourcesIntro: 'Prioritizes experimental collaborations, academic databases, and official software documentation for tracing primary data and tools.',
+  footerDisclaimer: 'This guide provides structured entry points, applicability conditions, and failure boundaries; it does not replace original papers or independent calculations.',
+  publishedLabel: 'Published',
+  preprintLabel: 'Preprint',
+  localNavAria: 'Topic section navigation',
+}
+const sectionCopyZh = {
   applicableConditions: '适用条件',
   doesNotFollow: '不能直接推出',
   recommendedPrereqs: '建议先掌握',
@@ -123,7 +146,34 @@ const sectionCopy = computed(() => (isEn.value && enTopicBundle.value?.topicSect
   publishedLabel: '已发表',
   preprintLabel: '预印本',
   localNavAria: '专题内导航',
-}))
+}
+const sectionCopy = computed(() => {
+  if (!isEn.value) return sectionCopyZh
+  return enTopicBundle.value?.topicSectionCopyEn || sectionCopyEnFallback
+})
+const defaultSectionTitles = {
+  'topic-question': { zh: '科学问题', en: 'Scientific Question' },
+  'topic-mechanisms': { zh: '核心物理机制与研究对象', en: 'Core Mechanisms & Physical Targets' },
+  'topic-relations': { zh: '关键关系式：公式、含义与适用边界', en: 'Key Relations: Formulas, Meaning & Validity' },
+  'topic-framework': { zh: '理论框架与研究方法', en: 'Theoretical Framework & Methods' },
+  'topic-workflow': { zh: '从理论模型到可检验结论', en: 'From Model to Testable Observables' },
+  'topic-observables': { zh: '可观测量与实验联系', en: 'Observables & Experimental Connections' },
+  'topic-interpretation': { zh: '结果应该如何判读', en: 'How to Interpret Results' },
+  'topic-assumptions': { zh: '研究中必须明确的假设与常见误判', en: 'Explicit Assumptions & Common Pitfalls' },
+  'topic-questions': { zh: '如何从导读进入实际研究', en: 'Moving from Guide to Active Research' },
+  'topic-source-notes': { zh: '关系式与方法的参考依据', en: 'Primary References & Source Notes' },
+  'topic-papers': { zh: '相关代表论文', en: 'Selected Group Publications' },
+  'topic-resources': { zh: '本方向常用的专业资源', en: 'Essential Resources for This Area' },
+}
+function sectionHeading(id) {
+  if (topicSectionTitles.value[id]) return topicSectionTitles.value[id]
+  const fallback = defaultSectionTitles[id]
+  if (!fallback) return ''
+  return isEn.value ? fallback.en : fallback.zh
+}
+function resourceCategoryLabel(cat) {
+  return isEn.value ? (resourceCategoryLabelsEn[cat] || cat) : cat
+}
 const activeTopicSection = ref('topic-question')
 const isTopicNavOpen = ref(false)
 let topicSectionObserver
@@ -148,12 +198,20 @@ function navigateToTopicSection(target) {
   activeTopicSection.value = target
   isTopicNavOpen.value = false
 }
+let copiedResetTimer = null
 async function copyPaperBibtex(paper) {
   try {
     await navigator.clipboard.writeText(singlePublicationBibtex(paper))
     copiedId.value = paper.id
+    if (copiedResetTimer) clearTimeout(copiedResetTimer)
+    copiedResetTimer = setTimeout(() => { copiedId.value = '' }, 2200)
   } catch {
     copiedId.value = ''
+  }
+}
+function onTopicKeydown(event) {
+  if (event.key === 'Escape' && isTopicNavOpen.value) {
+    isTopicNavOpen.value = false
   }
 }
 const topicSectionTitles = computed(() => Object.fromEntries(
@@ -164,13 +222,25 @@ const contentReview = computed(() => publicationReviewStatus(publicContentIndexC
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
-  document.title = topic.value
+  const title = topic.value
     ? `${topic.value.title} | ${brand}`
     : `${t('topicPage.notFoundTitle')} | ${brand}`
+  const description = topic.value
+    ? `${topic.value.question || ''} ${topic.value.detail || topic.value.text || ''}`.trim()
+    : t('topicPage.notFoundText')
+  syncPublicHeadMeta({
+    path: topic.value ? `/research/${topic.value.id}` : '/research',
+    title,
+    description,
+    locale: locale.value,
+  })
 }
 
 onMounted(async () => {
   updateTitle()
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', onTopicKeydown)
+  }
   await nextTick()
   observeTopicSections()
 })
@@ -182,7 +252,13 @@ watch(() => props.topic, async () => {
   observeTopicSections()
 })
 watch(locale, updateTitle)
-onBeforeUnmount(() => topicSectionObserver?.disconnect())
+onBeforeUnmount(() => {
+  topicSectionObserver?.disconnect()
+  if (copiedResetTimer) clearTimeout(copiedResetTimer)
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('keydown', onTopicKeydown)
+  }
+})
 </script>
 
 <template>
@@ -265,13 +341,13 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section class="topic-section" aria-labelledby="topic-question">
         <p class="eyebrow">01 / MOTIVATION</p>
-        <h2 id="topic-question">{{ topicSectionTitles['topic-question'] || '科学问题' }}</h2>
+        <h2 id="topic-question">{{ sectionHeading('topic-question') }}</h2>
         <p>{{ topic.question }}</p>
       </section>
 
       <section v-if="topicDetail" class="topic-section" aria-labelledby="topic-mechanisms">
         <p class="eyebrow">02 / PHYSICS IN FOCUS</p>
-        <h2 id="topic-mechanisms">{{ topicSectionTitles['topic-mechanisms'] || '核心物理机制与研究对象' }}</h2>
+        <h2 id="topic-mechanisms">{{ sectionHeading('topic-mechanisms') }}</h2>
         <p class="section-intro">{{ topicDetail.lead }}</p>
         <div class="physics-card-grid">
           <article v-for="item in topicDetail.mechanisms" :key="item.title" class="physics-card">
@@ -288,7 +364,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section v-if="topicDeepGuide" class="topic-section" aria-labelledby="topic-relations">
         <p class="eyebrow">03 / KEY RELATIONS & VALIDITY</p>
-        <h2 id="topic-relations">{{ topicSectionTitles['topic-relations'] || '关键关系式：公式、含义与适用边界' }}</h2>
+        <h2 id="topic-relations">{{ sectionHeading('topic-relations') }}</h2>
         <p class="section-intro">{{ topicDeepGuide.framing }}</p>
         <div class="relation-grid">
           <article v-for="item in topicDeepGuide.keyRelations" :key="item.title" class="relation-card">
@@ -308,13 +384,13 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section class="topic-section" aria-labelledby="topic-framework">
         <p class="eyebrow">04 / FRAMEWORK & METHODS</p>
-        <h2 id="topic-framework">{{ topicSectionTitles['topic-framework'] || '理论框架与研究方法' }}</h2>
+        <h2 id="topic-framework">{{ sectionHeading('topic-framework') }}</h2>
         <p>{{ topic.methods }}</p>
       </section>
 
       <section v-if="topicDetail" class="topic-section" aria-labelledby="topic-workflow">
         <p class="eyebrow">05 / FROM MODEL TO EVIDENCE</p>
-        <h2 id="topic-workflow">{{ topicSectionTitles['topic-workflow'] || '从理论模型到可检验结论' }}</h2>
+        <h2 id="topic-workflow">{{ sectionHeading('topic-workflow') }}</h2>
         <p class="section-intro">{{ sectionCopy.workflowIntro }}</p>
         <ol class="topic-workflow">
           <li v-for="item in topicDetail.workflow" :key="item.step">
@@ -357,7 +433,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section class="topic-section" aria-labelledby="topic-observables">
         <p class="eyebrow">06 / OBSERVABLES</p>
-        <h2 id="topic-observables">{{ topicSectionTitles['topic-observables'] || '可观测量与实验联系' }}</h2>
+        <h2 id="topic-observables">{{ sectionHeading('topic-observables') }}</h2>
         <p>{{ topic.probes }}</p>
         <p class="topic-caveat">{{ topic.detail }}</p>
       </section>
@@ -411,7 +487,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section v-if="topicDetail" class="topic-section" aria-labelledby="topic-interpretation">
         <p class="eyebrow">07 / HOW TO READ THE RESULTS</p>
-        <h2 id="topic-interpretation">{{ topicSectionTitles['topic-interpretation'] || '结果应该如何判读' }}</h2>
+        <h2 id="topic-interpretation">{{ sectionHeading('topic-interpretation') }}</h2>
         <div class="interpretation-grid">
           <article v-for="item in topicDetail.interpretation" :key="item.tag" class="interpretation-card">
             <span>{{ item.tag }}</span><h3>{{ item.title }}</h3><p>{{ item.detail }}</p>
@@ -421,7 +497,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section v-if="topicDeepGuide" class="topic-section" aria-labelledby="topic-assumptions">
         <p class="eyebrow">08 / ASSUMPTIONS & FAILURE MODES</p>
-        <h2 id="topic-assumptions">{{ topicSectionTitles['topic-assumptions'] || '研究中必须明确的假设与常见误判' }}</h2>
+        <h2 id="topic-assumptions">{{ sectionHeading('topic-assumptions') }}</h2>
         <p class="section-intro">{{ sectionCopy.assumptionsIntro }}</p>
         <div class="assumption-grid">
           <article v-for="item in topicDeepGuide.assumptions" :key="item.title" class="assumption-card">
@@ -432,7 +508,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section v-if="topicDeepGuide" class="topic-section" aria-labelledby="topic-questions">
         <p class="eyebrow">09 / RESEARCH ENTRY POINTS</p>
-        <h2 id="topic-questions">{{ topicSectionTitles['topic-questions'] || '如何从导读进入实际研究' }}</h2>
+        <h2 id="topic-questions">{{ sectionHeading('topic-questions') }}</h2>
         <div class="research-question-grid">
           <article v-for="(item, index) in topicDeepGuide.researchQuestions" :key="item.title" class="research-question-card">
             <span class="question-index">{{ String(index + 1).padStart(2, '0') }}</span><h3>{{ item.title }}</h3><p>{{ item.detail }}</p>
@@ -459,7 +535,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section v-if="topicDeepGuide" class="topic-section topic-source-notes" aria-labelledby="topic-source-notes">
         <p class="eyebrow">10 / SOURCE NOTES</p>
-        <h2 id="topic-source-notes">{{ topicSectionTitles['topic-source-notes'] || '关系式与方法的参考依据' }}</h2>
+        <h2 id="topic-source-notes">{{ sectionHeading('topic-source-notes') }}</h2>
         <p class="section-intro">{{ sectionCopy.sourcesIntro }}</p>
         <div class="topic-source-grid">
           <a v-for="item in topicDeepGuide.references" :key="item.url" :href="item.url" target="_blank" rel="noopener noreferrer" class="topic-source-card">
@@ -470,7 +546,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section class="topic-section topic-papers-section" aria-labelledby="topic-papers">
         <p class="eyebrow">11 / SELECTED PAPERS</p>
-        <h2 id="topic-papers">{{ topicSectionTitles['topic-papers'] || '相关代表论文' }}</h2>
+        <h2 id="topic-papers">{{ sectionHeading('topic-papers') }}</h2>
         <div class="topic-papers-head">
           <p class="section-intro">{{ sectionCopy.papersIntro }}</p>
           <router-link v-if="topic" class="topic-archive-link" :to="`/publications?category=${topicCategoryId}`">
@@ -525,11 +601,11 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 
       <section v-if="topicDetail" class="topic-section topic-resource-section" aria-labelledby="topic-resources">
         <p class="eyebrow">12 / RESEARCH LINKS</p>
-        <h2 id="topic-resources">{{ topicSectionTitles['topic-resources'] || '本方向常用的专业资源' }}</h2>
+        <h2 id="topic-resources">{{ sectionHeading('topic-resources') }}</h2>
         <p class="section-intro">{{ sectionCopy.resourcesIntro }}</p>
         <div class="topic-resource-grid">
           <a v-for="resource in topicResources" :key="resource.id" class="topic-resource-card" :href="resource.url" target="_blank" rel="noopener noreferrer">
-            <span class="resource-category">{{ resource.category }}</span>
+            <span class="resource-category">{{ resourceCategoryLabel(resource.category) }}</span>
             <strong>{{ resource.name }} <span aria-hidden="true">↗</span></strong>
             <p>{{ isEn ? (resourceDescriptionsEn[resource.id] || resource.description) : resource.description }}</p>
           </a>

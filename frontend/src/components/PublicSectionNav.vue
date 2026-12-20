@@ -27,7 +27,23 @@ const sections = computed(() => baseSections
 
 const activeId = ref('top')
 const isOpen = ref(false)
+const navRootRef = ref(null)
+const toggleRef = ref(null)
 let animationFrame = 0
+
+function onNavKeydown(event) {
+  if (event.key === 'Escape' && isOpen.value) {
+    isOpen.value = false
+    toggleRef.value?.focus?.()
+  }
+}
+
+function onNavPointerDown(event) {
+  if (!isOpen.value) return
+  if (navRootRef.value && !navRootRef.value.contains(event.target)) {
+    isOpen.value = false
+  }
+}
 
 function updateActiveSection() {
   if (typeof window === 'undefined') return
@@ -71,6 +87,8 @@ onMounted(() => {
   window.addEventListener('resize', scheduleActiveSectionUpdate, { passive: true })
   window.addEventListener('popstate', scheduleActiveSectionUpdate)
   window.addEventListener('hashchange', scheduleActiveSectionUpdate)
+  document.addEventListener('keydown', onNavKeydown)
+  document.addEventListener('pointerdown', onNavPointerDown)
   scheduleActiveSectionUpdate()
 })
 
@@ -80,15 +98,18 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleActiveSectionUpdate)
   window.removeEventListener('popstate', scheduleActiveSectionUpdate)
   window.removeEventListener('hashchange', scheduleActiveSectionUpdate)
+  document.removeEventListener('keydown', onNavKeydown)
+  document.removeEventListener('pointerdown', onNavPointerDown)
   if (animationFrame) window.cancelAnimationFrame(animationFrame)
 })
 </script>
 
 <template>
   <Teleport to="body">
-    <aside class="public-section-nav" :class="{ 'public-section-nav--art-clear': keepArtClear }" :aria-label="t('sectionNav.ariaLabel')">
+    <aside ref="navRootRef" class="public-section-nav" :class="{ 'public-section-nav--art-clear': keepArtClear }" :aria-label="t('sectionNav.ariaLabel')">
     <span class="public-section-nav__title" aria-hidden="true">{{ t('sectionNav.title') }}</span>
     <button
+      ref="toggleRef"
       class="public-section-nav__toggle"
       type="button"
       :aria-expanded="isOpen"

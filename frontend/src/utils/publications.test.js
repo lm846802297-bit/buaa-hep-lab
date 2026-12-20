@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { extractJournalCounts, filterPublications, matchesAuthorFilter, publicationBibtex, publicationRis, citationText } from './publications'
+import { extractJournalCounts, filterPublications, matchesAuthorFilter, publicationBibtex, publicationCsv,
+  publicationRis, citationText } from './publications'
 import { publications, featuredPublications, publicationCategories, directions } from '../content/lab'
 import { DEMO_ARXIV_PAPERS, DEMO_BASE_DATE_STR, DEMO_BOOKS, DEMO_LIBRARY_PAPERS, DEMO_PAPER_CATALOG, DEMO_RESOURCES_CATEGORIES, DEMO_SEMINARS } from '../mock/demoData'
 
@@ -148,5 +149,29 @@ describe('Wave 6 bibliography filtering and RIS export', () => {
     const prefixed = filterPublications(publications, { query: 'arXiv:2506.10673' })
     expect(prefixed).toHaveLength(1)
     expect(prefixed[0].id).toBe('2506.10673')
+  })
+})
+
+describe('publicationCsv', () => {
+  it('emits UTF-8 BOM, RFC 4180 escaped cells, and expected headers', () => {
+    const csv = publicationCsv([
+      {
+        id: '2601.12345',
+        year: '2026',
+        status: 'published',
+        title: 'Dark Matter, "Axions" and Precision Bounds',
+        authors: ['Xiao-Ping Wang', 'Jia Liu'],
+        journal: 'JHEP 04 (2026) 001',
+        doi: '10.1007/JHEP04(2026)001',
+        categories: ['dark', 'precision'],
+        featured: true,
+        source_url: 'https://arxiv.org/abs/2601.12345',
+        inspire_url: 'https://inspirehep.net/literature/12345',
+      },
+    ])
+    expect(csv.startsWith('\uFEFFarxiv_id,year,status,title,authors,venue,doi,category,featured,arxiv_url,inspire_url,pdf_url\n')).toBe(true)
+    expect(csv).toContain('"Dark Matter, ""Axions"" and Precision Bounds"')
+    expect(csv).toContain('Xiao-Ping Wang; Jia Liu')
+    expect(csv).toContain('https://arxiv.org/pdf/2601.12345')
   })
 })

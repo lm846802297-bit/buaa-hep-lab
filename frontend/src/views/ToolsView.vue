@@ -294,11 +294,12 @@ const categories = computed(() => {
 })
 
 const visibleTools = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const tokens = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return mergedTools.value.filter(item => {
     if (categoryFilter.value !== 'all' && item.category !== categoryFilter.value) return false
-    if (!q) return true
-    return `${item.name} ${item.categoryLabel} ${item.description} ${item.url}`.toLowerCase().includes(q)
+    if (!tokens.length) return true
+    const haystack = `${item.name} ${item.category} ${item.categoryLabel} ${item.description} ${item.url}`.toLowerCase()
+    return tokens.every(token => haystack.includes(token))
   })
 })
 
@@ -333,11 +334,32 @@ function updateTitle() {
   })
 }
 
-const validCalcTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv'])
+const calcTabOrder = ['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv']
+const validCalcTabs = new Set(calcTabOrder)
+
+function onCalcTabKeydown(event) {
+  const idx = calcTabOrder.indexOf(calcTab.value)
+  if (idx === -1) return
+  let nextIdx = -1
+  if (event.key === 'ArrowRight') nextIdx = (idx + 1) % calcTabOrder.length
+  else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + calcTabOrder.length) % calcTabOrder.length
+  else if (event.key === 'Home') nextIdx = 0
+  else if (event.key === 'End') nextIdx = calcTabOrder.length - 1
+  if (nextIdx === -1) return
+  event.preventDefault()
+  calcTab.value = calcTabOrder[nextIdx]
+  const tabs = event.currentTarget?.querySelectorAll?.('[role="tab"]')
+  tabs?.[nextIdx]?.focus?.()
+}
 
 function applyToolsQuery(source) {
   const tabParam = readQueryParam(source, 'tab')
+  const catParam = readQueryParam(source, 'cat')
+  const qParam = readQueryParam(source, 'q')
   calcTab.value = tabParam && validCalcTabs.has(tabParam) ? tabParam : 'units'
+  const validCats = new Set(categories.value.map(c => c.id))
+  categoryFilter.value = catParam && validCats.has(catParam) ? catParam : 'all'
+  query.value = qParam || ''
 }
 
 if (hasQueryKeys(route?.query)) {
@@ -349,6 +371,10 @@ function syncCalcTabUrl() {
   const params = new URLSearchParams(window.location.search)
   if (calcTab.value === 'units') params.delete('tab')
   else params.set('tab', calcTab.value)
+  if (categoryFilter.value === 'all') params.delete('cat')
+  else params.set('cat', categoryFilter.value)
+  if (!query.value.trim()) params.delete('q')
+  else params.set('q', query.value.trim())
   const qs = params.toString()
   const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
   replaceUrlPreservingState(nextUrl)
@@ -383,7 +409,7 @@ if (route) {
     applyToolsQuery(route.query)
   })
 }
-watch(calcTab, syncCalcTabUrl)
+watch([calcTab, categoryFilter, query], syncCalcTabUrl)
 watch(locale, updateTitle)
 </script>
 
@@ -466,7 +492,7 @@ watch(locale, updateTitle)
           <h2>{{ t('toolsPage.calcHeading') }}</h2>
           <p class="section-intro">{{ t('toolsPage.calcIntro') }}</p>
         </div>
-        <div class="calc-tabs" role="tablist" :aria-label="t('toolsPage.calcHeading')">
+        <div class="calc-tabs" role="tablist" :aria-label="t('toolsPage.calcHeading')" @keydown="onCalcTabKeydown">
           <button
             type="button"
             role="tab"
@@ -538,7 +564,7 @@ watch(locale, updateTitle)
           <h3>{{ t('toolsPage.calcEnergyHeading') }}</h3>
           <div class="calc-input-row">
             <input v-model="energyValue" type="text" inputmode="decimal" :aria-label="t('toolsPage.calcEnergyHeading')" />
-            <select v-model="energyUnit" aria-label="Energy unit">
+            <select v-model="energyUnit" :aria-label="isEn ? 'Energy unit' : '能量单位'">
               <option value="eV">eV</option>
               <option value="keV">keV</option>
               <option value="MeV">MeV</option>
@@ -572,7 +598,7 @@ watch(locale, updateTitle)
           <h3>{{ t('toolsPage.calcWidthHeading') }}</h3>
           <div class="calc-input-row">
             <input v-model="widthValue" type="text" inputmode="decimal" :aria-label="t('toolsPage.calcWidthHeading')" />
-            <select v-model="widthUnit" aria-label="Decay width unit">
+            <select v-model="widthUnit" :aria-label="isEn ? 'Decay width unit' : '衰变宽度单位'">
               <option value="eV">eV</option>
               <option value="keV">keV</option>
               <option value="MeV">MeV</option>
@@ -604,7 +630,7 @@ watch(locale, updateTitle)
           <h3>{{ t('toolsPage.calcXsecHeading') }}</h3>
           <div class="calc-input-row">
             <input v-model="xsecValue" type="text" inputmode="decimal" :aria-label="t('toolsPage.calcXsecHeading')" />
-            <select v-model="xsecUnit" aria-label="Cross section unit">
+            <select v-model="xsecUnit" :aria-label="isEn ? 'Cross section unit' : '散射截面单位'">
               <option value="pb">pb</option>
               <option value="fb">fb</option>
               <option value="mb">mb</option>

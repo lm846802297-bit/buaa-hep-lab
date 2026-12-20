@@ -19,9 +19,26 @@ const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 
 const showBackTop = ref(false)
+const headerRef = ref(null)
+const menuToggleRef = ref(null)
 
-function closeMenu() {
+function closeMenu(restoreFocus = false) {
+  if (!menuOpen.value) return
   menuOpen.value = false
+  if (restoreFocus) menuToggleRef.value?.focus?.()
+}
+
+function onDocumentKeydown(event) {
+  if (event.key === 'Escape' && menuOpen.value) {
+    closeMenu(true)
+  }
+}
+
+function onDocumentPointerDown(event) {
+  if (!menuOpen.value) return
+  if (headerRef.value && !headerRef.value.contains(event.target)) {
+    closeMenu(false)
+  }
 }
 
 function onScroll() {
@@ -39,19 +56,24 @@ onMounted(() => {
   if (typeof window === 'undefined') return
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('keydown', onDocumentKeydown)
+  document.addEventListener('pointerdown', onDocumentPointerDown)
 })
 
 onBeforeUnmount(() => {
   if (typeof window === 'undefined') return
   window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('keydown', onDocumentKeydown)
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
 })
 </script>
 
 <template>
-  <header class="public-subpage-header">
-    <PublicBrand href="/" variant="worldline" @click="closeMenu" />
+  <header ref="headerRef" class="public-subpage-header">
+    <PublicBrand href="/" variant="worldline" @click="closeMenu(false)" />
 
     <button
+      ref="menuToggleRef"
       type="button"
       class="subpage-menu-toggle"
       :aria-expanded="menuOpen"
