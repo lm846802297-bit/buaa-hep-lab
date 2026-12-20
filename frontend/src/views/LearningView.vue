@@ -13,6 +13,21 @@ const topicMatches = computed(() => searchLearning(learningTopics, query.value))
 const sourceMatches = computed(() => searchLearning(learningSources, query.value, resourceCategory.value))
 const resourceCategories = [...new Set(learningSources.map(source => source.category))]
 const base = import.meta.env.BASE_URL
+const copiedCodeId = ref('')
+function openRecommendedCalculator(tab) {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: tab || 'units' } }))
+}
+async function copySectionCode(sectionId, code) {
+  if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(code)
+    copiedCodeId.value = sectionId
+    setTimeout(() => { if (copiedCodeId.value === sectionId) copiedCodeId.value = '' }, 2000)
+  } catch {
+    copiedCodeId.value = ''
+  }
+}
 onMounted(() => { if (route.params.topic) heading.value?.focus({ preventScroll: true }) })
 watch(() => route.params.topic, async (_, previous) => {
   if (typeof document !== 'undefined') document.title = `${selected.value?.title || '学习与计算'} | 组内学习指南`
@@ -36,13 +51,13 @@ watch(() => route.params.topic, async (_, previous) => {
         <p v-if="!topicMatches.length" role="status">没有匹配的专题。当前正文仍保留，可清除搜索重新选择。</p>
       </aside>
       <article v-if="selected" id="study-notes" class="learning-article">
-        <header><span class="eyebrow">{{ selected.level }}</span><h2 ref="heading" tabindex="-1">{{ selected.title }}</h2><p>{{ selected.summary }}</p><p class="learning-prerequisites">前置知识：{{ selected.prerequisites }}</p><button class="button secondary" type="button" @click="downloadText(topicMarkdown(selected), selected.id + '-study-note.md')">下载本篇笔记</button></header>
+        <header><span class="eyebrow">{{ selected.level }}</span><h2 ref="heading" tabindex="-1">{{ selected.title }}</h2><p>{{ selected.summary }}</p><p class="learning-prerequisites">前置知识：{{ selected.prerequisites }}</p><div class="article-actions"><button class="button primary" type="button" @click="openRecommendedCalculator(selected.recommendedToolTab)">在物理计算抽屉中验证</button><button class="button secondary" type="button" @click="downloadText(topicMarkdown(selected), selected.id + '-study-note.md')">下载本篇笔记</button></div></header>
         <section class="learning-goals"><h3>学习目标</h3><ul><li v-for="goal in selected.goals" :key="goal">{{ goal }}</li></ul></section>
         <nav class="article-toc" aria-label="当前专题目录"><a v-for="section in selected.sections" :key="section.id" :href="'#note-' + section.id">{{ section.title }}</a><a href="#note-assumptions">假设与适用范围</a></nav>
         <section v-for="section in selected.sections" :id="'note-' + section.id" :key="section.id" class="learning-section">
           <h3>{{ section.title }}</h3><p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
           <StudyFormula v-for="formula in section.formulas || []" :key="formula.label" :formula="formula"><template #loading><pre class="formula-loading">{{ formula.latex }}</pre></template></StudyFormula>
-          <pre v-if="section.code" class="learning-code" tabindex="0" aria-label="FeynCalc 本机运行示例"><code>{{ section.code }}</code></pre>
+          <div v-if="section.code" class="learning-code-wrap"><div class="learning-code-bar"><span>可执行校验代码</span><button type="button" class="code-copy-btn" @click="copySectionCode(section.id, section.code)">{{ copiedCodeId === section.id ? '已复制代码' : '复制代码' }}</button></div><pre class="learning-code" tabindex="0" aria-label="本机运行示例代码"><code>{{ section.code }}</code></pre></div>
           <div class="section-sources"><span>本节参考</span><a v-for="id in section.sources" :key="id" :href="sourceById(id).url" target="_blank" rel="noopener noreferrer">{{ sourceById(id).name }} ↗</a></div>
         </section>
         <section id="note-assumptions" class="learning-assumptions"><h3>假设、近似与适用范围</h3><ul><li v-for="assumption in selected.assumptions" :key="assumption">{{ assumption }}</li></ul></section>
@@ -71,7 +86,7 @@ p { color:var(--soft); line-height:1.85; } .eyebrow { color:var(--muted); font-s
 .learning-layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:28px; align-items:start; }
 .learning-topic-panel { border:1px solid var(--line); border-radius:20px; background:var(--panel-solid); padding:20px; } .learning-topic-panel h2 { font-size:19px; } .learning-topic-panel>p { font-size:13px; margin:10px 0; }
 .learning-topic { display:flex; flex-direction:column; gap:6px; border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; } .learning-topic span { color:var(--muted); font-size:12px; } .learning-topic strong { font-size:15px; font-weight:400; } .learning-topic.selected { background:var(--raised); border-color:var(--accent); } .learning-topic.selected strong::before { content:'当前 · '; color:var(--accent); }
-.learning-article { min-width:0; background:var(--panel-solid); border:1px solid var(--line); border-radius:20px; padding:28px; } .learning-article header h2 { margin:10px 0 16px; } .learning-article header .button { margin-top:18px; } .learning-prerequisites { margin-top:16px; font-size:14px; color:var(--muted); }
+.learning-article { min-width:0; background:var(--panel-solid); border:1px solid var(--line); border-radius:20px; padding:28px; } .learning-article header h2 { margin:10px 0 16px; } .article-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; } .learning-code-wrap { margin:20px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); } .learning-code-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); } .code-copy-btn { padding:4px 10px; border-radius:6px; border:1px solid var(--line); background:var(--panel-solid); color:var(--accent); font-size:12px; cursor:pointer; } .learning-code-wrap .learning-code { margin:0; border:0; border-radius:0; } .learning-prerequisites { margin-top:16px; font-size:14px; color:var(--muted); }
 .learning-goals { margin:28px 0; } ul,ol { padding-left:22px; color:var(--soft); line-height:1.9; } li+li { margin-top:8px; } .article-toc { display:flex; flex-wrap:wrap; gap:8px 18px; padding:16px 0; border-block:1px solid var(--line); } .article-toc a { padding:8px 0; font-size:14px; color:var(--accent); }
 .learning-section { padding-top:32px; } .learning-section h3 { margin-bottom:14px; } .learning-section p+p { margin-top:14px; } .learning-code { margin:20px 0; background:var(--surface); border:1px solid var(--line); padding:16px; border-radius:12px; overflow-x:auto; font-size:13px; color:var(--soft); } .formula-loading { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
 .section-sources { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:18px; font-size:13px; } .section-sources span { color:var(--muted); } .section-sources a { color:var(--accent); overflow-wrap:anywhere; }

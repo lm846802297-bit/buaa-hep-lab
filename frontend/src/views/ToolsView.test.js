@@ -24,6 +24,7 @@ describe('ToolsView (/tools)', () => {
     expect(htmlZh).toContain('checklist-item')
     expect(htmlZh).toContain('高能物理自然单位换算与 arXiv 速查')
     expect(htmlZh).toContain('Higgs (125.1 GeV)')
+    expect(htmlZh).toContain('运动学与暗物质反冲')
     expect(htmlZh).toContain('相变引力波峰频')
     expect(htmlZh).toContain('对撞机显著性 Z_A')
 
@@ -32,6 +33,7 @@ describe('ToolsView (/tools)', () => {
     expect(htmlEn).toContain('HEP Toolkits &amp; Reproducible Research Checklist')
     expect(htmlEn).toContain('Copy Markdown Checklist')
     expect(htmlEn).toContain('Interactive HEP Natural Units &amp; arXiv Lookup')
+    expect(htmlEn).toContain('Kinematics &amp; DM Recoil')
     expect(htmlEn).toContain('Phase-Transition GW')
     expect(htmlEn).toContain('Collider Significance')
     setLocale('zh')

@@ -280,3 +280,155 @@ export function estimateColliderSignificance({
     tierLabelZh,
   }
 }
+/**
+ * Standard direct-detection nuclear targets (PDG / IUPAC atomic mass unit u = 0.93149410242 GeV/c^2).
+ */
+export const DM_NUCLEAR_TARGETS = Object.freeze([
+  { id: 'Xe', label: 'Xe-131 (122.0 GeV)', labelZh: '氙 Xe-131 (122.0 GeV)', massGeV: 122.0, A: 131 },
+  { id: 'Ar', label: 'Ar-40 (37.2 GeV)', labelZh: '氩 Ar-40 (37.2 GeV)', massGeV: 37.2, A: 40 },
+  { id: 'Ge', label: 'Ge-73 (68.0 GeV)', labelZh: '锗 Ge-73 (68.0 GeV)', massGeV: 68.0, A: 73 },
+  { id: 'Si', label: 'Si-28 (26.1 GeV)', labelZh: '硅 Si-28 (26.1 GeV)', massGeV: 26.1, A: 28 },
+  { id: 'Na', label: 'Na-23 (21.4 GeV)', labelZh: '钠 Na-23 (21.4 GeV)', massGeV: 21.4, A: 23 },
+])
+
+/**
+ * Exact relativistic two-body decay kinematics M -> m1 + m2 (PDG Kinematics §49.4)
+ * plus lab-frame displaced decay length L_lab = beta * gamma * c * tau for LLPs.
+ */
+export function computeTwoBodyKinematics({
+  parentGeV,
+  child1GeV = 0,
+  child2GeV = 0,
+  boostGamma = 1,
+  properCtauMm = 0,
+}) {
+  const M = Number(parentGeV)
+  const m1 = Number(child1GeV)
+  const m2 = Number(child2GeV)
+  const gamma = Number(boostGamma)
+  const ctauMm = Number(properCtauMm)
+
+  if (
+    !Number.isFinite(M) || M <= 0 ||
+    !Number.isFinite(m1) || m1 < 0 ||
+    !Number.isFinite(m2) || m2 < 0 ||
+    !Number.isFinite(gamma) || gamma < 1 ||
+    !Number.isFinite(ctauMm) || ctauMm < 0
+  ) {
+    return null
+  }
+
+  const thresholdGeV = m1 + m2
+  if (M <= thresholdGeV) {
+    return {
+      allowed: false,
+      thresholdGeV,
+      deficitGeV: thresholdGeV - M,
+    }
+  }
+
+  const mSq = M * M
+  const sumSq = thresholdGeV * thresholdGeV
+  const diffSq = (m1 - m2) * (m1 - m2)
+  const kallen = (mSq - sumSq) * (mSq - diffSq)
+  const pStarGeV = Math.sqrt(Math.max(0, kallen)) / (2 * M)
+  const e1GeV = (mSq + m1 * m1 - m2 * m2) / (2 * M)
+  const e2GeV = (mSq + m2 * m2 - m1 * m1) / (2 * M)
+  const beta1 = e1GeV > 0 ? pStarGeV / e1GeV : 0
+  const beta2 = e2GeV > 0 ? pStarGeV / e2GeV : 0
+  const gamma1 = m1 > 0 ? e1GeV / m1 : Infinity
+  const gamma2 = m2 > 0 ? e2GeV / m2 : Infinity
+
+  const parentBeta = Math.sqrt(Math.max(0, 1 - 1 / (gamma * gamma)))
+  const labDecayMm = parentBeta * gamma * ctauMm
+
+  return {
+    allowed: true,
+    thresholdGeV,
+    kallen,
+    pStarGeV,
+    e1GeV,
+    e2GeV,
+    beta1,
+    beta2,
+    gamma1,
+    gamma2,
+    parentBeta,
+    labDecayMm,
+    labDecayM: labDecayMm * 1e-3,
+  }
+}
+
+/**
+ * Compute minimum dark-matter velocity v_min for elastic (delta = 0) or
+ * inelastic (delta != 0) nuclear recoil scattering chi + N -> chi' + N
+ * (Bramante et al., PRD 94 (2016) 115026; Baudis et al., arXiv:1309.0825).
+ */
+export function computeInelasticDmRecoil({
+  dmMassGeV,
+  targetMassGeV = 122.0,
+  recoilKeV = 20,
+  deltaKeV = 0,
+  vEscKmS = 544,
+  vEarthKmS = 232,
+}) {
+  const mChi = Number(dmMassGeV)
+  const mN = Number(targetMassGeV)
+  const erKeV = Number(recoilKeV)
+  const dKeV = Number(deltaKeV)
+  const vEsc = Number(vEscKmS)
+  const vEarth = Number(vEarthKmS)
+
+  if (
+    !Number.isFinite(mChi) || mChi <= 0 ||
+    !Number.isFinite(mN) || mN <= 0 ||
+    !Number.isFinite(erKeV) || erKeV <= 0 ||
+    !Number.isFinite(dKeV) ||
+    !Number.isFinite(vEsc) || vEsc <= 0 ||
+    !Number.isFinite(vEarth) || vEarth < 0
+  ) {
+    return null
+  }
+
+  const cKmS = HEP_CONSTANTS.C_M_PER_S / 1000
+  const muGeV = (mChi * mN) / (mChi + mN)
+  const erGeV = erKeV * 1e-6
+  const deltaGeV = dKeV * 1e-6
+  const qGeV = Math.sqrt(2 * mN * erGeV)
+  const qMeV = qGeV * 1e3
+
+  const vMinC = Math.abs((mN * erGeV) / muGeV + deltaGeV) / qGeV
+  const vMinKmS = vMinC * cKmS
+  const vMaxKmS = vEsc + vEarth
+  const vMaxC = vMaxKmS / cKmS
+  const deltaMaxKeV = 0.5 * muGeV * vMaxC * vMaxC * 1e6
+  const optimalRecoilKeV = dKeV > 0 ? (muGeV / mN) * dKeV : 0
+  const vMinOptKmS = dKeV > 0 ? Math.sqrt((2 * deltaGeV) / muGeV) * cKmS : 0
+
+  let statusId = 'accessible'
+  let statusLabel = 'Accessible in Galactic Halo (v_min < v_esc + v_E)'
+  let statusLabelZh = '银河系暗晕运动学可达（v_min < v_esc + v_E）'
+  if (vMinKmS > vMaxKmS) {
+    statusId = 'blocked'
+    statusLabel = 'Above Galactic Escape Cutoff (v_min > v_esc + v_E)'
+    statusLabelZh = '超出银河系逃逸速度上限（运动学禁戒）'
+  } else if (vMinKmS > vEarth + vEsc * 0.75) {
+    statusId = 'tail'
+    statusLabel = 'High-Velocity Halo Tail (Strong Suppression)'
+    statusLabelZh = '落入高速尾部（受暗晕速度分布显著压低）'
+  }
+
+  return {
+    muGeV,
+    qMeV,
+    vMinC,
+    vMinKmS,
+    vMaxKmS,
+    deltaMaxKeV,
+    optimalRecoilKeV,
+    vMinOptKmS,
+    statusId,
+    statusLabel,
+    statusLabelZh,
+  }
+}

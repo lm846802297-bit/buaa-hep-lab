@@ -3,6 +3,9 @@ import {
   HEP_CONSTANTS,
   convertCrossSection,
   convertDecayWidth,
+  DM_NUCLEAR_TARGETS,
+  computeInelasticDmRecoil,
+  computeTwoBodyKinematics,
   convertEnergyScale,
   estimateColliderSignificance,
   estimateFoptGwPeak,
@@ -124,5 +127,72 @@ describe('Collider event yield and Cowan-Cranmer-Gross-Vitells Asimov significan
     expect(estimateColliderSignificance({ signalFb: -1, backgroundFb: 1, luminosityFbInv: 300 })).toBeNull()
     expect(estimateColliderSignificance({ signalFb: 1, backgroundFb: 1, luminosityFbInv: 300, efficiency: 1.5 })).toBeNull()
     expect(estimateColliderSignificance({ signalFb: 1, backgroundFb: 1, luminosityFbInv: 300, bgSystPercent: 100 })).toBeNull()
+  })
+})
+describe('Two-body relativistic decay kinematics and LLP lab decay length', () => {
+  it('computes exact center-of-mass momentum and daughter energies for Higgs -> b bbar / W W*', () => {
+    const res = computeTwoBodyKinematics({
+      parentGeV: 125.1,
+      child1GeV: 4.18,
+      child2GeV: 4.18,
+      boostGamma: 5,
+      properCtauMm: 100,
+    })
+    expect(res).not.toBeNull()
+    expect(res.allowed).toBe(true)
+    expect(res.e1GeV).toBeCloseTo(62.55, 6)
+    expect(res.e2GeV).toBeCloseTo(62.55, 6)
+    expect(res.pStarGeV).toBeCloseTo(Math.sqrt(62.55 ** 2 - 4.18 ** 2), 6)
+    expect(res.beta1).toBeLessThan(1)
+    // Lab decay length = sqrt(1 - 1/25) * 5 * 100 mm = sqrt(24) * 100 mm ~= 489.898 mm
+    expect(res.labDecayMm).toBeCloseTo(Math.sqrt(24) * 100, 4)
+  })
+
+  it('flags kinematically forbidden decays below threshold instead of taking negative square roots', () => {
+    const forbidden = computeTwoBodyKinematics({ parentGeV: 125.1, child1GeV: 80.4, child2GeV: 80.4 })
+    expect(forbidden).not.toBeNull()
+    expect(forbidden.allowed).toBe(false)
+    expect(forbidden.thresholdGeV).toBeCloseTo(160.8, 6)
+    expect(forbidden.deficitGeV).toBeCloseTo(35.7, 6)
+    expect(computeTwoBodyKinematics({ parentGeV: -10, child1GeV: 1, child2GeV: 1 })).toBeNull()
+  })
+})
+
+describe('Elastic and inelastic dark matter nuclear recoil kinematics', () => {
+  it('reduces cleanly to elastic v_min = sqrt(m_N E_R / (2 mu^2)) when delta = 0', () => {
+    const xe = DM_NUCLEAR_TARGETS.find(t => t.id === 'Xe')
+    const res = computeInelasticDmRecoil({
+      dmMassGeV: 100,
+      targetMassGeV: xe.massGeV,
+      recoilKeV: 20,
+      deltaKeV: 0,
+    })
+    expect(res).not.toBeNull()
+    const mu = (100 * xe.massGeV) / (100 + xe.massGeV)
+    const expectedVminKmS = Math.sqrt((xe.massGeV * 20e-6) / (2 * mu * mu)) * (HEP_CONSTANTS.C_M_PER_S / 1000)
+    expect(res.muGeV).toBeCloseTo(mu, 6)
+    expect(res.vMinKmS).toBeCloseTo(expectedVminKmS, 4)
+    expect(res.statusId).toBe('accessible')
+  })
+
+  it('identifies endothermic inelastic optimal recoil energy and Galactic escape velocity cutoff', () => {
+    const accessible = computeInelasticDmRecoil({
+      dmMassGeV: 100,
+      targetMassGeV: 122.0,
+      recoilKeV: 50,
+      deltaKeV: 100,
+    })
+    expect(accessible.optimalRecoilKeV).toBeCloseTo((accessible.muGeV / 122.0) * 100, 5)
+    expect(accessible.vMinKmS).toBeLessThan(accessible.vMaxKmS)
+
+    const blocked = computeInelasticDmRecoil({
+      dmMassGeV: 100,
+      targetMassGeV: 122.0,
+      recoilKeV: 50,
+      deltaKeV: 400,
+    })
+    expect(blocked.vMinKmS).toBeGreaterThan(blocked.vMaxKmS)
+    expect(blocked.statusId).toBe('blocked')
+    expect(computeInelasticDmRecoil({ dmMassGeV: 0, targetMassGeV: 122, recoilKeV: 20 })).toBeNull()
   })
 })

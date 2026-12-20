@@ -202,6 +202,7 @@ try {
         url: `${routeUrl(toolsPath)}#hep-calculator`,
         featureList: [
           'HEP Natural Units & LLP Decay Length Converter (CODATA/PDG)',
+          'Two-Body Decay Kinematics & Elastic/Inelastic Dark Matter Nuclear Recoil Calculator (Xe/Ar/Ge/Si)',
           'First-Order Phase Transition Gravitational Wave Peak Frequency Estimator (Caprini et al.)',
           'Collider Event Yield & Asimov Significance Calculator (Cowan-Cranmer-Gross-Vitells)',
           'arXiv Identifier Parser & BibTeX Stub Generator',

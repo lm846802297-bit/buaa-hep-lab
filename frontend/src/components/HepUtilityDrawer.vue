@@ -2,12 +2,19 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getFocusableElements, trapDialogTabKey } from '../utils/focusTrap'
 import {
+  DM_NUCLEAR_TARGETS,
+  computeInelasticDmRecoil,
+  computeTwoBodyKinematics,
   convertCrossSection,
   convertDecayWidth,
   convertEnergyScale,
+  estimateColliderSignificance,
+  estimateFoptGwPeak,
   formatSci,
   parseArxivInput,
 } from '../utils/hepUnits'
+
+const VALID_TABS = new Set(['units', 'kinematics', 'gw', 'collider', 'arxiv'])
 
 const isOpen = ref(false)
 const activeTab = ref('units')
@@ -15,30 +22,99 @@ const drawerRef = ref(null)
 let previouslyFocused = null
 const isBrowser = typeof document !== 'undefined'
 
-// Energy converter state
+// 1. Natural units state
 const energyValue = ref('125.1')
 const energyUnit = ref('GeV')
 const energyResult = computed(() => convertEnergyScale(energyValue.value, energyUnit.value))
 
-// Decay width converter state
 const widthValue = ref('4.07')
 const widthUnit = ref('MeV')
 const widthResult = computed(() => convertDecayWidth(widthValue.value, widthUnit.value))
 
-// Cross-section converter state
 const xsecValue = ref('1')
 const xsecUnit = ref('pb')
 const xsecResult = computed(() => convertCrossSection(xsecValue.value, xsecUnit.value))
 
-// arXiv quick helper state
+const energyPresets = [
+  { label: 'Higgs 125.1 GeV', value: '125.1', unit: 'GeV' },
+  { label: 'Z 91.19 GeV', value: '91.1876', unit: 'GeV' },
+  { label: 'Top 172.7 GeV', value: '172.69', unit: 'GeV' },
+]
+
+// 2. Two-body kinematics & inelastic DM nuclear recoil state
+const decayParentGeV = ref('125.1')
+const decayChild1GeV = ref('4.18')
+const decayChild2GeV = ref('4.18')
+const decayGamma = ref('5')
+const decayCtauMm = ref('100')
+const twoBodyResult = computed(() => computeTwoBodyKinematics({
+  parentGeV: decayParentGeV.value,
+  child1GeV: decayChild1GeV.value,
+  child2GeV: decayChild2GeV.value,
+  boostGamma: decayGamma.value,
+  properCtauMm: decayCtauMm.value,
+}))
+
+const dmMassGeV = ref('100')
+const dmTargetId = ref('Xe')
+const dmRecoilKeV = ref('50')
+const dmDeltaKeV = ref('100')
+const selectedDmTarget = computed(() => DM_NUCLEAR_TARGETS.find(t => t.id === dmTargetId.value) || DM_NUCLEAR_TARGETS[0])
+const dmRecoilResult = computed(() => computeInelasticDmRecoil({
+  dmMassGeV: dmMassGeV.value,
+  targetMassGeV: selectedDmTarget.value.massGeV,
+  recoilKeV: dmRecoilKeV.value,
+  deltaKeV: dmDeltaKeV.value,
+}))
+
+// 3. FOPT Gravitational Wave peak frequency state
+const gwTempGeV = ref('100')
+const gwBetaOverH = ref('100')
+const gwWallVelocity = ref('0.9')
+const gwGStar = ref('106.75')
+const gwResult = computed(() => estimateFoptGwPeak({
+  tempGeV: gwTempGeV.value,
+  betaOverH: gwBetaOverH.value,
+  wallVelocity: gwWallVelocity.value,
+  gStar: gwGStar.value,
+}))
+const gwPresets = [
+  { label: 'EWPT (100 GeV)', temp: '100', beta: '100', vw: '0.9', g: '106.75' },
+  { label: '强电弱 (150 GeV)', temp: '150', beta: '30', vw: '0.95', g: '106.75' },
+  { label: '暗区/QCD (0.15 GeV)', temp: '0.15', beta: '10', vw: '0.9', g: '15' },
+  { label: 'TeV BSM (2 TeV)', temp: '2000', beta: '300', vw: '0.9', g: '106.75' },
+]
+
+// 4. Collider Asimov significance state
+const colSigFb = ref('0.25')
+const colBkgFb = ref('2.0')
+const colLumiFbInv = ref('300')
+const colEff = ref('0.65')
+const colSystPct = ref('5')
+const colliderResult = computed(() => estimateColliderSignificance({
+  signalFb: colSigFb.value,
+  backgroundFb: colBkgFb.value,
+  luminosityFbInv: colLumiFbInv.value,
+  efficiency: colEff.value,
+  bgSystPercent: colSystPct.value,
+}))
+const colliderPresets = [
+  { label: 'LHC Run 3', sig: '0.25', bkg: '2.0', lumi: '300', eff: '0.65', syst: '5' },
+  { label: 'HL-LHC', sig: '0.08', bkg: '1.5', lumi: '3000', eff: '0.50', syst: '5' },
+  { label: 'CEPC/FCC-ee', sig: '0.05', bkg: '0.4', lumi: '5600', eff: '0.70', syst: '1' },
+  { label: '低本底 LLP', sig: '0.04', bkg: '0.02', lumi: '300', eff: '0.80', syst: '0' },
+]
+
+// 5. arXiv quick helper state
 const arxivInput = ref('2506.10673')
 const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
 const copiedBib = ref(false)
+const copiedSummary = ref(false)
 
 function openDrawer(event) {
   previouslyFocused = typeof document !== 'undefined' ? document.activeElement : null
   const tab = event?.detail?.tab
-  if (tab === 'units' || tab === 'arxiv') activeTab.value = tab
+  if (VALID_TABS.has(tab)) activeTab.value = tab
   isOpen.value = true
   nextTick(() => {
     const focusables = getFocusableElements(drawerRef.value)
@@ -63,6 +139,62 @@ function onKeydown(event) {
   }
   if (event.key === 'Tab') {
     trapDialogTabKey(event, drawerRef.value)
+  }
+}
+
+function buildActiveSummaryMarkdown() {
+  if (activeTab.value === 'units') {
+    const lines = ['### HEP 自然单位换算记录']
+    if (energyResult.value) {
+      lines.push(`- 能标 ${energyValue.value} ${energyUnit.value}: ${formatSci(energyResult.value.GeV)} GeV | λ = ${formatSci(energyResult.value.wavelengthFm)} fm | T = ${formatSci(energyResult.value.tempK)} K`)
+    }
+    if (widthResult.value) {
+      lines.push(`- 宽度 Γ = ${widthValue.value} ${widthUnit.value}: τ = ${formatSci(widthResult.value.lifetimeSec)} s | cτ = ${formatSci(widthResult.value.ctauMm)} mm`)
+    }
+    if (xsecResult.value) {
+      lines.push(`- 截面 ${xsecValue.value} ${xsecUnit.value}: ${formatSci(xsecResult.value.pb)} pb | ${formatSci(xsecResult.value.gevInv2)} GeV⁻² | ${formatSci(xsecResult.value.cm2)} cm²`)
+    }
+    return lines.join('\n')
+  }
+  if (activeTab.value === 'kinematics') {
+    const lines = ['### 两体衰变与暗物质核反冲运动学记录']
+    if (twoBodyResult.value?.allowed) {
+      lines.push(`- 两体衰变 (${decayParentGeV.value} → ${decayChild1GeV.value} + ${decayChild2GeV.value} GeV): p* = ${formatSci(twoBodyResult.value.pStarGeV)} GeV | E1* = ${formatSci(twoBodyResult.value.e1GeV)} GeV | E2* = ${formatSci(twoBodyResult.value.e2GeV)} GeV | L_lab = ${formatSci(twoBodyResult.value.labDecayMm)} mm`)
+    }
+    if (dmRecoilResult.value) {
+      lines.push(`- 暗物质反冲 (mχ=${dmMassGeV.value} GeV, ${selectedDmTarget.value.id}, ER=${dmRecoilKeV.value} keV, δ=${dmDeltaKeV.value} keV): μχN = ${formatSci(dmRecoilResult.value.muGeV)} GeV | q = ${formatSci(dmRecoilResult.value.qMeV)} MeV | v_min = ${formatSci(dmRecoilResult.value.vMinKmS)} km/s (${dmRecoilResult.value.statusLabelZh})`)
+    }
+    return lines.join('\n')
+  }
+  if (activeTab.value === 'gw' && gwResult.value) {
+    return [
+      '### 一阶相变引力波峰频估算（Caprini et al.）',
+      `- 输入: T* = ${gwTempGeV.value} GeV, β/H* = ${gwBetaOverH.value}, vw = ${gwWallVelocity.value}, g* = ${gwGStar.value}`,
+      `- 声波峰频 f_sw = ${formatSci(gwResult.value.fSwHz)} Hz (${formatSci(gwResult.value.fSwMHz)} mHz) | 湍流峰频 f_turb = ${formatSci(gwResult.value.fTurbHz)} Hz`,
+      `- 哈勃尺度 H* = ${formatSci(gwResult.value.hubbleGeV)} GeV | 匹配频段: ${gwResult.value.detectorBandLabelZh}`,
+    ].join('\n')
+  }
+  if (activeTab.value === 'collider' && colliderResult.value) {
+    const r = colliderResult.value
+    return [
+      '### 对撞机事例产额与 Asimov 显著性估算',
+      `- 输入: σ_S = ${colSigFb.value} fb, σ_B = ${colBkgFb.value} fb, L = ${colLumiFbInv.value} fb⁻¹, ε = ${colEff.value}, δ_B = ${colSystPct.value}%`,
+      `- 事例数: S = ${formatSci(r.signalEvents)}, B = ${formatSci(r.backgroundEvents)}, S/B = ${Number.isFinite(r.sOverB) ? formatSci(r.sOverB) : '∞'}`,
+      `- 显著性: Z_A(stat) = ${Number.isFinite(r.zAsimov) ? formatSci(r.zAsimov) : '∞'} σ | Z_A(stat+syst) = ${Number.isFinite(r.zAsimovSyst) ? formatSci(r.zAsimovSyst) : '∞'} σ (${r.tierLabelZh})`,
+    ].join('\n')
+  }
+  return ''
+}
+
+async function copyActiveSummary() {
+  const text = buildActiveSummaryMarkdown()
+  if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedSummary.value = true
+    setTimeout(() => { copiedSummary.value = false }, 2000)
+  } catch {
+    copiedSummary.value = false
   }
 }
 
@@ -106,35 +238,25 @@ onBeforeUnmount(() => {
         <header class="drawer-head">
           <div>
             <span class="drawer-eyebrow">HEP WORKSPACE UTILITY · ℏ = c = kB = 1</span>
-            <h2>高能物理快捷计算抽屉</h2>
+            <h2>高能物理离线计算抽屉</h2>
           </div>
           <button type="button" class="drawer-close" aria-label="关闭工具抽屉" @click="closeDrawer">×</button>
         </header>
 
-        <div class="drawer-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'units'"
-            :class="{ active: activeTab === 'units' }"
-            @click="activeTab = 'units'"
-          >
-            自然单位换算
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'arxiv'"
-            :class="{ active: activeTab === 'arxiv' }"
-            @click="activeTab = 'arxiv'"
-          >
-            arXiv 速查与 BibTeX
-          </button>
+        <div class="drawer-tabs" role="tablist" aria-label="计算模块切换">
+          <button type="button" role="tab" :aria-selected="activeTab === 'units'" :class="{ active: activeTab === 'units' }" @click="activeTab = 'units'">自然单位</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'kinematics'" :class="{ active: activeTab === 'kinematics' }" @click="activeTab = 'kinematics'">运动学与反冲</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'gw'" :class="{ active: activeTab === 'gw' }" @click="activeTab = 'gw'">相变引力波</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'collider'" :class="{ active: activeTab === 'collider' }" @click="activeTab = 'collider'">对撞机 Z_A</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'arxiv'" :class="{ active: activeTab === 'arxiv' }" @click="activeTab = 'arxiv'">arXiv 速查</button>
         </div>
 
         <div v-if="activeTab === 'units'" class="drawer-body">
           <section class="calc-card">
             <h3>能标 / 质量换算</h3>
+            <div class="preset-row">
+              <button v-for="p in energyPresets" :key="p.label" type="button" class="preset-chip" @click="energyValue = p.value; energyUnit = p.unit">{{ p.label }}</button>
+            </div>
             <div class="input-row">
               <input v-model="energyValue" type="number" step="any" min="0" aria-label="能量数值" />
               <select v-model="energyUnit" aria-label="能量单位">
@@ -192,6 +314,125 @@ onBeforeUnmount(() => {
               <div><dt>cm²</dt><dd>{{ formatSci(xsecResult.cm2) }}</dd></div>
             </dl>
           </section>
+
+          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+            {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
+          </button>
+        </div>
+
+        <div v-else-if="activeTab === 'kinematics'" class="drawer-body">
+          <section class="calc-card">
+            <h3>两体衰变运动学与 LLP 实验室衰变长度</h3>
+            <div class="field-grid">
+              <label><span>母粒子 M (GeV)</span><input v-model="decayParentGeV" type="number" step="any" min="0" /></label>
+              <label><span>子粒子 m₁ (GeV)</span><input v-model="decayChild1GeV" type="number" step="any" min="0" /></label>
+              <label><span>子粒子 m₂ (GeV)</span><input v-model="decayChild2GeV" type="number" step="any" min="0" /></label>
+              <label><span>母粒子洛伦兹因子 γ</span><input v-model="decayGamma" type="number" step="any" min="1" /></label>
+              <label class="span-2"><span>固有衰变长度 cτ (mm)</span><input v-model="decayCtauMm" type="number" step="any" min="0" /></label>
+            </div>
+            <dl v-if="twoBodyResult?.allowed" class="result-grid">
+              <div><dt>质心系动量 p* (GeV)</dt><dd>{{ formatSci(twoBodyResult.pStarGeV) }}</dd></div>
+              <div><dt>子粒子能量 E₁* / E₂* (GeV)</dt><dd>{{ formatSci(twoBodyResult.e1GeV) }} / {{ formatSci(twoBodyResult.e2GeV) }}</dd></div>
+              <div><dt>子粒子速度 β₁* / β₂*</dt><dd>{{ formatSci(twoBodyResult.beta1, 3) }} / {{ formatSci(twoBodyResult.beta2, 3) }}</dd></div>
+              <div><dt>实验室衰变长度 βγcτ (mm)</dt><dd>{{ formatSci(twoBodyResult.labDecayMm) }}</dd></div>
+            </dl>
+            <p v-else-if="twoBodyResult && !twoBodyResult.allowed" class="warn-text">
+              运动学禁戒：M ≤ m₁ + m₂（阈值 {{ formatSci(twoBodyResult.thresholdGeV) }} GeV，缺口 {{ formatSci(twoBodyResult.deficitGeV) }} GeV）。
+            </p>
+            <p v-else class="hint-text">请输入合法质量与洛伦兹因子（M &gt; 0, m₁, m₂ ≥ 0, γ ≥ 1）。</p>
+          </section>
+
+          <section class="calc-card">
+            <h3>弹性 / 非弹性暗物质核反冲最小速度 v_min</h3>
+            <div class="field-grid">
+              <label><span>暗物质质量 mχ (GeV)</span><input v-model="dmMassGeV" type="number" step="any" min="0" /></label>
+              <label>
+                <span>靶核种类</span>
+                <select v-model="dmTargetId" aria-label="直接探测靶核">
+                  <option v-for="t in DM_NUCLEAR_TARGETS" :key="t.id" :value="t.id">{{ t.labelZh }}</option>
+                </select>
+              </label>
+              <label><span>核反冲能 E_R (keV)</span><input v-model="dmRecoilKeV" type="number" step="any" min="0" /></label>
+              <label><span>质量劈裂 δ (keV)</span><input v-model="dmDeltaKeV" type="number" step="any" /></label>
+            </div>
+            <template v-if="dmRecoilResult">
+              <p class="status-pill" :data-status="dmRecoilResult.statusId">{{ dmRecoilResult.statusLabelZh }}</p>
+              <dl class="result-grid">
+                <div><dt>最小速度 v_min (km/s)</dt><dd>{{ formatSci(dmRecoilResult.vMinKmS) }}</dd></div>
+                <div><dt>逃逸截断 v_esc + v_E (km/s)</dt><dd>{{ formatSci(dmRecoilResult.vMaxKmS) }}</dd></div>
+                <div><dt>约化质量 μχN (GeV)</dt><dd>{{ formatSci(dmRecoilResult.muGeV) }}</dd></div>
+                <div><dt>动量转移 q (MeV)</dt><dd>{{ formatSci(dmRecoilResult.qMeV) }}</dd></div>
+                <div><dt>最大可达劈裂 δ_max (keV)</dt><dd>{{ formatSci(dmRecoilResult.deltaMaxKeV) }}</dd></div>
+                <div><dt>最优反冲能 E_R^opt (keV)</dt><dd>{{ formatSci(dmRecoilResult.optimalRecoilKeV) }}</dd></div>
+              </dl>
+            </template>
+            <p v-else class="hint-text">请输入有效质量与反冲能（mχ &gt; 0, E_R &gt; 0）。</p>
+          </section>
+
+          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+            {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
+          </button>
+        </div>
+
+        <div v-else-if="activeTab === 'gw'" class="drawer-body">
+          <section class="calc-card">
+            <h3>一阶相变引力波峰频估算（Caprini et al.）</h3>
+            <div class="preset-row">
+              <button v-for="p in gwPresets" :key="p.label" type="button" class="preset-chip" @click="gwTempGeV = p.temp; gwBetaOverH = p.beta; gwWallVelocity = p.vw; gwGStar = p.g">{{ p.label }}</button>
+            </div>
+            <div class="field-grid">
+              <label><span>相变温度 T* (GeV)</span><input v-model="gwTempGeV" type="number" step="any" min="0" /></label>
+              <label><span>逆持续时间 β / H*</span><input v-model="gwBetaOverH" type="number" step="any" min="0" /></label>
+              <label><span>泡壁速度 vw (0–1)</span><input v-model="gwWallVelocity" type="number" step="any" min="0" max="1" /></label>
+              <label><span>相对论自由度 g*</span><input v-model="gwGStar" type="number" step="any" min="0" /></label>
+            </div>
+            <template v-if="gwResult">
+              <p class="status-pill" :data-status="gwResult.detectorBandId">{{ gwResult.detectorBandLabelZh }}</p>
+              <dl class="result-grid">
+                <div><dt>声波峰频 f_sw (Hz)</dt><dd>{{ formatSci(gwResult.fSwHz) }}</dd></div>
+                <div><dt>声波峰频 f_sw (mHz)</dt><dd>{{ formatSci(gwResult.fSwMHz) }}</dd></div>
+                <div><dt>湍流峰频 f_turb (Hz)</dt><dd>{{ formatSci(gwResult.fTurbHz) }}</dd></div>
+                <div><dt>哈勃尺度 H* (GeV)</dt><dd>{{ formatSci(gwResult.hubbleGeV) }}</dd></div>
+              </dl>
+            </template>
+            <p v-else class="hint-text">请输入合法相变参数：T* &gt; 0, β/H* &gt; 0, 0 &lt; vw ≤ 1, g* &gt; 0。</p>
+          </section>
+
+          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+            {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
+          </button>
+        </div>
+
+        <div v-else-if="activeTab === 'collider'" class="drawer-body">
+          <section class="calc-card">
+            <h3>对撞机事例产额与 Asimov 显著性 Z_A</h3>
+            <div class="preset-row">
+              <button v-for="p in colliderPresets" :key="p.label" type="button" class="preset-chip" @click="colSigFb = p.sig; colBkgFb = p.bkg; colLumiFbInv = p.lumi; colEff = p.eff; colSystPct = p.syst">{{ p.label }}</button>
+            </div>
+            <div class="field-grid">
+              <label><span>信号截面 σ_S (fb)</span><input v-model="colSigFb" type="number" step="any" min="0" /></label>
+              <label><span>本底截面 σ_B (fb)</span><input v-model="colBkgFb" type="number" step="any" min="0" /></label>
+              <label><span>积分亮度 L (fb⁻¹)</span><input v-model="colLumiFbInv" type="number" step="any" min="0" /></label>
+              <label><span>选择效率 ε (0–1)</span><input v-model="colEff" type="number" step="any" min="0" max="1" /></label>
+              <label class="span-2"><span>本底相对系统误差 δ_B (%)</span><input v-model="colSystPct" type="number" step="any" min="0" max="99.9" /></label>
+            </div>
+            <template v-if="colliderResult">
+              <p class="status-pill" :data-status="colliderResult.tierId">{{ colliderResult.tierLabelZh }}</p>
+              <dl class="result-grid">
+                <div><dt>信号事例 S</dt><dd>{{ formatSci(colliderResult.signalEvents) }}</dd></div>
+                <div><dt>本底事例 B</dt><dd>{{ formatSci(colliderResult.backgroundEvents) }}</dd></div>
+                <div><dt>信噪比 S / B</dt><dd>{{ Number.isFinite(colliderResult.sOverB) ? formatSci(colliderResult.sOverB) : '∞' }}</dd></div>
+                <div><dt>高斯近似 S / √B</dt><dd>{{ Number.isFinite(colliderResult.zGauss) ? formatSci(colliderResult.zGauss) : '∞' }}</dd></div>
+                <div><dt>Z_A (仅统计)</dt><dd>{{ Number.isFinite(colliderResult.zAsimov) ? formatSci(colliderResult.zAsimov) : '∞' }} σ</dd></div>
+                <div><dt>Z_A (含系统误差)</dt><dd>{{ Number.isFinite(colliderResult.zAsimovSyst) ? formatSci(colliderResult.zAsimovSyst) : '∞' }} σ</dd></div>
+              </dl>
+            </template>
+            <p v-else class="hint-text">请输入合法截面、亮度与效率参数。</p>
+          </section>
+
+          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+            {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
+          </button>
         </div>
 
         <div v-else class="drawer-body">
@@ -235,7 +476,7 @@ onBeforeUnmount(() => {
 }
 
 .hep-drawer {
-  width: min(460px, 100vw);
+  width: min(500px, 100vw);
   height: 100%;
   background: var(--surface, #ffffff);
   color: var(--text, #162231);
@@ -258,22 +499,23 @@ onBeforeUnmount(() => {
 .drawer-eyebrow {
   display: block;
   font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  color: var(--accent, #245787);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
   margin-bottom: 4px;
 }
 
 .drawer-head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .drawer-close {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid var(--line, rgba(41, 65, 93, 0.22));
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
   background: transparent;
   color: var(--muted);
   font-size: 20px;
@@ -281,88 +523,163 @@ onBeforeUnmount(() => {
 }
 
 .drawer-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--line, rgba(41, 65, 93, 0.14));
 }
 
 .drawer-tabs button {
-  padding: 8px 10px;
+  flex: 1 1 auto;
+  min-width: 82px;
+  padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid var(--line, rgba(41, 65, 93, 0.22));
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.18));
   background: transparent;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--soft, var(--text));
+  font-size: 12.5px;
   cursor: pointer;
 }
 
 .drawer-tabs button.active {
   border-color: var(--accent, #245787);
+  background: color-mix(in srgb, var(--accent, #245787) 14%, transparent);
   color: var(--accent, #245787);
-  background: color-mix(in srgb, var(--accent, #245787) 10%, transparent);
   font-weight: 600;
 }
 
 .drawer-body {
-  padding: 16px 20px 28px;
+  flex: 1 1 auto;
   overflow-y: auto;
+  padding: 16px 20px 28px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .calc-card {
-  padding: 14px 16px;
-  border: 1px solid var(--line, rgba(41, 65, 93, 0.18));
+  padding: 14px;
   border-radius: 12px;
-  background: var(--panel, rgba(244, 246, 250, 0.5));
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.16));
+  background: var(--panel-solid, var(--surface));
 }
 
 .calc-card h3 {
-  margin: 0;
+  margin: 0 0 10px;
   font-size: 14px;
+  font-weight: 600;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.preset-chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  background: var(--surface, #ffffff);
+  color: var(--accent, #245787);
+  font-size: 11.5px;
+  cursor: pointer;
 }
 
 .input-row {
-  display: grid;
-  grid-template-columns: 1fr 96px;
+  display: flex;
   gap: 8px;
+  margin-bottom: 12px;
 }
 
 .input-row input,
 .input-row select,
-.full-input {
+.full-input,
+.field-grid input,
+.field-grid select {
+  width: 100%;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.22));
   background: var(--surface, #ffffff);
   color: var(--text);
-  font-size: 13.5px;
-  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+}
+
+.input-row select {
+  width: 96px;
+  flex: 0 0 auto;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.field-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-grid label.span-2 {
+  grid-column: span 2;
+}
+
+.field-grid span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.status-pill {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent, #245787) 12%, transparent);
+  color: var(--accent, #245787);
+}
+
+.status-pill[data-status="blocked"],
+.status-pill[data-status="below"] {
+  background: color-mix(in srgb, var(--warning, #b45309) 14%, transparent);
+  color: var(--warning, #b45309);
 }
 
 .result-grid {
   margin: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.result-grid div {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.12));
 }
 
 .result-grid dt {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--muted);
+  margin-bottom: 2px;
 }
 
 .result-grid dd {
-  margin: 2px 0 0;
+  margin: 0;
   font-family: var(--font-mono, monospace);
   font-size: 13px;
   font-weight: 600;
+}
+
+.arxiv-result {
+  margin-top: 12px;
 }
 
 .arxiv-links {
@@ -402,9 +719,22 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
+.full-copy {
+  align-self: flex-start;
+}
+
 .hint-text {
   margin: 0;
   font-size: 12.5px;
   color: var(--muted);
+}
+
+.warn-text {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--warning, #b45309);
+  background: color-mix(in srgb, var(--warning, #b45309) 12%, transparent);
 }
 </style>

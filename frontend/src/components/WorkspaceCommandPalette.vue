@@ -36,11 +36,23 @@ const commands = [
   { id: 'nav-style', group: '系统设置', title: '外观与主题风格', subtitle: '/style · 主题色板、背景与字体', to: '/style', keywords: 'style theme font 外观 主题 皮肤' },
   { id: 'nav-account', group: '系统设置', title: '账号与 Zotero 设置', subtitle: '/account · 个人资料与密钥管理', to: '/account', keywords: 'account profile zotero 账号 设置' },
   { id: 'nav-feedback', group: '系统设置', title: '问题反馈与建议', subtitle: '/feedback · 提交使用反馈', to: '/feedback', keywords: 'feedback bug 反馈' },
-  { id: 'act-hep-units', group: '快捷操作', title: '打开高能物理自然单位换算器', subtitle: 'GeV / fm⁻¹ / s⁻¹ / K / pb / cτ 离线换算', action: 'hep-units', keywords: 'units gev pb fm lifetime width 单位 换算 工具' },
-  { id: 'act-hep-arxiv', group: '快捷操作', title: '打开 arXiv ID 速查与 BibTeX 生成', subtitle: '快速解析编号并复制 BibTeX 骨架', action: 'hep-arxiv', keywords: 'arxiv bibtex quick lookup 编号 引用' },
+  { id: 'learn-standard-model', group: '物理学习专题', title: '01 · 标准模型与电弱对称性破缺', subtitle: '/learning/standard-model · 规范群、拉格朗日量与树级质量', to: '/learning/standard-model', keywords: 'standard model sm higgs ewsb 标准模型 电弱 规范群' },
+  { id: 'learn-amplitudes', group: '物理学习专题', title: '02 · 振幅、截面与衰变宽度', subtitle: '/learning/amplitudes · 相空间归一化与两体衰变基准', to: '/learning/amplitudes', keywords: 'amplitude cross section decay width 振幅 截面 衰变' },
+  { id: 'learn-bsm', group: '物理学习专题', title: '03 · BSM 模型构建与一致性', subtitle: '/learning/bsm-consistency · Z₂ 实标量势有界性与格点相变', to: '/learning/bsm-consistency', keywords: 'bsm scalar stability vacuum 标量 稳定性 真空' },
+  { id: 'learn-eft', group: '物理学习专题', title: '04 · SMEFT 与 UV–EFT 匹配', subtitle: '/learning/eft · 维六算符、Wilson 系数与截断有效性', to: '/learning/eft', keywords: 'smeft eft wilson matching rg 有效场论 匹配' },
+  { id: 'learn-feyncalc', group: '物理学习专题', title: '05 · FeynCalc 与可复现计算', subtitle: '/learning/feyncalc · Dirac 迹校验与可复现工作流', to: '/learning/feyncalc', keywords: 'feyncalc dirac trace mathematica 符号计算 复现' },
+  { id: 'learn-dm', group: '物理学习专题', title: '06 · 暗物质热退耦与非弹性直接探测', subtitle: '/learning/dark-matter-freezeout · Boltzmann 方程与核反冲 v_min', to: '/learning/dark-matter-freezeout', keywords: 'dark matter freezeout boltzmann inelastic recoil vmin 暗物质 热退耦 非弹性 反冲' },
+  { id: 'learn-gw', group: '物理学习专题', title: '07 · 有限温有效势与一阶相变引力波', subtitle: '/learning/phase-transition-gw · Daisy 重求和、S₃/T 与 LISA 峰频', to: '/learning/phase-transition-gw', keywords: 'phase transition finite temperature daisy gravitational wave lisa 相变 有限温 引力波' },
+  { id: 'act-hep-units', group: '物理计算抽屉', title: '打开自然单位与 LLP 衰变长度换算器', subtitle: 'GeV / fm⁻¹ / s⁻¹ / K / pb / cτ 离线换算', action: 'hep-units', keywords: 'units gev pb fm lifetime width ctau 单位 换算 工具' },
+  { id: 'act-hep-kinematics', group: '物理计算抽屉', title: '打开两体衰变与暗物质核反冲计算器', subtitle: 'Källén 动量 p*、βγcτ 与弹性/非弹性 v_min（Xe/Ar/Ge/Si）', action: 'hep-kinematics', keywords: 'kinematics two body decay kallen llp dark matter recoil vmin inelastic 运动学 衰变 暗物质 反冲' },
+  { id: 'act-hep-gw', group: '物理计算抽屉', title: '打开一阶相变引力波峰频估算器', subtitle: 'Caprini et al. 声波/湍流峰频与 LISA / 太极 / PTA 匹配', action: 'hep-gw', keywords: 'gw gravitational wave fopt phase transition lisa taiji pta 引力波 相变 峰频' },
+  { id: 'act-hep-collider', group: '物理计算抽屉', title: '打开对撞机事例产额与 Asimov 显著性 Z_A', subtitle: 'Cowan–Cranmer–Gross–Vitells 精确显著性（含系统误差 δ_B）', action: 'hep-collider', keywords: 'collider asimov significance lhc cepc signal background 对撞机 显著性 事例' },
+  { id: 'act-hep-arxiv', group: '物理计算抽屉', title: '打开 arXiv ID 速查与 BibTeX 生成', subtitle: '快速解析编号并复制 BibTeX 骨架', action: 'hep-arxiv', keywords: 'arxiv bibtex quick lookup 编号 引用' },
   { id: 'act-pin', group: '快捷操作', title: '切换侧边栏固定 / 收起状态', subtitle: '调整左侧导航栏布局', action: 'toggle-pin', keywords: 'sidebar pin collapse 侧边栏 固定 收起' },
   { id: 'act-tutorial', group: '快捷操作', title: '重新打开系统新手引导', subtitle: '查看工作区模块操作指引', action: 'tutorial', keywords: 'tutorial guide help 新手 引导 帮助' },
   { id: 'nav-public', group: '公开门户', title: '返回引力之外公开官网首页', subtitle: '/ · 公开学术门户', to: '/', keywords: 'public home portal 官网 公开 门户' },
+  { id: 'nav-public-tools', group: '公开门户', title: '打开公开物理工具与复现清单', subtitle: '/tools · 离线计算器、工具目录与 8 项核查清单', to: '/tools', keywords: 'tools calculator checklist 工具 清单 计算器' },
+  { id: 'nav-public-pubs', group: '公开门户', title: '打开公开代表成果与 BibTeX/RIS 库', subtitle: '/publications · 29 篇核验论文与引用导出', to: '/publications', keywords: 'publications bibtex ris papers 论文 成果' },
 ]
 
 const filteredCommands = computed(() => {
@@ -88,10 +100,8 @@ function runCommand(cmd) {
     else if (typeof window !== 'undefined') window.location.href = cmd.to
     return
   }
-  if (cmd.action === 'hep-units' && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: 'units' } }))
-  } else if (cmd.action === 'hep-arxiv' && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: 'arxiv' } }))
+  if (cmd.action?.startsWith('hep-') && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: cmd.action.slice(4) } }))
   } else if (cmd.action === 'toggle-pin') {
     emit('toggle-pin')
   } else if (cmd.action === 'tutorial') {
