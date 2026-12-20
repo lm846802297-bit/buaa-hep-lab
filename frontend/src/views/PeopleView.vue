@@ -108,7 +108,7 @@ watch(locale, updateTitle)
 
     <header class="page-hero">
       <p class="eyebrow">{{ t('peoplePage.eyebrow') }}</p>
-      <h1>{{ t('peoplePage.heading') }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ t('peoplePage.heading') }}</h1>
       <p>{{ t('peoplePage.intro') }}</p>
       <p class="review-note">{{ t('peoplePage.checkedPrefix') }}{{ publicContentIndexCheckedAt }}</p>
     </header>
@@ -254,5 +254,14 @@ watch(locale, updateTitle)
   .breadcrumb, .copy-orcid-btn, .inquiry-actions, .page-footer { display:none !important; }
   .people-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .person-card, .inquiry-section { break-inside:avoid; background:#fff; border-color:#ccc; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .people-page *,
+  .people-page *::before,
+  .people-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 </style>

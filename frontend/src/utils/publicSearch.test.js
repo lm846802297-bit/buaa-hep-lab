@@ -3,7 +3,7 @@ import { directions, publications, publicPeople, publicResources } from '../cont
 import { hepEvents } from '../content/hepEvents'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 import { researchProjectTracks } from '../content/researchProjectGuide'
-import { buildPublicSearchCorpus, searchPublicCorpus, splitSearchHighlights } from './publicSearch'
+import { buildPublicSearchCorpus, countPublicSearchByGroups, searchPublicCorpus, splitSearchHighlights } from './publicSearch'
 
 describe('publicSearch academic corpus and ranking', () => {
   it('indexes all verified public records across directions, papers, people, resources, HEP events, and portal pages', () => {
@@ -100,5 +100,17 @@ describe('publicSearch academic corpus and ranking', () => {
     const segs = splitSearchHighlights('Axion Haloscope Search', 'axion search')
     expect(segs.filter(s => s.match).map(s => s.text.toLowerCase())).toEqual(['axion', 'search'])
     expect(segs.map(s => s.text).join('')).toBe('Axion Haloscope Search')
+  })
+
+  it('computes accurate per-group match counts for search scope tabs', () => {
+    const emptyCounts = countPublicSearchByGroups('', { locale: 'zh' })
+    expect(emptyCounts.total).toBe(222)
+    expect(emptyCounts.byGroup.publication).toBeGreaterThan(100)
+
+    const dmCounts = countPublicSearchByGroups('dark matter', { locale: 'en' })
+    expect(dmCounts.total).toBeGreaterThan(0)
+    const sum = Object.values(dmCounts.byGroup).reduce((a, b) => a + b, 0)
+    expect(sum).toBe(dmCounts.total)
+    expect(dmCounts.byGroup.publication).toBeGreaterThan(0)
   })
 })

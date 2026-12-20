@@ -18,6 +18,7 @@ const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 
 const showBackTop = ref(false)
+const readProgress = ref(0)
 const headerRef = ref(null)
 const menuToggleRef = ref(null)
 
@@ -42,12 +43,18 @@ function onDocumentPointerDown(event) {
 
 function onScroll() {
   if (typeof window === 'undefined') return
-  showBackTop.value = window.scrollY > 420
+  const y = window.scrollY || 0
+  showBackTop.value = y > 420
+  if (typeof document !== 'undefined') {
+    const doc = document.documentElement
+    const maxScroll = Math.max(1, (doc?.scrollHeight || 0) - window.innerHeight)
+    readProgress.value = Math.min(100, Math.max(0, Math.round((y / maxScroll) * 100)))
+  }
 }
 
 function skipToMainHeading() {
   if (typeof document === 'undefined') return
-  const target = document.querySelector('main h1, .page-hero, .topic-hero')
+  const target = document.getElementById('main-heading') || document.querySelector('main h1, .page-hero, .topic-hero')
   if (!target) return
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target.focus?.()
@@ -77,6 +84,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div class="subpage-read-progress" aria-hidden="true">
+    <span class="subpage-read-progress-bar" :style="{ width: `${readProgress}%` }" />
+  </div>
   <a href="#main-heading" class="subpage-skip-link" @click.prevent="skipToMainHeading">
     {{ isEn ? 'Skip to main content' : '跳至正文内容' }}
   </a>
@@ -362,6 +372,36 @@ onBeforeUnmount(() => {
   .public-subpage-chrome,
   .public-subpage-header,
   .subpage-back-top {
+    display: none !important;
+  }
+}
+.subpage-read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 95;
+  pointer-events: none;
+  background: transparent;
+}
+
+.subpage-read-progress-bar {
+  display: block;
+  height: 100%;
+  background: var(--accent, #254e7a);
+  opacity: 0.72;
+  transition: width 0.12s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subpage-read-progress-bar {
+    transition: none;
+  }
+}
+
+@media print {
+  .subpage-read-progress {
     display: none !important;
   }
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PublicSectionNav from './PublicSectionNav.vue'
 import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
@@ -10,6 +10,48 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 
 const menuOpen = ref(false)
+const headerRef = ref(null)
+const menuToggleRef = ref(null)
+
+function closeMenu(restoreFocus = false) {
+  if (!menuOpen.value) return
+  menuOpen.value = false
+  if (restoreFocus) menuToggleRef.value?.focus?.()
+}
+
+function onDocumentKeydown(event) {
+  if (event.key === 'Escape' && menuOpen.value) {
+    closeMenu(true)
+  }
+}
+
+function onDocumentPointerDown(event) {
+  if (!menuOpen.value) return
+  if (headerRef.value && !headerRef.value.contains(event.target)) {
+    closeMenu(false)
+  }
+}
+
+function skipToMainContent() {
+  if (typeof document === 'undefined') return
+  const target = document.getElementById('research') || document.getElementById('worldline-hero-title')
+  if (!target) return
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+  target.focus?.()
+  target.scrollIntoView?.({ block: 'start' })
+}
+
+onMounted(() => {
+  if (typeof document === 'undefined') return
+  document.addEventListener('keydown', onDocumentKeydown)
+  document.addEventListener('pointerdown', onDocumentPointerDown)
+})
+
+onBeforeUnmount(() => {
+  if (typeof document === 'undefined') return
+  document.removeEventListener('keydown', onDocumentKeydown)
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+})
 const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisual()
 const { isEn, t, openPublicSearch } = usePublicLocale()
 const hubEnabled = computed(() => isHubEnabled())
@@ -18,10 +60,13 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 
 <template>
   <div class="worldline-home" :class="'visual-' + heroVisualMode">
+    <a href="#research" class="worldline-skip-link" @click.prevent="skipToMainContent">
+      {{ isEn ? 'Skip to main content' : '跳至主要内容' }}
+    </a>
     <PublicSectionNav keep-art-clear />
-    <header class="worldline-header">
-      <PublicBrand variant="worldline" @click="menuOpen = false" />
-      <button class="worldline-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="worldline-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
+    <header ref="headerRef" class="worldline-header">
+      <PublicBrand variant="worldline" @click="closeMenu(false)" />
+      <button ref="menuToggleRef" class="worldline-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="worldline-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
       <nav id="worldline-navigation" class="worldline-navigation" :class="{ open: menuOpen }" :aria-label="t('nav.ariaLabel')">
         <a href="#research" @click="menuOpen = false">{{ t('nav.research') }}</a>
         <a href="#research-guides" @click="menuOpen = false">{{ t('nav.guides') }}</a>
@@ -313,5 +358,32 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 }
 @media (prefers-reduced-motion: reduce) {
   .worldline-navigation a::after, .worldline-actions a, .worldline-detector-photo, .worldline-image-enter-active, .worldline-image-leave-active { transition: none; }
+}
+.worldline-skip-link {
+  position: fixed;
+  top: -64px;
+  left: 16px;
+  z-index: 10100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--wl-ink, #202b38);
+  color: #f8f7f6;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(18, 28, 42, 0.25);
+  transition: top 0.16s ease;
+}
+
+.worldline-skip-link:focus {
+  top: 12px;
+  outline: 2px solid #c78e3e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .worldline-skip-link {
+    transition: none;
+  }
 }
 </style>
