@@ -5,6 +5,9 @@ import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import {
+  DM_NUCLEAR_TARGETS,
+  computeInelasticDmRecoil,
+  computeTwoBodyKinematics,
   convertCrossSection,
   convertDecayWidth,
   convertEnergyScale,
@@ -63,6 +66,45 @@ const xsecResult = computed(() => convertCrossSection(xsecValue.value, xsecUnit.
 const arxivInput = ref('2611.35653')
 const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
 const copiedArxivBib = ref(false)
+
+// Two-body kinematics & elastic/inelastic DM recoil state
+const decayParentGeV = ref('125.1')
+const decayChild1GeV = ref('4.18')
+const decayChild2GeV = ref('4.18')
+const decayGamma = ref('5')
+const decayCtauMm = ref('100')
+const twoBodyResult = computed(() => computeTwoBodyKinematics({
+  parentGeV: decayParentGeV.value,
+  child1GeV: decayChild1GeV.value,
+  child2GeV: decayChild2GeV.value,
+  boostGamma: decayGamma.value,
+  properCtauMm: decayCtauMm.value,
+}))
+
+const decayPresets = [
+  { label: 'H → b b̄ (LLP γ=5)', M: '125.1', m1: '4.18', m2: '4.18', gamma: '5', ctau: '100' },
+  { label: 'Z → μ⁺μ⁻', M: '91.1876', m1: '0.10566', m2: '0.10566', gamma: '2', ctau: '0' },
+  { label: 't → W b', M: '172.69', m1: '80.377', m2: '4.18', gamma: '3', ctau: '0' },
+]
+
+const dmMassGeV = ref('100')
+const dmTargetId = ref('Xe')
+const dmRecoilKeV = ref('50')
+const dmDeltaKeV = ref('100')
+const selectedDmTarget = computed(() => DM_NUCLEAR_TARGETS.find(t => t.id === dmTargetId.value) || DM_NUCLEAR_TARGETS[0])
+const dmRecoilResult = computed(() => computeInelasticDmRecoil({
+  dmMassGeV: dmMassGeV.value,
+  targetMassGeV: selectedDmTarget.value.massGeV,
+  recoilKeV: dmRecoilKeV.value,
+  deltaKeV: dmDeltaKeV.value,
+}))
+
+const dmPresets = [
+  { label: 'Elastic WIMP (Xe)', m: '100', target: 'Xe', er: '20', delta: '0' },
+  { label: 'iDM δ=100 keV (Xe)', m: '100', target: 'Xe', er: '50', delta: '100' },
+  { label: 'iDM δ=100 keV (Ar)', m: '100', target: 'Ar', er: '50', delta: '100' },
+  { label: 'Light DM 10 GeV (Si)', m: '10', target: 'Si', er: '2', delta: '0' },
+]
 
 // FOPT Gravitational Wave peak frequency estimator state
 const gwTempGeV = ref('100')
@@ -239,7 +281,7 @@ function updateTitle() {
   })
 }
 
-const validCalcTabs = new Set(['units', 'gw', 'collider', 'arxiv'])
+const validCalcTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'arxiv'])
 
 function syncCalcTabUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
@@ -359,6 +401,15 @@ watch(locale, updateTitle)
           <button
             type="button"
             role="tab"
+            :aria-selected="calcTab === 'kinematics'"
+            :class="{ selected: calcTab === 'kinematics' }"
+            @click="calcTab = 'kinematics'"
+          >
+            {{ t('toolsPage.calcTabKinematics') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
             :aria-selected="calcTab === 'gw'"
             :class="{ selected: calcTab === 'gw' }"
             @click="calcTab = 'gw'"
@@ -472,6 +523,113 @@ watch(locale, updateTitle)
             <div><dt>cm²</dt><dd>{{ formatSci(xsecResult.cm2) }}</dd></div>
           </dl>
           <p v-else class="calc-error">{{ t('toolsPage.calcInvalidNumber') }}</p>
+        </article>
+      </div>
+
+      <div v-else-if="calcTab === 'kinematics'" class="calc-grid calc-grid-two">
+        <article class="calc-card">
+          <h3>{{ t('toolsPage.calcDecayHeading') }}</h3>
+          <p class="calc-subintro">{{ t('toolsPage.calcDecayIntro') }}</p>
+          <div class="calc-presets">
+            <span class="preset-label">{{ t('toolsPage.calcPresetsLabel') }}</span>
+            <button
+              v-for="p in decayPresets"
+              :key="p.label"
+              type="button"
+              class="preset-pill"
+              @click="decayParentGeV = p.M; decayChild1GeV = p.m1; decayChild2GeV = p.m2; decayGamma = p.gamma; decayCtauMm = p.ctau"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <div class="calc-form-grid">
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcParentMassLabel') }}</span>
+              <input v-model="decayParentGeV" type="text" inputmode="decimal" />
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcChild1MassLabel') }}</span>
+              <input v-model="decayChild1GeV" type="text" inputmode="decimal" />
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcChild2MassLabel') }}</span>
+              <input v-model="decayChild2GeV" type="text" inputmode="decimal" />
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcBoostGammaLabel') }}</span>
+              <input v-model="decayGamma" type="text" inputmode="decimal" />
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcProperCtauLabel') }}</span>
+              <input v-model="decayCtauMm" type="text" inputmode="decimal" />
+            </label>
+          </div>
+          <dl v-if="twoBodyResult?.allowed" class="calc-results">
+            <div><dt>p* (GeV)</dt><dd>{{ formatSci(twoBodyResult.pStarGeV) }}</dd></div>
+            <div><dt>E₁* (GeV)</dt><dd>{{ formatSci(twoBodyResult.e1GeV) }}</dd></div>
+            <div><dt>E₂* (GeV)</dt><dd>{{ formatSci(twoBodyResult.e2GeV) }}</dd></div>
+            <div><dt>β₁* / β₂*</dt><dd>{{ formatSci(twoBodyResult.beta1, 3) }} / {{ formatSci(twoBodyResult.beta2, 3) }}</dd></div>
+            <div><dt>L_lab = βγcτ (mm)</dt><dd>{{ formatSci(twoBodyResult.labDecayMm) }}</dd></div>
+          </dl>
+          <p v-else-if="twoBodyResult && !twoBodyResult.allowed" class="calc-error">
+            {{ isEn ? `Kinematically forbidden: M ≤ m₁ + m₂ (threshold ${formatSci(twoBodyResult.thresholdGeV)} GeV).` : `运动学禁戒：M ≤ m₁ + m₂（阈值 ${formatSci(twoBodyResult.thresholdGeV)} GeV）。` }}
+          </p>
+          <p v-else class="calc-error">{{ t('toolsPage.calcDecayInvalid') }}</p>
+        </article>
+
+        <article class="calc-card">
+          <div class="calc-wide-head">
+            <div>
+              <h3>{{ t('toolsPage.calcDmHeading') }}</h3>
+              <p class="calc-subintro">{{ t('toolsPage.calcDmIntro') }}</p>
+            </div>
+            <span v-if="dmRecoilResult" class="calc-tier-badge" :data-tier="dmRecoilResult.statusId">
+              {{ isEn ? dmRecoilResult.statusLabel : dmRecoilResult.statusLabelZh }}
+            </span>
+          </div>
+          <div class="calc-presets">
+            <span class="preset-label">{{ t('toolsPage.calcPresetsLabel') }}</span>
+            <button
+              v-for="p in dmPresets"
+              :key="p.label"
+              type="button"
+              class="preset-pill"
+              @click="dmMassGeV = p.m; dmTargetId = p.target; dmRecoilKeV = p.er; dmDeltaKeV = p.delta"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <div class="calc-form-grid">
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcDmMassLabel') }}</span>
+              <input v-model="dmMassGeV" type="text" inputmode="decimal" />
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcDmTargetLabel') }}</span>
+              <select v-model="dmTargetId" :aria-label="t('toolsPage.calcDmTargetLabel')">
+                <option v-for="target in DM_NUCLEAR_TARGETS" :key="target.id" :value="target.id">
+                  {{ isEn ? target.label : target.labelZh }}
+                </option>
+              </select>
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcDmRecoilLabel') }}</span>
+              <input v-model="dmRecoilKeV" type="text" inputmode="decimal" />
+            </label>
+            <label class="calc-field">
+              <span>{{ t('toolsPage.calcDmDeltaLabel') }}</span>
+              <input v-model="dmDeltaKeV" type="text" inputmode="decimal" />
+            </label>
+          </div>
+          <dl v-if="dmRecoilResult" class="calc-results">
+            <div><dt>v_min (km/s)</dt><dd>{{ formatSci(dmRecoilResult.vMinKmS) }}</dd></div>
+            <div><dt>v_esc + v_E (km/s)</dt><dd>{{ formatSci(dmRecoilResult.vMaxKmS) }}</dd></div>
+            <div><dt>μχN (GeV)</dt><dd>{{ formatSci(dmRecoilResult.muGeV) }}</dd></div>
+            <div><dt>q (MeV)</dt><dd>{{ formatSci(dmRecoilResult.qMeV) }}</dd></div>
+            <div><dt>δ_max (keV)</dt><dd>{{ formatSci(dmRecoilResult.deltaMaxKeV) }}</dd></div>
+            <div><dt>E_R^opt (keV)</dt><dd>{{ formatSci(dmRecoilResult.optimalRecoilKeV) }}</dd></div>
+          </dl>
+          <p v-else class="calc-error">{{ t('toolsPage.calcDmInvalid') }}</p>
         </article>
       </div>
 
@@ -1147,7 +1305,9 @@ watch(locale, updateTitle)
   color: var(--muted);
 }
 
-.calc-field input {
+.calc-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .calc-grid-two { grid-template-columns: 1fr; } }
+.calc-field input, .calc-field select {
   width: 100%;
   box-sizing: border-box;
   padding: 8px 11px;

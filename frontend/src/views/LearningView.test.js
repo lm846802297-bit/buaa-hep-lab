@@ -19,13 +19,14 @@ describe('Study guides and research provenance', () => {
     expect(searchLearning(learningSources, 'Dirac', '计算工具')).toHaveLength(2)
     expect(searchLearning(learningSources, 'Dirac', '实验与文献')).toHaveLength(0)
     expect(searchLearning(learningTopics, 'not-a-real-topic')).toHaveLength(0)
-    expect(searchLearning(learningTopics, '  ')).toHaveLength(5)
+    expect(searchLearning(learningTopics, '  ')).toHaveLength(7)
   })
   it.each(learningTopics)('renders $id with accessible equations and source links', async topic => {
     const html = await renderTopic(topic.id)
     expect(html).toContain(topic.title)
     expect(html).toContain('待学术审核')
     expect(html).toContain('假设、近似与适用范围')
+    expect(html).toContain('在物理计算抽屉中验证')
     expect(html).toMatch(new RegExp(`<a(?=[^>]*href="/learning/${topic.id}")(?=[^>]*aria-current="page")[^>]*>`))
     for (const section of topic.sections) {
       expect(html).toContain(section.title)

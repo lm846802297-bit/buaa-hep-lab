@@ -1,6 +1,6 @@
 // Non-confidential study notes. Kept out of the approved public homepage.
 // Source checking does not constitute group academic review or independent reproduction.
-export const learningRevision = { version: '0.3', checkedAt: '2026-10-21', status: '学习初稿 · 待学术审核', maintainer: '待课题组指定' }
+export const learningRevision = { version: '0.4', checkedAt: '2026-10-21', status: '学习初稿 · 待学术审核', maintainer: '待课题组指定' }
 
 export const learningSources = [
   { id: 'pdg', name: 'Particle Data Group · Review of Particle Physics 2026', category: '理论与数据', url: 'https://pdg.lbl.gov/2026/', use: '当前版粒子性质、标准模型和实验方法综述入口。引用数值或限制时记录具体版本、条目、数据日期与勘误；不要把上一版数值直接当作当前限制。', checked: '已核对 2026 版官方入口' },
@@ -16,11 +16,17 @@ export const learningSources = [
   { id: 'arxiv', name: 'arXiv · hep-ph', category: '实验与文献', url: 'https://arxiv.org/list/hep-ph/recent', use: '发现高能唯象学预印本；引用须保存具体编号和版本，预印本不等于期刊发表。', checked: '官方资源索引' },
   { id: 'inspire', name: 'INSPIRE-HEP', category: '实验与文献', url: 'https://inspirehep.net/', use: '交叉核对作者、期刊、DOI 与引用关系，并返回原始论文核实重要结论。', checked: '官方资源索引' },
   { id: 'reana', name: 'REANA · Reusable Analyses', category: '计算工具', url: 'https://reanahub.io/', use: '参考其组织输入、环境、工作流与输出的方式；本站没有部署 REANA 服务。', checked: '已核对入口' },
+  { id: 'scherrer-turner', name: 'Scherrer & Turner · 热遗迹丰度（PRD 33, 1585）', category: '理论与数据', url: 'https://doi.org/10.1103/physrevd.33.1585', use: '热退耦冻结机制与 Boltzmann 方程解析近似的经典原始文献；具体精确遗迹丰度须结合相对论自由度表与数值求解。', checked: '已核对 APS DOI 记录' },
+  { id: 'bramante-idm', name: 'Bramante 等 · 高反冲能非弹性暗物质（PRD 94, 115026）', category: '理论与数据', url: 'https://doi.org/10.1103/physrevd.94.115026', use: '非弹性暗物质核反冲运动学、质量劈裂上限与高反冲能区直接探测策略。', checked: '已核对 APS DOI 记录' },
+  { id: 'baudis-idm', name: 'Baudis 等 · 核非弹性暗物质散射特征（arXiv:1309.0825）', category: '理论与数据', url: 'https://doi.org/10.48550/arxiv.1309.0825', use: '氙靶等重核直接探测中的非弹性散射最小速度、核形状因子与退激信号分析。', checked: '已核对 DOI 记录' },
+  { id: 'quiros-ftqft', name: 'M. Quirós · 有限温场论与相变讲义（hep-ph/9901312）', category: '理论与数据', url: 'https://doi.org/10.48550/arxiv.hep-ph/9901312', use: 'Coleman–Weinberg 单圈有效势、热分布函数、Daisy 重求和与欧几里得泡成核作用量 S₃/T 的系统推导讲义。', checked: '已核对 DOI 记录' },
+  { id: 'caprini-lisa-2016', name: 'Caprini 等 · eLISA 相变引力波白皮书（arXiv:1512.06239）', category: '理论与数据', url: 'https://doi.org/10.48550/arxiv.1512.06239', use: '早期宇宙一阶相变三类引力波源（泡壁碰撞、声波、磁流体湍流）的峰频标度与能量谱基准。', checked: '已核对 DOI 记录' },
+  { id: 'caprini-lisa-2020', name: 'Caprini 等 · LISA 相变引力波探测更新（JCAP 03 (2020) 024）', category: '理论与数据', url: 'https://doi.org/10.1088/1475-7516/2020/03/024', use: '声波寿命修正、热力学参数 (α, β/H*, T*, vw) 提取口径与 LISA 灵敏度分析更新。', checked: '已核对 IOP DOI 记录' },
 ]
 
 export const learningTopics = [
   {
-    id: 'standard-model', number: '01', title: '标准模型与电弱对称性破缺', level: '理论基础', prerequisites: '相对论量子力学、场论与群表示基础',
+    id: 'standard-model', number: '01', recommendedToolTab: 'units', title: '标准模型与电弱对称性破缺', level: '理论基础', prerequisites: '相对论量子力学、场论与群表示基础',
     summary: '先约定规范群、场的表示与超荷归一化，再从 Higgs 动能项和势能辨认质量与相互作用。',
     goals: ['写清场的量子数和协变导数约定。', '区分树级关系、重整化参数与实际测量。'],
     sections: [
@@ -33,7 +39,7 @@ export const learningTopics = [
     exercise: '自行展开 (DμH)†DμH，并核对电荷、质量项和 hWW、hZZ 顶点之间的关系。记录所用协变导数符号。',
   },
   {
-    id: 'amplitudes', number: '02', title: '振幅、截面与衰变宽度', level: '理论基础', prerequisites: '四动量、矩阵元与基本积分',
+    id: 'amplitudes', number: '02', recommendedToolTab: 'kinematics', title: '振幅、截面与衰变宽度', level: '理论基础', prerequisites: '四动量、矩阵元与基本积分',
     summary: '从不变振幅到相空间积分，明确初态平均、末态求和和相同粒子因子。',
     goals: ['分清振幅、截面、宽度与事例数。', '用两体衰变练习阈值、量纲和相空间检查。'],
     sections: [
@@ -46,7 +52,7 @@ export const learningTopics = [
     download: { path: 'learning/two_body_decay.py', filename: 'two_body_decay.py', label: '下载两体衰变 Python 基准', status: '仅用标准库；本地运行记录见本轮验收报告' },
   },
   {
-    id: 'bsm-consistency', number: '03', title: 'BSM 模型构建与一致性', level: '模型方法', prerequisites: '标准模型、对称性与拉格朗日量',
+    id: 'bsm-consistency', number: '03', recommendedToolTab: 'units', title: 'BSM 模型构建与一致性', level: '模型方法', prerequisites: '标准模型、对称性与拉格朗日量',
     summary: '用最简实标量 Z₂ 模型练习：先证明模型的内部一致性，再讨论它在实验中的适用范围。',
     goals: ['区分理论一致性、实验约束与尚未评估。', '为模型检查记录可追溯的输入与近似。'],
     sections: [
@@ -59,7 +65,7 @@ export const learningTopics = [
     exercise: '令 x = H†H ≥ 0、y = S² ≥ 0，将四次势配方，独立推导混合耦合条件；再检查电弱真空中 S 的质量平方。',
   },
   {
-    id: 'eft', number: '04', title: 'SMEFT 与 UV–EFT 匹配', level: '模型方法', prerequisites: '场的质量维数、低能展开与重整化基础',
+    id: 'eft', number: '04', recommendedToolTab: 'collider', title: 'SMEFT 与 UV–EFT 匹配', level: '模型方法', prerequisites: '场的质量维数、低能展开与重整化基础',
     summary: '把 EFT 看成有明确截断误差的能标展开，并记录基底、尺度和系数约定。',
     goals: ['说明算符维数与展开阶数。', '辨认匹配、RG 演化与 EFT 有效性各自解决的问题。'],
     sections: [
@@ -71,7 +77,7 @@ export const learningTopics = [
     exercise: '选一个重标量交换过程，对低能振幅展开并做量纲检查；记录需要保留的算符与误差阶数，再与完整传播子比较。',
   },
   {
-    id: 'feyncalc', number: '05', title: 'FeynCalc 与可复现计算', level: '计算实践', prerequisites: 'Dirac 代数与 Mathematica 基础',
+    id: 'feyncalc', number: '05', recommendedToolTab: 'units', title: 'FeynCalc 与可复现计算', level: '计算实践', prerequisites: 'Dirac 代数与 Mathematica 基础',
     summary: '从可手算的迹开始，保留环境、符号约定与独立校验，而不是只保留软件输出。',
     goals: ['用简单恒等式检查环境与维数约定。', '为后续研究计算留下可以重复执行的记录。'],
     sections: [
@@ -81,6 +87,104 @@ export const learningTopics = [
     ],
     assumptions: ['示例未在 Mathematica 中执行；学术审核与工具实测均待完成。', '不含圈图、γ₅ 或维数正则化计算；这些问题需额外方案与基准。'],
     exercise: '在本机运行示例，保存版本和输出；再手算四矩阵迹，用指标收缩与特殊动量检查两种实现。',
+  },
+  {
+    id: 'dark-matter-freezeout', number: '06', recommendedToolTab: 'kinematics', title: '暗物质热退耦与非弹性直接探测运动学', level: '前沿专题', prerequisites: '热力学统计、两体运动学与 BSM 模型基础',
+    summary: '把早期宇宙的 Boltzmann 热退耦方程与地下直接探测的弹性/非弹性核反冲运动学连成一条可逐项检验的分析链。',
+    goals: ['写清共动数密度 Y = n/s 与冻结参数 xf = mχ/Tf 的物理含义。', '掌握非弹性散射最小速度 vmin 与银河系逃逸速度截断的运动学判据。'],
+    sections: [
+      {
+        id: 'boltzmann',
+        title: '热退耦与 Boltzmann 方程',
+        paragraphs: [
+          '当暗物质粒子 χ 在早期宇宙辐射主导时期处于化学平衡时，其数密度由平衡分布维持；随着宇宙膨胀，当湮灭速率 Γ = nχ⟨σv⟩ 低于哈勃膨胀率 H(T) 时发生热退耦（freeze-out）。引入共动数密度 Y = nχ/s 与无量纲变量 x = mχ/T，可将膨胀稀释效应从微分方程中分离。',
+          '在标准 s 波主导近似下，今日遗迹丰度近似反比于热平均湮灭截面 ⟨σv⟩。若存在质量接近的伴随态（Δm/mχ ≲ 10%），须引入共湮灭有效自由度 geff 与有效热平均截面 ⟨σeff v⟩；在共振峰或运动学阈值附近则不可直接套用低速展开 ⟨σv⟩ ≈ a + b v²。',
+        ],
+        formulas: [
+          { label: '共动数密度演化的 Boltzmann 方程', latex: String.raw`\frac{dY}{dx}=-\frac{s(m_\chi)}{H(m_\chi)\,x^2}\langle\sigma v\rangle\left(Y^2-Y_{\rm eq}^2\right),\qquad x\equiv\frac{m_\chi}{T}` },
+          { label: '热遗迹丰度与有效湮灭截面的标度关系', latex: String.raw`\Omega_\chi h^2 \simeq \frac{1.07\times 10^9\,{\rm GeV}^{-1}}{M_{\rm Pl}}\frac{x_f}{\sqrt{g_*(T_f)}\,J(x_f)},\qquad J(x_f)=\int_{x_f}^{\infty}\frac{\langle\sigma_{\rm eff} v\rangle}{x^2}\,dx` },
+        ],
+        sources: ['pdg', 'scherrer-turner', 'singlet'],
+      },
+      {
+        id: 'inelastic-kinematics',
+        title: '弹性与非弹性核反冲最小速度',
+        paragraphs: [
+          '在直接探测实验 χ + N → χ′ + N 中，若末态暗物质比初态重 δ = mχ′ − mχ（吸热非弹性散射，δ > 0），能量动量守恒在非相对论极限下给出产生反冲能 ER 所需的最小入射暗物质速度 vmin。令 δ = 0 即平滑退化回标准弹性散射公式。',
+          '因为本地银河系暗物质在地球参考系中的最大速度受限于 vmax = vesc + vE（标准暗晕模型常取 vesc ≈ 544 km/s、vE ≈ 232 km/s），存在最大可探测质量劈裂 δmax = ½ μχN vmax²。重靶核（如 Xe-131）因约化质量 μχN 更大，对百 keV 量级的质量劈裂显著优于轻靶核（如 Ar-40、Si-28）。',
+        ],
+        formulas: [
+          { label: '约化质量与非弹性核反冲最小速度', latex: String.raw`\mu_{\chi N}=\frac{m_\chi m_N}{m_\chi+m_N},\qquad v_{\min}=\frac{1}{\sqrt{2m_N E_R}}\left|\frac{m_N E_R}{\mu_{\chi N}}+\delta\right|` },
+          { label: '吸热散射最优反冲能与质量劈裂运动学上限', latex: String.raw`E_R^{\rm opt}=\frac{\mu_{\chi N}}{m_N}\delta,\qquad \delta_{\max}=\frac{1}{2}\mu_{\chi N}(v_{\rm esc}+v_E)^2` },
+        ],
+        sources: ['bramante-idm', 'baudis-idm', 'kinematics'],
+      },
+      {
+        id: 'dm-python-check',
+        title: '独立 Python 运动学核验脚本',
+        paragraphs: [
+          '以下最小脚本仅使用 Python 标准库，检验弹性极限、最优反冲能点以及 Xe-131 与 Ar-40 靶核在 δ = 100 keV 时的 vmin 差异。也可直接点击页面顶部“在物理计算抽屉中验证”按钮交互对照数值。',
+        ],
+        code: 'import math\nC_KMS = 299792.458\ndef vmin_kms(m_chi_gev, m_n_gev, er_kev, delta_kev=0.0):\n    mu = m_chi_gev * m_n_gev / (m_chi_gev + m_n_gev)\n    er, d = er_kev * 1e-6, delta_kev * 1e-6\n    vmin_c = abs(m_n_gev * er / mu + d) / math.sqrt(2.0 * m_n_gev * er)\n    return vmin_c * C_KMS\n\nfor name, m_n in [("Xe-131", 122.0), ("Ar-40", 37.2)]:\n    print(name, "elastic:", round(vmin_kms(100, m_n, 20, 0), 1), "km/s;",\n          "inelastic (100 keV):", round(vmin_kms(100, m_n, 50, 100), 1), "km/s")',
+        sources: ['bramante-idm', 'baudis-idm'],
+      },
+    ],
+    assumptions: [
+      '非相对论反冲公式要求动量转移 q = √(2 mN ER) 远小于靶核质量 mN，且忽略核非弹性激发与实验能量分辨率。',
+      '上述标度未包含核形状因子 F²(q)、天体物理暗晕速度分布不确定度及具体实验的曝光效率与本底模型。',
+    ],
+    exercise: '在物理计算抽屉的“运动学与暗物质反冲”标签中，固定 mχ = 100 GeV、δ = 120 keV，比较 Xe-131 与 Ar-40 的 vmin 与 δmax，并验证 ER = E_R^opt 时 vmin 达到极小值。',
+  },
+  {
+    id: 'phase-transition-gw', number: '07', recommendedToolTab: 'gw', title: '有限温有效势与一阶相变随机引力波谱', level: '前沿专题', prerequisites: '单圈有效势、电弱对称性破缺与宇宙学热史基础',
+    summary: '梳理从有限温有效势、热质量重求和欧几里得泡成核作用量 S₃/T 到空间/地面引力波探测频段映射的核心物理框架与微扰局限。',
+    goals: ['辨认有限温有效势中树级、Coleman–Weinberg 圈修正、热积分与 Daisy 重求和各自的角色。', '理解相变热力学参数 (α, β/H*, T*, vw) 如何决定声波主导的随机引力波峰频。'],
+    sections: [
+      {
+        id: 'finite-t-potential',
+        title: '有限温有效势与微扰适用边界',
+        paragraphs: [
+          '研究早期宇宙对称性破缺需要考察有限温有效势 Veff(φ, T)，其标准微扰构造由树级势、零温单圈 Coleman–Weinberg 项、玻色/费米有限温热函数以及消除红外发散的环图（Daisy）热质量重求和共同组成。',
+          '在高温展开下，玻色子零模贡献的立方项 −E T φ³ 可在对称真空与破缺真空之间形成势垒，诱发一阶相变。但须牢记：微扰有效势存在规范依赖性与红外非微扰效应；格点计算已确立最小标准模型在 mh ≈ 125 GeV 处为平滑 crossover，而扩展标量模型的强一阶相变边界亦需与维度约化/格点结果对照。',
+        ],
+        formulas: [
+          { label: '单圈有限温有效势结构（含 Daisy 重求和）', latex: String.raw`V_{\rm eff}(\phi,T)=V_0(\phi)+V_{\rm CW}(\phi)+V_T(\phi,T)+V_{\rm daisy}(\phi,T)` },
+          { label: '高温展开下的示意势垒结构', latex: String.raw`V_{\rm high\text{-}T}(\phi,T)\simeq D(T^2-T_0^2)\phi^2-E\,T\,\phi^3+\frac{\lambda_T}{4}\phi^4` },
+        ],
+        sources: ['quiros-ftqft', 'ewpt-sm-lattice', 'ewpt-lattice'],
+      },
+      {
+        id: 'nucleation-params',
+        title: '泡成核作用量与相变特征参数',
+        paragraphs: [
+          '当温度降至临界温度 Tc 以下时，真空气泡通过三维热隧穿产生，单位体积成核率由 O(3) 对称欧几里得弹跳解作用量 S₃(T)/T 控制。在电弱能标附近，每个哈勃体积出现一个气泡的近似成核条件为 S₃(Tn)/Tn ≈ 140（强过冷相变则须改用渗流温度 Tp 与真空占比评估）。',
+          '描述随机引力波源强与频谱的四个核心宏观输入为：相变特征温度 T*、相对辐射能量的潜热强度 α、逆相变持续时间 β/H* 以及气泡壁终速度 vw。',
+        ],
+        formulas: [
+          { label: '热隧穿泡成核率与逆持续时间定义', latex: String.raw`\Gamma(T)\simeq T^4\left(\frac{S_3}{2\pi T}\right)^{3/2}e^{-S_3/T},\qquad \frac{\beta}{H_*}=T_*\left.\frac{d(S_3/T)}{dT}\right|_{T_*}` },
+          { label: '相对辐射密度的相变强度参数', latex: String.raw`\alpha=\frac{\Delta\rho_{\rm vac}}{\rho_{\rm rad}(T_*)},\qquad \rho_{\rm rad}(T_*)=\frac{\pi^2}{30}g_* T_*^4` },
+        ],
+        sources: ['quiros-ftqft', 'caprini-lisa-2016'],
+      },
+      {
+        id: 'gw-spectrum',
+        title: '声波引力波峰频与多波段探测映射',
+        paragraphs: [
+          '对于非失控（non-runaway）电弱能标相变，气泡膨胀激发的等离子体声波通常主导随机引力波背景。经宇宙膨胀红移至今日后，声波与磁流体湍流峰频正比于 (β/H*)(T*/100 GeV)/vw：百 GeV 级电弱相变自然落入 LISA / 太极 / 天琴 的毫赫兹频段，百 MeV 级暗区或 QCD 能标相变对应 PTA 纳赫兹频段，而多 TeV 能标相变则移向 DECIGO / 地面干涉仪频段。',
+          '下列 Python 片段可快速核对红移峰频标度，与工作台“相变引力波”计算标签一致。实际灵敏度判断还须结合能量转移效率 κv、声波持续时间压低因子以及具体探测器的噪声功率谱密度（PLS 曲线）。',
+        ],
+        formulas: [
+          { label: '声波主导随机引力波的今日红移峰频（Caprini et al.）', latex: String.raw`f_{\rm sw}\simeq 1.9\times 10^{-5}\,{\rm Hz}\,\frac{1}{v_w}\left(\frac{\beta}{H_*}\right)\left(\frac{T_*}{100\,{\rm GeV}}\right)\left(\frac{g_*}{100}\right)^{1/6}` },
+        ],
+        code: 'def f_sw_hz(T_gev, beta_over_H, vw=0.9, g_star=106.75):\n    return 1.9e-5 * (1.0 / vw) * beta_over_H * (T_gev / 100.0) * (g_star / 100.0) ** (1.0 / 6.0)\n\nfor label, params in [("EWPT", (100, 100, 0.9, 106.75)), ("Dark/QCD", (0.15, 10, 0.9, 15))]:\n    print(label, f"f_sw = {f_sw_hz(*params):.3e} Hz")',
+        sources: ['caprini-lisa-2016', 'caprini-lisa-2020'],
+      },
+    ],
+    assumptions: [
+      '上述峰频标度采用标准绝热辐射主导红移历史，未考虑早期物质主导阶段或强过冷时的非平衡熵注入修正。',
+      '峰频落入某探测器频段不代表可被探测；仍须独立计算振幅 Ω_GW h²、声波寿命因子与信噪比 SNR。',
+    ],
+    exercise: '在物理计算抽屉的“相变引力波”标签中，分别输入 T* = 100 GeV (β/H* = 100) 与 T* = 0.15 GeV (β/H* = 10)，核对峰频 f_sw、哈勃尺标 H* 与自动匹配的探测频段。',
   },
 ]
 

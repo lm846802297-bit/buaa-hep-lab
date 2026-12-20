@@ -121,6 +121,19 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       keywords: 'calculator unit converter natural units gev mev tev ev fm pb fb barn llp ctau decay width lifetime bibtex arxiv 换算 计算器 自然单位 衰变 寿命 截面',
     },
     {
+      id: 'page:kinematics-calculator',
+      group: 'page',
+      title: isEn ? 'Two-Body Decay Kinematics & Inelastic DM Recoil (v_min) Calculator' : '两体衰变运动学与非弹性暗物质核反冲（v_min）计算器',
+      subtitle: '/tools?tab=kinematics#hep-calculator',
+      snippet: isEn
+        ? 'Compute exact Källén CM momentum p*, LLP lab decay length βγcτ, and elastic/inelastic dark-matter v_min on Xe/Ar/Ge/Si targets.'
+        : '计算精确 Källén 质心系动量 p*、长寿命粒子实验室衰变长度 βγcτ，以及氙/氩/锗/硅靶核上的弹性与非弹性暗物质最小速度 v_min。',
+      to: '/tools?tab=kinematics#hep-calculator',
+      external: false,
+      badge: 'KIN',
+      keywords: 'kinematics two body decay kallen llp dark matter inelastic recoil vmin xenon argon germanium escape velocity 运动学 衰变 暗物质 非弹性 反冲 最小速度 逃逸速度',
+    },
+    {
       id: 'page:gw-calculator',
       group: 'page',
       title: isEn ? 'FOPT Gravitational Wave Peak Frequency Calculator' : '一阶相变引力波峰频估算器（LISA / 太极 / 天琴 / PTA）',
