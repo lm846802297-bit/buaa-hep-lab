@@ -560,19 +560,25 @@ app.post('/admin/batch-match-presenters', adminOnlyMiddleware, async (c) => {
   });
 });
 
-async function ensureInterestsTable(db: any) {
+const ensuredScheduleInterestsDbs = new WeakSet<D1Database>();
+
+async function ensureInterestsTable(db: D1Database) {
+  if (ensuredScheduleInterestsDbs.has(db)) return;
   try {
-    await db.prepare(`
-      CREATE TABLE IF NOT EXISTS schedule_interests (
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        item_type VARCHAR(20) NOT NULL,
-        item_id INTEGER NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (user_id, item_type, item_id)
-      )
-    `).run();
-    await db.prepare(`CREATE INDEX IF NOT EXISTS idx_schedule_interests_item ON schedule_interests(item_type, item_id)`).run();
-    await db.prepare(`CREATE INDEX IF NOT EXISTS idx_schedule_interests_user ON schedule_interests(user_id)`).run();
+    await db.batch([
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS schedule_interests (
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          item_type VARCHAR(20) NOT NULL,
+          item_id INTEGER NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (user_id, item_type, item_id)
+        )
+      `),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_schedule_interests_item ON schedule_interests(item_type, item_id)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_schedule_interests_user ON schedule_interests(user_id)`),
+    ]);
+    ensuredScheduleInterestsDbs.add(db);
   } catch (e) {
     // Ignore race condition or existing table
   }
@@ -614,7 +620,7 @@ app.post('/interest-toggle', async (c) => {
     isInterested = false;
   } else {
     await c.env.DB.prepare(
-      'INSERT INTO schedule_interests (user_id, item_type, item_id) VALUES (?, ?, ?)'
+      'INSERT OR IGNORE INTO schedule_interests (user_id, item_type, item_id) VALUES (?, ?, ?)'
     ).bind(user.id, itemType, itemId).run();
     isInterested = true;
   }
@@ -1252,9 +1258,12 @@ app.delete('/:id', seminarManagerMiddleware, async (c) => {
     }
   }
 
-  await c.env.DB.prepare("DELETE FROM schedule_interests WHERE item_type = 'seminar' AND item_id = ?").bind(id).run().catch(() => {});
-  await c.env.DB.prepare('DELETE FROM seminar_presentations WHERE seminar_id = ?').bind(id).run();
-  await c.env.DB.prepare('DELETE FROM seminar_schedules WHERE id = ?').bind(id).run();
+  await ensureInterestsTable(c.env.DB);
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM schedule_interests WHERE item_type = 'seminar' AND item_id = ?").bind(id),
+    c.env.DB.prepare('DELETE FROM seminar_presentations WHERE seminar_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM seminar_schedules WHERE id = ?').bind(id),
+  ]);
 
   if (allArxivIds.length > 0) {
     await unarchiveSeminarPresentationArxiv(c.env.DB, allArxivIds, id);
