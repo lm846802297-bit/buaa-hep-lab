@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId } from '../utils/params';
+import {parsePositiveIntId, parsePort } from '../utils/params';
 import { streamSSE } from 'hono/streaming';
 import { Buffer } from 'node:buffer';
 import { Env, UserRow } from '../types';
@@ -608,8 +608,14 @@ app.post('/config', async (c) => {
 
     const emailAddress = (body.email_address || '').trim();
     const protocol = (body.protocol || 'imap').trim().toLowerCase();
+    if (protocol !== 'imap' && protocol !== 'pop3') {
+      return c.json({ detail: '收信协议仅支持 imap 或 pop3' }, 400);
+    }
     const serverHost = (body.server_host || '').trim();
-    const serverPort = parseInt(body.server_port, 10) || (protocol === 'pop3' ? 995 : 993);
+    const serverPort = parsePort(body.server_port, protocol === 'pop3' ? 995 : 993);
+    if (serverPort === null) {
+      return c.json({ detail: '服务器端口必须为 1 到 65535 之间的整数' }, 400);
+    }
     const useSsl = body.use_ssl ? 1 : 0;
     const username = (body.username || '').trim();
     const password = (body.password || '').trim();
@@ -671,7 +677,10 @@ app.post('/test', async (c) => {
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
     const serverHost = (body.server_host || '').trim();
-    const serverPort = parseInt(body.server_port, 10) || 993;
+    const serverPort = parsePort(body.server_port, 993);
+    if (serverPort === null) {
+      return c.json({ success: false, detail: '服务器端口必须为 1 到 65535 之间的整数', message: '服务器端口必须为 1 到 65535 之间的整数' }, 400);
+    }
     const username = (body.username || '').trim();
     let password = (body.password || '').trim();
 
@@ -1274,7 +1283,10 @@ app.post('/smtp-config', adminOnlyMiddleware, async (c) => {
     const body = await c.req.json().catch(() => ({}));
 
     const host = (body.host || body.server_host || '').trim();
-    const port = parseInt(body.port || body.server_port, 10) || 465;
+    const port = parsePort(body.port ?? body.server_port, 465);
+    if (port === null) {
+      return c.json({ detail: 'SMTP 端口必须为 1 到 65535 之间的整数' }, 400);
+    }
     const useSsl = body.use_ssl !== false ? 1 : 0;
     const username = (body.username || '').trim();
     const password = (body.password || '').trim();
@@ -1356,7 +1368,10 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
     const host = (body.host || body.server_host || '').trim();
-    const port = parseInt(body.port || body.server_port, 10) || 465;
+    const port = parsePort(body.port ?? body.server_port, 465);
+    if (port === null) {
+      return c.json({ success: false, message: 'SMTP 端口必须为 1 到 65535 之间的整数' }, 400);
+    }
     const useSsl = body.use_ssl !== false;
     const username = (body.username || '').trim();
     let password = (body.password || '').trim();

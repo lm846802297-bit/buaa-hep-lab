@@ -1,3 +1,4 @@
+import { parsePositiveIntId } from '../utils/params';
 import { Context, Next } from 'hono';
 import { Env, UserRow, JWTPayload } from '../types';
 
@@ -137,7 +138,10 @@ export async function authMiddleware(c: Context<{ Bindings: Env; Variables: { us
     return c.json({ detail: '身份认证失败或凭据已过期' }, 401);
   }
 
-  const userId = parseInt(payload.sub, 10);
+  const userId = parsePositiveIntId(payload.sub);
+  if (!userId) {
+    return c.json({ detail: '身份认证失败或凭据无效' }, 401);
+  }
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first<UserRow>();
   if (!user) {
     return c.json({ detail: '未找到对应用户' }, 401);

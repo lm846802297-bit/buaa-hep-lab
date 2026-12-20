@@ -1,3 +1,4 @@
+import { parsePositiveIntId } from '../utils/params';
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
@@ -59,8 +60,8 @@ app.get('', async (c) => {
         item
       });
     } else if (kind === 'book') {
-      const bookId = parseInt(target, 10);
-      if (isNaN(bookId)) continue;
+      const bookId = parsePositiveIntId(target);
+      if (!bookId) continue;
 
       const book = await c.env.DB.prepare(
         'SELECT * FROM resource_books WHERE id = ? LIMIT 1'
@@ -128,8 +129,8 @@ app.put('/:kind/:target{.*}', async (c) => {
       target = arxivPaper.arxiv_id;
     }
   } else {
-    const bookId = parseInt(target, 10);
-    if (isNaN(bookId)) return c.json({ detail: '无效的目标 ID' }, 400);
+    const bookId = parsePositiveIntId(target);
+    if (!bookId) return c.json({ detail: '无效的目标 ID' }, 400);
     const book = await c.env.DB.prepare('SELECT id FROM resource_books WHERE id = ?').bind(bookId).first();
     if (!book) return c.json({ detail: '资料不存在或无权访问' }, 404);
   }

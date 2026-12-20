@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { authApi, accountApi, zoteroApi } from '../api/client'
 import UserAvatar from '../components/UserAvatar.vue'
 import { getMemberPresence, presenceNow } from '../composables/usePresence'
@@ -7,7 +7,7 @@ import LoadingState from '../components/LoadingState.vue'
 import AppIcon from '../components/AppIcon.vue'
 import BaseDialog from '../components/BaseDialog.vue'
 import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
-import ZoteroCollectionTree from '../components/ZoteroCollectionTree.vue'
+const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/ZoteroCollectionTree.vue'))
 import { notify, confirmAction } from '../composables/feedback'
 import { useAdminMode, applyViewMode } from '../composables/useAdminMode'
 import { useTutorial } from '../composables/useTutorial'
