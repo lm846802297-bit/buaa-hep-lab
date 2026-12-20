@@ -161,7 +161,7 @@ export function buildPublicSearchCorpus(locale = 'zh') {
         external: false,
         badge: isEn ? 'FACILITY' : '实验装置',
         keywords: [
-          topicId, exp.name, exp.locationZh, exp.locationEn,
+          topicId, exp.name, exp.nameEn, exp.locationZh, exp.locationEn,
           exp.mediumZh, exp.mediumEn, exp.channelZh, exp.channelEn,
           exp.regimeZh, exp.regimeEn,
         ].filter(Boolean).join(' '),
