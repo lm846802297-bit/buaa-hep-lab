@@ -100,9 +100,12 @@ app.get('', async (c) => {
   const formatted = (papers || []).map(p => {
     let authorsList: string[] = [];
     try {
-      authorsList = JSON.parse(p.authors as string);
+      const parsedAuthors = JSON.parse(p.authors as string);
+      authorsList = Array.isArray(parsedAuthors)
+        ? parsedAuthors.filter((item): item is string => typeof item === 'string')
+        : (typeof p.authors === 'string' && p.authors ? [p.authors] : []);
     } catch {
-      authorsList = [(p.authors as string) || ''];
+      authorsList = typeof p.authors === 'string' && p.authors ? [p.authors] : [];
     }
     const hasDirect = directSet.has(p.id as number);
     const cleanLibArxiv = String(p.arxiv_id || '').replace(/^arxiv:/i, '').replace(/v\d+$/, '').trim().toLowerCase();
@@ -138,13 +141,13 @@ app.delete('/:id', adminOnlyMiddleware, async (c) => {
   const arxivTarget = typeof existing.arxiv_id === 'string' && existing.arxiv_id.trim()
     ? existing.arxiv_id.trim()
     : String(id);
-  await c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE library_id = ?').bind(id).run();
-  await c.env.DB.prepare('DELETE FROM library_aliases WHERE library_id = ?').bind(id).run();
-  await c.env.DB.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(id).run();
-  await c.env.DB.prepare(
-    "DELETE FROM favorites WHERE kind = 'paper' AND (target = ? OR target = ?)"
-  ).bind(String(id), arxivTarget).run().catch(() => {});
-  await c.env.DB.prepare('DELETE FROM library_papers WHERE id = ?').bind(id).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE library_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM library_aliases WHERE library_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(id),
+    c.env.DB.prepare("DELETE FROM favorites WHERE kind = 'paper' AND (target = ? OR target = ?)").bind(String(id), arxivTarget),
+    c.env.DB.prepare('DELETE FROM library_papers WHERE id = ?').bind(id),
+  ]);
 
   return c.json({ message: '文献库条目已成功删除' });
 });

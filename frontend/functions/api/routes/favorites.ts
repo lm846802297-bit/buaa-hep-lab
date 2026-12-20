@@ -105,9 +105,12 @@ app.get('', async (c) => {
 
       let authorsList: string[] = [];
       try {
-        authorsList = JSON.parse(paper.authors || '[]');
+        const parsedAuthors = JSON.parse(paper.authors || '[]');
+        authorsList = Array.isArray(parsedAuthors)
+          ? parsedAuthors.filter((item): item is string => typeof item === 'string')
+          : (typeof paper.authors === 'string' && paper.authors ? [paper.authors] : []);
       } catch {
-        authorsList = [paper.authors || ''];
+        authorsList = typeof paper.authors === 'string' && paper.authors ? [paper.authors] : [];
       }
 
       const item = {
@@ -176,30 +179,34 @@ app.put('/:kind/:target{.*}', async (c) => {
           return c.json({ detail: '内容不存在或无权访问' }, 404);
         }
       }
-      target = paper.arxiv_id;
+      target = typeof paper.arxiv_id === 'string' && paper.arxiv_id.trim()
+        ? paper.arxiv_id.trim()
+        : String(paper.id);
     } else {
       const arxivPaper = await c.env.DB.prepare(
-        'SELECT * FROM arxiv_papers WHERE arxiv_id = ? LIMIT 1'
-      ).bind(target).first<any>();
+        `SELECT ap.id, ap.arxiv_id
+         FROM arxiv_papers ap
+         LEFT JOIN recommendation_audiences ra ON ra.paper_id = ap.id
+         LEFT JOIN recommendation_recipients rr ON rr.paper_id = ap.id AND rr.user_id = ?
+         WHERE ap.arxiv_id = ?
+           AND (ra.paper_id IS NULL OR ap.recommended_by_id = ? OR rr.user_id IS NOT NULL)
+         ORDER BY ap.id DESC
+         LIMIT 1`
+      ).bind(user.id, target, user.id).first<{ id: number; arxiv_id?: string | null }>();
 
       if (!arxivPaper) {
         return c.json({ detail: '内容不存在或无权访问' }, 404);
       }
-      const audience = await c.env.DB.prepare('SELECT paper_id FROM recommendation_audiences WHERE paper_id = ?').bind(arxivPaper.id).first();
-      if (audience) {
-        const isOwner = arxivPaper.recommended_by_id === user.id;
-        const isRecipient = await c.env.DB.prepare('SELECT user_id FROM recommendation_recipients WHERE paper_id = ? AND user_id = ?').bind(arxivPaper.id, user.id).first();
-        if (!isOwner && !isRecipient) {
-          return c.json({ detail: '内容不存在或无权访问' }, 404);
-        }
-      }
-      target = arxivPaper.arxiv_id;
+      target = typeof arxivPaper.arxiv_id === 'string' && arxivPaper.arxiv_id.trim()
+        ? arxivPaper.arxiv_id.trim()
+        : String(arxivPaper.id);
     }
   } else {
     const bookId = parsePositiveIntId(target);
     if (!bookId) return c.json({ detail: '无效的目标 ID' }, 400);
     const book = await c.env.DB.prepare('SELECT id FROM resource_books WHERE id = ?').bind(bookId).first();
     if (!book) return c.json({ detail: '资料不存在或无权访问' }, 404);
+    target = String(bookId);
   }
 
   await c.env.DB.prepare(
@@ -227,10 +234,17 @@ app.delete('/:kind/:target{.*}', async (c) => {
   let targetId = target;
   if (kind === 'paper') {
     const paper = await c.env.DB.prepare(
-      'SELECT arxiv_id FROM library_papers WHERE arxiv_id = ? OR id = ? LIMIT 1'
-    ).bind(target, target).first<any>();
+      'SELECT id, arxiv_id FROM library_papers WHERE arxiv_id = ? OR id = ? LIMIT 1'
+    ).bind(target, target).first<{ id: number; arxiv_id?: string | null }>();
     if (paper) {
-      targetId = paper.arxiv_id;
+      targetId = typeof paper.arxiv_id === 'string' && paper.arxiv_id.trim()
+        ? paper.arxiv_id.trim()
+        : String(paper.id);
+    }
+  } else {
+    const bookId = parsePositiveIntId(target);
+    if (bookId !== null) {
+      targetId = String(bookId);
     }
   }
 

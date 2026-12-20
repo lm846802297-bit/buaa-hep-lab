@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { isDemoMode, switchDemoRole } from '../mock/isDemo'
-import { resetDemoStorage } from '../mock/demoAdapter'
 import { useTutorial } from '../composables/useTutorial'
 import { confirmAction } from '../composables/feedback'
 
@@ -37,6 +36,7 @@ async function handleReset() {
     danger: true,
   })
   if (confirmed) {
+    const { resetDemoStorage } = await import('../mock/demoAdapter')
     resetDemoStorage()
   }
 }

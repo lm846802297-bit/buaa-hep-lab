@@ -107,6 +107,15 @@ app.post('/books', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
 
+  if (
+    (body.original_title !== undefined && body.original_title !== null && typeof body.original_title !== 'string') ||
+    (body.authors !== undefined && body.authors !== null && typeof body.authors !== 'string') ||
+    (body.category !== undefined && body.category !== null && typeof body.category !== 'string') ||
+    (body.description !== undefined && body.description !== null && typeof body.description !== 'string')
+  ) {
+    return c.json({ detail: '资料字段类型无效' }, 400);
+  }
+
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   if (!title) return c.json({ detail: '资料标题不能为空' }, 400);
 
@@ -122,7 +131,10 @@ app.post('/books', async (c) => {
   if ([cover_url, tutorial_url, exercise_url, github_url, download_url].some((u) => u === null)) {
     return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
-  const order_num = Number.isFinite(Number(body.order_num)) ? Number(body.order_num) : 0;
+  const parsedOrderNum = typeof body.order_num === 'number'
+    ? body.order_num
+    : (typeof body.order_num === 'string' && body.order_num.trim() !== '' ? Number(body.order_num) : 0);
+  const order_num = Number.isFinite(parsedOrderNum) ? parsedOrderNum : 0;
 
   await ensureResourceUpdatedAtColumn(c.env.DB);
   const res = await c.env.DB.prepare(
@@ -171,8 +183,11 @@ app.put('/books/:id', async (c) => {
   if ([cover_url, tutorial_url, exercise_url, github_url, download_url].some((u) => u === null)) {
     return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
-  const order_num = body.order_num !== undefined
-    ? (Number.isFinite(Number(body.order_num)) ? Number(body.order_num) : existing.order_num)
+  const parsedOrderNum = typeof body.order_num === 'number'
+    ? body.order_num
+    : (typeof body.order_num === 'string' && body.order_num.trim() !== '' ? Number(body.order_num) : Number.NaN);
+  const order_num = body.order_num !== undefined && Number.isFinite(parsedOrderNum)
+    ? parsedOrderNum
     : existing.order_num;
 
   await c.env.DB.prepare(
@@ -189,7 +204,7 @@ app.delete('/books/:id', async (c) => {
   const user = c.get('user');
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) {
-    return c.json({ detail: '资料条目不存在' }, 404);
+    return c.json({ detail: '无效的资料 ID' }, 400);
   }
 
   const book = await c.env.DB.prepare('SELECT id, title, created_by_id FROM resource_books WHERE id = ?').bind(id).first<{ id: number; title: string; created_by_id: number }>();
@@ -199,8 +214,10 @@ app.delete('/books/:id', async (c) => {
     return c.json({ detail: '权限不足，无法删除此资料' }, 403);
   }
 
-  await c.env.DB.prepare('DELETE FROM resource_books WHERE id = ?').bind(id).run();
-  await c.env.DB.prepare("DELETE FROM favorites WHERE kind = 'book' AND target = ?").bind(String(id)).run().catch(() => {});
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM favorites WHERE kind = 'book' AND target = ?").bind(String(id)),
+    c.env.DB.prepare('DELETE FROM resource_books WHERE id = ?').bind(id),
+  ]);
   return c.json({ message: '资料条目已删除' });
 });
 
