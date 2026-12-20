@@ -5,6 +5,7 @@ import { directions, publications, publicPeople, publicResources } from '../cont
 import { hepEvents } from '../content/hepEvents'
 import { directionTranslationsEn, peopleTranslationsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
+import { researchProjectTracks } from '../content/researchProjectGuide'
 
 function normalizeText(value) {
   return String(value || '').trim().toLowerCase()
@@ -145,19 +146,40 @@ export function buildPublicSearchCorpus(locale = 'zh') {
     }
   }
 
+  for (const track of researchProjectTracks) {
+    const stageKeywords = (track.stages || []).flatMap(s => [s.titleZh, s.titleEn, s.goalZh, s.goalEn])
+    items.push({
+      id: `guide:${track.id}`,
+      group: 'guide',
+      title: isEn ? track.titleEn : track.titleZh,
+      subtitle: `/guide?track=${track.id} · ${isEn ? track.durationEn : track.durationZh}`,
+      snippet: isEn ? track.summaryEn : track.summaryZh,
+      to: `/guide?track=${track.id}`,
+      external: false,
+      badge: `TRACK ${track.code}`,
+      keywords: [
+        'guide', 'track', 'project', 'sandbox', '科研导航', '实战路线',
+        track.id, track.code, track.directionId, track.sandboxType, track.toolTab,
+        track.titleZh, track.titleEn, track.badgeZh, track.badgeEn,
+        track.summaryZh, track.summaryEn, track.outcomeZh, track.outcomeEn,
+        ...stageKeywords,
+      ].filter(Boolean).join(' '),
+    })
+  }
+
   items.push(
     {
       id: 'page:project-guide',
       group: 'page',
-      title: isEn ? 'Guided HEP Research Project Navigator (3 Tracks · 6 Stages)' : '科研项目研究导航教学（3 条高能唯象实战路线 · 6 阶段沙盒）',
+      title: isEn ? 'Guided HEP Research Project Navigator (5 Tracks · 6 Stages)' : '科研项目研究导航教学（5 条高能唯象实战路线 · 6 阶段沙盒）',
       subtitle: '/guide',
       snippet: isEn
-        ? 'Complete an end-to-end HEP phenomenology project (Dark Matter, Collider LLP, or Phase-Transition GW) with local progress tracking, live sandbox checks, and Markdown dossier export.'
-        : '帮助访客从零走完暗物质探测、对撞机 LLP 或一阶相变引力波完整科研流程：分阶段勾选、嵌入式离线计算校验与一键导出 Markdown 研究档案。',
+        ? 'Complete an end-to-end HEP phenomenology project across all 5 group directions (Dark Matter, Collider LLP, FOPT GW, CEνNS & Light Mediators, Axion/ULDM Precision) with live sandbox plots, group anchor citations, and Markdown dossier export.'
+        : '完整覆盖课题组五个方向（暗物质探测、对撞机 LLP、一阶相变引力波、CEνNS 相干中微子散射、轴子/超轻暗物质精密测量）：分阶段勾选、嵌入式离线计算校验、组内锚点文献速引与一键导出 Markdown 研究档案。',
       to: '/guide',
       external: false,
       badge: 'GUIDE',
-      keywords: 'guide project tutorial research workflow sandbox dark matter collider llp phase transition gw markdown dossier 科研 项目 导航 教学 实战 路线 沙盒 报告',
+      keywords: 'guide project tutorial research workflow sandbox dark matter collider llp phase transition gw cevns neutrino axion uldm haloscope markdown dossier 科研 项目 导航 教学 实战 路线 沙盒 报告 中微子 轴子',
     },
     {
       id: 'page:hep-calculator',

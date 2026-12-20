@@ -14,14 +14,16 @@ describe('Internal workspace command palette and HEP utility drawer', () => {
     expect(drawerHtml).not.toContain('hep-drawer-backdrop')
   })
 
-  it('exposes all five offline HEP calculator tabs and seven learning topic shortcuts in workbench tools', () => {
+  it('exposes all seven offline HEP calculator tabs and seven learning topic shortcuts in workbench tools', () => {
     const drawerSrc = readFileSync(resolve(__dirname, './HepUtilityDrawer.vue'), 'utf-8')
     const paletteSrc = readFileSync(resolve(__dirname, './WorkspaceCommandPalette.vue'), 'utf-8')
-    for (const tab of ['units', 'kinematics', 'gw', 'collider', 'arxiv']) {
+    for (const tab of ['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv']) {
       expect(drawerSrc).toContain(`activeTab === '${tab}'`)
       expect(paletteSrc).toContain(`hep-${tab}`)
     }
     expect(paletteSrc).toContain('/learning/dark-matter-freezeout')
     expect(paletteSrc).toContain('/learning/phase-transition-gw')
+    expect(paletteSrc).toContain('108 篇核验论文')
+    expect(paletteSrc).toContain('5 方向')
   })
 })

@@ -47,13 +47,15 @@ const commands = [
   { id: 'act-hep-kinematics', group: '物理计算抽屉', title: '打开两体衰变与暗物质核反冲计算器', subtitle: 'Källén 动量 p*、βγcτ 与弹性/非弹性 v_min（Xe/Ar/Ge/Si）', action: 'hep-kinematics', keywords: 'kinematics two body decay kallen llp dark matter recoil vmin inelastic 运动学 衰变 暗物质 反冲' },
   { id: 'act-hep-gw', group: '物理计算抽屉', title: '打开一阶相变引力波峰频估算器', subtitle: 'Caprini et al. 声波/湍流峰频与 LISA / 太极 / PTA 匹配', action: 'hep-gw', keywords: 'gw gravitational wave fopt phase transition lisa taiji pta 引力波 相变 峰频' },
   { id: 'act-hep-collider', group: '物理计算抽屉', title: '打开对撞机事例产额与 Asimov 显著性 Z_A', subtitle: 'Cowan–Cranmer–Gross–Vitells 精确显著性（含系统误差 δ_B）', action: 'hep-collider', keywords: 'collider asimov significance lhc cepc signal background 对撞机 显著性 事例' },
+  { id: 'act-hep-cevns', group: '物理计算抽屉', title: '打开 CEνNS 相干中微子散射与轻 Z′ 计算器', subtitle: 'Helm 核形状因子、Ar/Xe/CsI/Ge 反冲谱与轻矢量媒介增强', action: 'hep-cevns', keywords: 'cevns neutrino coherent scattering helm zprime mediator relics coherent 中微子 相干散射 形状因子 反应堆' },
+  { id: 'act-hep-axion', group: '物理计算抽屉', title: '打开轴子 / 超轻暗物质相干尺度与 Haloscope 计算器', subtitle: '康普顿频率、德布罗意波长、KSVZ/DFSZ 耦合与 Sikivie 腔功率', action: 'hep-axion', keywords: 'axion alp ultralight dark matter ksvz dfsz haloscope sikivie admx 轴子 超轻暗物质 谐振腔 量子传感' },
   { id: 'act-hep-arxiv', group: '物理计算抽屉', title: '打开 arXiv ID 速查与 BibTeX 生成', subtitle: '快速解析编号并复制 BibTeX 骨架', action: 'hep-arxiv', keywords: 'arxiv bibtex quick lookup 编号 引用' },
   { id: 'act-pin', group: '快捷操作', title: '切换侧边栏固定 / 收起状态', subtitle: '调整左侧导航栏布局', action: 'toggle-pin', keywords: 'sidebar pin collapse 侧边栏 固定 收起' },
   { id: 'act-tutorial', group: '快捷操作', title: '重新打开系统新手引导', subtitle: '查看工作区模块操作指引', action: 'tutorial', keywords: 'tutorial guide help 新手 引导 帮助' },
   { id: 'nav-public', group: '公开门户', title: '返回引力之外公开官网首页', subtitle: '/ · 公开学术门户', to: '/', keywords: 'public home portal 官网 公开 门户' },
   { id: 'nav-public-tools', group: '公开门户', title: '打开公开物理工具与复现清单', subtitle: '/tools · 离线计算器、工具目录与 8 项核查清单', to: '/tools', keywords: 'tools calculator checklist 工具 清单 计算器' },
-  { id: 'nav-public-guide', group: '公开门户', title: '打开科研项目研究导航教学（6 阶段实战）', subtitle: '/guide · 暗物质 / 对撞机 LLP / 相变引力波端到端科研沙盒与报告导出', to: '/guide', keywords: 'guide research project tutorial sandbox workflow 科研 项目 导航 教学 沙盒' },
-  { id: 'nav-public-pubs', group: '公开门户', title: '打开公开代表成果与 BibTeX/RIS 库', subtitle: '/publications · 29 篇核验论文与引用导出', to: '/publications', keywords: 'publications bibtex ris papers 论文 成果' },
+  { id: 'nav-public-guide', group: '公开门户', title: '打开科研项目研究导航教学（5 方向 · 6 阶段实战）', subtitle: '/guide · 暗物质 / 对撞机 LLP / 相变引力波 / CEνNS 中微子 / 轴子精密测量端到端沙盒', to: '/guide', keywords: 'guide research project tutorial sandbox workflow cevns axion 科研 项目 导航 教学 沙盒 中微子 轴子' },
+  { id: 'nav-public-pubs', group: '公开门户', title: '打开公开核验论文库与 BibTeX/RIS 导出', subtitle: '/publications · 108 篇核验论文（29 篇代表精选）与多格式引用导出', to: '/publications', keywords: 'publications bibtex ris papers 108 论文 成果' },
 ]
 
 const filteredCommands = computed(() => {

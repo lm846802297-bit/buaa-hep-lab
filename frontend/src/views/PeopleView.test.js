@@ -19,5 +19,23 @@ describe('public people directory', () => {
     expect(html).toContain('不是完整人员名册')
     expect(html).toContain('官方个人主页')
     expect(html).not.toContain('member@example.com')
+
+    // Verified research footprint section (placed outside .person-card)
+    expect(html).toContain('class="group-footprint"')
+    expect(html).toContain('>108<')
+    expect(html).toContain('>93<')
+    expect(html).toContain('>29<')
+    expect(html).toContain('2008–2026')
+    expect(html).toContain('/guide?track=neutrino-cevns-nsi')
+    expect(html).toContain('/guide?track=axion-uldm-precision')
+
+    // Preserve Playwright invariant: exactly 2 .person-card articles and 6 external https:// links inside them
+    const cardMatches = [...html.matchAll(/<article class="person-card"[^>]*>([\s\S]*?)<\/article>/g)]
+    expect(cardMatches).toHaveLength(2)
+    const externalLinksInCards = cardMatches.reduce(
+      (sum, m) => sum + (m[1].match(/href="https:\/\//g) || []).length,
+      0
+    )
+    expect(externalLinksInCards).toBe(6)
   })
 })
