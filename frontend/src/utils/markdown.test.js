@@ -146,4 +146,43 @@ describe('markdown utils', () => {
     expect(html).toContain('href="/library?q=磁场"')
     expect(html).toContain('href="/notices?id=12"')
   })
+
+  it('should escape raw HTML inside link labels and block protocol-relative links', () => {
+    const htmlInLink = '[<img src=x onerror=alert(1)>](https://example.com)'
+    const rendered = renderMarkdown(htmlInLink)
+    expect(rendered).not.toContain('<img')
+    expect(rendered).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(rendered).toContain('href="https://example.com"')
+
+    const protoRel = '[Phish](//evil.example/login)'
+    const protoHtml = renderMarkdown(protoRel)
+    expect(protoHtml).toContain('href="#"')
+    expect(protoHtml).not.toContain('//evil.example')
+    expect(protoHtml).not.toContain('target="_self"')
+
+    const richLink = '[**arXiv** $E=mc^2$](https://arxiv.org/abs/2502.03530)'
+    const richHtml = renderMarkdown(richLink)
+    expect(richHtml).toContain('<strong>arXiv</strong>')
+    expect(richHtml).toContain('class="katex"')
+  })
+
+  it('should sanitize markdown image URLs and allow safe https or single-slash relative images', () => {
+    const evilImg = '![trap](javascript:alert(1))'
+    const evilHtml = renderMarkdown(evilImg)
+    expect(evilHtml).not.toContain('<img')
+    expect(evilHtml).not.toContain('javascript:')
+    expect(evilHtml).toContain('trap')
+
+    const svgImg = '![svg](data:image/svg+xml;base64,PHN2Zy8+)'
+    const svgHtml = renderMarkdown(svgImg)
+    expect(svgHtml).not.toContain('<img')
+    expect(svgHtml).not.toContain('data:image/svg+xml')
+
+    const protoImg = '![proto](//evil.example/a.png)'
+    expect(renderMarkdown(protoImg)).not.toContain('<img')
+
+    const safeImg = '![Diagram](https://example.com/fig.png "Figure 1")'
+    const safeHtml = renderMarkdown(safeImg)
+    expect(safeHtml).toContain('<img src="https://example.com/fig.png" alt="Diagram" title="Figure 1" loading="lazy" />')
+  })
 })

@@ -924,12 +924,18 @@ async function handlePresentationShare(c: ApiContext) {
   const isMgr = canManageSeminars(user);
   const userNames = [user?.real_name, user?.name, user?.nickname].filter(Boolean).map(n => String(n).trim().toLowerCase());
 
+  const hasRequestedPresId = body.presentation_id !== undefined && body.presentation_id !== null && String(body.presentation_id).trim() !== '';
+  const requestedPresId = hasRequestedPresId ? parsePositiveIntId(body.presentation_id) : null;
+  if (hasRequestedPresId && !requestedPresId) {
+    return c.json({ detail: '无效的文献分享人记录 ID' }, 400);
+  }
+
   let targetPres: any = null;
   for (const p of (presentations || [])) {
-    if (body.presentation_id !== undefined && body.presentation_id !== null && p.id === Number(body.presentation_id)) {
+    if (requestedPresId !== null && p.id === requestedPresId) {
       targetPres = p;
       break;
-    } else if (body.presentation_id === undefined || body.presentation_id === null) {
+    } else if (!hasRequestedPresId) {
       const pName = (p.presenter_name || '').trim().toLowerCase();
       if ((p.presenter_id && p.presenter_id === user?.id) || (pName && userNames.includes(pName))) {
         targetPres = p;
@@ -1289,21 +1295,29 @@ app.post('/batch-location', seminarManagerMiddleware, async (c) => {
 
 async function handlePostponeCascade(c: ApiContext, seminarIdParam?: string) {
   const body = await c.req.json().catch(() => ({}));
-  const seminarId = seminarIdParam || body.seminar_id || body.id;
-  const days = Number(body.days) || 7;
+  const seminarId = parsePositiveIntId(seminarIdParam ?? body.seminar_id ?? body.id);
+  if (!seminarId) return c.json({ detail: '无效的组会日程 ID' }, 400);
+
+  const hasDays = body.days !== undefined && body.days !== null && String(body.days).trim() !== '';
+  const days = hasDays ? Number(body.days) : 7;
+  if (!Number.isInteger(days) || days === 0 || Math.abs(days) > 365) {
+    return c.json({ detail: '顺延天数须为 -365 至 365 之间的非零整数' }, 400);
+  }
 
   const target = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(seminarId).first<{ date: string }>();
   if (!target) return c.json({ detail: '未找到指定组会' }, 404);
 
-  // Shift all upcoming seminars >= target.date by days
+  // Format signed SQLite date modifier explicitly so negative shifts never become "+-N days" (which yields NULL)
+  const sqliteDayModifier = `${days > 0 ? '+' : ''}${days} days`;
   const res = await c.env.DB.prepare(
     `UPDATE seminar_schedules
-     SET date = date(date, '+' || ? || ' days')
+     SET date = date(date, ?)
      WHERE date >= ? AND status = 'upcoming'`
-  ).bind(days, target.date).run();
+  ).bind(sqliteDayModifier, target.date).run();
 
   const affected = res.meta?.changes ?? 0;
-  return c.json({ message: `已成功顺延 ${affected} 场组会（顺延 ${days} 天）`, affected_count: affected });
+  const actionText = days > 0 ? `顺延 ${days} 天` : `提前 ${Math.abs(days)} 天`;
+  return c.json({ message: `已成功调整 ${affected} 场组会（${actionText}）`, affected_count: affected });
 }
 
 app.post('/postpone-cascade', seminarManagerMiddleware, async (c) => handlePostponeCascade(c));
@@ -1311,8 +1325,10 @@ app.post('/:id/postpone-cascade', seminarManagerMiddleware, async (c) => handleP
 
 app.post('/swap', seminarManagerMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const id1 = body.id1;
-  const id2 = body.id2;
+  const id1 = parsePositiveIntId(body.id1);
+  const id2 = parsePositiveIntId(body.id2);
+  if (!id1 || !id2) return c.json({ detail: '无效的组会日程 ID' }, 400);
+  if (id1 === id2) return c.json({ detail: '请选择两场不同的组会进行对调' }, 400);
 
   const s1 = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id1).first();
   const s2 = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id2).first();

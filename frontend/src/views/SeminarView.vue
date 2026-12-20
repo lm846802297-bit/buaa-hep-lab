@@ -11,7 +11,7 @@ import { seminarApi, arxivApi, talkApi, authApi, mailboxApi, scheduleImportApi }
 import { buildSeminarNoticeBody, parseExternalEmails, formatSeminarDateTime, formatNoticeBodyToHtml } from '../utils/smtpNotice'
 import ScheduleOverview from '../components/ScheduleOverview.vue'
 const ConferenceList = defineAsyncComponent(() => import('../components/ConferenceList.vue'))
-import TalkManager from '../components/TalkManager.vue'
+const TalkManager = defineAsyncComponent(() => import('../components/TalkManager.vue'))
 import FileField from '../components/FileField.vue'
 import WaveInput from '../components/WaveInput.vue'
 import AttachmentLink from '../components/AttachmentLink.vue'
@@ -602,7 +602,30 @@ function getInitialTab() {
   return 'timeline'
 }
 
-const viewMode = ref(getInitialTab()), talks = ref([]), talkManager = ref(null), uploadCount = ref(0)
+const viewMode = ref(getInitialTab()), talks = ref([]), talkManager = ref(null), talkManagerMounted = ref(false), uploadCount = ref(0)
+let pendingTalkManagerAction = null
+
+async function runTalkManagerAction(method, ...args) {
+  if (talkManager.value && typeof talkManager.value[method] === 'function') {
+    return talkManager.value[method](...args)
+  }
+  pendingTalkManagerAction = { method, args }
+  talkManagerMounted.value = true
+  await nextTick()
+  if (talkManager.value && pendingTalkManagerAction && typeof talkManager.value[pendingTalkManagerAction.method] === 'function') {
+    const action = pendingTalkManagerAction
+    pendingTalkManagerAction = null
+    return talkManager.value[action.method](...action.args)
+  }
+}
+
+watch(talkManager, (instance) => {
+  if (instance && pendingTalkManagerAction && typeof instance[pendingTalkManagerAction.method] === 'function') {
+    const action = pendingTalkManagerAction
+    pendingTalkManagerAction = null
+    instance[action.method](...action.args)
+  }
+})
 const targetSeminarId = ref(route.query.target_seminar ? Number(route.query.target_seminar) : null)
 const disableAutoReset = ref(route.query.no_reset === '1' || route.query.no_reset === 'true')
 let motionContext, dragInstances = []
@@ -680,8 +703,8 @@ watch(
     if (!confId || !talkList || !talkList.length) return
     const idNum = Number(confId)
     const targetConf = talkList.find(t => t.id === idNum)
-    if (targetConf && talkManager.value) {
-      talkManager.value.select(targetConf)
+    if (targetConf) {
+      runTalkManagerAction('select', targetConf)
     }
   },
   { immediate: true }
@@ -1158,10 +1181,10 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         <button type="button" v-if="canManageSeminars" class="button secondary" @click="showImport = true">
           导入组会排期
         </button>
-        <button type="button" v-if="canManageSeminars" class="button secondary" @click="talkManager.open()">
+        <button type="button" v-if="canManageSeminars" class="button secondary" @click="runTalkManagerAction('open')">
           <AppIcon name="envelope" />导入报告邮件
         </button>
-        <button type="button" v-if="canManageSeminars" class="button secondary" @click="talkManager.open({ event_type: 'conference' })">
+        <button type="button" v-if="canManageSeminars" class="button secondary" @click="runTalkManagerAction('open', { event_type: 'conference' })">
           <AppIcon name="calendar" />录入学术会议
         </button>
         <button type="button" v-if="canManageSeminars" :class="['button', adjustmentMode ? 'secondary' : 'ghost']" @click="toggleAdjustment">
@@ -1225,7 +1248,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         :disable-auto-reset="disableAutoReset"
         @update:focus-date="focusDate = $event"
         @select-seminar="selected = $event"
-        @select-talk="talkManager.select($event)"
+        @select-talk="runTalkManagerAction('select', $event)"
         @swap-seminars="handleSwapSeminars"
         @update-interest="handleScheduleInterestUpdated"
       />
@@ -1233,8 +1256,8 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         v-if="!adjustmentMode && viewMode === 'conferences'"
         :conferences="academicConferences"
         :can-manage="canManageSeminars"
-        @select-conference="talkManager.select($event)"
-        @create-conference="talkManager.open({ event_type: 'conference' })"
+        @select-conference="runTalkManagerAction('select', $event)"
+        @create-conference="runTalkManagerAction('open', { event_type: 'conference' })"
         @toggle-interest="handleConferenceInterestToggle"
       />
 
@@ -1527,7 +1550,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       </form>
     </BaseDialog>
 
-    <TalkManager ref="talkManager" @changed="viewMode = 'week'; load()" />
+    <TalkManager v-if="talkManagerMounted" ref="talkManager" @changed="viewMode = 'week'; load()" />
 
     <BaseDialog :open="showChanges" :title="conflicts.length ? '改期冲突核对' : '改期草稿'" :wide="true" @close="showChanges = false"><p v-if="conflicts.length" class="error-banner">其他人已修改部分日程，冲突项不会被保存。请恢复或重新选择日期。</p><div class="change-list"><article v-for="change in draftList" :key="change.id"><div><strong>{{ seminars.find(item => item.id === change.id)?.topic || `组会 #${change.id}` }}</strong><p class="mono muted">{{ change.expected_date }} → <span class="accent">{{ change.date }}</span></p><p v-if="conflicts.find(item => item.id === change.id)" class="conflict-note">当前：{{ conflicts.find(item => item.id === change.id).current_date || '记录已删除' }}</p></div><button type="button" class="button small ghost" @click="resetOne(change)"><AppIcon name="undo" />恢复</button></article></div><div class="form-actions"><button type="button" class="button secondary" @click="showChanges = false">返回轨道</button><button type="button" v-if="!conflicts.length" class="button primary" @click="showChanges = false; persistChanges()">确认保存</button></div></BaseDialog>
 
