@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { parsePositiveIntId, parseBoundedInt, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars, isAssignedPresenter, adminOnlyMiddleware, seminarManagerMiddleware } from '../middleware/auth';
-import { resolveOrCreateSeminarPaper, archiveSeminarPresentationArxiv, unarchiveSeminarPresentationArxiv, extractArxivId, extractAllArxivIds, fetchArxivMetadata, decodeHtmlEntities } from '../utils/papers';
+import { resolveOrCreateSeminarPaper, archiveSeminarPresentationArxiv, unarchiveSeminarPresentationArxiv, ensureArxivFeedViewsTable, extractArxivId, extractAllArxivIds, fetchArxivMetadata, decodeHtmlEntities } from '../utils/papers';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -821,6 +821,15 @@ app.put('/:id', async (c) => {
     return c.json({ detail: '排期、主讲人和分享人调整需要组会管理权限' }, 403);
   }
 
+  if (
+    (body.date !== undefined && typeof body.date !== 'string') ||
+    (body.time !== undefined && typeof body.time !== 'string') ||
+    (body.location !== undefined && typeof body.location !== 'string') ||
+    (body.presenter_name !== undefined && typeof body.presenter_name !== 'string') ||
+    (body.topic !== undefined && typeof body.topic !== 'string')
+  ) {
+    return c.json({ detail: '组会字段类型无效' }, 400);
+  }
   const date = body.date !== undefined ? body.date.trim() : existing.date;
   const time = body.time !== undefined ? body.time.trim() : existing.time;
   const location = body.location !== undefined ? body.location.trim() : existing.location;
@@ -1101,6 +1110,7 @@ app.post('/link-presentation-paper', async (c) => {
     const semDate = semSchedule?.date || '';
     const defaultComment = semDate ? `预定于 ${semDate} 组会进行文献分享汇报` : '组会文献分享汇报';
     const finalComment = recommendComment || defaultComment;
+    let lastSharedPaperId = 0;
 
     for (const paperIdToShare of newArxivIds) {
       const cleanId = paperIdToShare.replace(/^arXiv:/i, '').replace(/v\d+$/, '').trim();
@@ -1160,6 +1170,7 @@ app.post('/link-presentation-paper', async (c) => {
       const newPaperId = insRes.meta.last_row_id as number;
 
       if (newPaperId) {
+        if (newPaperId > lastSharedPaperId) lastSharedPaperId = newPaperId;
         const libRow = await c.env.DB.prepare(
           'SELECT id FROM library_papers WHERE arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? LIMIT 1'
         ).bind(cleanId, paperIdToShare, `arXiv:${cleanId}`).first<any>();
@@ -1172,12 +1183,15 @@ app.post('/link-presentation-paper', async (c) => {
       }
     }
 
-    // 更新当前用户的推荐流已读进度
+    // 更新当前用户的推荐流已读进度（与 schema_d1.sql 中 arxiv_feed_views 表结构一致）
+    await ensureArxivFeedViewsTable(c.env.DB);
     await c.env.DB.prepare(
-      `INSERT INTO arxiv_feed_views (user_id, last_viewed_at, updated_at)
-       VALUES (?, datetime('now'), datetime('now'))
-       ON CONFLICT(user_id) DO UPDATE SET last_viewed_at = datetime('now'), updated_at = datetime('now')`
-    ).bind(user.id).run().catch(() => {});
+      `INSERT INTO arxiv_feed_views (user_id, last_paper_id, last_viewed_at)
+       VALUES (?, ?, datetime('now'))
+       ON CONFLICT(user_id) DO UPDATE SET
+         last_paper_id = MAX(COALESCE(arxiv_feed_views.last_paper_id, 0), excluded.last_paper_id),
+         last_viewed_at = datetime('now')`
+    ).bind(user.id, lastSharedPaperId).run().catch(() => {});
   }
 
   return c.json({

@@ -599,6 +599,7 @@ app.delete('/:id', async (c) => {
   }
 
   await c.env.DB.prepare('DELETE FROM notices WHERE id = ?').bind(id).run();
+  await c.env.DB.prepare('DELETE FROM notice_ratings WHERE notice_id = ?').bind(id).run().catch(() => {});
   return c.json({ success: true, message: '通知已删除' });
 });
 

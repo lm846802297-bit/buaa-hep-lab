@@ -12,6 +12,13 @@ app.use('*', authMiddleware);
 app.put('/profile', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
+  if (
+    (body.real_name !== undefined && body.real_name !== null && typeof body.real_name !== 'string') ||
+    (body.nickname !== undefined && body.nickname !== null && typeof body.nickname !== 'string') ||
+    (body.bio !== undefined && body.bio !== null && typeof body.bio !== 'string')
+  ) {
+    return c.json({ detail: '个人资料字段类型无效' }, 400);
+  }
   const realName = body.real_name !== undefined ? (body.real_name || '').trim() : user.real_name;
   const nickname = body.nickname !== undefined ? (body.nickname || '').trim() : user.nickname;
   const bio = body.bio !== undefined ? (body.bio || '').trim() : user.bio;
@@ -32,6 +39,13 @@ app.put('/profile', async (c) => {
 app.put('/credentials', protectAuthAttempts('credentials'), async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
+  if (
+    (body.current_password !== undefined && body.current_password !== null && typeof body.current_password !== 'string') ||
+    (body.new_password !== undefined && body.new_password !== null && typeof body.new_password !== 'string') ||
+    (body.email !== undefined && body.email !== null && typeof body.email !== 'string')
+  ) {
+    return c.json({ detail: '凭据字段类型无效' }, 400);
+  }
   const current_password = body.current_password || '';
   const new_password = body.new_password;
   const email = body.email ? body.email.trim().toLowerCase() : null;
@@ -110,6 +124,9 @@ app.post('/avatar', async (c) => {
   }
 
   const fileId = crypto.randomUUID();
+  const safeFileName = (file.name || 'avatar')
+    .replace(/[\r\n\x00-\x1f\x7f"\\/]/g, '_')
+    .slice(0, 120) || 'avatar';
   const buffer = await file.arrayBuffer();
 
   // Try R2 if available, fallback to D1
@@ -119,7 +136,7 @@ app.post('/avatar', async (c) => {
       await c.env.FILES_BUCKET.put(fileId, buffer, {
         httpMetadata: {
           contentType: file.type,
-          contentDisposition: `inline; filename="${file.name}"`
+          contentDisposition: `inline; filename="${safeFileName}"`
         }
       });
       savedToR2 = true;
@@ -133,7 +150,7 @@ app.post('/avatar', async (c) => {
       `INSERT INTO uploaded_files (id, filename, content_type, size, created_at)
        VALUES (?, ?, ?, ?, datetime('now'))`
     )
-      .bind(fileId, file.name, file.type, file.size)
+      .bind(fileId, safeFileName, file.type, file.size)
       .run();
   } else {
     const uint8 = new Uint8Array(buffer);
@@ -141,7 +158,7 @@ app.post('/avatar', async (c) => {
       `INSERT INTO uploaded_files (id, filename, content_type, size, content, created_at)
        VALUES (?, ?, ?, ?, ?, datetime('now'))`
     )
-      .bind(fileId, file.name, file.type, file.size, uint8)
+      .bind(fileId, safeFileName, file.type, file.size, uint8)
       .run();
   }
 

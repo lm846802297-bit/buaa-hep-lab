@@ -409,6 +409,7 @@ app.delete('/:id', async (c) => {
   }
 
   await c.env.DB.prepare('DELETE FROM observatory_talks WHERE id = ?').bind(id).run();
+  await c.env.DB.prepare("DELETE FROM schedule_interests WHERE item_type IN ('talk', 'conference') AND item_id = ?").bind(id).run().catch(() => {});
   return c.json({ message: '报告已删除' });
 });
 
