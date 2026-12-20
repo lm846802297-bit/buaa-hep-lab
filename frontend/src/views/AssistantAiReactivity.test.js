@@ -35,18 +35,22 @@ describe('AssistantView Web-Only Architecture & Global AI Config Reactivity', ()
     expect('WEB_AI_TOOLS' in bindings).toBe(true)
     expect('promptText' in bindings).toBe(true)
     expect('launchChatGptWithPrompt' in bindings).toBe(true)
-    expect('launchCodexWithPrompt' in bindings).toBe(true)
+    expect('launchAlphaxivWithPrompt' in bindings).toBe(true)
+    expect('openChatGptCompanionWindow' in bindings).toBe(true)
+    expect('loadAlphaxivInWorkbench' in bindings).toBe(true)
     expect(assistantContent).not.toContain('aiService')
     expect(assistantContent).not.toContain('testAiConnection')
     expect(assistantContent).not.toContain('sendChatMessageStream')
     expect(assistantContent).not.toContain('PRESET_PROVIDERS')
   })
 
-  it('exclusively integrates ChatGPT and Codex web editions with zero other AI services', () => {
+  it('exclusively integrates ChatGPT and alphaXiv web editions with zero Codex or other AI services', () => {
     expect(assistantContent).toContain('https://chatgpt.com/')
-    expect(assistantContent).toContain('https://chatgpt.com/codex')
+    expect(assistantContent).toContain('https://www.alphaxiv.org/')
     expect(assistantContent).toContain('ChatGPT 网页版')
-    expect(assistantContent).toContain('Codex 网页版')
+    expect(assistantContent).toContain('alphaXiv 网页版')
+    expect(assistantContent).not.toContain('https://chatgpt.com/codex')
+    expect(assistantContent.toLowerCase()).not.toContain('codex')
     for (const forbidden of ['DeepSeek', 'deepseek', '硅基流动', 'SiliconFlow', 'Moonshot', 'Ollama', 'Claude', 'Gemini', 'Qwen', 'Kimi', 'apiKey']) {
       expect(assistantContent, `AssistantView must not reference ${forbidden}`).not.toContain(forbidden)
     }
@@ -72,5 +76,13 @@ describe('AssistantView Web-Only Architecture & Global AI Config Reactivity', ()
     } finally {
       global.window = originalWindow
     }
+  })
+})
+
+describe('Cloudflare _headers CSP allows inline alphaXiv iframe', () => {
+  it('permits framing https://www.alphaxiv.org in frontend/public/_headers', () => {
+    const headersPath = path.resolve(__dirname, '../../public/_headers')
+    const headersTxt = fs.readFileSync(headersPath, 'utf-8')
+    expect(headersTxt).toContain("frame-src 'self' https://www.alphaxiv.org https://alphaxiv.org")
   })
 })

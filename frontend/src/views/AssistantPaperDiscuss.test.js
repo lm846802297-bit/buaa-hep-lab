@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { parse } from '@vue/compiler-sfc'
 
-describe('AssistantView arXiv Context Handoff (Web-Only ChatGPT & Codex)', () => {
+describe('AssistantView arXiv Context Handoff (Web-Only ChatGPT & alphaXiv)', () => {
   const filePath = path.resolve(__dirname, 'AssistantView.vue')
   const content = fs.readFileSync(filePath, 'utf8')
   const parsed = parse(content)
@@ -14,11 +14,11 @@ describe('AssistantView arXiv Context Handoff (Web-Only ChatGPT & Codex)', () =>
     expect(script).toContain('labhub_pending_discuss_paper')
   })
 
-  it('offers ChatGPT and Codex prompt template tabs bound to var(--accent)', () => {
+  it('offers ChatGPT and alphaXiv prompt template tabs bound to var(--accent)', () => {
     const template = parsed.descriptor.template?.content || ''
     const style = parsed.descriptor.styles[0]?.content || ''
     expect(template).toContain('ChatGPT 模板')
-    expect(template).toContain('Codex 模板')
+    expect(template).toContain('alphaXiv 模板')
     expect(style).toContain('.tab-pill.active')
     expect(style).toContain('color: var(--accent')
   })
