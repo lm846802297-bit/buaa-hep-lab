@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { parsePositiveIntId } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 
@@ -329,7 +330,8 @@ app.post('', async (c) => {
 app.put('/:id', async (c) => {
   const user = c.get('user');
   await ensureTalksColumns(c.env.DB);
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
   const existing = await c.env.DB.prepare('SELECT * FROM observatory_talks WHERE id = ?').bind(id).first<{ created_by_id: number; date: string; end_date?: string; time: string; title: string; speaker: string; location: string; poster_url: string; notes: string; event_type?: string }>();
@@ -386,7 +388,8 @@ app.put('/:id', async (c) => {
 
 app.delete('/:id', async (c) => {
   const user = c.get('user');
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的报告 ID' }, 400);
 
   const existing = await c.env.DB.prepare('SELECT * FROM observatory_talks WHERE id = ?').bind(id).first<{ created_by_id: number }>();
   if (!existing) return c.json({ detail: '报告不存在' }, 404);

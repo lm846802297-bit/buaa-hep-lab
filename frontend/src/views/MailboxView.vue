@@ -689,6 +689,10 @@ watch(() => route.query.email_id, () => {
 function copyEmailContent() {
   const text = emailDetail.value?.body_text || emailDetail.value?.snippet || ''
   if (!text) return
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+    notify('当前环境不支持自动复制，请手动选取', 'error')
+    return
+  }
   navigator.clipboard.writeText(text)
     .then(() => notify('邮件纯文本内容已复制到剪贴板'))
     .catch(() => notify('复制失败，请手动选取', 'error'))
@@ -1496,6 +1500,14 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  if (finishTimer) {
+    clearTimeout(finishTimer)
+    finishTimer = null
+  }
+  if (abortSync) {
+    try { abortSync() } catch {}
+    abortSync = null
+  }
   if (typeof window !== 'undefined') {
     window.removeEventListener('storage', refreshAiState)
     window.removeEventListener('focus', refreshAiState)

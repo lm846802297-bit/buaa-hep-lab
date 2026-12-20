@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   buildPhysicsCurveCsv,
   buildPhysicsReproductionPython,
@@ -34,6 +34,8 @@ const props = defineProps({
 const isEn = computed(() => props.locale === 'en')
 const svgRef = ref(null)
 const copiedPy = ref(false)
+let copiedPyTimer = null
+onBeforeUnmount(() => { if (copiedPyTimer) { clearTimeout(copiedPyTimer); copiedPyTimer = null } })
 const hoverInfo = ref(null)
 
 const W = 640
@@ -284,7 +286,8 @@ async function copyPython() {
   try {
     await navigator.clipboard.writeText(script)
     copiedPy.value = true
-    setTimeout(() => { copiedPy.value = false }, 2000)
+    if (copiedPyTimer) clearTimeout(copiedPyTimer)
+    copiedPyTimer = setTimeout(() => { copiedPy.value = false; copiedPyTimer = null }, 2000)
   } catch {
     copiedPy.value = false
   }

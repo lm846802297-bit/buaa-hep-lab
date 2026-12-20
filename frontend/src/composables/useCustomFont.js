@@ -248,7 +248,7 @@ export async function initCustomFont() {
   isInitialized = true
 
   // 绑定全局自定义事件同步
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('local-font-changed', async () => {
       await refreshFontConfig()
     })

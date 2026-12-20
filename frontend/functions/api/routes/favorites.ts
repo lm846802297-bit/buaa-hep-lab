@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
+import { safeDecodeURIComponent } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -82,10 +83,15 @@ app.get('', async (c) => {
 app.put('/:kind/:target{.*}', async (c) => {
   const user = c.get('user');
   const kind = c.req.param('kind');
-  let target = decodeURIComponent(c.req.param('target') || '').trim();
+  const decodedTarget = safeDecodeURIComponent(c.req.param('target') || '');
+  if (decodedTarget === null) return c.json({ detail: '收藏目标参数编码无效' }, 400);
+  let target = decodedTarget.trim();
 
   if (kind !== 'paper' && kind !== 'book') {
     return c.json({ detail: '不支持的收藏类型' }, 400);
+  }
+  if (!target) {
+    return c.json({ detail: '收藏目标不能为空' }, 400);
   }
 
   if (kind === 'paper') {
@@ -139,7 +145,16 @@ app.put('/:kind/:target{.*}', async (c) => {
 app.delete('/:kind/:target{.*}', async (c) => {
   const user = c.get('user');
   const kind = c.req.param('kind');
-  const target = decodeURIComponent(c.req.param('target') || '').trim();
+  const decodedTarget = safeDecodeURIComponent(c.req.param('target') || '');
+  if (decodedTarget === null) return c.json({ detail: '收藏目标参数编码无效' }, 400);
+  const target = decodedTarget.trim();
+
+  if (kind !== 'paper' && kind !== 'book') {
+    return c.json({ detail: '不支持的收藏类型' }, 400);
+  }
+  if (!target) {
+    return c.json({ detail: '收藏目标不能为空' }, 400);
+  }
 
   let targetId = target;
   if (kind === 'paper') {

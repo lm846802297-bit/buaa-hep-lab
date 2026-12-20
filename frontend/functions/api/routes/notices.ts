@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { parsePositiveIntId } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 
@@ -234,8 +235,8 @@ app.get('', async (c) => {
 app.get('/:id', async (c) => {
   await ensureNoticesTable(c.env.DB);
   await ensureNoticeRatingsTable(c.env.DB);
-  const id = Number(c.req.param('id'));
-  if (isNaN(id)) {
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) {
     return c.json({ detail: '无效的通知ID' }, 400);
   }
 
@@ -286,8 +287,8 @@ app.get('/:id', async (c) => {
 app.post('/:id/rate', async (c) => {
   await ensureNoticeRatingsTable(c.env.DB);
   const user = c.get('user');
-  const noticeId = Number(c.req.param('id'));
-  if (isNaN(noticeId)) {
+  const noticeId = parsePositiveIntId(c.req.param('id'));
+  if (!noticeId) {
     return c.json({ detail: '无效的通知ID' }, 400);
   }
 
@@ -515,8 +516,8 @@ app.put('/:id', async (c) => {
   const user = c.get('user');
   await ensureNoticesTable(c.env.DB);
 
-  const id = Number(c.req.param('id'));
-  if (isNaN(id)) {
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) {
     return c.json({ detail: '无效的通知ID' }, 400);
   }
 
@@ -580,8 +581,8 @@ app.delete('/:id', async (c) => {
   const user = c.get('user');
   await ensureNoticesTable(c.env.DB);
 
-  const id = Number(c.req.param('id'));
-  if (isNaN(id)) {
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) {
     return c.json({ detail: '无效的通知ID' }, 400);
   }
 
