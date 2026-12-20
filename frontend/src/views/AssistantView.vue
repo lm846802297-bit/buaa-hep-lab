@@ -11,6 +11,8 @@ defineOptions({
 
 const CHATGPT_WEB_URL = 'https://chatgpt.com/'
 const ALPHAXIV_WEB_URL = 'https://www.alphaxiv.org/'
+const ZOOM_LEVELS = [75, 85, 90, 100, 110, 125, 140, 150]
+const ZOOM_STORAGE_KEY = 'labhub_alphaxiv_zoom_pct'
 
 const route = useRoute()
 
@@ -20,9 +22,12 @@ const embeddedAlphaxivUrl = ref(ALPHAXIV_WEB_URL)
 const embedReloadKey = ref(0)
 const copiedLink = ref(false)
 const statusMessage = ref('')
+const isExpanded = ref(false)
+const zoomPercent = ref(100)
 
 let copyFeedbackTimer = null
 let statusTimer = null
+let previousBodyOverflow = ''
 
 function clearPendingTimers() {
   if (copyFeedbackTimer) {
@@ -35,8 +40,37 @@ function clearPendingTimers() {
   }
 }
 
+function restoreBodyOverflow() {
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.style.overflow = previousBodyOverflow
+  }
+}
+
+function handleGlobalKeydown(e) {
+  if (e?.key === 'Escape' && isExpanded.value) {
+    isExpanded.value = false
+    setStatus('已还原窗口大小。')
+  }
+}
+
+watch(isExpanded, (expanded) => {
+  if (typeof document === 'undefined' || !document.body) return
+  if (expanded) {
+    previousBodyOverflow = document.body.style.overflow || ''
+    document.body.style.overflow = 'hidden'
+  } else {
+    restoreBodyOverflow()
+  }
+})
+
 onBeforeUnmount(() => {
   clearPendingTimers()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handleGlobalKeydown)
+  }
+  if (isExpanded.value) {
+    restoreBodyOverflow()
+  }
 })
 
 const normalizedArxivId = computed(() => cleanArxivId(arxivInput.value) || '')
@@ -44,6 +78,59 @@ const alphaxivTargetUrl = computed(() =>
   normalizedArxivId.value ? `https://www.alphaxiv.org/abs/${normalizedArxivId.value}` : ALPHAXIV_WEB_URL
 )
 const isViewingPaper = computed(() => embeddedAlphaxivUrl.value !== ALPHAXIV_WEB_URL)
+const canZoomOut = computed(() => zoomPercent.value > ZOOM_LEVELS[0])
+const canZoomIn = computed(() => zoomPercent.value < ZOOM_LEVELS[ZOOM_LEVELS.length - 1])
+const iframeZoomStyle = computed(() => {
+  if (zoomPercent.value === 100) return {}
+  const scale = zoomPercent.value / 100
+  const invPct = `${(100 / scale).toFixed(4)}%`
+  return {
+    width: invPct,
+    height: invPct,
+    transform: `scale(${scale})`,
+    transformOrigin: '0 0'
+  }
+})
+
+function persistZoom(pct) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ZOOM_STORAGE_KEY, String(pct))
+    }
+  } catch {
+    // ignore storage quota / privacy errors
+  }
+}
+
+function zoomOut() {
+  const idx = ZOOM_LEVELS.indexOf(zoomPercent.value)
+  const next = idx > 0 ? ZOOM_LEVELS[idx - 1] : ZOOM_LEVELS[0]
+  if (next === zoomPercent.value) return
+  zoomPercent.value = next
+  persistZoom(next)
+  setStatus(`已缩放至 ${next}%。`)
+}
+
+function zoomIn() {
+  const idx = ZOOM_LEVELS.indexOf(zoomPercent.value)
+  const next = idx >= 0 && idx < ZOOM_LEVELS.length - 1 ? ZOOM_LEVELS[idx + 1] : ZOOM_LEVELS[ZOOM_LEVELS.length - 1]
+  if (next === zoomPercent.value) return
+  zoomPercent.value = next
+  persistZoom(next)
+  setStatus(`已缩放至 ${next}%。`)
+}
+
+function resetZoom() {
+  if (zoomPercent.value === 100) return
+  zoomPercent.value = 100
+  persistZoom(100)
+  setStatus('已恢复 100% 原始比例。')
+}
+
+function toggleExpandedWindow() {
+  isExpanded.value = !isExpanded.value
+  setStatus(isExpanded.value ? '已放大 alphaXiv 窗口（按 Esc 还原）。' : '已还原窗口大小。')
+}
 
 function setStatus(msg) {
   statusMessage.value = msg
@@ -152,12 +239,25 @@ watch(() => [route.query.paperId, route.query.discussArxiv], () => {
 })
 
 onMounted(() => {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = Number(localStorage.getItem(ZOOM_STORAGE_KEY))
+      if (ZOOM_LEVELS.includes(saved)) {
+        zoomPercent.value = saved
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', handleGlobalKeydown)
+  }
   syncArxivContextFromRoute()
 })
 </script>
 
 <template>
-  <div class="assistant-minimal-page assistant-main-pane">
+  <div :class="['assistant-minimal-page', 'assistant-main-pane', { 'is-expanded': isExpanded }]">
     <header id="tour-assistant-copilot" class="assistant-header panel-solid-surface">
       <div class="toolbar-brand">
         <span class="toolbar-title">AI 助手</span>
@@ -186,6 +286,84 @@ onMounted(() => {
       </form>
 
       <div class="toolbar-actions">
+        <div class="zoom-control-group" role="group" aria-label="alphaXiv 页面缩放">
+          <button
+            type="button"
+            class="button small ghost zoom-step-btn"
+            :disabled="!canZoomOut"
+            aria-label="缩小页面"
+            title="缩小页面"
+            @click="zoomOut"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            class="button small ghost zoom-reset-btn"
+            :title="zoomPercent === 100 ? '当前 100%' : '点击复位为 100%'"
+            @click="resetZoom"
+          >
+            {{ zoomPercent }}%
+          </button>
+          <button
+            type="button"
+            class="button small ghost zoom-step-btn"
+            :disabled="!canZoomIn"
+            aria-label="放大页面"
+            title="放大页面"
+            @click="zoomIn"
+          >
+            +
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="button small ghost icon-action-btn expand-window-btn"
+          :class="{ 'is-active': isExpanded }"
+          :aria-pressed="isExpanded"
+          :title="isExpanded ? '还原窗口大小（Esc）' : '放大窗口至铺满视口（Esc 还原）'"
+          @click="toggleExpandedWindow"
+        >
+          <svg
+            v-if="!isExpanded"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+          <svg
+            v-else
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="4 14 10 14 10 20" />
+            <polyline points="20 10 14 10 14 4" />
+            <line x1="14" y1="10" x2="21" y2="3" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+          <span class="action-label">{{ isExpanded ? '还原' : '放大窗口' }}</span>
+        </button>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
         <button
           type="button"
           class="button small ghost icon-action-btn"
@@ -272,6 +450,7 @@ onMounted(() => {
         <iframe
           :key="`${embeddedAlphaxivUrl}-${embedReloadKey}`"
           :src="embeddedAlphaxivUrl"
+          :style="iframeZoomStyle"
           title="alphaXiv 工作台页内工作区"
           class="alphaxiv-embed-frame"
           referrerpolicy="no-referrer-when-downgrade"
@@ -423,7 +602,69 @@ onMounted(() => {
   padding: 0;
 }
 
+.zoom-control-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--input-bg, rgba(15, 23, 42, 0.04));
+}
+
+.zoom-step-btn {
+  min-width: 26px;
+  padding: 4px 7px;
+  border-radius: 0;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.zoom-reset-btn {
+  min-width: 44px;
+  padding: 4px 6px;
+  border-radius: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  border-right: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+}
+
+.expand-window-btn.is-active {
+  color: var(--accent, #22d3ee);
+  background: color-mix(in srgb, var(--accent, #22d3ee) 12%, transparent);
+}
+
+.assistant-minimal-page.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  max-width: none;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 8px;
+  gap: 8px;
+  background: var(--bg, #f4f1e9);
+}
+
+.assistant-minimal-page.is-expanded .alphaxiv-embed-card {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.assistant-minimal-page.is-expanded .alphaxiv-frame-shell {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.assistant-minimal-page.is-expanded .embed-statusbar {
+  padding: 4px 12px;
+}
+
 .alphaxiv-frame-shell {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: calc(100dvh - 156px);
   min-height: 640px;

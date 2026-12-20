@@ -13,7 +13,6 @@ import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars } from '../ut
 import { getHoliday } from '../utils/holidays'
 import { isMidAutumnFestival } from '../utils/midAutumn'
 import { isNationalDayHoliday } from '../utils/nationalDay'
-import { LiquidGlass } from '../libs/liquidglass'
 import { useWeekDrag } from '../composables/useWeekDrag'
 import { currentBgType, currentColorScheme, currentGlassStyle } from '../composables/useThemeStyle'
 import HomeWidgetRenderer from '../components/widgets/HomeWidgetRenderer.vue'
@@ -33,6 +32,24 @@ const forecastDashboardRef = ref(null)
 const forecastRightRef = ref(null)
 const liquidGlassActive = ref(false)
 let liquidGlassInstance = null
+let liquidGlassModulePromise = null
+let liquidGlassGen = 0
+
+function loadLiquidGlassModule() {
+  if (!liquidGlassModulePromise) {
+    liquidGlassModulePromise = import('../libs/liquidglass')
+  }
+  return liquidGlassModulePromise
+}
+
+function destroyLiquidGlass() {
+  liquidGlassGen += 1
+  if (liquidGlassInstance) {
+    try { liquidGlassInstance.destroy() } catch (e) {}
+    liquidGlassInstance = null
+  }
+  liquidGlassActive.value = false
+}
 
 const homeWeekDrag = useWeekDrag({
   onPrev: () => { focus.value = addDays(focus.value, -7) },
@@ -83,14 +100,10 @@ async function load() {
     liquidGlassInstance?.markChanged()
   })
 }
-// Initialize ybouane/liquidglass: Desktop gets full WebGL liquid glass, mobile uses hardware-accelerated CSS glass
+// Initialize ybouane/liquidglass on demand: Desktop liquid mode loads the WebGL engine lazily; mobile/frosted modes never download it
 const setupLiquidGlass = () => {
-  if (currentGlassStyle.value !== 'liquid' || window.innerWidth <= 768) {
-    if (liquidGlassInstance) {
-      try { liquidGlassInstance.destroy() } catch (e) {}
-      liquidGlassInstance = null
-      liquidGlassActive.value = false
-    }
+  if (!alive || currentGlassStyle.value !== 'liquid' || window.innerWidth <= 768) {
+    destroyLiquidGlass()
     return
   }
   if (!forecastDashboardRef.value) return
@@ -99,36 +112,48 @@ const setupLiquidGlass = () => {
     liquidGlassInstance.markChanged()
     return
   }
-  if (liquidGlassInstance) {
-    try { liquidGlassInstance.destroy() } catch (e) {}
-    liquidGlassInstance = null
-  }
-  if (glassCards.length) {
-    LiquidGlass.init({
-      root: forecastDashboardRef.value,
-      glassElements: glassCards,
-      defaults: {
-        blurAmount: 0.28,
-        cornerRadius: 20,
-        zRadius: 20,
-        refraction: 0.35,
-        chromAberration: 0.05,
-        edgeHighlight: 0.08,
-        specular: 0.0,
-        fresnel: 1.0,
-        brightness: -0.05,
-        shadowOpacity: 0.0,
-        shadowSpread: 0,
-        shadowOffsetY: 0,
-        button: true
+  destroyLiquidGlass()
+  if (!glassCards.length) return
+  const gen = ++liquidGlassGen
+  loadLiquidGlassModule()
+    .then(({ LiquidGlass }) => {
+      if (!alive || gen !== liquidGlassGen || currentGlassStyle.value !== 'liquid' || window.innerWidth <= 768 || !forecastDashboardRef.value) {
+        return null
       }
-    }).then(inst => {
+      const latestCards = forecastDashboardRef.value.querySelectorAll('.liquid-glass-card')
+      if (!latestCards.length) return null
+      return LiquidGlass.init({
+        root: forecastDashboardRef.value,
+        glassElements: latestCards,
+        defaults: {
+          blurAmount: 0.28,
+          cornerRadius: 20,
+          zRadius: 20,
+          refraction: 0.35,
+          chromAberration: 0.05,
+          edgeHighlight: 0.08,
+          specular: 0.0,
+          fresnel: 1.0,
+          brightness: -0.05,
+          shadowOpacity: 0.0,
+          shadowSpread: 0,
+          shadowOffsetY: 0,
+          button: true
+        }
+      })
+    })
+    .then(inst => {
+      if (!inst) return
+      if (!alive || gen !== liquidGlassGen || currentGlassStyle.value !== 'liquid' || window.innerWidth <= 768) {
+        try { inst.destroy() } catch (e) {}
+        return
+      }
       liquidGlassInstance = inst
       liquidGlassActive.value = true
-    }).catch(err => {
+    })
+    .catch(err => {
       console.warn('LiquidGlass init failed, falling back to CSS glass:', err)
     })
-  }
 }
 
 const onAgendaUpdated = () => {
@@ -169,11 +194,7 @@ const onGlassStyleChanged = (e) => {
       setupLiquidGlass()
     })
   } else {
-    if (liquidGlassInstance) {
-      try { liquidGlassInstance.destroy() } catch (e) {}
-      liquidGlassInstance = null
-      liquidGlassActive.value = false
-    }
+    destroyLiquidGlass()
   }
 }
 
@@ -183,11 +204,7 @@ watch(currentGlassStyle, (val) => {
       setupLiquidGlass()
     })
   } else {
-    if (liquidGlassInstance) {
-      try { liquidGlassInstance.destroy() } catch (e) {}
-      liquidGlassInstance = null
-      liquidGlassActive.value = false
-    }
+    destroyLiquidGlass()
   }
 })
 
@@ -335,12 +352,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('bg-dim-changed', onBgDimChanged)
   document.removeEventListener('visibilitychange', handleClockVisibilityChange)
   cleanupDragListeners()
-  if (liquidGlassInstance) {
-    try {
-      liquidGlassInstance.destroy()
-    } catch (e) {}
-    liquidGlassInstance = null
-  }
+  destroyLiquidGlass()
 })
 const hasError = computed(() => Object.values(state).includes('error'))
 const loading = computed(() => Object.values(state).includes('loading'))

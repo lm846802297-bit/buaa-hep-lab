@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId } from '../utils/params';
+import { parsePositiveIntId, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 
@@ -159,7 +159,7 @@ app.post('', async (c) => {
   const title = (body.title || '').trim();
   const speaker = (body.speaker || '').trim();
   const location = (body.location || '').trim();
-  const poster_url = (body.poster_url || '').trim();
+  const poster_url = sanitizeSafeUrl(body.poster_url);
   const notes = (body.notes || '').trim();
   const city = (body.city || '').trim();
   const organizer = (body.organizer || '').trim();
@@ -168,11 +168,14 @@ app.post('', async (c) => {
   const abstract_deadline = (body.abstract_deadline || '').trim();
   const early_bird_deadline = (body.early_bird_deadline || '').trim();
   const registration_deadline = (body.registration_deadline || '').trim();
-  const website_url = (body.website_url || '').trim();
-  const registration_url = (body.registration_url || '').trim();
-  const handbook_url = (body.handbook_url || '').trim();
+  const website_url = sanitizeSafeUrl(body.website_url);
+  const registration_url = sanitizeSafeUrl(body.registration_url);
+  const handbook_url = sanitizeSafeUrl(body.handbook_url);
   const source = (body.source || '').trim();
 
+  if ([poster_url, website_url, registration_url, handbook_url].some((u) => u === null)) {
+    return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
   }
@@ -184,7 +187,7 @@ app.post('', async (c) => {
   let matchedExisting: any = null;
   if (event_type === 'conference') {
     const { results: existingConfs } = await c.env.DB.prepare(
-      "SELECT * FROM observatory_talks WHERE event_type = 'conference' AND (date = ? || title = ?)"
+      "SELECT * FROM observatory_talks WHERE event_type = 'conference' AND (date = ? OR title = ?)"
     ).bind(date, title).all();
     matchedExisting = (existingConfs || []).find((item: any) => {
       const itemNormTitle = normalizeTitle(item.title as string);
@@ -193,7 +196,7 @@ app.post('', async (c) => {
     });
   } else {
     const { results: existingSameDate } = await c.env.DB.prepare(
-      "SELECT * FROM observatory_talks WHERE date = ? AND (event_type IS NULL || event_type != 'conference')"
+      "SELECT * FROM observatory_talks WHERE date = ? AND (event_type IS NULL OR event_type != 'conference')"
     ).bind(date).all();
 
     const normNewTitle = normalizeTitle(title);
@@ -217,7 +220,7 @@ app.post('', async (c) => {
 
     if (!matchedExisting && normNewTitle && normNewTitle.length >= 6) {
       const { results: allTalks } = await c.env.DB.prepare(
-        "SELECT * FROM observatory_talks WHERE (event_type IS NULL || event_type != 'conference')"
+        "SELECT * FROM observatory_talks WHERE (event_type IS NULL OR event_type != 'conference')"
       ).all();
       for (const item of (allTalks || [])) {
         const itemNormTitle = normalizeTitle(item.title as string);
@@ -351,7 +354,7 @@ app.put('/:id', async (c) => {
   const title = body.title || existing.title || '';
   const speaker = body.speaker !== undefined ? (body.speaker || '') : (existing.speaker || '');
   const location = body.location !== undefined ? (body.location || '') : (existing.location || '');
-  const poster_url = body.poster_url !== undefined ? (body.poster_url || '') : (existing.poster_url || '');
+  const poster_url = body.poster_url !== undefined ? sanitizeSafeUrl(body.poster_url) : (existing.poster_url || '');
   const notes = body.notes !== undefined ? (body.notes || '') : (existing.notes || '');
   const city = body.city !== undefined ? (body.city || '') : (((existing as any).city) || '');
   const organizer = body.organizer !== undefined ? (body.organizer || '') : (((existing as any).organizer) || '');
@@ -360,10 +363,14 @@ app.put('/:id', async (c) => {
   const abstract_deadline = body.abstract_deadline !== undefined ? (body.abstract_deadline || '') : (((existing as any).abstract_deadline) || '');
   const early_bird_deadline = body.early_bird_deadline !== undefined ? (body.early_bird_deadline || '') : (((existing as any).early_bird_deadline) || '');
   const registration_deadline = body.registration_deadline !== undefined ? (body.registration_deadline || '') : (((existing as any).registration_deadline) || '');
-  const website_url = body.website_url !== undefined ? (body.website_url || '') : (((existing as any).website_url) || '');
-  const registration_url = body.registration_url !== undefined ? (body.registration_url || '') : (((existing as any).registration_url) || '');
-  const handbook_url = body.handbook_url !== undefined ? (body.handbook_url || '') : (((existing as any).handbook_url) || '');
+  const website_url = body.website_url !== undefined ? sanitizeSafeUrl(body.website_url) : (((existing as any).website_url) || '');
+  const registration_url = body.registration_url !== undefined ? sanitizeSafeUrl(body.registration_url) : (((existing as any).registration_url) || '');
+  const handbook_url = body.handbook_url !== undefined ? sanitizeSafeUrl(body.handbook_url) : (((existing as any).handbook_url) || '');
   const source = body.source !== undefined ? (body.source || '') : (((existing as any).source) || '');
+
+  if ([poster_url, website_url, registration_url, handbook_url].some((u) => u === null)) {
+    return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
 
   try {
     await c.env.DB.prepare(

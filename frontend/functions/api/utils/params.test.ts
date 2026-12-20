@@ -7,6 +7,7 @@ import {
   safeDecodeURIComponent,
   escapeHtml,
   parseHttpByteRange,
+  sanitizeSafeUrl,
   validatePublicMailHost,
 } from './params';
 
@@ -123,5 +124,28 @@ describe('API route parameter validation helpers', () => {
     expect(parseHttpByteRange('bytes=500-100', TOTAL, MAX, DEF)).toBeNull();
     expect(parseHttpByteRange(`bytes=${TOTAL}-`, TOTAL, MAX, DEF)).toBeNull();
     expect(parseHttpByteRange('bytes=0-10, 20-30', TOTAL, MAX, DEF)).toBeNull();
+  });
+
+  it('sanitizeSafeUrl allows http(s) and safe relative paths while rejecting unsafe schemes, protocol-relative URLs, and non-strings', () => {
+    expect(sanitizeSafeUrl('')).toBe('');
+    expect(sanitizeSafeUrl('   ')).toBe('');
+    expect(sanitizeSafeUrl(null)).toBe('');
+    expect(sanitizeSafeUrl(undefined)).toBe('');
+    expect(sanitizeSafeUrl('https://arxiv.org/abs/2401.12345')).toBe('https://arxiv.org/abs/2401.12345');
+    expect(sanitizeSafeUrl('  http://example.edu/talk?a=1  ')).toBe('http://example.edu/talk?a=1');
+    expect(sanitizeSafeUrl('/api/files/abc123.pdf')).toBe('/api/files/abc123.pdf');
+    expect(sanitizeSafeUrl('/api/files/abc123.pdf', { allowRelative: false })).toBeNull();
+
+    expect(sanitizeSafeUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeSafeUrl('JAVASCRIPT:alert(1)')).toBeNull();
+    expect(sanitizeSafeUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeSafeUrl('vbscript:msgbox(1)')).toBeNull();
+    expect(sanitizeSafeUrl('file:///etc/passwd')).toBeNull();
+    expect(sanitizeSafeUrl('//evil.example/phish')).toBeNull();
+    expect(sanitizeSafeUrl('/api/files/a\\b')).toBeNull();
+    expect(sanitizeSafeUrl('https://example.org/\nfoo')).toBeNull();
+    expect(sanitizeSafeUrl(12345)).toBeNull();
+    expect(sanitizeSafeUrl({ url: 'https://example.org' })).toBeNull();
+    expect(sanitizeSafeUrl('https://example.org/' + 'a'.repeat(2100))).toBeNull();
   });
 });

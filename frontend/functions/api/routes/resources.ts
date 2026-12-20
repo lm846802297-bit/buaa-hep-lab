@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, safeDecodeURIComponent } from '../utils/params';
+import { parsePositiveIntId, safeDecodeURIComponent, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, adminOnlyMiddleware, canManageResource } from '../middleware/auth';
 import { uploadAttachment } from './files';
@@ -100,19 +100,22 @@ app.post('/books', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
 
-  const title = (body.title || '').trim();
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
   if (!title) return c.json({ detail: '资料标题不能为空' }, 400);
 
-  const original_title = (body.original_title || '').trim();
-  const authors = (body.authors || '').trim();
-  const category = (body.category || '教材').trim();
-  const description = body.description || '';
-  const cover_url = body.cover_url || '';
-  const tutorial_url = body.tutorial_url || '';
-  const exercise_url = body.exercise_url || '';
-  const github_url = body.github_url || '';
-  const download_url = body.download_url || '';
-  const order_num = body.order_num || 0;
+  const original_title = typeof body.original_title === 'string' ? body.original_title.trim() : '';
+  const authors = typeof body.authors === 'string' ? body.authors.trim() : '';
+  const category = typeof body.category === 'string' && body.category.trim() ? body.category.trim() : '教材';
+  const description = typeof body.description === 'string' ? body.description : '';
+  const cover_url = sanitizeSafeUrl(body.cover_url);
+  const tutorial_url = sanitizeSafeUrl(body.tutorial_url);
+  const exercise_url = sanitizeSafeUrl(body.exercise_url);
+  const github_url = sanitizeSafeUrl(body.github_url);
+  const download_url = sanitizeSafeUrl(body.download_url);
+  if ([cover_url, tutorial_url, exercise_url, github_url, download_url].some((u) => u === null)) {
+    return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
+  const order_num = Number.isFinite(Number(body.order_num)) ? Number(body.order_num) : 0;
 
   await c.env.DB.prepare('ALTER TABLE resource_books ADD COLUMN updated_at TEXT').run().catch(() => {});
   const res = await c.env.DB.prepare(
@@ -137,17 +140,33 @@ app.put('/books/:id', async (c) => {
     return c.json({ detail: '只有资料创建者或管理员可以编辑' }, 403);
   }
 
+  if (
+    (body.title !== undefined && typeof body.title !== 'string') ||
+    (body.original_title !== undefined && typeof body.original_title !== 'string') ||
+    (body.authors !== undefined && typeof body.authors !== 'string') ||
+    (body.category !== undefined && typeof body.category !== 'string') ||
+    (body.description !== undefined && typeof body.description !== 'string')
+  ) {
+    return c.json({ detail: '资料字段类型无效' }, 400);
+  }
+
   const title = body.title !== undefined ? body.title.trim() : existing.title;
+  if (!title) return c.json({ detail: '资料标题不能为空' }, 400);
   const original_title = body.original_title !== undefined ? body.original_title.trim() : existing.original_title;
   const authors = body.authors !== undefined ? body.authors.trim() : existing.authors;
-  const category = body.category !== undefined ? body.category.trim() : existing.category;
+  const category = body.category !== undefined ? (body.category.trim() || existing.category) : existing.category;
   const description = body.description !== undefined ? body.description : existing.description;
-  const cover_url = body.cover_url !== undefined ? body.cover_url : existing.cover_url;
-  const tutorial_url = body.tutorial_url !== undefined ? body.tutorial_url : existing.tutorial_url;
-  const exercise_url = body.exercise_url !== undefined ? body.exercise_url : existing.exercise_url;
-  const github_url = body.github_url !== undefined ? body.github_url : existing.github_url;
-  const download_url = body.download_url !== undefined ? body.download_url : existing.download_url;
-  const order_num = body.order_num !== undefined ? body.order_num : existing.order_num;
+  const cover_url = body.cover_url !== undefined ? sanitizeSafeUrl(body.cover_url) : (existing.cover_url ?? '');
+  const tutorial_url = body.tutorial_url !== undefined ? sanitizeSafeUrl(body.tutorial_url) : (existing.tutorial_url ?? '');
+  const exercise_url = body.exercise_url !== undefined ? sanitizeSafeUrl(body.exercise_url) : (existing.exercise_url ?? '');
+  const github_url = body.github_url !== undefined ? sanitizeSafeUrl(body.github_url) : (existing.github_url ?? '');
+  const download_url = body.download_url !== undefined ? sanitizeSafeUrl(body.download_url) : (existing.download_url ?? '');
+  if ([cover_url, tutorial_url, exercise_url, github_url, download_url].some((u) => u === null)) {
+    return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
+  const order_num = body.order_num !== undefined
+    ? (Number.isFinite(Number(body.order_num)) ? Number(body.order_num) : existing.order_num)
+    : existing.order_num;
 
   await c.env.DB.prepare(
     `UPDATE resource_books
@@ -174,6 +193,7 @@ app.delete('/books/:id', async (c) => {
   }
 
   await c.env.DB.prepare('DELETE FROM resource_books WHERE id = ?').bind(id).run();
+  await c.env.DB.prepare("DELETE FROM favorites WHERE kind = 'book' AND target = ?").bind(String(id)).run().catch(() => {});
   return c.json({ message: '资料条目已删除' });
 });
 

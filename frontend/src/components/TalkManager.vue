@@ -9,6 +9,7 @@ import ThinHoundCheckbox from './ThinHoundCheckbox.vue'
 import { confirmAction, notify } from '../composables/feedback'
 import { renderLatex, hasLatex } from '../utils/latex'
 import { shanghaiToday } from '../utils/schedule'
+import { sanitizePaperUrl } from '../utils/papers'
 
 const emit = defineEmits(['changed'])
 const show = ref(false)
@@ -927,10 +928,10 @@ defineExpose({ open, select })
         </div>
 
         <!-- 3. 快捷操作（官网、报名、手册） -->
-        <div v-if="selected.website_url || selected.registration_url || selected.handbook_url" class="conf-actions-section">
+        <div v-if="sanitizePaperUrl(selected.website_url) || sanitizePaperUrl(selected.registration_url) || sanitizePaperUrl(selected.handbook_url)" class="conf-actions-section">
           <a
-            v-if="selected.registration_url"
-            :href="selected.registration_url"
+            v-if="sanitizePaperUrl(selected.registration_url)"
+            :href="sanitizePaperUrl(selected.registration_url)"
             target="_blank"
             rel="noopener noreferrer"
             class="button primary small action-link-btn"
@@ -939,8 +940,8 @@ defineExpose({ open, select })
             <span>前往在线报名</span>
           </a>
           <a
-            v-if="selected.website_url"
-            :href="selected.website_url"
+            v-if="sanitizePaperUrl(selected.website_url)"
+            :href="sanitizePaperUrl(selected.website_url)"
             target="_blank"
             rel="noopener noreferrer"
             class="button secondary small action-link-btn"
@@ -949,8 +950,8 @@ defineExpose({ open, select })
             <span>访问官方网站</span>
           </a>
           <a
-            v-if="selected.handbook_url"
-            :href="selected.handbook_url"
+            v-if="sanitizePaperUrl(selected.handbook_url)"
+            :href="sanitizePaperUrl(selected.handbook_url)"
             target="_blank"
             rel="noopener noreferrer"
             class="button secondary small action-link-btn"
