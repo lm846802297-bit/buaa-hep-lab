@@ -1,6 +1,5 @@
 <script setup>
 import { computed, ref } from 'vue'
-import PublicThemeSwitcher from './PublicThemeSwitcher.vue'
 import PublicSectionNav from './PublicSectionNav.vue'
 import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
@@ -43,7 +42,6 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
           <kbd aria-hidden="true">⌘K</kbd>
         </button>
         <PublicLocaleToggle variant="worldline" />
-        <PublicThemeSwitcher inline />
       </div>
     </header>
 
@@ -158,7 +156,6 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 .worldline-search-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--wl-line); background: rgba(255,255,255,.68); color: var(--wl-ink); font-size: 12px; cursor: pointer; transition: border-color .18s ease, background-color .18s ease; }
 .worldline-search-btn:hover { border-color: var(--wl-ink); background: rgba(255,255,255,.95); }
 .worldline-search-btn kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--wl-muted); }
-.worldline-home :deep(.public-theme-switcher) { flex: 0 0 auto; }
 .worldline-hero { position: relative; display: grid; grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); align-items: center; min-height: clamp(660px, calc(100svh - 64px), 860px); padding: clamp(44px, 5.3vw, 92px) clamp(24px, 5vw, 86px) 64px clamp(24px, calc(50vw - 512px), 640px); }
 .worldline-blueprint-layer { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: rgba(41,65,93,.32); }
 .worldline-gear { position: absolute; width: clamp(180px, 24vw, 380px); height: auto; }
@@ -294,7 +291,6 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   .worldline-navigation { position: absolute; top: calc(100% - 1px); right: 12px; left: 12px; display: none; align-items: stretch; gap: 0; padding: 8px 14px; border: 1px solid var(--wl-line); background: #fffefa; box-shadow: 0 14px 28px rgba(32,43,56,.12); }
   .worldline-navigation.open { display: flex; flex-direction: column; }
   .worldline-navigation a { padding: 11px 0; font-size: 13px; }
-  .worldline-home :deep(.public-theme-switcher) { margin-left: 0; }
   .worldline-hero { display: block; min-height: 760px; padding: 34px 22px 40px; }
   .worldline-copy { width: 100%; padding-top: 24px; }
   .worldline-copy h1 { max-width: 95%; font-size: clamp(43px, 10vw, 64px); line-height: 1.02; }

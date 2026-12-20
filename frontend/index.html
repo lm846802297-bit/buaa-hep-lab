@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" style="background-color: #F7F5F0;">
+<html lang="zh-CN" style="background-color: #F4F1E9;">
   <head>
     <meta charset="UTF-8" />
     <!-- Single Page Apps for GitHub Pages: 恢复 404.html 重定向路径 -->
@@ -36,19 +36,15 @@
           var savedLegacy = localStorage.getItem('laborbit_theme_style') || localStorage.getItem('labhub_theme_style');
           var savedCustom = localStorage.getItem('laborbit_custom_color_scheme') || localStorage.getItem('labhub_custom_color_scheme');
 
-          // Public-site palette is independent from the signed-in workspace palette.
-          var savedPublicScheme = localStorage.getItem('labhub_public_color_scheme');
-          var validPublicSchemes = ['quiet-research', 'classic-cyan', 'obsidian-gray', 'nebula-purple', 'worldline-console'];
-          // Keep the first paint aligned with the public SSR and runtime defaults.
+          // Public site uses the single Worldline Blueprint theme, independent from workspace preferences.
           var defaultPublicScheme = 'worldline-console';
-          var publicScheme = validPublicSchemes.includes(savedPublicScheme) ? savedPublicScheme : defaultPublicScheme;
+          var publicScheme = defaultPublicScheme;
           var scheme = isPublicRoute ? publicScheme : (savedScheme || (
             savedLegacy === 'galaxy' ? 'nebula-purple' :
             savedLegacy === 'vanta-fog' || savedLegacy === 'clouds-static' || savedLegacy === 'earth-orbit'
               ? 'classic-cyan' : 'quiet-research'
           ));
-          if (!['quiet-research', 'classic-cyan', 'obsidian-gray', 'nebula-purple', 'worldline-console', 'custom'].includes(scheme) ||
-              (isPublicRoute && !validPublicSchemes.includes(scheme))) {
+          if (!['quiet-research', 'classic-cyan', 'obsidian-gray', 'nebula-purple', 'worldline-console', 'custom'].includes(scheme)) {
             scheme = isPublicRoute ? defaultPublicScheme : 'quiet-research';
           }
 
@@ -124,7 +120,7 @@
     <meta name="x5-page-mode" content="app" />
     <meta name="browsermode" content="application" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F7F5F0" />
+    <meta name="theme-color" content="#F4F1E9" />
     <meta name="description" content="引力之外：高能理论与粒子唯象研究。北京航空航天大学粒子物理研究组（暂定名称）关注暗物质、中微子、希格斯物理与标准模型之外的新物理，并提供经确认的代表论文与公开科研资源。" />
     <link rel="canonical" href="https://buaa-hep-hub.pages.dev/" />
     <link rel="alternate" hreflang="zh-CN" href="https://buaa-hep-hub.pages.dev/" />
@@ -154,7 +150,7 @@
         color-scheme: light;
       }
       html {
-        background-color: #F7F5F0;
+        background-color: #F4F1E9;
         min-height: 100%;
       }
       body {

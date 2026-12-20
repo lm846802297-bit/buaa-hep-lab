@@ -342,10 +342,31 @@ function getPreparedIndex(locale = 'zh') {
   return prepared
 }
 
-export function searchPublicCorpus(query, { locale = 'zh', limit = 18 } = {}) {
+export function splitSearchHighlights(text, query) {
+  const source = String(text ?? '')
+  const trimmed = normalizeQuery(query)
+  if (!source || !trimmed) return [{ text: source, match: false }]
+  const tokens = [...new Set(trimmed.split(/\s+/).filter(t => t.length > 0))]
+    .sort((a, b) => b.length - a.length)
+  if (!tokens.length) return [{ text: source, match: false }]
+  const escaped = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const re = new RegExp(`(${escaped.join('|')})`, 'gi')
+  const parts = source.split(re).filter(Boolean)
+  const lowerSet = new Set(tokens.map(t => t.toLowerCase()))
+  return parts.map(part => ({
+    text: part,
+    match: lowerSet.has(part.toLowerCase()),
+  }))
+}
+
+export function searchPublicCorpus(query, { locale = 'zh', limit = 18, groups = null } = {}) {
   const trimmed = normalizeQuery(query)
   const prepared = getPreparedIndex(locale)
+  const allowedGroups = Array.isArray(groups) && groups.length ? new Set(groups) : null
   if (!trimmed) {
+    if (allowedGroups) {
+      return prepared.filter(entry => allowedGroups.has(entry.item.group)).slice(0, limit).map(entry => entry.item)
+    }
     return prepared.filter(entry => entry.item.group === 'direction').slice(0, 5).map(entry => entry.item)
   }
 
@@ -353,6 +374,7 @@ export function searchPublicCorpus(query, { locale = 'zh', limit = 18 } = {}) {
   const scored = []
 
   for (const entry of prepared) {
+    if (allowedGroups && !allowedGroups.has(entry.item.group)) continue
     if (!tokens.every(token => entry.haystack.includes(token))) continue
 
     let score = 0

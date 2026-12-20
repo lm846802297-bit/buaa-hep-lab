@@ -137,7 +137,7 @@ try {
       check(await page.getByRole('link', { name: 'CC BY 2.0' }).count() === 0, 'generated/reference artwork is not mislabeled with the CMS photograph license')
     }
     await page.locator('h1').click()
-    check(await page.getByRole('button', { name: '切换官网风格' }).isVisible(), `public skin icon is visible at ${width}px`)
+    check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, `public theme switcher is removed at ${width}px`)
     const tocLinks = page.locator('#public-section-nav-links')
     if (width > 1100) {
       check(await page.getByRole('navigation', { name: '页面目录' }).isVisible(), `section directory is visible at ${width}px`)
@@ -168,53 +168,30 @@ try {
   check(await researchTocLink.getAttribute('aria-current') === 'location', 'section directory tracks the active section after navigation')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForFunction(() => window.scrollY < 5)
-  const publicSkinTrigger = page.getByRole('button', { name: '切换官网风格' })
-  check(await publicSkinTrigger.isVisible(), 'public skin icon is visible in the homepage navigation')
-  const themeIconBox = await publicSkinTrigger.boundingBox()
-  const hubLinkBox = await page.locator('.public-header .nav-hub, .worldline-header .worldline-hub-link').boundingBox()
-  check(Boolean(themeIconBox && hubLinkBox && themeIconBox.x >= hubLinkBox.x + hubLinkBox.width), 'homepage theme icon follows navigation without overlap')
-  await publicSkinTrigger.click()
-  const publicSkin = page.getByRole('combobox', { name: '选择官网皮肤风格' })
-  check(await publicSkin.locator('option').count() === 5, 'public skin selector exposes all five appearance themes')
-  await page.keyboard.press('Escape')
-  check(await publicSkin.count() === 0, 'Escape closes the public theme popover')
+  // The public website uses the single Worldline Blueprint theme; the public theme switcher is removed.
+  check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, 'public theme switcher button is absent from homepage navigation')
+  check(await page.getByRole('combobox', { name: '选择官网皮肤风格' }).count() === 0, 'public theme combobox is absent from homepage')
+  const worldlinePublicState = await page.locator('.lab-public').evaluate(root => ({
+    scheme: document.documentElement.getAttribute('data-color-scheme'),
+    bgStyle: document.documentElement.getAttribute('data-bg-style'),
+    accent: getComputedStyle(root).getPropertyValue('--accent').trim().toLowerCase(),
+    worldline: root.classList.contains('worldline-theme'),
+    worldlineHome: Boolean(root.querySelector('.worldline-home')),
+    legacyThemeHero: root.querySelector('[data-public-home-theme]')?.getAttribute('data-public-home-theme') || null
+  }))
+  check(worldlinePublicState.scheme === 'worldline-console' && worldlinePublicState.bgStyle === 'paper', 'public homepage locks to worldline-console on warm paper')
+  check(worldlinePublicState.worldline && worldlinePublicState.worldlineHome && worldlinePublicState.legacyThemeHero === null, 'public homepage renders only the Worldline Blueprint hero and layout')
+  check(worldlinePublicState.accent === '#263f5a', 'public homepage keeps the Worldline navy accent: ' + worldlinePublicState.accent)
+  const brand = page.locator('.worldline-header .worldline-brand')
+  check(await brand.count() === 1, 'public homepage renders exactly one shared public brand link')
+  check((await brand.locator('.brand-copy strong').textContent())?.trim() === '引力之外', 'public homepage renders the approved public brand name')
+  check((await brand.locator('.brand-copy small').textContent())?.trim() === '高能理论与粒子唯象研究', 'public homepage renders the shared academic-focus subtitle')
 
-  // Regression guard: the Worldline blueprint is one public skin, not a global
-  // override. Each other saved palette must remain visibly distinct and remove
-  // the Worldline-only layout class.
-  const themeAccents = {}
-  for (const [scheme, expectedAccent] of [
-    ['quiet-research', '#b85e3f'],
-    ['classic-cyan', '#c5e6df'],
-    ['obsidian-gray', '#94a3b8'],
-    ['nebula-purple', '#b89bf8'],
-    ['worldline-console', '#263f5a']
-  ]) {
-    if (await publicSkin.count() === 0) await publicSkinTrigger.click()
-    await publicSkin.selectOption(scheme)
-    await page.waitForFunction(id => {
-      const root = document.querySelector('.lab-public')
-      return document.documentElement.getAttribute('data-color-scheme') === id
-        && root?.classList.contains('worldline-theme') === (id === 'worldline-console')
-    }, scheme)
-    const visual = await page.locator('.lab-public').evaluate(el => ({
-      accent: getComputedStyle(el).getPropertyValue('--accent').trim().toLowerCase(),
-      worldline: el.classList.contains('worldline-theme')
-    }))
-    themeAccents[scheme] = visual.accent
-    check(visual.worldline === (scheme === 'worldline-console'), scheme + ' activates only its own homepage layout')
-    const heroModules = await page.locator('.lab-public').evaluate(root => ({
-      worldline: Boolean(root.querySelector('.worldline-home')),
-      selectedTheme: root.querySelector('[data-public-home-theme]')?.getAttribute('data-public-home-theme') || null
-    }))
-    check(heroModules.worldline === (scheme === 'worldline-console') && heroModules.selectedTheme === (scheme === 'worldline-console' ? null : scheme), scheme + ' mounts only its own hero implementation')
-    check(visual.accent === expectedAccent, scheme + ' keeps its own accent palette: ' + visual.accent)
-    const brand = page.locator('.worldline-header .worldline-brand, .public-header .public-brand')
-    check(await brand.count() === 1, scheme + ' renders exactly one shared public brand link')
-    check((await brand.locator('.brand-copy strong').textContent())?.trim() === '引力之外', scheme + ' renders the approved public brand name')
-    check((await brand.locator('.brand-copy small').textContent())?.trim() === '高能理论与粒子唯象研究', scheme + ' renders the shared academic-focus subtitle')
-  }
-  check(new Set(Object.values(themeAccents)).size === 5, 'all five public themes retain distinct computed accents')
+  // Verify stale legacy public theme storage values are ignored and normalized to Worldline Blueprint.
+  await page.evaluate(() => { localStorage.setItem('labhub_public_color_scheme', 'classic-cyan') })
+  await page.reload({ waitUntil: 'networkidle' })
+  check(await page.locator('html').getAttribute('data-color-scheme') === 'worldline-console', 'stale legacy public theme preference is overridden by Worldline Blueprint')
+  check(await page.locator('html').getAttribute('data-bg-style') === 'paper', 'public Worldline theme keeps the paper background after reload')
 
   // The hero ships a single published composition. The photo modes were removed because
   // their Wikimedia sources never resolved for visitors, so instead of switching modes we
@@ -311,91 +288,29 @@ try {
     return credit.top >= art.bottom - 1
   }), 'mobile credit sits below the art rather than covering its annotations')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await publicSkinTrigger.click()
+  await page.locator('.worldline-particle-canvas').waitFor({ state: 'attached', timeout: 10000 })
   await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0, { timeout: 2500 })
   await page.evaluate(() => {
-    window.__worldlineReadoutSnapshot = null
-    window.__worldlineDecaySnapshot = null
     window.__worldlinePhaseLog = []
-    window.__worldlinePhaseListener = event => {
-      window.__worldlinePhaseLog.push(event.detail)
-      if (event.detail !== 'readout' && event.detail !== 'decay') return
-      // The reactive phase update is queued before this listener runs. Sample the
-      // matching DOM/CSS state in the next microtask, before later test work/screenshots.
-      queueMicrotask(() => {
-        const overlay = document.querySelector('.worldline-shift-overlay')
-        const hud = overlay?.querySelector('.worldline-shift-overlay__hud')
-        const hudStyle = hud ? getComputedStyle(hud) : null
-        if (event.detail === 'readout') {
-          const backdrop = document.querySelector('.worldline-technical-backdrop')
-          window.__worldlineReadoutSnapshot = {
-            phase: overlay?.getAttribute('data-phase') || '',
-            timelineActive: Boolean(overlay?.classList.contains('is-timeline-active')),
-            backdropVisible: Boolean(backdrop && backdrop.getBoundingClientRect().width > 0),
-            backdropShifting: Boolean(backdrop?.classList.contains('is-shifting')),
-            ringCount: backdrop?.querySelectorAll('.worldline-backdrop-shift-wave__ring').length || 0,
-            hudVisible: Boolean(hud && hud.getBoundingClientRect().width > 0 && hud.getBoundingClientRect().height > 0),
-            hudOpacity: hudStyle ? Number(hudStyle.opacity) : null,
-            hudAnimationName: hudStyle ? hudStyle.animationName : '',
-            hudBackgroundColor: hudStyle ? hudStyle.backgroundColor : ''
-          }
-        } else {
-          window.__worldlineDecaySnapshot = {
-            phase: overlay?.getAttribute('data-phase') || '',
-            animationName: hudStyle ? hudStyle.animationName : ''
-          }
-        }
-      })
-    }
+    window.__worldlinePhaseListener = event => { window.__worldlinePhaseLog.push(event.detail) }
     window.addEventListener('worldline:phase', window.__worldlinePhaseListener)
   })
-  // Make the transition deterministic even when the browser profile already
-  // remembers Worldline Console from a previous run.
-  await page.locator('.worldline-particle-canvas').waitFor({ state: 'attached', timeout: 10000 })
-  if (await publicSkin.inputValue() === 'worldline-console') {
-    await publicSkin.selectOption('quiet-research')
-    await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0, { timeout: 2500 })
-    await page.evaluate(() => {
-      window.__worldlineReadoutSnapshot = null
-      window.__worldlineDecaySnapshot = null
-      window.__worldlinePhaseLog = []
-    })
-    await publicSkinTrigger.click()
-  }
-  await publicSkin.selectOption('worldline-console')
-  check(await page.locator('html').getAttribute('data-color-scheme') === 'worldline-console', 'public selector activates the worldline console palette')
-  check(await page.evaluate(() => localStorage.getItem('labhub_public_color_scheme') === 'worldline-console' && localStorage.getItem('laborbit_color_scheme') !== 'worldline-console'), 'public theme persists separately from workspace preferences')
-  const shiftOverlay = page.locator('.worldline-shift-overlay')
-  await expect(shiftOverlay).toBeVisible()
-  await expect(shiftOverlay).toHaveClass(/is-timeline-active/, { timeout: 1500 })
-  await expect(shiftOverlay.locator('.worldline-shift-overlay__dial')).toBeVisible()
-  await expect(shiftOverlay.locator('.worldline-shift-overlay__glitch')).toHaveCount(3)
-  await expect(shiftOverlay.locator('.worldline-shift-overlay__hud')).toHaveCount(0)
-  check(!(await shiftOverlay.innerText()).includes('世界线变动'), 'theme switching plays visual effects without the Worldline Shift text')
-  await page.waitForFunction(() => window.__worldlinePhaseLog?.includes('disrupt'), null, { timeout: 1500 })
-  await page.screenshot({ path: resolve(output, 'worldline-1440-theme-transition-no-hud.png') })
-  await expect(shiftOverlay).toHaveCount(0, { timeout: 2500 })
+  check(await page.locator('html').getAttribute('data-color-scheme') === 'worldline-console', 'public site uses the worldline console palette')
+  check(await page.evaluate(() => localStorage.getItem('laborbit_color_scheme') !== 'worldline-console'), 'public theme stays separate from workspace preferences')
   check(await page.locator('html').getAttribute('data-bg-style') === 'paper', 'public Worldline theme keeps the paper background independent from workspace preferences')
-  const worldlineTuner = await page.evaluate(() => {
+  const worldlineTokens = await page.evaluate(() => {
     const root = getComputedStyle(document.documentElement)
-    const icon = document.querySelector('.theme-tuner-icon')
-    const trigger = document.querySelector('.public-theme-trigger')
     return {
       background: root.getPropertyValue('--bg').trim().toLowerCase(),
       accent: root.getPropertyValue('--accent').trim().toLowerCase(),
       cyan: root.getPropertyValue('--worldline-cyan').trim().toLowerCase(),
-      blue: root.getPropertyValue('--worldline-blue').trim().toLowerCase(),
-      coreStroke: icon?.querySelector('.tuner-core') ? getComputedStyle(icon.querySelector('.tuner-core')).stroke : '',
-      orbitStroke: icon?.querySelector('.tuner-orbit') ? getComputedStyle(icon.querySelector('.tuner-orbit')).stroke : '',
-      buttonShadow: trigger ? getComputedStyle(trigger).boxShadow : 'none'
+      blue: root.getPropertyValue('--worldline-blue').trim().toLowerCase()
     }
   })
-  check(worldlineTuner.background === '#f4f1e9', 'public Worldline theme uses the warm paper blueprint background')
-  check(worldlineTuner.accent === '#29415d', 'Worldline blueprint uses a legible navy primary accent')
-  check(worldlineTuner.cyan === '#527a82', 'Worldline blueprint uses a low-saturation blue-gray signal')
-  check(worldlineTuner.blue === '#3b5c7a', 'Worldline blueprint uses a muted blue-gray orbit signal')
-  check(worldlineTuner.coreStroke !== worldlineTuner.orbitStroke, 'Worldline tuner separates cyan core from electric-blue orbital lines')
-  check(worldlineTuner.buttonShadow !== 'none', 'Worldline tuner uses its cold phosphor device-like shadow')
+  check(worldlineTokens.background === '#f4f1e9', 'public Worldline theme uses the warm paper blueprint background')
+  check(worldlineTokens.accent === '#29415d', 'Worldline blueprint uses a legible navy primary accent')
+  check(worldlineTokens.cyan === '#527a82', 'Worldline blueprint uses a low-saturation blue-gray signal')
+  check(worldlineTokens.blue === '#3b5c7a', 'Worldline blueprint uses a muted blue-gray orbit signal')
   const technicalBackdrop = page.locator('.worldline-technical-backdrop')
   const particleCanvas = page.locator('.worldline-particle-canvas')
   check(await particleCanvas.evaluate(el => el.classList.contains('is-visible')), 'worldline skin enables the ambient particle canvas')
@@ -448,20 +363,8 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Worldline research-topic detail has no desktop horizontal overflow')
   await page.screenshot({ path: resolve(output, 'worldline-1440-topic-dark.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 900 })
-  const mobileTopicBreadcrumb = await page.evaluate(() => {
-    const current = document.querySelector('.topic-breadcrumb [aria-current="page"]')
-    const tuner = document.querySelector('.public-theme-trigger')
-    const breadcrumb = document.querySelector('.topic-breadcrumb')
-    if (!current || !tuner || !breadcrumb) return null
-    const currentRect = current.getBoundingClientRect()
-    const tunerRect = tuner.getBoundingClientRect()
-    return {
-      overlapsTuner: currentRect.right > tunerRect.left && currentRect.left < tunerRect.right && currentRect.bottom > tunerRect.top && currentRect.top < tunerRect.bottom,
-      reservedRight: Number.parseFloat(getComputedStyle(breadcrumb).paddingRight)
-    }
-  })
-  check(Boolean(mobileTopicBreadcrumb) && !mobileTopicBreadcrumb.overlapsTuner, 'mobile topic breadcrumb never overlaps the floating theme tuner')
-  check(Number(mobileTopicBreadcrumb?.reservedRight) >= 56, 'mobile topic breadcrumb reserves space for the floating theme tuner')
+  check(await page.locator('.topic-breadcrumb [aria-current="page"]').isVisible(), 'mobile topic breadcrumb remains visible without a floating theme tuner')
+  check(await page.locator('.public-theme-trigger').count() === 0, 'mobile topic page has no public theme tuner')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Worldline research-topic detail fits the 390px viewport')
   await page.screenshot({ path: resolve(output, 'worldline-390-topic-dark.png'), fullPage: true })
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -498,29 +401,11 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Worldline team directory fits the 390px viewport')
   await page.screenshot({ path: resolve(output, 'worldline-390-team.png'), fullPage: true })
   await page.setViewportSize({ width: 1440, height: 900 })
-  const peopleSkinTrigger = page.getByRole('button', { name: '切换官网风格' })
-  check(await peopleSkinTrigger.isVisible(), 'public skin icon remains visible on the team directory')
-  await peopleSkinTrigger.click()
-  const peopleSkin = page.getByRole('combobox', { name: '选择官网皮肤风格' })
-  check(await peopleSkin.count() === 1, 'public skin selector opens on the team directory')
-  await peopleSkin.selectOption('quiet-research')
-  check(await page.locator('html').getAttribute('data-color-scheme') === 'quiet-research', 'standard academic skin can be restored')
-  await expect(page.locator('.worldline-shift-overlay')).toBeVisible()
-  await expect(page.locator('.worldline-shift-overlay__hud')).toHaveCount(0)
-  check(!(await page.locator('.worldline-shift-overlay').innerText()).includes('世界线变动'), 'switching away from Worldline Console keeps the transition visual-only')
-  await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0, { timeout: 2500 })
+  check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, 'public theme switcher is absent on the team directory')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await peopleSkinTrigger.click()
-  await page.getByRole('combobox', { name: '选择官网皮肤风格' }).selectOption('worldline-console')
-  check(await page.locator('.worldline-shift-overlay').count() === 0, 'reduced-motion preference suppresses worldline transition animation')
-  check(!(await page.locator('.worldline-particle-canvas').evaluate(el => el.classList.contains('is-visible'))), 'reduced-motion preference also suppresses the ambient particle field')
+  check(await page.locator('.worldline-shift-overlay').count() === 0, 'reduced-motion preference keeps worldline transition overlay absent')
+  check(!(await page.locator('.worldline-particle-canvas').evaluate(el => el.classList.contains('is-visible'))), 'reduced-motion preference suppresses the ambient particle field')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await peopleSkinTrigger.click()
-  await page.getByRole('combobox', { name: '选择官网皮肤风格' }).selectOption('quiet-research')
-  await expect(page.locator('.worldline-shift-overlay')).toBeVisible()
-  await expect(page.locator('.worldline-shift-overlay__hud')).toHaveCount(0)
-  check(!(await page.locator('.worldline-shift-overlay').innerText()).includes('世界线变动'), 'theme switching stays free of the Worldline Shift text')
-  await expect(page.locator('.worldline-shift-overlay')).toHaveCount(0, { timeout: 2500 })
   await page.goto(base, { waitUntil: 'networkidle' })
   check(!requested.some(url => new URL(url).pathname.startsWith('/api/')), 'anonymous homepage does not access internal APIs')
   check(!await page.locator('.research-static').isVisible(), 'script-free research fallback stays hidden when interactive tabs are active')
@@ -530,9 +415,6 @@ try {
 
   // The CRT card sweep is visual-only, scoped to Worldline Console, and respects reduced motion.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const sweepSkinTrigger = page.getByRole('button', { name: '切换官网风格' })
-  await sweepSkinTrigger.click()
-  await page.getByRole('combobox', { name: '选择官网皮肤风格' }).selectOption('worldline-console')
   const sweepCard = page.locator('.physics-resource-card').first()
   await sweepCard.hover()
   const reducedSweep = await sweepCard.evaluate(el => {
@@ -543,11 +425,6 @@ try {
   })
   check(reducedSweep.animationName === 'worldline-card-signal' && reducedSweep.durationMs <= 0.1,
     'CRT card sweep remains scoped to Worldline Console and is reduced to <=0.1ms for reduced-motion users: ' + JSON.stringify(reducedSweep))
-  await sweepSkinTrigger.click()
-  await page.getByRole('combobox', { name: '选择官网皮肤风格' }).selectOption('quiet-research')
-  await sweepCard.hover()
-  const quietSweepAnimation = await sweepCard.evaluate(el => getComputedStyle(el, '::after').animationName)
-  check(quietSweepAnimation === 'none', 'CRT card sweep is disabled under Quiet Research')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
   const tabs = page.getByRole('tab')
@@ -780,7 +657,7 @@ try {
       check(await page.locator('meta[name="twitter:title"]').getAttribute('content') === await page.title(), `research topic ${topic} Twitter title matches its document title at ${width}px`)
       check(await page.locator('meta[property="og:description"]').getAttribute('content') === await page.locator('meta[name="description"]').getAttribute('content'), `research topic ${topic} Open Graph description matches its document description at ${width}px`)
       check(await page.locator('meta[name="twitter:description"]').getAttribute('content') === await page.locator('meta[name="description"]').getAttribute('content'), `research topic ${topic} Twitter description matches its document description at ${width}px`)
-      check(await page.getByRole('button', { name: '切换官网风格' }).isVisible(), `public skin icon is visible on research topic ${topic}`)
+      check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, `public theme switcher is absent on research topic ${topic}`)
       check(await page.locator('h1').isVisible(), `research topic ${topic} renders at ${width}px`)
       const illustration = page.locator('.topic-visual-panel img')
       await illustration.evaluate(img => img.decode())
@@ -823,7 +700,7 @@ try {
     check(await page.locator('meta[name="twitter:title"]').getAttribute('content') === await page.title(), `public people Twitter title matches its document title at ${width}px`)
     check(await page.locator('meta[property="og:description"]').getAttribute('content') === await page.locator('meta[name="description"]').getAttribute('content'), `public people Open Graph description matches its document description at ${width}px`)
     check(await page.locator('meta[name="twitter:description"]').getAttribute('content') === await page.locator('meta[name="description"]').getAttribute('content'), `public people Twitter description matches its document description at ${width}px`)
-    check(await page.getByRole('button', { name: '切换官网风格' }).isVisible(), `public skin icon is visible on team directory at ${width}px`)
+    check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, `public theme switcher is absent on team directory at ${width}px`)
     check(await page.getByRole('heading', { name: '团队与学术指导' }).isVisible(), `public people directory renders at ${width}px`)
     check(await page.locator('.person-card').count() === 2, 'only the two approved public academic profiles render')
     check(await page.locator('.person-card a[href^="https://"]').count() === 6, 'public people cards link to official, INSPIRE-HEP, and ORCID profiles')
@@ -840,7 +717,7 @@ try {
     check(await page.locator('meta[name="twitter:title"]').getAttribute('content') === await page.title(), `public events Twitter title matches its document title at ${width}px`)
     check(await page.locator('meta[property="og:description"]').getAttribute('content') === await page.locator('meta[name="description"]').getAttribute('content'), `public events Open Graph description matches its document description at ${width}px`)
     check(await page.locator('meta[name="twitter:description"]').getAttribute('content') === await page.locator('meta[name="description"]').getAttribute('content'), `public events Twitter description matches its document description at ${width}px`)
-    check(await page.getByRole('button', { name: '切换官网风格' }).isVisible(), `public skin icon is visible on events page at ${width}px`)
+    check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, `public theme switcher is absent on events page at ${width}px`)
     check(await page.getByRole('heading', { name: '学术活动' }).isVisible(), `public events page renders at ${width}px`)
     check(await page.getByText('目前没有已核验的近期公开活动。组内内部组会不会自动发布到此页面。').isVisible(), 'no unreviewed or internal seminar records are shown publicly')
     check(await page.getByRole('button', { name: /下载公开日历/ }).isDisabled(), 'calendar export is disabled until a verified public event exists')

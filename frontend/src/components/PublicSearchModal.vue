@@ -2,19 +2,56 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { usePublicLocale } from '../composables/usePublicLocale'
-import { searchPublicCorpus } from '../utils/publicSearch'
+import { searchPublicCorpus, splitSearchHighlights } from '../utils/publicSearch'
 import { trapDialogTabKey } from '../utils/focusTrap'
 
 const { locale, t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
 const router = inject(routerKey, null)
 
 const query = ref('')
+const selectedScope = ref('all')
 const activeIndex = ref(0)
 const inputEl = ref(null)
 const dialogEl = ref(null)
 let previouslyFocused = null
 
-const results = computed(() => searchPublicCorpus(query.value, { locale: locale.value, limit: 16 }))
+const searchScopes = computed(() => {
+  const en = locale.value === 'en'
+  return [
+    { id: 'all', label: en ? 'All' : '全部', groups: null },
+    { id: 'publication', label: en ? 'Papers' : '论文', groups: ['publication'] },
+    { id: 'direction', label: en ? 'Topics & Guides' : '方向与路线', groups: ['direction', 'guide', 'page'] },
+    { id: 'event', label: en ? 'Events' : '学术活动', groups: ['event'] },
+    { id: 'facility', label: en ? 'Facilities & Terms' : '装置与术语', groups: ['facility', 'glossary'] },
+    { id: 'resource', label: en ? 'Tools & People' : '工具与成员', groups: ['resource', 'person'] },
+  ]
+})
+
+const quickQueries = computed(() => (locale.value === 'en'
+  ? ['Dark Matter', 'CEνNS', 'LLP', 'Axion', 'LISA', 'ICHEP', 'MadGraph']
+  : ['暗物质', 'CEνNS', 'LLP', '轴子', '相变引力波', 'ICHEP', 'MadGraph']))
+
+const activeScopeGroups = computed(
+  () => searchScopes.value.find(scope => scope.id === selectedScope.value)?.groups || null,
+)
+
+const results = computed(() => searchPublicCorpus(query.value, {
+  locale: locale.value,
+  limit: 16,
+  groups: activeScopeGroups.value,
+}))
+
+function applyQuickQuery(term) {
+  query.value = term
+  activeIndex.value = 0
+  inputEl.value?.focus()
+}
+
+function selectScope(scopeId) {
+  selectedScope.value = scopeId
+  activeIndex.value = 0
+  inputEl.value?.focus()
+}
 
 watch(searchModalOpen, async open => {
   if (open) {
@@ -24,6 +61,7 @@ watch(searchModalOpen, async open => {
     inputEl.value?.focus()
   } else {
     query.value = ''
+    selectedScope.value = 'all'
     if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
       previouslyFocused.focus()
     }
@@ -127,8 +165,40 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
+        <div
+          class="public-search-scopes"
+          role="tablist"
+          :aria-label="locale === 'en' ? 'Filter search by category' : '按类别筛选全站检索'"
+        >
+          <button
+            v-for="scope in searchScopes"
+            :key="scope.id"
+            type="button"
+            role="tab"
+            class="search-scope-tab"
+            :class="{ 'is-selected': selectedScope === scope.id }"
+            :aria-selected="selectedScope === scope.id"
+            @click="selectScope(scope.id)"
+          >
+            {{ scope.label }}
+          </button>
+        </div>
+
         <div class="public-search-body">
-          <p v-if="!query.trim()" class="public-search-hint">{{ t('searchModal.emptyPrompt') }}</p>
+          <div v-if="!query.trim()" class="public-search-starter">
+            <p class="public-search-hint">{{ t('searchModal.emptyPrompt') }}</p>
+            <div class="search-quick-chips" role="group" :aria-label="locale === 'en' ? 'Suggested searches' : '快捷搜索示例'">
+              <button
+                v-for="term in quickQueries"
+                :key="term"
+                type="button"
+                class="search-quick-chip"
+                @click="applyQuickQuery(term)"
+              >
+                {{ term }}
+              </button>
+            </div>
+          </div>
           <ul v-if="results.length" class="public-search-list" role="listbox">
             <li
               v-for="(item, idx) in results"
@@ -148,14 +218,32 @@ onBeforeUnmount(() => {
                   <span v-if="item.badge" class="item-badge">{{ item.badge }}</span>
                 </div>
                 <strong class="item-title">
-                  {{ item.title }}
+                  <template v-for="(seg, sIdx) in splitSearchHighlights(item.title, query)" :key="sIdx">
+                    <mark v-if="seg.match" class="search-hl">{{ seg.text }}</mark>
+                    <template v-else>{{ seg.text }}</template>
+                  </template>
                   <span v-if="item.external" aria-hidden="true">↗</span>
                 </strong>
-                <span class="item-subtitle">{{ item.subtitle }}</span>
+                <span class="item-subtitle">
+                  <template v-for="(seg, sIdx) in splitSearchHighlights(item.subtitle, query)" :key="sIdx">
+                    <mark v-if="seg.match" class="search-hl">{{ seg.text }}</mark>
+                    <template v-else>{{ seg.text }}</template>
+                  </template>
+                </span>
               </button>
             </li>
           </ul>
-          <p v-else class="public-search-empty">{{ t('searchModal.noResults') }}</p>
+          <div v-else class="public-search-empty-wrap">
+            <p class="public-search-empty">{{ t('searchModal.noResults') }}</p>
+            <button
+              v-if="selectedScope !== 'all'"
+              type="button"
+              class="search-reset-scope-btn"
+              @click="selectScope('all')"
+            >
+              {{ locale === 'en' ? 'Search across all categories' : '在全部分类中重新检索' }}
+            </button>
+          </div>
         </div>
 
         <div class="public-search-footer">
@@ -229,6 +317,80 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--muted, #5d6874);
   font-size: 20px;
+  cursor: pointer;
+}
+
+.public-search-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line, rgba(41, 65, 93, 0.14));
+}
+
+.search-scope-tab {
+  padding: 4px 10px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #5d6874);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.search-scope-tab:hover,
+.search-scope-tab.is-selected {
+  border-color: var(--accent, #254e7a);
+  color: var(--accent, #254e7a);
+  background: color-mix(in srgb, var(--accent, #254e7a) 10%, transparent);
+}
+
+.search-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 6px 10px;
+}
+
+.search-quick-chip {
+  padding: 3px 9px;
+  border: 1px dashed var(--line, rgba(41, 65, 93, 0.24));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--soft, #3d4956);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.search-quick-chip:hover {
+  border-style: solid;
+  border-color: var(--accent, #254e7a);
+  color: var(--accent, #254e7a);
+}
+
+.search-hl {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent, #254e7a) 18%, transparent);
+  color: inherit;
+}
+
+.public-search-empty-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.search-reset-scope-btn {
+  margin-left: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--accent, #254e7a);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent, #254e7a);
+  font-size: 12px;
   cursor: pointer;
 }
 

@@ -140,15 +140,19 @@ export const THEME_STYLES = [
 const COLOR_SCHEME_KEY = 'laborbit_color_scheme'
 const BG_TYPE_KEY = 'laborbit_bg_type'
 export const PUBLIC_COLOR_SCHEME_KEY = 'labhub_public_color_scheme'
-const PUBLIC_COLOR_SCHEME_IDS = new Set(COLOR_SCHEMES.map(({ id }) => id))
+// The public website uses the single Worldline Blueprint theme; workspace themes remain independent.
+const PUBLIC_COLOR_SCHEME_IDS = new Set([DEFAULT_PUBLIC_COLOR_SCHEME])
 
 function getInitialPublicColorScheme() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_PUBLIC_COLOR_SCHEME
-  try {
-    const saved = localStorage.getItem(PUBLIC_COLOR_SCHEME_KEY)
-    if (PUBLIC_COLOR_SCHEME_IDS.has(saved)) return saved
-  } catch (e) {
-    console.warn('Failed to read public color scheme from localStorage:', e)
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    try {
+      const saved = localStorage.getItem(PUBLIC_COLOR_SCHEME_KEY)
+      if (saved && !PUBLIC_COLOR_SCHEME_IDS.has(saved) && typeof localStorage.removeItem === 'function') {
+        localStorage.removeItem(PUBLIC_COLOR_SCHEME_KEY)
+      }
+    } catch (e) {
+      console.warn('Failed to normalize public color scheme in localStorage:', e)
+    }
   }
   return DEFAULT_PUBLIC_COLOR_SCHEME
 }
@@ -681,10 +685,10 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
     if (!bg || bg === 'clouds-static' || bg === 'earth-orbit') actualBg = 'clouds-static'
   }
 
-  // Public routes use their own saved palette and keep the quiet paper background.
-  // This state is independent from the signed-in workspace preference.
+  // Public routes always use the Worldline Blueprint theme on warm paper,
+  // independent from the signed-in workspace preference.
   if (doc.getAttribute?.('data-public-page') === 'true' || doc.dataset?.publicPage === 'true') {
-    actualScheme = publicColorScheme.value
+    actualScheme = DEFAULT_PUBLIC_COLOR_SCHEME
     actualBg = 'paper'
   }
 
@@ -794,10 +798,10 @@ export function useThemeStyle() {
   }
 
   function setPublicColorScheme(scheme) {
-    if (!PUBLIC_COLOR_SCHEME_IDS.has(scheme)) return
-    publicColorScheme.value = scheme
+    const normalized = PUBLIC_COLOR_SCHEME_IDS.has(scheme) ? scheme : DEFAULT_PUBLIC_COLOR_SCHEME
+    publicColorScheme.value = normalized
     try {
-      localStorage.setItem(PUBLIC_COLOR_SCHEME_KEY, scheme)
+      localStorage.setItem(PUBLIC_COLOR_SCHEME_KEY, normalized)
     } catch (e) {
       console.warn('Failed to save public color scheme to localStorage:', e)
     }
