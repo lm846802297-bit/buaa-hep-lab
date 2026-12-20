@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { parsePositiveIntId, parseNonNegativeInt } from '../utils/params';
+import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -1110,15 +1110,26 @@ app.delete('/:id', async (c) => {
   return c.json({ message: '推荐文献已成功删除' });
 });
 
+const PROXY_FETCH_TIMEOUT_MS = 15000;
+const MAX_PROXY_MARKDOWN_BYTES = 4 * 1024 * 1024;
+const MAX_PROXY_PDF_BYTES = 25 * 1024 * 1024;
+
 app.get('/proxy-markdown/:id', async (c) => {
   const cleanId = getPublicArxivId(c.req.param('id'));
   if (!cleanId) return c.json({ error: 'Invalid arXiv identifier' }, 400);
   try {
-    const res = await fetch(`https://www.alphaxiv.org/abs/${cleanId}.md`, {
+    const res = await fetchWithTimeout(`https://www.alphaxiv.org/abs/${cleanId}.md`, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LabHub/1.0)' }
-    });
+    }, PROXY_FETCH_TIMEOUT_MS);
     if (res.ok) {
+      const declaredLen = Number(res.headers.get('content-length') || 0);
+      if (declaredLen > MAX_PROXY_MARKDOWN_BYTES) {
+        return c.json({ error: 'Markdown response exceeds size limit' }, 413);
+      }
       const text = await res.text();
+      if (new TextEncoder().encode(text).byteLength > MAX_PROXY_MARKDOWN_BYTES) {
+        return c.json({ error: 'Markdown response exceeds size limit' }, 413);
+      }
       return c.text(text, 200, {
         'Content-Type': 'text/markdown; charset=utf-8',
         'Access-Control-Allow-Origin': '*'
@@ -1134,11 +1145,18 @@ app.get('/proxy-pdf/:id', async (c) => {
   const cleanId = getPublicArxivId(c.req.param('id'));
   if (!cleanId) return c.json({ error: 'Invalid arXiv identifier' }, 400);
   try {
-    const res = await fetch(`https://arxiv.org/pdf/${cleanId}`, {
+    const res = await fetchWithTimeout(`https://arxiv.org/pdf/${cleanId}`, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LabHub/1.0)' }
-    });
+    }, PROXY_FETCH_TIMEOUT_MS);
     if (res.ok) {
+      const declaredLen = Number(res.headers.get('content-length') || 0);
+      if (declaredLen > MAX_PROXY_PDF_BYTES) {
+        return c.json({ error: 'PDF response exceeds size limit' }, 413);
+      }
       const buf = await res.arrayBuffer();
+      if (buf.byteLength > MAX_PROXY_PDF_BYTES) {
+        return c.json({ error: 'PDF response exceeds size limit' }, 413);
+      }
       return c.body(buf, 200, {
         'Content-Type': 'application/pdf',
         'Access-Control-Allow-Origin': '*'
