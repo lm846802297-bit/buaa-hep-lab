@@ -6,6 +6,15 @@ import { scrapeUrlDeep } from '../utils/webScraper';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
+function getShanghaiToday(): string {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function normalizeIsoDate(value: unknown): string {
+  const s = readOptionalString(value);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
 app.use('*', authMiddleware);
 
 const pendingImportsTableEnsuredDbs = new WeakSet<D1Database>();
@@ -219,8 +228,8 @@ app.post('/:id/resolve', async (c) => {
   if (!pendingItem) {
     return c.json({ detail: '未找到该待处理导入记录' }, 404);
   }
-  if (pendingItem.status === 'completed') {
-    return c.json({ detail: '该待处理条目已审核发布，请勿重复提交' }, 409);
+  if (pendingItem.status === 'completed' || pendingItem.status !== 'pending') {
+    return c.json({ detail: '该待处理条目正在处理或已审核发布，请勿重复提交' }, 409);
   }
 
   const body = await c.req.json().catch(() => ({}));
@@ -228,45 +237,78 @@ app.post('/:id/resolve', async (c) => {
     return c.json({ detail: '目标类型字段无效' }, 400);
   }
   const targetType = (readOptionalString(body.target_type) || readOptionalString(pendingItem.inferred_type, 'talk') || 'talk').toLowerCase();
+  if (!['talk', 'conference', 'notice'].includes(targetType)) {
+    return c.json({ detail: '目标类型字段无效' }, 400);
+  }
   const cardData = body.data && typeof body.data === 'object' && !Array.isArray(body.data) ? body.data : {};
+
+  // 先完成输入校验，再通过原子状态锁防止并发双击重复发布
+  let noticeFields: {
+    title: string;
+    content: string;
+    category: string;
+    importance: string;
+    startDate: string;
+    endDate: string;
+    attachments: string;
+  } | null = null;
+  let talkUrls: { posterUrl: string; websiteUrl: string; registrationUrl: string; handbookUrl: string } | null = null;
+
+  if (targetType === 'notice') {
+    const title = readOptionalString(cardData.title);
+    const content = readOptionalString(cardData.content) || readOptionalString(pendingItem.raw_text);
+    const category = readOptionalString(cardData.category, 'general') || 'general';
+    const importance = readOptionalString(cardData.importance, 'normal') || 'normal';
+    const startDate = normalizeIsoDate(cardData.start_date);
+    const endDate = normalizeIsoDate(cardData.end_date);
+    const attachments = sanitizeAttachmentJson(cardData.attachments);
+    if (attachments === null) {
+      return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+    }
+    if (!title) {
+      return c.json({ detail: '通知标题不能为空' }, 400);
+    }
+    if (!content) {
+      return c.json({ detail: '通知内容不能为空' }, 400);
+    }
+    noticeFields = { title, content, category, importance, startDate, endDate, attachments };
+  } else {
+    const posterUrl = sanitizeSafeUrl(cardData.poster_url);
+    const websiteUrl = sanitizeSafeUrl(cardData.website_url);
+    const registrationUrl = sanitizeSafeUrl(cardData.registration_url);
+    const handbookUrl = sanitizeSafeUrl(cardData.handbook_url);
+    if (posterUrl === null || websiteUrl === null || registrationUrl === null || handbookUrl === null) {
+      return c.json({ detail: '活动海报或链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+    }
+    talkUrls = { posterUrl, websiteUrl, registrationUrl, handbookUrl };
+  }
+
+  const claimRes = await c.env.DB.prepare(
+    "UPDATE pending_schedule_imports SET status = 'resolving' WHERE id = ? AND status = 'pending'"
+  ).bind(id).run();
+  if (!claimRes.meta?.changes) {
+    return c.json({ detail: '该待处理条目正在处理或已审核发布，请勿重复提交' }, 409);
+  }
 
   const resolverName = (user.real_name || user.name || user.email || '组员').trim();
   let targetId: number | null = null;
 
   try {
-    if (targetType === 'notice') {
+    if (targetType === 'notice' && noticeFields) {
       // 写入 notices 表
-      const title = readOptionalString(cardData.title);
-      const content = readOptionalString(cardData.content) || readOptionalString(pendingItem.raw_text);
-      const category = readOptionalString(cardData.category, 'general') || 'general';
-      const importance = readOptionalString(cardData.importance, 'normal') || 'normal';
-      const startDate = readOptionalString(cardData.start_date);
-      const endDate = readOptionalString(cardData.end_date);
-      const attachments = sanitizeAttachmentJson(cardData.attachments);
-      if (attachments === null) {
-        return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
-      }
-
-      if (!title) {
-        return c.json({ detail: '通知标题不能为空' }, 400);
-      }
-      if (!content) {
-        return c.json({ detail: '通知内容不能为空' }, 400);
-      }
-
       const insertNoticeRes = await c.env.DB.prepare(`
         INSERT INTO notices (
           title, content, category, importance, start_date, end_date,
           attachments, created_by_id, created_by_name, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
       `).bind(
-        title,
-        content,
-        category,
-        importance,
-        startDate,
-        endDate,
-        attachments,
+        noticeFields.title,
+        noticeFields.content,
+        noticeFields.category,
+        noticeFields.importance,
+        noticeFields.startDate,
+        noticeFields.endDate,
+        noticeFields.attachments,
         user.id || 0,
         resolverName
       ).run();
@@ -277,13 +319,13 @@ app.post('/:id/resolve', async (c) => {
       const isConference = targetType === 'conference';
       const eventType = isConference ? 'conference' : 'talk';
       const title = readOptionalString(cardData.title) || (isConference ? '学术会议' : '学术报告');
-      const date = readOptionalString(cardData.date) || new Date().toISOString().slice(0, 10);
+      const date = readOptionalString(cardData.date) || getShanghaiToday();
       const effectiveEndDate = isConference ? (readOptionalString(cardData.end_date) || date) : '';
       const effectiveTime = isConference ? (readOptionalString(cardData.time) || '全天') : (readOptionalString(cardData.time) || '10:00');
       const speaker = isConference ? '' : readOptionalString(cardData.speaker);
       const location = readOptionalString(cardData.location);
       const notes = readOptionalString(cardData.notes) || readOptionalString(pendingItem.raw_text);
-      const posterUrl = sanitizeSafeUrl(cardData.poster_url);
+      const posterUrl = talkUrls!.posterUrl;
       const city = isConference ? readOptionalString(cardData.city) : '';
       const organizer = isConference ? readOptionalString(cardData.organizer) : '';
       const subType = isConference ? (readOptionalString(cardData.sub_type) || '研讨会') : '';
@@ -291,12 +333,9 @@ app.post('/:id/resolve', async (c) => {
       const abstractDeadline = isConference ? readOptionalString(cardData.abstract_deadline) : '';
       const earlyBirdDeadline = isConference ? readOptionalString(cardData.early_bird_deadline) : '';
       const registrationDeadline = isConference ? readOptionalString(cardData.registration_deadline) : '';
-      const websiteUrl = sanitizeSafeUrl(cardData.website_url);
-      const registrationUrl = sanitizeSafeUrl(cardData.registration_url);
-      const handbookUrl = sanitizeSafeUrl(cardData.handbook_url);
-      if (posterUrl === null || websiteUrl === null || registrationUrl === null || handbookUrl === null) {
-        return c.json({ detail: '活动海报或链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
-      }
+      const websiteUrl = talkUrls!.websiteUrl;
+      const registrationUrl = talkUrls!.registrationUrl;
+      const handbookUrl = talkUrls!.handbookUrl;
       const source = readOptionalString(cardData.source) || `手动粘贴导入 (${resolverName})`;
 
       const insertTalkRes = await c.env.DB.prepare(`
@@ -357,6 +396,11 @@ app.post('/:id/resolve', async (c) => {
       target_id: targetId
     });
   } catch (err: any) {
+    if (targetId === null) {
+      await c.env.DB.prepare(
+        "UPDATE pending_schedule_imports SET status = 'pending' WHERE id = ? AND status = 'resolving'"
+      ).bind(id).run().catch(() => {});
+    }
     console.error('Resolve error:', err);
     return c.json({ detail: err.message || '发布入库失败' }, 500);
   }

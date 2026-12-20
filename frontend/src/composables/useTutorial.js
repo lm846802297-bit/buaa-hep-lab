@@ -1,10 +1,15 @@
-import { ref, computed } from 'vue'
-
-const showTutorial = ref(false)
-const currentStepIndex = ref(0)
-const currentSubStepIndex = ref(0)
-const isMandatory = ref(false)
-const userRole = ref('student')
+import { computed } from 'vue'
+import {
+  showTutorial,
+  currentStepIndex,
+  currentSubStepIndex,
+  isMandatory,
+  userRole,
+  openTutorial,
+  closeTutorial,
+  setUserRole,
+  registerTutorialSubStepResolver,
+} from './tutorialState'
 
 const GENERAL_STEPS = [
   {
@@ -800,13 +805,25 @@ const ADMIN_STEPS = [
   },
 ]
 
+function resolveStepsForRole(role) {
+  if (role === 'admin' || role === 'teacher') {
+    return [...GENERAL_STEPS, ...ADMIN_STEPS]
+  }
+  return GENERAL_STEPS
+}
+
+function resolveCurrentSubStep() {
+  const s = resolveStepsForRole(userRole.value)
+  const step = s[currentStepIndex.value] || s[0]
+  const list = step?.subSteps || []
+  if (!list.length) return null
+  return list[currentSubStepIndex.value] || list[0]
+}
+
+registerTutorialSubStepResolver(resolveCurrentSubStep)
+
 export function useTutorial() {
-  const steps = computed(() => {
-    if (userRole.value === 'admin' || userRole.value === 'teacher') {
-      return [...GENERAL_STEPS, ...ADMIN_STEPS]
-    }
-    return GENERAL_STEPS
-  })
+  const steps = computed(() => resolveStepsForRole(userRole.value))
 
   const currentStep = computed(() => {
     const s = steps.value
@@ -878,20 +895,7 @@ export function useTutorial() {
     return Math.min(100, Math.round(((currentFlatStepIndex.value + 1) / totalFlatSteps.value) * 100))
   })
 
-  function openTutorial(options = {}) {
-    if (typeof window !== 'undefined') {
-      const p = window.location.pathname || ''
-      const h = window.location.hash || ''
-      if (p.includes('/setup') || p.includes('/login') || h.includes('/setup') || h.includes('/login')) {
-        return
-      }
-    }
-    userRole.value = options.role || 'student'
-    isMandatory.value = !!options.mandatory
-    currentStepIndex.value = 0
-    currentSubStepIndex.value = 0
-    showTutorial.value = true
-  }
+  // openTutorial, closeTutorial, setUserRole are shared from ./tutorialState
 
   function nextStep() {
     if (currentStepIndex.value < steps.value.length - 1) {
@@ -966,16 +970,8 @@ export function useTutorial() {
     showTutorial.value = false
   }
 
-  function closeTutorial() {
-    showTutorial.value = false
-  }
-
   function skipTutorial() {
     return finishTutorial()
-  }
-
-  function setUserRole(role) {
-    userRole.value = role || 'student'
   }
 
   return {

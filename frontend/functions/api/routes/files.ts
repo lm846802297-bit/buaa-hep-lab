@@ -4,6 +4,13 @@ import { authMiddleware } from '../middleware/auth';
 import { uploadLimit } from '../utils/uploadPolicy';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
+const ensuredUploadedFilesSha256Dbs = new WeakSet<D1Database>();
+
+async function ensureUploadedFilesSha256Column(db: D1Database) {
+  if (ensuredUploadedFilesSha256Dbs.has(db)) return;
+  await db.prepare('ALTER TABLE uploaded_files ADD COLUMN sha256 TEXT').run().catch(() => {});
+  ensuredUploadedFilesSha256Dbs.add(db);
+}
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 const SAFE_INLINE_IMAGE_TYPES = new Set([
@@ -168,16 +175,18 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
     return c.json({ detail: '无效的表单数据' }, 400);
   }
 
-  const file = formData.get('file') as File | null;
-  if (!file) {
+  const rawFile = formData.get('file');
+  if (!rawFile || !(rawFile instanceof File)) {
     return c.json({ detail: '未找到上传的文件' }, 400);
   }
+  const file = rawFile;
+  const safeFilename = String(file.name || 'attachment').replace(/[\r\n]/g, '').trim() || 'attachment';
 
   const maxBytes = uploadLimit(c.env);
   if (!file.size || file.size > maxBytes) {
     return c.json({ detail: `附件不能为空且不得超过 ${maxBytes / 1024 / 1024} MB；较大课件请使用链接` }, 400);
   }
-  if (pdfOnly && !/\.pdf$/i.test(file.name)) {
+  if (pdfOnly && !/\.pdf$/i.test(safeFilename)) {
     return c.json({ detail: '请选择 PDF 文件' }, 400);
   }
 
@@ -188,8 +197,8 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
   const buffer = await file.arrayBuffer();
   const hash = await computeSha256(buffer);
 
-  // 确保 sha256 字段存在，并校验去重
-  await c.env.DB.prepare('ALTER TABLE uploaded_files ADD COLUMN sha256 TEXT').run().catch(() => {});
+  // 确保 sha256 字段存在（按 D1 实例缓存），并校验去重
+  await ensureUploadedFilesSha256Column(c.env.DB);
   const existing = await c.env.DB.prepare(
     'SELECT id, filename FROM uploaded_files WHERE sha256 = ? AND size = ? LIMIT 1'
   )
@@ -198,7 +207,7 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
     .catch(() => null);
 
   if (existing) {
-    return c.json({ url: `/api/files/${existing.id}`, filename: existing.filename || file.name });
+    return c.json({ url: `/api/files/${existing.id}`, filename: existing.filename || safeFilename });
   }
 
   const fileId = crypto.randomUUID();
@@ -210,7 +219,7 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
       await c.env.FILES_BUCKET.put(fileId, buffer, {
         httpMetadata: {
           contentType,
-          contentDisposition: `${r2Disposition}; filename="${encodeURIComponent(file.name)}"`
+          contentDisposition: `${r2Disposition}; filename="${encodeURIComponent(safeFilename)}"`
         }
       });
       savedToR2 = true;
@@ -222,19 +231,24 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
   // If R2 not used or failed, store in D1 as BLOB
   if (savedToR2) {
     try {
-      await c.env.DB.prepare(
-        `INSERT INTO uploaded_files (id, filename, content_type, size, sha256, created_at)
-         VALUES (?, ?, ?, ?, ?, datetime('now'))`
-      )
-        .bind(fileId, file.name.replace(/[\r\n]/g, ''), contentType, file.size, hash)
-        .run();
-    } catch {
-      await c.env.DB.prepare(
-        `INSERT INTO uploaded_files (id, filename, content_type, size, created_at)
-         VALUES (?, ?, ?, ?, datetime('now'))`
-      )
-        .bind(fileId, file.name.replace(/[\r\n]/g, ''), contentType, file.size)
-        .run();
+      try {
+        await c.env.DB.prepare(
+          `INSERT INTO uploaded_files (id, filename, content_type, size, sha256, created_at)
+           VALUES (?, ?, ?, ?, ?, datetime('now'))`
+        )
+          .bind(fileId, safeFilename, contentType, file.size, hash)
+          .run();
+      } catch {
+        await c.env.DB.prepare(
+          `INSERT INTO uploaded_files (id, filename, content_type, size, created_at)
+           VALUES (?, ?, ?, ?, datetime('now'))`
+        )
+          .bind(fileId, safeFilename, contentType, file.size)
+          .run();
+      }
+    } catch (dbErr) {
+      await c.env.FILES_BUCKET?.delete(fileId).catch(() => {});
+      throw dbErr;
     }
   } else {
     if (file.size > 1024 * 1024) {
@@ -246,20 +260,20 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
         `INSERT INTO uploaded_files (id, filename, content_type, size, content, sha256, created_at)
          VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
       )
-        .bind(fileId, file.name.replace(/[\r\n]/g, ''), contentType, file.size, uint8, hash)
+        .bind(fileId, safeFilename, contentType, file.size, uint8, hash)
         .run();
     } catch {
       await c.env.DB.prepare(
         `INSERT INTO uploaded_files (id, filename, content_type, size, content, created_at)
          VALUES (?, ?, ?, ?, ?, datetime('now'))`
       )
-        .bind(fileId, file.name.replace(/[\r\n]/g, ''), contentType, file.size, uint8)
+        .bind(fileId, safeFilename, contentType, file.size, uint8)
         .run();
     }
   }
 
   const url = `/api/files/${fileId}`;
-  return c.json({ url, filename: file.name });
+  return c.json({ url, filename: safeFilename });
 }
 
 app.post('', authMiddleware, c => uploadAttachment(c));
