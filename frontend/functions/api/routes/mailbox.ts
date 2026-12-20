@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, parsePort, validatePublicMailHost } from '../utils/params';
+import { parsePositiveIntId, parsePort, readOptionalString, validatePublicMailHost } from '../utils/params';
 import { streamSSE } from 'hono/streaming';
 import { Buffer } from 'node:buffer';
 import { Env, UserRow } from '../types';
@@ -611,19 +611,19 @@ app.post('/config', async (c) => {
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
 
-    const emailAddress = (body.email_address || '').trim();
-    const protocol = (body.protocol || 'imap').trim().toLowerCase();
+    const emailAddress = readOptionalString(body.email_address);
+    const protocol = (readOptionalString(body.protocol, 'imap') || 'imap').toLowerCase();
     if (protocol !== 'imap' && protocol !== 'pop3') {
       return c.json({ detail: '收信协议仅支持 imap 或 pop3' }, 400);
     }
-    const serverHost = (body.server_host || '').trim();
+    const serverHost = readOptionalString(body.server_host);
     const serverPort = parsePort(body.server_port, protocol === 'pop3' ? 995 : 993);
     if (serverPort === null) {
       return c.json({ detail: '服务器端口必须为 1 到 65535 之间的整数' }, 400);
     }
     const useSsl = body.use_ssl ? 1 : 0;
-    const username = (body.username || '').trim();
-    const password = (body.password || '').trim();
+    const username = readOptionalString(body.username);
+    const password = readOptionalString(body.password);
 
     if (!emailAddress || !serverHost || !username) {
       return c.json({ detail: '邮箱地址、服务器地址与用户名均不能为空' }, 400);
@@ -685,13 +685,13 @@ app.post('/test', async (c) => {
   try {
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
-    const serverHost = (body.server_host || '').trim();
+    const serverHost = readOptionalString(body.server_host);
     const serverPort = parsePort(body.server_port, 993);
     if (serverPort === null) {
       return c.json({ success: false, detail: '服务器端口必须为 1 到 65535 之间的整数', message: '服务器端口必须为 1 到 65535 之间的整数' }, 400);
     }
-    const username = (body.username || '').trim();
-    let password = (body.password || '').trim();
+    const username = readOptionalString(body.username);
+    let password = readOptionalString(body.password);
 
     if (!serverHost || !username) {
       return c.json({ success: false, detail: '请填写完整的服务器地址与用户名', message: '请填写完整的服务器地址与用户名' }, 400);
@@ -1206,7 +1206,11 @@ app.delete('/emails/:id', async (c) => {
   }
 });
 
+const smtpTablesEnsuredDbs = new WeakSet<D1Database>();
+
 async function ensureSmtpTables(db: D1Database): Promise<void> {
+  if (smtpTablesEnsuredDbs.has(db)) return;
+  let batchOk = true;
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS system_smtp_configs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1237,6 +1241,7 @@ async function ensureSmtpTables(db: D1Database): Promise<void> {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_sent_emails_user ON sent_emails(user_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_sent_emails_created ON sent_emails(created_at)`)
   ]).catch(err => {
+    batchOk = false;
     console.warn('Error ensuring smtp tables:', err);
   });
 
@@ -1247,6 +1252,10 @@ async function ensureSmtpTables(db: D1Database): Promise<void> {
   try {
     await db.prepare("ALTER TABLE sent_emails ADD COLUMN body_html TEXT DEFAULT ''").run();
   } catch {}
+
+  if (batchOk) {
+    smtpTablesEnsuredDbs.add(db);
+  }
 }
 
 // 获取 SMTP 发信配置 (仅管理员)
@@ -1300,16 +1309,16 @@ app.post('/smtp-config', adminOnlyMiddleware, async (c) => {
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
 
-    const host = (body.host || body.server_host || '').trim();
+    const host = readOptionalString(body.host) || readOptionalString(body.server_host);
     const port = parsePort(body.port ?? body.server_port, 465);
     if (port === null) {
       return c.json({ detail: 'SMTP 端口必须为 1 到 65535 之间的整数' }, 400);
     }
     const useSsl = body.use_ssl !== false ? 1 : 0;
-    const username = (body.username || '').trim();
-    const password = (body.password || '').trim();
-    const fromEmail = (body.from_email || username || '').trim();
-    const fromName = (body.from_name || user.real_name || user.name || '').trim();
+    const username = readOptionalString(body.username);
+    const password = readOptionalString(body.password);
+    const fromEmail = readOptionalString(body.from_email) || username;
+    const fromName = readOptionalString(body.from_name) || readOptionalString(user.real_name) || readOptionalString(user.name);
     const useImapPassword = Boolean(body.use_imap_password);
 
     if (!host || !username || !fromEmail) {
@@ -1389,14 +1398,14 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
     await ensureSmtpTables(c.env.DB);
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
-    const host = (body.host || body.server_host || '').trim();
+    const host = readOptionalString(body.host) || readOptionalString(body.server_host);
     const port = parsePort(body.port ?? body.server_port, 465);
     if (port === null) {
       return c.json({ success: false, message: 'SMTP 端口必须为 1 到 65535 之间的整数' }, 400);
     }
     const useSsl = body.use_ssl !== false;
-    const username = (body.username || '').trim();
-    let password = (body.password || '').trim();
+    const username = readOptionalString(body.username);
+    let password = readOptionalString(body.password);
     const useImapPassword = Boolean(body.use_imap_password);
 
     if (!host || !username) {
@@ -1469,10 +1478,12 @@ app.post('/send-seminar-notice', adminOnlyMiddleware, async (c) => {
     const user = c.get('user');
     const body = await c.req.json().catch(() => ({}));
 
-    const subject = (body.subject || '').trim();
-    const emailBody = (body.body || body.body_text || body.text || '').trim();
-    const emailHtml = (body.body_html || body.html || '').trim();
-    const memberIds: number[] = Array.isArray(body.member_ids) ? body.member_ids : [];
+    const subject = readOptionalString(body.subject);
+    const emailBody = readOptionalString(body.body) || readOptionalString(body.body_text) || readOptionalString(body.text);
+    const emailHtml = readOptionalString(body.body_html) || readOptionalString(body.html);
+    const memberIds: number[] = Array.isArray(body.member_ids)
+      ? Array.from(new Set(body.member_ids.map((id: unknown) => parsePositiveIntId(id as any)).filter((id: number | null): id is number => id !== null)))
+      : [];
     const externalEmailsRaw = body.external_emails;
     const directRecipients = Array.isArray(body.recipients) ? body.recipients : (typeof body.recipients === 'string' ? [body.recipients] : []);
 

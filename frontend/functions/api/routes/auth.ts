@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import bcrypt from 'bcryptjs';
 import { Env, UserRow } from '../types';
-import { parsePositiveIntId } from '../utils/params';
+import { parsePositiveIntId, readOptionalString, readRawString } from '../utils/params';
 import { createToken, authMiddleware, adminOnlyMiddleware, hasSigningSecret } from '../middleware/auth';
 
 import { passwordError, protectAuthAttempts } from '../middleware/loginProtection';
@@ -28,11 +28,12 @@ interface InviteCodeRow {
   created_at: string;
 }
 
-let inviteSchemaEnsured = false;
-let userPresenceSchemaEnsured = false;
+const inviteSchemaEnsuredDbs = new WeakSet<D1Database>();
+const userPresenceSchemaEnsuredDbs = new WeakSet<D1Database>();
+const tutorialSchemaEnsuredDbs = new WeakSet<D1Database>();
 
 async function ensureUserPresenceSchema(db: D1Database) {
-  if (userPresenceSchemaEnsured) return;
+  if (userPresenceSchemaEnsuredDbs.has(db)) return;
   try {
     const { results: columns } = await db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
     const columnNames = new Set((columns || []).map(column => column.name));
@@ -40,15 +41,14 @@ async function ensureUserPresenceSchema(db: D1Database) {
       await db.prepare('ALTER TABLE users ADD COLUMN last_active_at DATETIME').run().catch(() => {});
       await db.prepare('CREATE INDEX IF NOT EXISTS idx_users_last_active ON users(last_active_at)').run().catch(() => {});
     }
-    userPresenceSchemaEnsured = true;
+    userPresenceSchemaEnsuredDbs.add(db);
   } catch (err) {
     console.warn('ensureUserPresenceSchema error:', err);
   }
 }
-let tutorialSchemaEnsured = false;
 
 async function ensureTutorialSchema(db: D1Database) {
-  if (tutorialSchemaEnsured) return;
+  if (tutorialSchemaEnsuredDbs.has(db)) return;
 
   const readColumns = async () => {
     const { results } = await db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
@@ -67,11 +67,11 @@ async function ensureTutorialSchema(db: D1Database) {
     }
   }
 
-  tutorialSchemaEnsured = true;
+  tutorialSchemaEnsuredDbs.add(db);
 }
 
 async function ensureInviteCodeSchema(db: D1Database) {
-  if (inviteSchemaEnsured) return;
+  if (inviteSchemaEnsuredDbs.has(db)) return;
   try {
     await db.batch([
       db.prepare(`CREATE TABLE IF NOT EXISTS invite_codes (
@@ -97,7 +97,7 @@ async function ensureInviteCodeSchema(db: D1Database) {
       additions.push(db.prepare("ALTER TABLE invite_codes ADD COLUMN registration_identity TEXT NOT NULL DEFAULT 'student'"));
     }
     if (additions.length) await db.batch(additions);
-    inviteSchemaEnsured = true;
+    inviteSchemaEnsuredDbs.add(db);
   } catch (err) {
     console.warn('ensureInviteCodeSchema error:', err);
   }
@@ -115,8 +115,8 @@ function inviteAssignment(body: Record<string, unknown>) {
 
 app.post('/login', protectAuthAttempts('login'), async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const email = (body.email || '').trim().toLowerCase();
-  const password = body.password || '';
+  const email = readOptionalString(body.email).toLowerCase();
+  const password = readRawString(body.password);
 
   if (!email || !password) {
     return c.json({ detail: '邮箱与密码均不能为空' }, 400);
@@ -159,11 +159,11 @@ app.post('/login', protectAuthAttempts('login'), async (c) => {
 
 app.post('/register', protectAuthAttempts('register'), async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const realName = (body.name || '').trim();
-  const nickname = (body.nickname || '').trim();
+  const realName = readOptionalString(body.name);
+  const nickname = readOptionalString(body.nickname);
   const name = nickname || realName || `成员-${crypto.randomUUID().slice(0, 8)}`;
-  const email = (body.email || '').trim().toLowerCase();
-  const password = body.password || '';
+  const email = readOptionalString(body.email).toLowerCase();
+  const password = readRawString(body.password);
   const invite_code = normalizeInviteCode(body.invite_code);
 
   if (!email || !password || !invite_code) {
@@ -439,10 +439,10 @@ app.patch('/members/:id/seminar-permission', authMiddleware, adminOnlyMiddleware
 // 管理员手动创建成员账号
 app.post('/members', authMiddleware, adminOnlyMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const name = (body.name || '').trim();
-  const nickname = (body.nickname || '').trim();
-  const email = (body.email || '').trim().toLowerCase();
-  const password = body.password || '';
+  const name = readOptionalString(body.name);
+  const nickname = readOptionalString(body.nickname);
+  const email = readOptionalString(body.email).toLowerCase();
+  const password = readRawString(body.password);
   const role: InviteRole = body.role === 'admin' ? 'admin' : 'student';
   const identity: InviteIdentity = body.identity === 'teacher' ? 'teacher' : 'student';
   const canManage = role === 'admin' || Boolean(body.can_manage_seminars) ? 1 : 0;
@@ -505,6 +505,20 @@ app.delete('/members/:id', authMiddleware, adminOnlyMiddleware, async (c) => {
       return c.json({ detail: '系统中至少需保留一名管理员，无法删除该管理员' }, 400);
     }
   }
+
+  const optionalUserCleanupSql = [
+    'DELETE FROM paper_read_marks WHERE user_id = ?',
+    'DELETE FROM arxiv_feed_views WHERE user_id = ?',
+    'DELETE FROM paper_comments WHERE user_id = ?',
+    'DELETE FROM paper_likes WHERE user_id = ?',
+    'DELETE FROM recommendation_recipients WHERE user_id = ?',
+    'DELETE FROM library_access WHERE user_id = ?',
+    'DELETE FROM notice_ratings WHERE user_id = ?',
+    'DELETE FROM issue_feedback WHERE user_id = ?',
+  ];
+  await Promise.all(
+    optionalUserCleanupSql.map((sql) => c.env.DB.prepare(sql).bind(id).run().catch(() => {}))
+  );
 
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM user_mail_configs WHERE user_id = ?').bind(id),
