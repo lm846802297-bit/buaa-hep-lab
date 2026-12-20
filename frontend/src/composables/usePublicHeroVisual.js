@@ -1,4 +1,5 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue'
+import { usePublicLocale } from './usePublicLocale'
 
 export const HERO_VISUAL_MODE_KEY = 'labhub_public_hero_visual_mode'
 
@@ -12,26 +13,41 @@ export const publicHeroVisualModes = [
   {
     id: 'blueprint',
     label: '蓝图叠加',
+    labelEn: 'Blueprint Overlay',
     src: '/images/particle-accelerator-blueprint.avif',
     alt: '暖白工程蓝图、机械齿轮、粒子加速器与碰撞轨迹组成的概念插画；并非真实实验事件显示图。',
+    altEn: 'Conceptual illustration combining warm-white engineering blueprints, mechanical gears, a particle accelerator, and collision tracks; not an experimental event display.',
     photoPage: null,
     photoCredit: 'Scientific Atelier · 粒子加速器蓝图概念插画',
+    photoCreditEn: 'Scientific Atelier · Conceptual Particle Accelerator Blueprint',
     licenseLabel: null,
     licenseUrl: null,
     photoNote: '课题组提供的视觉参考图 · 非实验数据',
+    photoNoteEn: 'Conceptual visual reference provided by the group · Non-experimental illustration',
     caption: 'SCIENTIFIC ATELIER · BLUEPRINT'
   }
 ]
 
 export function usePublicHeroVisual() {
+  const { isEn } = usePublicLocale()
   const heroVisualMode = ref('blueprint')
-  const activeHeroVisual = computed(() => publicHeroVisualModes.find(mode => mode.id === heroVisualMode.value) || publicHeroVisualModes[0])
+  const activeHeroVisual = computed(() => {
+    const mode = publicHeroVisualModes.find(item => item.id === heroVisualMode.value) || publicHeroVisualModes[0]
+    if (!isEn.value) return mode
+    return {
+      ...mode,
+      label: mode.labelEn || mode.label,
+      alt: mode.altEn || mode.alt,
+      photoCredit: mode.photoCreditEn || mode.photoCredit,
+      photoNote: mode.photoNoteEn || mode.photoNote,
+    }
+  })
 
   watch(heroVisualMode, mode => {
     try { localStorage.setItem(HERO_VISUAL_MODE_KEY, mode) } catch {}
   })
 
-  onMounted(() => {
+  if (getCurrentInstance()) onMounted(() => {
     try {
       const savedMode = localStorage.getItem(HERO_VISUAL_MODE_KEY)
       if (publicHeroVisualModes.some(mode => mode.id === savedMode)) heroVisualMode.value = savedMode

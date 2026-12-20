@@ -1601,4 +1601,33 @@ watch(locale, updateHead)
 @media (max-width: 680px) {
   .anchor-paper-item { flex-direction: column; }
 }
+
+@media print {
+  .public-subpage-header,
+  .breadcrumb,
+  .track-selector,
+  .hero-actions,
+  .sandbox-controls,
+  .stage-actions,
+  .copy-btn,
+  .reset-btn,
+  .page-footer {
+    display: none !important;
+  }
+  .guide-page {
+    max-width: 100% !important;
+    padding: 0 !important;
+    color: #111 !important;
+    background: #fff !important;
+  }
+  .stage-card,
+  .track-hero-card,
+  .sandbox-panel,
+  .literature-card {
+    break-inside: avoid;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+}
 </style>

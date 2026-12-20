@@ -949,6 +949,21 @@ export const resourceCategoryLabelsEn = {
   '文献与综述': 'Literature & Reviews',
   '实验与数据': 'Experiments & Data',
   '计算与复现': 'Computing & Reproducibility',
+  '直接探测实验': 'Direct Detection Experiments',
+  '中微子与天体物理': 'Neutrinos & Astrophysics',
+  '中微子实验': 'Neutrino Experiments',
+  '公开实验数据': 'Open Experimental Data',
+  '可复现工作流': 'Reproducible Workflows',
+  '对撞机实验': 'Collider Experiments',
+  '引力波公开数据': 'Gravitational-Wave Open Data',
+  '文献与引用关系': 'Literature & Citations',
+  '空间引力波探测': 'Space-Based GW Missions',
+  '符号计算': 'Symbolic Computation',
+  '综述与粒子性质': 'Reviews & Particle Properties',
+  '脉冲星计时阵列': 'Pulsar Timing Arrays',
+  '计算与事例生成': 'Simulation & Event Generators',
+  '计算与数据分析': 'Computing & Data Analysis',
+  '预印本与最新研究': 'Preprints & Latest Research',
 }
 
 export const resourceDescriptionsEn = {

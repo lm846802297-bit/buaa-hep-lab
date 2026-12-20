@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { publicEvents, publicSeminarSeries } from '../content/lab'
 import { hepEvents, hepEventSources } from '../content/hepEvents'
@@ -34,22 +34,51 @@ const copiedFilterLink = ref(false)
 
 const todayIso = computed(() => now.value.toISOString().slice(0, 10))
 
+const enHepEventsModule = shallowRef(null)
+async function ensureEnHepEvents() {
+  if (enHepEventsModule.value) return enHepEventsModule.value
+  const mod = await import('../content/hepEventsEn')
+  enHepEventsModule.value = mod
+  return mod
+}
+watch(isEn, enabled => { if (enabled) void ensureEnHepEvents() }, { immediate: true })
+
+const displayHepSources = computed(() => {
+  const fn = isEn.value ? enHepEventsModule.value?.localizeHepSourceEn : null
+  return fn ? hepEventSources.map(fn) : hepEventSources
+})
+
+function matchesHepRegion(evRegion, selectedRegion) {
+  if (selectedRegion === 'all') return true
+  if (selectedRegion === 'domestic') {
+    return evRegion === 'mainland' || evRegion === 'hmt' || evRegion === 'domestic'
+  }
+  return evRegion === selectedRegion
+}
+
 const filteredHepEvents = computed(() => {
   const q = hepQuery.value.trim().toLowerCase()
+  const localizeFn = isEn.value ? enHepEventsModule.value?.localizeHepEventEn : null
   return hepEvents
     .filter(ev => {
       const endDate = ev.end || ev.start || ''
       if (hepScope.value === 'upcoming' && endDate < todayIso.value) return false
       if (hepScope.value === 'archive' && endDate >= todayIso.value) return false
-      if (hepRegion.value !== 'all' && ev.region !== hepRegion.value) return false
+      if (!matchesHepRegion(ev.region, hepRegion.value)) return false
       if (hepType.value !== 'all' && ev.type !== hepType.value) return false
       if (q) {
+        const localized = localizeFn ? localizeFn(ev) : ev
         const hay = [
           ev.name,
           ev.city,
           ev.speaker,
           ev.platform,
           ...(ev.topics || []),
+          localized.name,
+          localized.city,
+          localized.speaker,
+          localized.platform,
+          ...(localized.topics || []),
         ].filter(Boolean).join(' ').toLowerCase()
         if (!hay.includes(q)) return false
       }
@@ -61,6 +90,7 @@ const filteredHepEvents = computed(() => {
       }
       return String(a.start || '').localeCompare(String(b.start || ''))
     })
+    .map(ev => (localizeFn ? localizeFn(ev) : ev))
 })
 
 function eventReview(event) { return publicationReviewStatus(event.last_verified_at, now.value, undefined, locale.value) }
@@ -349,7 +379,7 @@ watch(locale, updateTitle)
           <button type="button" :class="{ selected: hepScope === 'archive' }" @click="hepScope = 'archive'">{{ t('eventsPage.communityScopeArchive') }}</button>
         </div>
 
-        <div class="pill-group" role="group">
+        <div class="pill-group" role="group" :aria-label="t('eventsPage.communityAllRegions')">
           <button type="button" :class="{ selected: hepRegion === 'all' }" @click="hepRegion = 'all'">{{ t('eventsPage.communityAllRegions') }}</button>
           <button type="button" :class="{ selected: hepRegion === 'domestic' }" @click="hepRegion = 'domestic'">{{ t('eventsPage.communityDomestic') }}</button>
           <button type="button" :class="{ selected: hepRegion === 'international' }" @click="hepRegion = 'international'">{{ t('eventsPage.communityInternational') }}</button>
@@ -424,7 +454,7 @@ watch(locale, updateTitle)
       <div class="sources-box">
         <h3>{{ t('eventsPage.communitySourcesTitle') }}</h3>
         <ul>
-          <li v-for="src in hepEventSources" :key="src.url">
+          <li v-for="src in displayHepSources" :key="src.url">
             <a :href="src.url" target="_blank" rel="noopener noreferrer">{{ src.label }} ↗</a>
           </li>
         </ul>
