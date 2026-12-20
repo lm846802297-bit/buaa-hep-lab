@@ -4,6 +4,13 @@ import { authMiddleware, adminOnlyMiddleware } from '../middleware/auth';
 import { parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
+const ensuredLibrarySeminarIdDbs = new WeakSet<D1Database>();
+
+async function ensureLibrarySeminarIdColumn(db: D1Database) {
+  if (ensuredLibrarySeminarIdDbs.has(db)) return;
+  await db.prepare('ALTER TABLE library_papers ADD COLUMN seminar_id INTEGER').run().catch(() => {});
+  ensuredLibrarySeminarIdDbs.add(db);
+}
 
 app.use('*', authMiddleware);
 
@@ -12,8 +19,8 @@ app.get('', async (c) => {
   const q = (c.req.query('q') || '').trim().toLowerCase();
   const source = c.req.query('source') || 'all';
 
-  // 确保 library_papers 包含 seminar_id 字段
-  await c.env.DB.prepare('ALTER TABLE library_papers ADD COLUMN seminar_id INTEGER').run().catch(() => {});
+  // 确保 library_papers 包含 seminar_id 字段（按连接缓存，避免每次读请求重复执行 DDL）
+  await ensureLibrarySeminarIdColumn(c.env.DB);
 
   // 查询当前用户有权访问的定向收录文献集合
   const directAccess = await c.env.DB.prepare(
@@ -123,9 +130,20 @@ app.get('', async (c) => {
 app.delete('/:id', adminOnlyMiddleware, async (c) => {
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的文献 ID' }, 400);
+  const existing = await c.env.DB.prepare(
+    'SELECT id, arxiv_id FROM library_papers WHERE id = ?'
+  ).bind(id).first<{ id: number; arxiv_id?: string | null }>();
+  if (!existing) return c.json({ detail: '文献库条目不存在' }, 404);
+
+  const arxivTarget = typeof existing.arxiv_id === 'string' && existing.arxiv_id.trim()
+    ? existing.arxiv_id.trim()
+    : String(id);
   await c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE library_id = ?').bind(id).run();
   await c.env.DB.prepare('DELETE FROM library_aliases WHERE library_id = ?').bind(id).run();
   await c.env.DB.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(id).run();
+  await c.env.DB.prepare(
+    "DELETE FROM favorites WHERE kind = 'paper' AND (target = ? OR target = ?)"
+  ).bind(String(id), arxivTarget).run().catch(() => {});
   await c.env.DB.prepare('DELETE FROM library_papers WHERE id = ?').bind(id).run();
 
   return c.json({ message: '文献库条目已成功删除' });

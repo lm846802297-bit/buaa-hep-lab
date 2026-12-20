@@ -5,7 +5,7 @@ import { systemApi } from '../api/client'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { useTutorial } from '../composables/useTutorial'
 import AppIcon from '../components/AppIcon.vue'
-import { lab } from '../content/lab'
+import { lab } from '../content/labProfile'
 
 const router = useRouter()
 const { siteConfig, updateLocalConfig } = useSiteConfig()

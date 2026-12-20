@@ -14,7 +14,7 @@ const NationalDayCelebration = defineAsyncComponent(() => import('./components/N
 const SystemTutorialModal = defineAsyncComponent(() => import('./components/SystemTutorialModal.vue'))
 const DemoModeBanner = defineAsyncComponent(() => import('./components/DemoModeBanner.vue'))
 import { enterPage, leavePage } from './composables/motion'
-import { usePublicLocale } from './composables/usePublicLocale'
+import { usePublicLocaleState } from './composables/publicLocaleState'
 import { isDemoMode } from './mock/isDemo'
 import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/useThemeStyle'
 
@@ -23,7 +23,7 @@ const WorkspaceCommandPalette = defineAsyncComponent(() => import('./components/
 const HepUtilityDrawer = defineAsyncComponent(() => import('./components/HepUtilityDrawer.vue'))
 
 const route = useRoute()
-const { t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
+const { isEn, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocaleState()
 const searchModalLoaded = ref(false)
 watch(searchModalOpen, open => { if (open) searchModalLoaded.value = true }, { immediate: true })
 const isPublic = computed(() => !!route.meta.public)
@@ -188,7 +188,7 @@ function onUpdatePinned(val) {
     <ForecastAtmosphere v-if="!isPublic && currentBgType !== 'paper'" />
     <MidAutumnMooncakes v-if="!isPublic" />
     <NationalDayCelebration v-if="!isPublic" />
-    <a href="#main-content" class="skip-link">{{ t('nav.skipMain') }}</a>
+    <a href="#main-content" class="skip-link">{{ isEn ? 'Skip to main content' : '跳到主要内容' }}</a>
     <MobileHeader v-if="showNavbar" />
     <Navbar v-if="showNavbar" :pinned="isPinned" @update:pinned="onUpdatePinned" />
     <component :is="publicPageOwnsMain ? 'div' : 'main'" :id="publicPageOwnsMain ? undefined : 'main-content'" :class="!showNavbar ? 'public-workspace' : (isHome ? 'home-workspace' : (isAssistant ? 'assistant-workspace' : 'workspace'))">

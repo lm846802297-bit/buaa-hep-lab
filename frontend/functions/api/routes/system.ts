@@ -7,13 +7,16 @@ import { createToken, authMiddleware, adminOnlyMiddleware } from '../middleware/
 import { uploadLimit } from '../utils/uploadPolicy';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
+const ensuredSystemSettingsDbs = new WeakSet<D1Database>();
 
 async function ensureSystemSettingsSchema(db: D1Database) {
+  if (ensuredSystemSettingsDbs.has(db)) return;
   try {
     await db.prepare(`CREATE TABLE IF NOT EXISTS system_settings (
       key VARCHAR(50) PRIMARY KEY,
       value TEXT NOT NULL
     )`).run();
+    ensuredSystemSettingsDbs.add(db);
   } catch (err) {
     console.warn('ensureSystemSettingsSchema error:', err);
   }
@@ -26,6 +29,25 @@ async function getSetting(db: D1Database, key: string, defaultVal: string = ''):
   } catch {
     return defaultVal;
   }
+}
+
+async function getSettingsMap(db: D1Database, keys: string[]): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  if (!keys.length) return result;
+  try {
+    const placeholders = keys.map(() => '?').join(', ');
+    const { results } = await db.prepare(
+      `SELECT key, value FROM system_settings WHERE key IN (${placeholders})`
+    ).bind(...keys).all<{ key: string; value: string }>();
+    for (const row of results || []) {
+      if (row && typeof row.key === 'string' && typeof row.value === 'string') {
+        result[row.key] = row.value;
+      }
+    }
+  } catch {
+    // Graceful fallback when table is unavailable
+  }
+  return result;
 }
 
 async function setSetting(db: D1Database, key: string, value: string) {
@@ -44,23 +66,26 @@ app.get('/status', async (c) => {
     userCount = 0;
   }
 
-  const isInitVal = await getSetting(c.env.DB, 'is_initialized', '');
+  const settingsMap = await getSettingsMap(c.env.DB, [
+    'is_initialized',
+    'lab_name',
+    'lab_short_name',
+    'site_slogan',
+    'site_title',
+    'institution',
+  ]);
+  const isInitVal = settingsMap.is_initialized || '';
   const initialized = userCount > 0 && (isInitVal === 'true' || userCount > 0);
 
-  const labName = await getSetting(c.env.DB, 'lab_name', '科研协作平台');
-  const labShortName = await getSetting(c.env.DB, 'lab_short_name', 'LabOrbit');
-  const siteSlogan = await getSetting(c.env.DB, 'site_slogan', '课题组科研协作与知识管理平台');
-  const siteTitle = await getSetting(c.env.DB, 'site_title', 'LabOrbit');
-  const institution = await getSetting(c.env.DB, 'institution', '');
   const statusPayload: Record<string, unknown> = {
     initialized,
     setup_token_required: !initialized,
     max_upload_bytes: uploadLimit(c.env),
-    lab_name: labName,
-    lab_short_name: labShortName,
-    site_slogan: siteSlogan,
-    site_title: siteTitle,
-    institution,
+    lab_name: settingsMap.lab_name || '科研协作平台',
+    lab_short_name: settingsMap.lab_short_name || 'LabOrbit',
+    site_slogan: settingsMap.site_slogan || '课题组科研协作与知识管理平台',
+    site_title: settingsMap.site_title || 'LabOrbit',
+    institution: settingsMap.institution || '',
   };
 
   // The default location may contain an internal room or meeting URL. Only return it
@@ -104,17 +129,34 @@ app.post('/setup', async (c) => {
     return c.json({ detail: '部署初始化码不正确' }, 403);
   }
 
-  const adminName = (body.admin_name || '').trim();
-  const adminRealName = (body.admin_real_name || body.admin_name || '').trim();
-  const adminEmail = (body.admin_email || '').trim().toLowerCase();
-  const adminPassword = body.admin_password || '';
-  const labName = (body.lab_name || '').trim();
-  const labShortName = (body.lab_short_name || '').trim();
-  const inviteCode = (body.invite_code || '').trim().toUpperCase();
-  const siteSlogan = (body.site_slogan || '课题组科研协作与知识管理平台').trim();
-  const siteTitle = (body.site_title || 'Lab-Hub').trim();
-  const institution = (body.institution || '').trim();
-  const defaultLocation = (body.default_location || '研讨室 / 腾讯会议').trim();
+  const optionalStringFields = [
+    'admin_real_name', 'site_slogan', 'site_title', 'institution', 'default_location',
+  ];
+  for (const field of optionalStringFields) {
+    if (body[field] !== undefined && body[field] !== null && typeof body[field] !== 'string') {
+      return c.json({ detail: '初始化表单字段类型无效' }, 400);
+    }
+  }
+
+  const adminName = typeof body.admin_name === 'string' ? body.admin_name.trim() : '';
+  const adminRealName = (typeof body.admin_real_name === 'string' && body.admin_real_name.trim())
+    ? body.admin_real_name.trim()
+    : adminName;
+  const adminEmail = typeof body.admin_email === 'string' ? body.admin_email.trim().toLowerCase() : '';
+  const adminPassword = typeof body.admin_password === 'string' ? body.admin_password : '';
+  const labName = typeof body.lab_name === 'string' ? body.lab_name.trim() : '';
+  const labShortName = typeof body.lab_short_name === 'string' ? body.lab_short_name.trim() : '';
+  const inviteCode = typeof body.invite_code === 'string' ? body.invite_code.trim().toUpperCase() : '';
+  const siteSlogan = (typeof body.site_slogan === 'string' && body.site_slogan.trim())
+    ? body.site_slogan.trim()
+    : '课题组科研协作与知识管理平台';
+  const siteTitle = (typeof body.site_title === 'string' && body.site_title.trim())
+    ? body.site_title.trim()
+    : 'Lab-Hub';
+  const institution = typeof body.institution === 'string' ? body.institution.trim() : '';
+  const defaultLocation = (typeof body.default_location === 'string' && body.default_location.trim())
+    ? body.default_location.trim()
+    : '研讨室 / 腾讯会议';
 
   if (!adminName || !adminEmail || !adminPassword) {
     return c.json({ detail: '管理员姓名、邮箱和密码为必填项' }, 400);
@@ -172,14 +214,23 @@ app.post('/setup', async (c) => {
 
 app.get('/settings', authMiddleware, adminOnlyMiddleware, async (c) => {
   await ensureSystemSettingsSchema(c.env.DB);
+  const settingsMap = await getSettingsMap(c.env.DB, [
+    'lab_name',
+    'lab_short_name',
+    'site_slogan',
+    'site_title',
+    'institution',
+    'default_location',
+    'ai_system_prompt',
+  ]);
   return c.json({
-    lab_name: await getSetting(c.env.DB, 'lab_name', '科研协作平台'),
-    lab_short_name: await getSetting(c.env.DB, 'lab_short_name', 'LabOrbit'),
-    site_slogan: await getSetting(c.env.DB, 'site_slogan', '课题组科研协作与知识管理平台'),
-    site_title: await getSetting(c.env.DB, 'site_title', 'LabOrbit'),
-    institution: await getSetting(c.env.DB, 'institution', ''),
-    default_location: await getSetting(c.env.DB, 'default_location', '研讨室 / 腾讯会议'),
-    ai_system_prompt: await getSetting(c.env.DB, 'ai_system_prompt', ''),
+    lab_name: settingsMap.lab_name || '科研协作平台',
+    lab_short_name: settingsMap.lab_short_name || 'LabOrbit',
+    site_slogan: settingsMap.site_slogan || '课题组科研协作与知识管理平台',
+    site_title: settingsMap.site_title || 'LabOrbit',
+    institution: settingsMap.institution || '',
+    default_location: settingsMap.default_location || '研讨室 / 腾讯会议',
+    ai_system_prompt: settingsMap.ai_system_prompt || '',
   });
 });
 

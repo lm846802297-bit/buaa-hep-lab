@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { ensureUserZoteroColumns, decodeHtmlEntities } from '../utils/papers';
-import { escapeHtml, fetchWithTimeout, parsePositiveIntId } from '../utils/params';
+import { escapeHtml, fetchWithTimeout, parsePositiveIntId, sanitizeSafeUrl } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -45,9 +45,16 @@ app.get('/config', async (c) => {
 app.put('/config', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
-  const userId = (body.user_id || '').trim();
-  const apiKey = (body.api_key || '').trim();
-  const defaultCollection = (body.default_collection || '').trim();
+  if (
+    (body.default_collection !== undefined && body.default_collection !== null && typeof body.default_collection !== 'string')
+  ) {
+    return c.json({ detail: '默认收藏夹参数格式无效' }, 400);
+  }
+  const userId = typeof body.user_id === 'string'
+    ? body.user_id.trim()
+    : (typeof body.user_id === 'number' && Number.isFinite(body.user_id) ? String(body.user_id) : '');
+  const apiKey = typeof body.api_key === 'string' ? body.api_key.trim() : '';
+  const defaultCollection = typeof body.default_collection === 'string' ? body.default_collection.trim() : '';
 
   const parsedZoteroUserId = parsePositiveIntId(userId);
   if (parsedZoteroUserId === null) {
@@ -209,16 +216,23 @@ app.post('/push', async (c) => {
     rawAuthors = [];
   }
 
-  const creators = (rawAuthors as string[]).map((authorName: string) => {
-    const trimmed = authorName.trim();
-    const parts = trimmed.split(/\s+/);
-    if (parts.length >= 2) {
-      const lastName = parts.pop() || '';
-      const firstName = parts.join(' ');
-      return { creatorType: 'author', firstName, lastName };
-    }
-    return { creatorType: 'author', firstName: '', lastName: trimmed };
-  });
+  const safeSourceUrl = sanitizeSafeUrl(body.source_url);
+  if (body.source_url !== undefined && body.source_url !== null && body.source_url !== '' && safeSourceUrl === null) {
+    return c.json({ detail: '文献链接格式无效，仅支持 http(s) 网址' }, 400);
+  }
+
+  const creators = (rawAuthors as unknown[])
+    .map((authorName) => (typeof authorName === 'string' ? authorName.trim() : String(authorName ?? '').trim()))
+    .filter(Boolean)
+    .map((trimmed) => {
+      const parts = trimmed.split(/\s+/);
+      if (parts.length >= 2) {
+        const lastName = parts.pop() || '';
+        const firstName = parts.join(' ');
+        return { creatorType: 'author', firstName, lastName };
+      }
+      return { creatorType: 'author', firstName: '', lastName: trimmed };
+    });
 
   // 2. 组装 Zotero 主文献条目 (preprint 类型)
   const itemPayload: any = {
@@ -229,7 +243,7 @@ app.post('/push', async (c) => {
     repository: 'arXiv',
     archiveID: cleanId ? `arXiv:${cleanId}` : '',
     date: publishedDate,
-    url: cleanId ? `https://arxiv.org/abs/${cleanId}` : (body.source_url || ''),
+    url: cleanId ? `https://arxiv.org/abs/${cleanId}` : (safeSourceUrl || ''),
     abstractNote: abstract,
     extra: [
       cleanId ? `arXiv: ${cleanId}` : '',
