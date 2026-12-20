@@ -3,7 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import HepPhysicsPlot from '../components/HepPhysicsPlot.vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
+import { directions, publications } from '../content/lab'
 import { researchProjectTracks } from '../content/researchProjectGuide'
+import { singlePublicationBibtex } from '../utils/publications'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import { isHubEnabled } from '../utils/siteMode'
@@ -14,7 +16,10 @@ import {
   normalizeGuideState,
 } from '../utils/researchProjectGuide'
 import {
+  CEVNS_NUCLEAR_TARGETS,
   DM_NUCLEAR_TARGETS,
+  computeAxionHaloscope,
+  computeCevnsRecoil,
   computeInelasticDmRecoil,
   computeTwoBodyKinematics,
   estimateColliderSignificance,
@@ -90,6 +95,77 @@ const gwResult = computed(() => estimateFoptGwPeak({
   wallVelocity: gwVw.value,
   gStar: gwGstar.value,
 }))
+
+// 4) CEνNS & light vector Z' sandbox
+const cevnsEnuMeV = ref('3.5')
+const cevnsTargetId = ref('Xe131')
+const cevnsErKeV = ref('0.1')
+const cevnsMzpMeV = ref('10')
+const cevnsGzp = ref('1e-5')
+const cevnsResult = computed(() => computeCevnsRecoil({
+  neutrinoEnergyMeV: cevnsEnuMeV.value,
+  targetId: cevnsTargetId.value,
+  recoilKeV: cevnsErKeV.value,
+  zPrimeMassMeV: cevnsMzpMeV.value,
+  zPrimeCoupling: cevnsGzp.value,
+}))
+
+// 5) Axion / ULDM coherence & Sikivie haloscope sandbox
+const axionMassEv = ref('1e-5')
+const axionRho = ref('0.45')
+const axionVelKmS = ref('220')
+const axionBFieldT = ref('8')
+const axionVolL = ref('100')
+const axionCavityQ = ref('1e5')
+const axionFormC = ref('0.5')
+const axionResult = computed(() => computeAxionHaloscope({
+  massEv: axionMassEv.value,
+  localRhoGeVCm3: axionRho.value,
+  virialVelKmS: axionVelKmS.value,
+  bFieldTesla: axionBFieldT.value,
+  cavityVolL: axionVolL.value,
+  cavityQ: axionCavityQ.value,
+  formFactorC: axionFormC.value,
+}))
+
+// Verified group anchor papers for the active track's research direction (Stage 02 quick-cite)
+const anchorPapers = computed(() => {
+  const dir = directions.find(d => d.id === activeTrack.value.directionId)
+  if (!dir) return []
+  return (dir.references || [])
+    .map(id => publications.find(p => p.id === id))
+    .filter(Boolean)
+})
+const citedPaperId = ref('')
+const copiedPaperBibId = ref('')
+
+function citeAnchorPaperToStage(stageId, paper) {
+  const journal = paper.journal || (isEn.value ? 'preprint' : '预印本')
+  const line = isEn.value
+    ? `[Anchor Ref] arXiv:${paper.id} (${paper.year}, ${journal}) — "${paper.title}" (${(paper.authors || []).slice(0, 3).join(', ')})`
+    : `[基准文献] arXiv:${paper.id}（${paper.year}，${journal}）— 《${paper.title}》（${(paper.authors || []).slice(0, 3).join(', ')}）`
+  const prev = (activeNotes.value[stageId] || '').trim()
+  if (prev.includes(`arXiv:${paper.id}`)) {
+    citedPaperId.value = paper.id
+    setTimeout(() => { if (citedPaperId.value === paper.id) citedPaperId.value = '' }, 1800)
+    return
+  }
+  updateStageNote(stageId, prev ? `${prev}
+${line}` : line)
+  citedPaperId.value = paper.id
+  setTimeout(() => { if (citedPaperId.value === paper.id) citedPaperId.value = '' }, 2000)
+}
+
+async function copyAnchorBibtex(paper) {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(singlePublicationBibtex(paper))
+    copiedPaperBibId.value = paper.id
+    setTimeout(() => { if (copiedPaperBibId.value === paper.id) copiedPaperBibId.value = '' }, 2000)
+  } catch {
+    copiedPaperBibId.value = ''
+  }
+}
 
 function loadPersistedState() {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
@@ -214,6 +290,18 @@ function formatSandboxSnapshot() {
     return isEn.value
       ? `[FOPT GW] T*=${gwTempGeV.value} GeV, β/H*=${gwBetaOverH.value}, vw=${gwVw.value}, g*=${gwGstar.value} -> f_sw=${formatSci(g.fSwHz)} Hz (${formatSci(g.fSwMHz)} mHz), f_turb=${formatSci(g.fTurbHz)} Hz, H*=${formatSci(g.hubbleGeV)} GeV (${g.detectorBandLabel}).`
       : `[相变引力波] T*=${gwTempGeV.value} GeV，β/H*=${gwBetaOverH.value}，vw=${gwVw.value}，g*=${gwGstar.value} → f_sw=${formatSci(g.fSwHz)} Hz（${formatSci(g.fSwMHz)} mHz），f_turb=${formatSci(g.fTurbHz)} Hz，H*=${formatSci(g.hubbleGeV)} GeV（${g.detectorBandLabelZh}）。`
+  }
+  if (kind === 'cevns' && cevnsResult.value) {
+    const c = cevnsResult.value
+    return isEn.value
+      ? `[CEνNS] Target=${c.target.id}, E_ν=${cevnsEnuMeV.value} MeV, E_R=${cevnsErKeV.value} keV (E_R,max=${formatSci(c.erMaxKeV)} keV), m_Z′=${cevnsMzpMeV.value} MeV, g_Z′=${cevnsGzp.value} -> Q_W=${c.qWeak.toFixed(2)}, F²=${c.formFactorSq.toFixed(4)}, dσ_SM/dE_R=${formatSci(c.dsigmaSmCm2PerKeV)} cm²/keV, enhancement=${c.enhancementFactor.toFixed(3)}×, σ_SM=${formatSci(c.sigmaTotalSmCm2)} cm², σ_BSM=${formatSci(c.sigmaTotalBsmCm2)} cm².`
+      : `[CEνNS 校验] 靶核=${c.target.id}，E_ν=${cevnsEnuMeV.value} MeV，E_R=${cevnsErKeV.value} keV（E_R,max=${formatSci(c.erMaxKeV)} keV），m_Z′=${cevnsMzpMeV.value} MeV，g_Z′=${cevnsGzp.value} → Q_W=${c.qWeak.toFixed(2)}，F²=${c.formFactorSq.toFixed(4)}，dσ_SM/dE_R=${formatSci(c.dsigmaSmCm2PerKeV)} cm²/keV，BSM/SM 增强=${c.enhancementFactor.toFixed(3)}×，σ_SM=${formatSci(c.sigmaTotalSmCm2)} cm²，σ_BSM=${formatSci(c.sigmaTotalBsmCm2)} cm²。`
+  }
+  if (kind === 'axion' && axionResult.value) {
+    const a = axionResult.value
+    return isEn.value
+      ? `[Axion/ULDM] m_a=${axionMassEv.value} eV, ρ_DM=${axionRho.value} GeV/cm³, B=${axionBFieldT.value} T, V=${axionVolL.value} L, Q_L=${axionCavityQ.value}, C=${axionFormC.value} -> ν_a=${formatSci(a.comptonFreqHz)} Hz, λ_dB=${formatSci(a.deBroglieM)} m, τ_coh=${formatSci(a.coherenceTimeS)} s, f_a=${formatSci(a.fAxionGeV)} GeV, P_KSVZ=${formatSci(a.powerKsvzW)} W, P_DFSZ=${formatSci(a.powerDfszW)} W (${a.regimeLabelEn}).`
+      : `[轴子/超轻暗物质] m_a=${axionMassEv.value} eV，ρ_DM=${axionRho.value} GeV/cm³，B=${axionBFieldT.value} T，V=${axionVolL.value} L，Q_L=${axionCavityQ.value}，C=${axionFormC.value} → ν_a=${formatSci(a.comptonFreqHz)} Hz，λ_dB=${formatSci(a.deBroglieM)} m，τ_coh=${formatSci(a.coherenceTimeS)} s，f_a=${formatSci(a.fAxionGeV)} GeV，P_KSVZ=${formatSci(a.powerKsvzW)} W，P_DFSZ=${formatSci(a.powerDfszW)} W（${a.regimeLabelZh}）。`
   }
   return ''
 }
@@ -465,6 +553,30 @@ watch(locale, updateHead)
           </li>
         </ul>
 
+        <!-- Stage 02 Verified Group Anchor Papers Quick-Cite -->
+        <div v-if="stage.number === '02' && anchorPapers.length" class="anchor-papers-box">
+          <div class="anchor-papers-head">
+            <span class="sandbox-eyebrow">VERIFIED GROUP BENCHMARK LITERATURE</span>
+            <h4>{{ t('guidePage.anchorPapersHeading') }}</h4>
+          </div>
+          <ul class="anchor-papers-list">
+            <li v-for="paper in anchorPapers" :key="paper.id" class="anchor-paper-item">
+              <div class="anchor-paper-meta">
+                <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} ↗</a>
+                <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.journal || (isEn ? 'Preprint' : '预印本') }}</small>
+              </div>
+              <div class="anchor-paper-actions">
+                <button type="button" class="anchor-btn" @click="citeAnchorPaperToStage(stage.id, paper)">
+                  {{ citedPaperId === paper.id ? t('guidePage.citedToStageNote') : t('guidePage.citeToStageNote') }}
+                </button>
+                <button type="button" class="anchor-btn secondary" @click="copyAnchorBibtex(paper)">
+                  {{ copiedPaperBibId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : 'BibTeX' }}
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+
         <!-- Stage 04 Embedded Live Physics Verification Sandbox -->
         <div v-if="stage.number === '04'" class="embedded-sandbox">
           <div class="sandbox-head">
@@ -579,6 +691,116 @@ watch(locale, updateHead)
                   luminosityFbInv: colLumi,
                   efficiency: colEff,
                   bgSystPercent: colSyst,
+                }"
+              />
+            </div>
+          </div>
+
+          <div v-else-if="activeTrack.sandboxType === 'cevns'" class="sandbox-body">
+            <div class="sandbox-inputs">
+              <label>
+                <span>{{ isEn ? 'Neutrino E_ν (MeV)' : '中微子能量 E_ν (MeV)' }}</span>
+                <input v-model="cevnsEnuMeV" type="text" inputmode="decimal" />
+              </label>
+              <label>
+                <span>{{ isEn ? 'Nuclear target' : '相干散射靶核' }}</span>
+                <select v-model="cevnsTargetId" :aria-label="isEn ? 'CEvNS nuclear target' : '相干散射靶核'">
+                  <option v-for="target in CEVNS_NUCLEAR_TARGETS" :key="target.id" :value="target.id">
+                    {{ isEn ? target.label : target.labelZh }}
+                  </option>
+                </select>
+              </label>
+              <label>
+                <span>{{ isEn ? 'Recoil E_R (keV)' : '核反冲能 E_R (keV)' }}</span>
+                <input v-model="cevnsErKeV" type="text" inputmode="decimal" />
+              </label>
+              <label>
+                <span>{{ isEn ? 'm_Z′ (MeV) / g_Z′' : '媒介质量 m_Z′ (MeV) / g_Z′' }}</span>
+                <div class="dual-input">
+                  <input v-model="cevnsMzpMeV" type="text" inputmode="decimal" aria-label="Z-prime mass MeV" />
+                  <input v-model="cevnsGzp" type="text" inputmode="decimal" aria-label="Z-prime coupling" />
+                </div>
+              </label>
+            </div>
+            <div v-if="cevnsResult" class="sandbox-output">
+              <p class="sandbox-status" :data-status="cevnsResult.kinematicallyAllowed ? 'allowed' : 'forbidden'">
+                {{ cevnsResult.kinematicallyAllowed
+                  ? (isEn ? `Allowed · BSM/SM = ${cevnsResult.enhancementFactor.toFixed(3)}× at E_R = ${cevnsErKeV} keV` : `运动学允许 · 当前反冲点 BSM/SM 增强 ${cevnsResult.enhancementFactor.toFixed(3)}×`)
+                  : (isEn ? `E_R exceeds kinematic endpoint E_R,max = ${formatSci(cevnsResult.erMaxKeV)} keV` : `输入反冲能超出运动学上限 E_R,max = ${formatSci(cevnsResult.erMaxKeV)} keV`) }}
+              </p>
+              <dl class="sandbox-metrics">
+                <div><dt>E_R,max (keV)</dt><dd>{{ formatSci(cevnsResult.erMaxKeV) }}</dd></div>
+                <div><dt>Q_W / F²(q²)</dt><dd>{{ cevnsResult.qWeak.toFixed(2) }} / {{ cevnsResult.formFactorSq.toFixed(4) }}</dd></div>
+                <div><dt>dσ_SM/dE_R (cm²/keV)</dt><dd>{{ formatSci(cevnsResult.dsigmaSmCm2PerKeV) }}</dd></div>
+                <div><dt>dσ_BSM/dE_R (cm²/keV)</dt><dd>{{ formatSci(cevnsResult.dsigmaBsmCm2PerKeV) }}</dd></div>
+                <div><dt>σ_SM (cm²)</dt><dd>{{ formatSci(cevnsResult.sigmaTotalSmCm2) }}</dd></div>
+                <div><dt>σ_BSM (cm²)</dt><dd>{{ formatSci(cevnsResult.sigmaTotalBsmCm2) }}</dd></div>
+              </dl>
+              <HepPhysicsPlot
+                mode="cevns-recoil"
+                :locale="locale"
+                :params="{
+                  neutrinoEnergyMeV: cevnsEnuMeV,
+                  targetId: cevnsTargetId,
+                  recoilKeV: cevnsErKeV,
+                  zPrimeMassMeV: cevnsMzpMeV,
+                  zPrimeCoupling: cevnsGzp,
+                }"
+              />
+            </div>
+          </div>
+
+          <div v-else-if="activeTrack.sandboxType === 'axion'" class="sandbox-body">
+            <div class="sandbox-inputs">
+              <label>
+                <span>{{ isEn ? 'Mass m_a (eV)' : '轴子质量 m_a (eV)' }}</span>
+                <input v-model="axionMassEv" type="text" inputmode="decimal" />
+              </label>
+              <label>
+                <span>{{ isEn ? 'ρ_DM (GeV/cm³) / v_0' : '局域密度 ρ_DM / 速度 v_0' }}</span>
+                <div class="dual-input">
+                  <input v-model="axionRho" type="text" inputmode="decimal" aria-label="Local DM density" />
+                  <input v-model="axionVelKmS" type="text" inputmode="decimal" aria-label="Halo virial velocity" />
+                </div>
+              </label>
+              <label>
+                <span>{{ isEn ? 'B (T) / Volume V (L)' : '磁场 B (T) / 腔体 V (L)' }}</span>
+                <div class="dual-input">
+                  <input v-model="axionBFieldT" type="text" inputmode="decimal" aria-label="Magnetic field Tesla" />
+                  <input v-model="axionVolL" type="text" inputmode="decimal" aria-label="Cavity volume liters" />
+                </div>
+              </label>
+              <label>
+                <span>{{ isEn ? 'Loaded Q_L / Form C' : '品质因子 Q_L / 形状因子 C' }}</span>
+                <div class="dual-input">
+                  <input v-model="axionCavityQ" type="text" inputmode="decimal" aria-label="Loaded cavity Q" />
+                  <input v-model="axionFormC" type="text" inputmode="decimal" aria-label="Cavity form factor" />
+                </div>
+              </label>
+            </div>
+            <div v-if="axionResult" class="sandbox-output">
+              <p class="sandbox-status" :data-status="axionResult.regimeId">
+                {{ isEn ? axionResult.regimeLabelEn : axionResult.regimeLabelZh }}
+              </p>
+              <dl class="sandbox-metrics">
+                <div><dt>ν_a (Hz)</dt><dd>{{ formatSci(axionResult.comptonFreqHz) }}</dd></div>
+                <div><dt>λ_dB (m)</dt><dd>{{ formatSci(axionResult.deBroglieM) }}</dd></div>
+                <div><dt>τ_coh (s)</dt><dd>{{ formatSci(axionResult.coherenceTimeS) }}</dd></div>
+                <div><dt>f_a (GeV)</dt><dd>{{ formatSci(axionResult.fAxionGeV) }}</dd></div>
+                <div><dt>P_KSVZ (W, β=1)</dt><dd>{{ formatSci(axionResult.powerKsvzW) }}</dd></div>
+                <div><dt>P_DFSZ (W, β=1)</dt><dd>{{ formatSci(axionResult.powerDfszW) }}</dd></div>
+              </dl>
+              <HepPhysicsPlot
+                mode="axion-dm"
+                :locale="locale"
+                :params="{
+                  massEv: axionMassEv,
+                  localRhoGeVCm3: axionRho,
+                  virialVelKmS: axionVelKmS,
+                  bFieldTesla: axionBFieldT,
+                  cavityVolL: axionVolL,
+                  cavityQ: axionCavityQ,
+                  formFactorC: axionFormC,
                 }"
               />
             </div>
@@ -732,7 +954,7 @@ watch(locale, updateHead)
 
 .track-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 16px;
   margin-bottom: 28px;
 }
@@ -1270,5 +1492,77 @@ watch(locale, updateHead)
   .sandbox-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-title-row { flex-direction: column; }
   .progress-summary { text-align: left; }
+}
+
+.anchor-papers-box {
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  background: var(--panel, rgba(36, 87, 135, 0.03));
+}
+.anchor-papers-head h4 {
+  margin: 4px 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.anchor-papers-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.anchor-paper-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(41, 65, 93, 0.14));
+}
+.anchor-paper-item:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+.anchor-paper-meta { min-width: 0; }
+.anchor-paper-meta a {
+  color: var(--accent, #245787);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.anchor-paper-meta a:hover { text-decoration: underline; }
+.anchor-paper-meta small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted, #5c6c7d);
+  font-size: 12px;
+}
+.anchor-paper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.anchor-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--accent, #245787);
+  background: var(--accent, #245787);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.anchor-btn.secondary {
+  background: transparent;
+  color: var(--accent, #245787);
+}
+@media (max-width: 680px) {
+  .anchor-paper-item { flex-direction: column; }
 }
 </style>

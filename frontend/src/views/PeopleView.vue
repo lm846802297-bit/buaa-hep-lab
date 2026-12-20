@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
-import { publicContentIndexCheckedAt, publicPeople, publications } from '../content/lab'
+import { directions, publicContentIndexCheckedAt, publicPeople, publications } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
-import { peopleTranslationsEn } from '../content/publicI18n'
+import { directionTranslationsEn, peopleTranslationsEn } from '../content/publicI18n'
+import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
@@ -40,6 +41,28 @@ function mentorPublicationsLink(person) {
   if (key.includes('jia liu')) return '/publications?author=jialiu'
   return `/publications?q=${encodeURIComponent(person.english || '')}`
 }
+
+const totalPaperCount = publications.length
+const publishedPaperCount = publications.filter(p => p.status === 'published').length
+const featuredPaperCount = publications.filter(p => p.featured).length
+const sortedYears = [...new Set(publications.map(p => Number(p.year)).filter(Number.isFinite))].sort((a, b) => a - b)
+const yearSpanLabel = sortedYears.length ? `${sortedYears[0]}–${sortedYears[sortedYears.length - 1]}` : '—'
+
+const directionFootprints = computed(() => directions.map(dir => {
+  const en = directionTranslationsEn[dir.id] || {}
+  const bench = researchTopicBenchmarks[dir.id] || {}
+  const count = publications.filter(pub => (pub.categories || []).includes(dir.id)).length
+  return {
+    id: dir.id,
+    number: dir.number,
+    symbol: dir.symbol,
+    title: isEn.value ? (en.title || dir.title) : dir.title,
+    count,
+    topicTo: `/research/${dir.id}`,
+    papersTo: `/publications?category=${dir.id}`,
+    guideTo: `/guide?track=${bench.guideTrackId || 'dm-direct-detection'}`,
+  }
+}))
 
 function updateTitle() {
   if (typeof document === 'undefined') return
@@ -93,6 +116,46 @@ watch(locale, updateTitle)
       </article>
     </section>
 
+    <section class="group-footprint" aria-labelledby="footprint-heading">
+      <p class="eyebrow">{{ t('peoplePage.footprintEyebrow') }}</p>
+      <h2 id="footprint-heading">{{ t('peoplePage.footprintHeading') }}</h2>
+      <p class="footprint-intro">{{ t('peoplePage.footprintIntro') }}</p>
+
+      <dl class="footprint-metrics">
+        <div class="footprint-metric">
+          <dt>{{ t('peoplePage.statTotal') }}</dt>
+          <dd>{{ totalPaperCount }}</dd>
+        </div>
+        <div class="footprint-metric">
+          <dt>{{ t('peoplePage.statPublished') }}</dt>
+          <dd>{{ publishedPaperCount }}</dd>
+        </div>
+        <div class="footprint-metric">
+          <dt>{{ t('peoplePage.statFeatured') }}</dt>
+          <dd>{{ featuredPaperCount }}</dd>
+        </div>
+        <div class="footprint-metric">
+          <dt>{{ t('peoplePage.statSpan') }}</dt>
+          <dd>{{ yearSpanLabel }}</dd>
+        </div>
+      </dl>
+
+      <div class="footprint-directions">
+        <article v-for="item in directionFootprints" :key="item.id" class="footprint-dir-card">
+          <div class="footprint-dir-head">
+            <span class="footprint-dir-code">{{ item.number }} · {{ item.symbol }}</span>
+            <span class="footprint-dir-count">{{ item.count }} {{ t('peoplePage.dirPapersSuffix') }}</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <div class="footprint-dir-links">
+            <router-link :to="item.topicTo">{{ t('peoplePage.dirTopicCta') }} →</router-link>
+            <router-link :to="item.papersTo">{{ t('peoplePage.dirPapersCta') }} →</router-link>
+            <router-link :to="item.guideTo">{{ t('peoplePage.dirGuideCta') }} →</router-link>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="inquiry-section" aria-labelledby="inquiry-heading">
       <p class="eyebrow">{{ t('peoplePage.inquiryEyebrow') }}</p>
       <h2 id="inquiry-heading">{{ t('peoplePage.inquiryHeading') }}</h2>
@@ -128,6 +191,22 @@ watch(locale, updateTitle)
 .breadcrumb { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:32px; color:var(--muted); font-size:13px; }.breadcrumb a { color:var(--accent); }
 .page-hero { max-width:800px; padding:0 0 34px; border-bottom:1px solid var(--line); }.eyebrow { color:var(--accent); font-size:11px; letter-spacing:.14em; }.page-hero h1 { margin:14px 0 18px; font-family:var(--serif); font-size:clamp(34px,5vw,54px); font-weight:400; letter-spacing:-.035em; }.page-hero>p:not(.eyebrow) { max-width:740px; color:var(--soft); font-size:15px; line-height:1.9; }.page-hero .review-note { margin-top:14px; color:var(--muted); font-size:12px; }
 .people-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding-top:30px; }.person-card { min-width:0; padding:28px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }.person-role { color:var(--accent); font-size:12px; letter-spacing:.04em; }.person-card h2 { margin:12px 0 8px; font-family:var(--serif); font-size:27px; font-weight:400; }.person-card h2 span { display:block; margin-top:4px; color:var(--muted); font-family:var(--font); font-size:14px; font-weight:400; }.person-title,.person-field { color:var(--muted); font-size:13px; line-height:1.7; }.person-field { margin-top:8px; color:var(--soft); }.person-intro { margin-top:18px; color:var(--soft); font-size:14px; line-height:1.9; }.topic-list { display:flex; flex-wrap:wrap; gap:7px; padding:0; margin:18px 0 0; list-style:none; }.topic-list li { padding:5px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:11px; }.person-review { margin-top:20px; color:var(--muted); font-size:12px; }.person-review.is-stale { color:var(--warning); font-weight:600; }.source-link { display:inline-block; margin-top:12px; color:var(--accent); font-size:13px; }
+.group-footprint { margin-top:34px; padding:30px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.group-footprint h2 { margin:10px 0 12px; font-family:var(--serif); font-size:clamp(22px,3vw,30px); font-weight:400; }
+.footprint-intro { max-width:740px; color:var(--soft); font-size:14px; line-height:1.85; }
+.footprint-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0 0; }
+.footprint-metric { padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.footprint-metric dt { color:var(--muted); font-size:12px; }
+.footprint-metric dd { margin:6px 0 0; font-family:var(--serif); font-size:26px; color:var(--text); }
+.footprint-directions { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:18px; }
+.footprint-dir-card { padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); display:flex; flex-direction:column; gap:10px; }
+.footprint-dir-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; }
+.footprint-dir-code { color:var(--accent); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.footprint-dir-count { color:var(--muted); }
+.footprint-dir-card h3 { margin:0; font-size:15px; font-weight:500; line-height:1.45; }
+.footprint-dir-links { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12.5px; }
+.footprint-dir-links a { color:var(--accent); text-decoration:none; }
+.footprint-dir-links a:hover { text-decoration:underline; }
 .inquiry-section { margin-top:42px; padding:32px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
 .inquiry-section h2 { margin:10px 0 14px; font-family:var(--serif); font-size:clamp(24px,3vw,32px); font-weight:400; }
 .inquiry-intro { max-width:740px; color:var(--soft); font-size:14px; line-height:1.85; }
@@ -138,8 +217,8 @@ watch(locale, updateTitle)
 .inquiry-steps p { margin:0; color:var(--soft); font-size:13px; line-height:1.8; }
 .inquiry-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
 .directory-policy { margin-top:34px; padding:22px 24px; border-left:3px solid var(--accent); background:var(--panel); }.directory-policy h2 { margin-bottom:8px; font-size:18px; font-weight:500; }.directory-policy p { color:var(--muted); font-size:13px; line-height:1.9; }.page-footer { padding-top:26px; }
-@media(max-width:820px) { .inquiry-steps { grid-template-columns:1fr; } }
-@media(max-width:680px) { .people-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.people-grid { grid-template-columns:1fr; gap:14px; }.person-card,.inquiry-section { padding:22px; } }
+@media(max-width:820px) { .inquiry-steps { grid-template-columns:1fr; } .footprint-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:680px) { .people-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.people-grid { grid-template-columns:1fr; gap:14px; }.person-card,.group-footprint,.inquiry-section { padding:22px; } }
 .person-links { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-top:12px; }
 .person-links .source-link { margin-top:0; }
 .academic-id-link { font-size:12.5px; opacity:0.92; }

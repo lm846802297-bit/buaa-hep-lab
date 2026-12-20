@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { directions, publications, publicPeople, publicResources } from '../content/lab'
 import { hepEvents } from '../content/hepEvents'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
+import { researchProjectTracks } from '../content/researchProjectGuide'
 import { buildPublicSearchCorpus, searchPublicCorpus } from './publicSearch'
 
 describe('publicSearch academic corpus and ranking', () => {
@@ -12,7 +13,9 @@ describe('publicSearch academic corpus and ranking', () => {
     expect(portalPageCount).toBe(9)
     const facilityCount = Object.values(researchTopicBenchmarks).reduce((sum, b) => sum + (b.experiments?.length || 0), 0)
     const glossaryCount = Object.values(researchTopicBenchmarks).reduce((sum, b) => sum + (b.glossary?.length || 0), 0)
-    const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + facilityCount + glossaryCount + portalPageCount
+    const guideTrackCount = corpus.filter(item => item.group === 'guide').length
+    expect(guideTrackCount).toBe(researchProjectTracks.length)
+    const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + facilityCount + glossaryCount + guideTrackCount + portalPageCount
     expect(corpus).toHaveLength(expectedTotal)
   })
 
@@ -58,5 +61,11 @@ describe('publicSearch academic corpus and ranking', () => {
 
     const byGlossary = searchPublicCorpus('Thermal Freeze-Out', { locale: 'en' })
     expect(byGlossary.some(item => item.group === 'glossary' && item.to === '/research/dark#topic-glossary')).toBe(true)
+
+    const byCevnsTrack = searchPublicCorpus('neutrino-cevns-nsi', { locale: 'zh' })
+    expect(byCevnsTrack.some(item => item.group === 'guide' && item.to === '/guide?track=neutrino-cevns-nsi')).toBe(true)
+
+    const byAxionTrack = searchPublicCorpus('axion-uldm-precision', { locale: 'en' })
+    expect(byAxionTrack.some(item => item.group === 'guide' && item.to === '/guide?track=axion-uldm-precision')).toBe(true)
   })
 })

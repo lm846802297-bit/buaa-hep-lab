@@ -17,10 +17,12 @@ function mountSsr() {
 }
 
 describe('ResearchProjectGuideView (/guide) & interactive workflow engine', () => {
-  it('defines three 6-stage HEP phenomenology tracks with unique IDs and HTTPS primary URLs', () => {
-    expect(researchProjectTracks).toHaveLength(3)
+  it('defines five 6-stage HEP phenomenology tracks covering all five research directions with unique IDs and HTTPS primary URLs', () => {
+    expect(researchProjectTracks).toHaveLength(5)
     const trackIds = new Set(researchProjectTracks.map(t => t.id))
-    expect(trackIds.size).toBe(3)
+    expect(trackIds.size).toBe(5)
+    const directionIds = new Set(researchProjectTracks.map(t => t.directionId))
+    expect(directionIds).toEqual(new Set(['dark', 'collider', 'phase', 'neutrino', 'precision']))
 
     for (const track of researchProjectTracks) {
       expect(track.stages).toHaveLength(6)
@@ -69,9 +71,22 @@ describe('ResearchProjectGuideView (/guide) & interactive workflow engine', () =
     })
     expect(mdEn).toContain('8-Point HEP Phenomenology Reproducibility Checklist')
     expect(mdEn).toContain('1 / 18 (6%)')
+
+    const cevnsTrack = researchProjectTracks.find(t => t.id === 'neutrino-cevns-nsi')
+    const axionTrack = researchProjectTracks.find(t => t.id === 'axion-uldm-precision')
+    expect(cevnsTrack?.sandboxType).toBe('cevns')
+    expect(axionTrack?.sandboxType).toBe('axion')
+    const mdCevns = buildProjectReportMarkdown({
+      track: cevnsTrack,
+      checkedTaskIds: ['nu-01-t1', 'nu-04-t1'],
+      locale: 'zh',
+      generatedDate: '2026-12-19',
+    })
+    expect(mdCevns).toContain('2 / 18 (11%)')
+    expect(mdCevns).toContain('中微子非标准相互作用与 CEνNS 唯象研究项目')
   })
 
-  it('renders cleanly in SSR for both ZH and EN locales with embedded sandbox and 3 tracks', async () => {
+  it('renders cleanly in SSR for both ZH and EN locales with embedded sandbox, 5 tracks, and verified anchor papers', async () => {
     const { setLocale } = usePublicLocale()
     setLocale('zh')
     const htmlZh = await mountSsr()
@@ -79,13 +94,19 @@ describe('ResearchProjectGuideView (/guide) & interactive workflow engine', () =
     expect(htmlZh).toContain('暗物质热退耦与非弹性直接探测实战项目')
     expect(htmlZh).toContain('对撞机新粒子与长寿命粒子（LLP）唯象搜寻项目')
     expect(htmlZh).toContain('早期宇宙一阶相变与随机引力波谱预测项目')
+    expect(htmlZh).toContain('中微子非标准相互作用与 CEνNS 唯象研究项目')
+    expect(htmlZh).toContain('轴子 / 超轻暗物质微波腔与量子精密探测项目')
     expect(htmlZh).toContain('LIVE OFFLINE VERIFICATION SANDBOX')
+    expect(htmlZh).toContain('本方向课题组代表论文（可一键引用写入阶段 02 笔记）')
 
     setLocale('en')
     const htmlEn = await mountSsr()
     expect(htmlEn).toContain('Guided HEP Research Project Navigator')
     expect(htmlEn).toContain('Download Markdown Archive')
     expect(htmlEn).toContain('Dark Matter Freeze-Out &amp; Inelastic Direct-Detection Project')
+    expect(htmlEn).toContain('Neutrino NSI &amp; CEνNS Phenomenology Project')
+    expect(htmlEn).toContain('Axion &amp; Ultralight DM Haloscope &amp; Precision Sensing Project')
+    expect(htmlEn).toContain('Verified Group Anchor Papers (One-Click Cite to Stage 02 Notes)')
     setLocale('zh')
   })
 })
