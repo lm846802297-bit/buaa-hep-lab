@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId } from '../utils/params';
+import { parsePositiveIntId, sanitizeSafeUrl, sanitizeAttachmentJson } from '../utils/params';
 import { Env, UserRow } from '../types';
-import { authMiddleware } from '../middleware/auth';
+import { authMiddleware, canManageSeminars } from '../middleware/auth';
 import { scrapeUrlDeep } from '../utils/webScraper';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
@@ -145,17 +145,22 @@ app.post('/pending', async (c) => {
 
   try {
     const body = await c.req.json().catch(() => ({}));
+    if (
+      (body.raw_text !== undefined && body.raw_text !== null && typeof body.raw_text !== 'string') ||
+      (body.inferred_type !== undefined && body.inferred_type !== null && typeof body.inferred_type !== 'string')
+    ) {
+      return c.json({ detail: '待处理导入字段类型无效' }, 400);
+    }
     const rawText = (body.raw_text || '').trim();
     const inferredType = (body.inferred_type || 'talk').trim().toLowerCase();
     const parsedData = typeof body.parsed_data === 'string' ? body.parsed_data : JSON.stringify(body.parsed_data || {});
-    let parsedImages: any[] = [];
-    try {
-      parsedImages = typeof body.image_urls === 'string' ? JSON.parse(body.image_urls) : (body.image_urls || []);
-    } catch {}
-    let parsedFiles: any[] = [];
-    try {
-      parsedFiles = typeof body.file_attachments === 'string' ? JSON.parse(body.file_attachments) : (body.file_attachments || []);
-    } catch {}
+    const imageUrlsJson = sanitizeAttachmentJson(body.image_urls);
+    const fileAttachmentsJson = sanitizeAttachmentJson(body.file_attachments);
+    if (imageUrlsJson === null || fileAttachmentsJson === null) {
+      return c.json({ detail: '附件或海报链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+    }
+    const parsedImages = JSON.parse(imageUrlsJson);
+    const parsedFiles = JSON.parse(fileAttachmentsJson);
 
     const hasImages = Array.isArray(parsedImages) && parsedImages.length > 0;
     const hasFiles = Array.isArray(parsedFiles) && parsedFiles.length > 0;
@@ -170,9 +175,6 @@ app.post('/pending', async (c) => {
     const finalType = validTypes.includes(inferredType) ? inferredType : 'talk';
 
     const creatorName = (user.real_name || user.name || user.email || '组员').trim();
-
-    const imageUrlsJson = JSON.stringify(Array.isArray(parsedImages) ? parsedImages : []);
-    const fileAttachmentsJson = JSON.stringify(Array.isArray(parsedFiles) ? parsedFiles : []);
 
     const insertRes = await c.env.DB.prepare(`
       INSERT INTO pending_schedule_imports (
@@ -213,14 +215,20 @@ app.post('/:id/resolve', async (c) => {
     return c.json({ detail: '无效的待处理项 ID' }, 400);
   }
 
-  const pendingItem = await c.env.DB.prepare('SELECT * FROM pending_schedule_imports WHERE id = ?').bind(id).first();
+  const pendingItem = await c.env.DB.prepare('SELECT * FROM pending_schedule_imports WHERE id = ?').bind(id).first<any>();
   if (!pendingItem) {
     return c.json({ detail: '未找到该待处理导入记录' }, 404);
   }
+  if (pendingItem.status === 'completed') {
+    return c.json({ detail: '该待处理条目已审核发布，请勿重复提交' }, 409);
+  }
 
   const body = await c.req.json().catch(() => ({}));
+  if (body.target_type !== undefined && body.target_type !== null && typeof body.target_type !== 'string') {
+    return c.json({ detail: '目标类型字段无效' }, 400);
+  }
   const targetType = (body.target_type || pendingItem.inferred_type || 'talk').trim().toLowerCase();
-  const cardData = body.data || {};
+  const cardData = body.data && typeof body.data === 'object' ? body.data : {};
 
   const resolverName = (user.real_name || user.name || user.email || '组员').trim();
   let targetId: number | null = null;
@@ -234,9 +242,10 @@ app.post('/:id/resolve', async (c) => {
       const importance = (cardData.importance || 'normal').trim();
       const startDate = (cardData.start_date || '').trim();
       const endDate = (cardData.end_date || '').trim();
-      const attachments = typeof cardData.attachments === 'string'
-        ? cardData.attachments
-        : JSON.stringify(cardData.attachments || []);
+      const attachments = sanitizeAttachmentJson(cardData.attachments);
+      if (attachments === null) {
+        return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+      }
 
       if (!title) {
         return c.json({ detail: '通知标题不能为空' }, 400);
@@ -274,17 +283,20 @@ app.post('/:id/resolve', async (c) => {
       const speaker = isConference ? '' : (cardData.speaker || '').trim();
       const location = (cardData.location || '').trim();
       const notes = (cardData.notes || pendingItem.raw_text || '').trim();
-      const posterUrl = (cardData.poster_url || '').trim();
-      const city = isConference ? (cardData.city || '').trim() : '';
-      const organizer = isConference ? (cardData.organizer || '').trim() : '';
-      const subType = isConference ? (cardData.sub_type || '研讨会').trim() : '';
-      const abstractStartDate = isConference ? (cardData.abstract_start_date || '').trim() : '';
-      const abstractDeadline = isConference ? (cardData.abstract_deadline || '').trim() : '';
-      const earlyBirdDeadline = isConference ? (cardData.early_bird_deadline || '').trim() : '';
-      const registrationDeadline = isConference ? (cardData.registration_deadline || '').trim() : '';
-      const websiteUrl = (cardData.website_url || '').trim();
-      const registrationUrl = (cardData.registration_url || '').trim();
-      const handbookUrl = (cardData.handbook_url || '').trim();
+      const posterUrl = sanitizeSafeUrl(cardData.poster_url);
+      const city = isConference ? String(cardData.city || '').trim() : '';
+      const organizer = isConference ? String(cardData.organizer || '').trim() : '';
+      const subType = isConference ? String(cardData.sub_type || '研讨会').trim() : '';
+      const abstractStartDate = isConference ? String(cardData.abstract_start_date || '').trim() : '';
+      const abstractDeadline = isConference ? String(cardData.abstract_deadline || '').trim() : '';
+      const earlyBirdDeadline = isConference ? String(cardData.early_bird_deadline || '').trim() : '';
+      const registrationDeadline = isConference ? String(cardData.registration_deadline || '').trim() : '';
+      const websiteUrl = sanitizeSafeUrl(cardData.website_url);
+      const registrationUrl = sanitizeSafeUrl(cardData.registration_url);
+      const handbookUrl = sanitizeSafeUrl(cardData.handbook_url);
+      if (posterUrl === null || websiteUrl === null || registrationUrl === null || handbookUrl === null) {
+        return c.json({ detail: '活动海报或链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+      }
       const source = (cardData.source || `手动粘贴导入 (${resolverName})`).trim();
 
       const insertTalkRes = await c.env.DB.prepare(`
@@ -354,10 +366,21 @@ app.post('/:id/resolve', async (c) => {
  * 删除/废弃待处理项
  */
 app.delete('/:id', async (c) => {
+  const user = c.get('user');
   await ensurePendingImportsTable(c.env.DB);
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) {
     return c.json({ detail: '无效的待处理项 ID' }, 400);
+  }
+
+  const existing = await c.env.DB.prepare(
+    'SELECT id, created_by_id FROM pending_schedule_imports WHERE id = ?'
+  ).bind(id).first<{ id: number; created_by_id: number | null }>();
+  if (!existing) {
+    return c.json({ detail: '未找到该待处理导入记录' }, 404);
+  }
+  if (user.role !== 'admin' && !canManageSeminars(user) && existing.created_by_id !== user.id) {
+    return c.json({ detail: '仅创建者、组会管理员或系统管理员可删除该待处理条目' }, 403);
   }
 
   await c.env.DB.prepare('DELETE FROM pending_schedule_imports WHERE id = ?').bind(id).run();
@@ -375,6 +398,9 @@ app.post('/scrape-url', async (c) => {
     return c.json({ detail: '请求体格式错误' }, 400);
   }
 
+  if (body.url !== undefined && body.url !== null && typeof body.url !== 'string') {
+    return c.json({ detail: '网址链接必须为字符串' }, 400);
+  }
   const targetUrl = (body.url || '').trim();
   if (!targetUrl) {
     return c.json({ detail: '请提供待抓取的网址链接' }, 400);

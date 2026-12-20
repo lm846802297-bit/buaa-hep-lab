@@ -4,7 +4,7 @@
  */
 
 import { extractSingleTalkFields, parseConferenceMetadataLocally, applyInstitutionLocationPrefix, pickChinesePartIfDual } from './talkEmail'
-import { extractScheduleFromEmailWithAi, extractConferenceFromEmailWithAi, extractSingleNoticeWithAi, normalizeNoticeDates } from '../services/aiService'
+import { normalizeNoticeDates } from '../services/aiConfigState'
 import { extractTextFromPdfUrl } from './pdfNotice'
 import { shanghaiToday, normalizeScheduleDate } from './schedule'
 
@@ -414,6 +414,7 @@ export async function extractFieldsWithAi(text = '', type = 'talk', { config, im
         size: f.size || 0
       })
     })
+    const { extractSingleNoticeWithAi } = await import('../services/aiService')
     return await extractSingleNoticeWithAi(cleanInputText, {
       config,
       signal,
@@ -432,6 +433,7 @@ export async function extractFieldsWithAi(text = '', type = 'talk', { config, im
   }
 
   if (type === 'conference') {
+    const { extractConferenceFromEmailWithAi } = await import('../services/aiService')
     const res = await extractConferenceFromEmailWithAi(dummyEmail, {
       config,
       posterImageUrl: posterUrl,
@@ -447,6 +449,7 @@ export async function extractFieldsWithAi(text = '', type = 'talk', { config, im
   }
 
   // 报告 (talk) AI 解析
+  const { extractScheduleFromEmailWithAi } = await import('../services/aiService')
   const res = await extractScheduleFromEmailWithAi(dummyEmail, {
     config,
     posterImageUrl: posterUrl,

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId } from '../utils/params';
+import { parsePositiveIntId, sanitizeAttachmentJson } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 
@@ -350,13 +350,21 @@ app.post('', async (c) => {
   await ensureNoticesTable(c.env.DB);
 
   const body = await c.req.json().catch(() => ({}));
+  if (
+    (body.title !== undefined && body.title !== null && typeof body.title !== 'string') ||
+    (body.content !== undefined && body.content !== null && typeof body.content !== 'string')
+  ) {
+    return c.json({ detail: '通知标题与内容必须为字符串' }, 400);
+  }
   const title = (body.title || '').trim();
   const content = (body.content || '').trim();
-  const category = (body.category || 'general').trim();
-  const importance = (body.importance || 'normal').trim();
+  const category = String(body.category || 'general').trim();
+  const importance = String(body.importance || 'normal').trim();
   const { startDate, endDate } = sanitizeNoticeDates(body.start_date, body.end_date);
-  const rawAttachments = body.attachments;
-  const attachments = typeof rawAttachments === 'string' ? rawAttachments : JSON.stringify(rawAttachments || []);
+  const attachments = sanitizeAttachmentJson(body.attachments);
+  if (attachments === null) {
+    return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
   const sourceEmailUid = (body.source_email_uid || '').trim();
   const sourceEmailSubject = (body.source_email_subject || '').trim();
   const sourceEmailSender = (body.source_email_sender || '').trim();
@@ -452,8 +460,11 @@ app.post('/batch', async (c) => {
     const category = (item.category || 'general').trim();
     const importance = (item.importance || 'normal').trim();
     const { startDate, endDate } = sanitizeNoticeDates(item.start_date, item.end_date);
-    const rawAttachments = item.attachments;
-    const attachments = typeof rawAttachments === 'string' ? rawAttachments : JSON.stringify(rawAttachments || []);
+    const attachments = sanitizeAttachmentJson(item.attachments);
+    if (attachments === null) {
+      skippedCount++;
+      continue;
+    }
     const sourceUid = (item.source_email_uid || item.source_uid || '').trim();
     const sourceSubject = (item.source_email_subject || item.source_subject || '').trim();
     const sourceSender = (item.source_email_sender || item.source_sender || '').trim();
@@ -554,7 +565,11 @@ app.put('/:id', async (c) => {
 
   let attachments = existing.attachments || '[]';
   if (body.attachments !== undefined) {
-    attachments = typeof body.attachments === 'string' ? body.attachments : JSON.stringify(body.attachments || []);
+    const safeAttachments = sanitizeAttachmentJson(body.attachments);
+    if (safeAttachments === null) {
+      return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+    }
+    attachments = safeAttachments;
   }
 
   if (!title) {

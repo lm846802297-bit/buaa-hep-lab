@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import ThinHoundCheckbox from './ThinHoundCheckbox.vue'
 import { scheduleImportApi } from '../api/client'
 import { extractFieldsWithAi, extractFieldsByRule, resolveContentForParsing } from '../utils/pasteClassifier'
-import { isAiAssistantReady, loadAiConfig, isModelVisionCapable } from '../services/aiService'
+import { isAiAssistantReady, loadAiConfig, isModelVisionCapable } from '../services/aiConfigState'
 import { notify, confirmAction } from '../composables/feedback'
 import { shanghaiToday, normalizeScheduleDate } from '../utils/schedule'
 

@@ -17,7 +17,7 @@ import {
   talkApi,
   resourceApi
 } from '../api/client'
-import { PAPER_TRANSLATIONS_STORAGE_KEY } from './aiService'
+import { PAPER_TRANSLATIONS_STORAGE_KEY } from './aiConfigState'
 
 const CACHE_TTL_MS = 5 * 60 * 1000 // 5 分钟本地内存缓存，彻底避免对 Cloudflare 的多余请求
 

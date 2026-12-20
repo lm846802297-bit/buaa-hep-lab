@@ -670,7 +670,7 @@ import PopularPumaLikeButton from '../components/PopularPumaLikeButton.vue'
 import { onMounted, onBeforeUnmount, onActivated, ref, computed, watch, nextTick, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { arxivApi, authApi, seminarApi, zoteroApi } from '../api/client'
-import { generatePaperRis, downloadRisFile } from '../utils/risExport'
+import { downloadRisFile } from '../utils/risExport'
 import { calculateArxivUnread, broadcastArxivUnread, refreshArxivUnread, clearArxivUnread, markArxivFeedViewed } from '../utils/arxivUnread'
 import { formatRecommendDate } from '../utils/date'
 import BaseDialog from '../components/BaseDialog.vue'
@@ -685,9 +685,8 @@ import { confirmAction, notify } from '../composables/feedback'
 import {
   isAiAssistantReady,
   loadPaperTranslations,
-  savePaperTranslation,
-  translatePaperWithAi
-} from '../services/aiService'
+  savePaperTranslation
+} from '../services/aiConfigState'
 
 const confirm = ({ title, message, confirmText, tone }) => confirmAction(message, { title, confirmLabel: confirmText, danger: tone === 'danger' })
 const scopes = [{ id: 'all', label: '全部可见' }, { id: 'public', label: '公共推荐' }, { id: 'received', label: '推荐给我的' }, { id: 'sent', label: '我发出的' }, { id: 'teacher', label: '导师推荐' }, { id: 'unread', label: '未读' }]
@@ -1090,6 +1089,7 @@ async function handleTranslatePaper(paper, isRetranslate = false) {
   }
   translatingIds.value.add(key)
   try {
+    const { translatePaperWithAi } = await import('../services/aiService')
     const result = await translatePaperWithAi({
       title: paper.title,
       abstract: paper.abstract

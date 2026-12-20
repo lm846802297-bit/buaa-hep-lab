@@ -1,5 +1,5 @@
 <script setup>
-import { paperLabel, paperSource, paperRead, paperReadLabel, getPresentationArxivList, extractAllArxivIds } from '../utils/papers'
+import { paperLabel, paperRead, getPresentationArxivList, extractAllArxivIds } from '../utils/papers'
 import { renderLatex, hasLatex } from '../utils/latex'
 import { refreshArxivUnread } from '../utils/arxivUnread'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
@@ -22,7 +22,7 @@ import LoadingState from '../components/LoadingState.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
 import { confirmAction, notify } from '../composables/feedback'
-import { addDays, dateString, effectiveSeminarStatus, filterSeminars, findConflicts, isSeminarCompleted, monday, moveDraft, nextSeminar, parseDate, previewSeminars, railDates, reconcileChanges, seminarIcs, shanghaiToday, sortSeminars, statusLabel } from '../utils/schedule'
+import { addDays, effectiveSeminarStatus, filterSeminars, findConflicts, isSeminarCompleted, monday, moveDraft, nextSeminar, parseDate, previewSeminars, railDates, reconcileChanges, seminarIcs, shanghaiToday, sortSeminars, statusLabel } from '../utils/schedule'
 
 
 const route = useRoute()

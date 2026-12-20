@@ -10,6 +10,13 @@ app.use('*', authMiddleware);
 app.post('', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
+  if (
+    (body.title !== undefined && body.title !== null && typeof body.title !== 'string') ||
+    (body.content !== undefined && body.content !== null && typeof body.content !== 'string') ||
+    (body.page !== undefined && body.page !== null && typeof body.page !== 'string')
+  ) {
+    return c.json({ detail: '反馈字段类型无效' }, 400);
+  }
   const title = (body.title || '').trim();
   const content = (body.content || '').trim();
   const page = (body.page || '').trim();
@@ -83,9 +90,14 @@ app.post('/:id/replies', adminOnlyMiddleware, async (c) => {
   const feedbackId = parsePositiveIntId(c.req.param('id'));
   if (!feedbackId) return c.json({ detail: '无效的反馈 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  if (body.content !== undefined && body.content !== null && typeof body.content !== 'string') {
+    return c.json({ detail: '回复内容必须为字符串' }, 400);
+  }
   const content = (body.content || '').trim();
 
   if (!content) return c.json({ detail: '回复内容不能为空' }, 400);
+  const parent = await c.env.DB.prepare('SELECT id FROM issue_feedback WHERE id = ?').bind(feedbackId).first();
+  if (!parent) return c.json({ detail: '未找到对应的反馈记录' }, 404);
 
   const res = await c.env.DB.prepare(
     `INSERT INTO feedback_replies (feedback_id, admin_id, content, created_at)

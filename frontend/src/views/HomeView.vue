@@ -8,7 +8,7 @@ import SilentLizardButton from '../components/SilentLizardButton.vue'
 import NoticeMarquee from '../components/NoticeMarquee.vue'
 
 import { arxivApi, libraryApi, mailboxApi, resourceApi, seminarApi, talkApi } from '../api/client'
-import { refreshArxivUnread, getCachedArxivUnread, clearArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
+import { refreshArxivUnread, getCachedArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
 import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars } from '../utils/schedule'
 import { getHoliday } from '../utils/holidays'
 import { isMidAutumnFestival } from '../utils/midAutumn'
