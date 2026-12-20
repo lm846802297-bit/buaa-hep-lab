@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import BaseDialog from '../components/BaseDialog.vue'
 import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
-import { notify } from '../composables/feedback'
+import { notify, confirmAction } from '../composables/feedback'
 import { useThemeStyle } from '../composables/useThemeStyle'
 import { useCustomFont } from '../composables/useCustomFont'
 import { useHomeGridEngine } from '../composables/useHomeGridEngine'
@@ -275,7 +275,7 @@ async function onLocalFileSelected(e) {
 }
 
 async function onRemoveLocalBg() {
-  if (!confirm('确定要清除已保存的本地背景媒体吗？')) return
+  if (!await confirmAction('确定要清除已保存的本地背景媒体吗？', { title: '清除本地背景', confirmLabel: '确认清除', danger: true })) return
   const removed = await removeLocalBackground()
   if (!removed) {
     notify('清除本地背景失败，请重试', 'error')
@@ -380,7 +380,7 @@ async function onRemoveSlotFont(slot) {
 
 async function onRestoreAllDefaultFonts() {
   if (hasAnyCustomFont.value) {
-    if (!confirm('确定要恢复系统默认字体方案并清除所有本地自定义字体吗？')) return
+    if (!await confirmAction('确定要恢复系统默认字体方案并清除所有本地自定义字体吗？', { title: '恢复默认字体', confirmLabel: '确认恢复', danger: true })) return
   }
   await removeAllLocalFonts()
   clearCustomFont()

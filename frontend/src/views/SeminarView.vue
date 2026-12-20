@@ -1389,7 +1389,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         <p v-if="topicError" class="error-banner">{{ topicError }}</p>
         <div class="form-actions">
           <button type="button" class="button secondary" :disabled="savingTopic" @click="topicItem = null">取消</button>
-          <button class="button primary" :disabled="savingTopic || !topicText.trim()">保存标题</button>
+          <button type="submit" class="button primary" :disabled="savingTopic || !topicText.trim()">保存标题</button>
         </div>
       </form>
     </BaseDialog>
@@ -1422,7 +1422,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         <p v-if="abstractError" class="error-banner">{{ abstractError }}</p>
         <div class="form-actions">
           <button type="button" class="button secondary" :disabled="saving" @click="abstractItem = null">取消</button>
-          <button class="button primary" :disabled="saving || !abstractText.trim() || !abstractTopic.trim()">保存内容</button>
+          <button type="submit" class="button primary" :disabled="saving || !abstractText.trim() || !abstractTopic.trim()">保存内容</button>
         </div>
       </form>
     </BaseDialog>

@@ -85,10 +85,14 @@ function updateGlider() {
   }
 }
 
+let clickGliderTimer = null
+let mountGliderTimer = null
+
 function handleContainerClick() {
   nextTick(() => {
     updateGlider()
-    setTimeout(updateGlider, 60)
+    if (clickGliderTimer) clearTimeout(clickGliderTimer)
+    clickGliderTimer = setTimeout(() => { clickGliderTimer = null; updateGlider() }, 60)
   })
 }
 
@@ -102,7 +106,8 @@ watch(
 onMounted(() => {
   nextTick(() => {
     updateGlider()
-    setTimeout(updateGlider, 100)
+    if (mountGliderTimer) clearTimeout(mountGliderTimer)
+    mountGliderTimer = setTimeout(() => { mountGliderTimer = null; updateGlider() }, 100)
   })
 
   if (typeof window !== 'undefined' && containerRef.value) {
@@ -132,6 +137,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (clickGliderTimer) { clearTimeout(clickGliderTimer); clickGliderTimer = null }
+  if (mountGliderTimer) { clearTimeout(mountGliderTimer); mountGliderTimer = null }
   if (mutationObserver) {
     mutationObserver.disconnect()
     mutationObserver = null

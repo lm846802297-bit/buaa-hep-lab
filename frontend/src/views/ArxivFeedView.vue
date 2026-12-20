@@ -1013,7 +1013,9 @@ async function handlePushToZotero() {
       zoteroModalConfig.value.default_collection = zoteroSelectedCollection.value
     }
     notify('已成功推送到 Zotero 云端文献库！')
-    setTimeout(() => {
+    if (zoteroCloseTimer) clearTimeout(zoteroCloseTimer)
+    zoteroCloseTimer = setTimeout(() => {
+      zoteroCloseTimer = null
       if (zoteroModalOpen.value) {
         closeZoteroModal()
       }
@@ -1150,7 +1152,14 @@ onMounted(() => {
   }
 })
 
+let zoteroCloseTimer = null
+let scrollHighlightTimer = null
+let clearHighlightTimer = null
+
 onBeforeUnmount(() => {
+  if (zoteroCloseTimer) { clearTimeout(zoteroCloseTimer); zoteroCloseTimer = null }
+  if (scrollHighlightTimer) { clearTimeout(scrollHighlightTimer); scrollHighlightTimer = null }
+  if (clearHighlightTimer) { clearTimeout(clearHighlightTimer); clearHighlightTimer = null }
   if (typeof window !== 'undefined') {
     window.removeEventListener('storage', checkAiReady)
     window.removeEventListener('focus', checkAiReady)
@@ -1385,7 +1394,9 @@ function checkRouteHighlight() {
   highlightedPaperId.value = targetPaper.id
 
   nextTick(() => {
-    setTimeout(() => {
+    if (scrollHighlightTimer) clearTimeout(scrollHighlightTimer)
+    scrollHighlightTimer = setTimeout(() => {
+      scrollHighlightTimer = null
       const el = document.getElementById(`paper-${targetPaper.id}`)
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -1393,7 +1404,9 @@ function checkRouteHighlight() {
     }, 150)
   })
 
-  setTimeout(() => {
+  if (clearHighlightTimer) clearTimeout(clearHighlightTimer)
+  clearHighlightTimer = setTimeout(() => {
+    clearHighlightTimer = null
     if (highlightedPaperId.value === targetPaper.id) {
       highlightedPaperId.value = null
     }

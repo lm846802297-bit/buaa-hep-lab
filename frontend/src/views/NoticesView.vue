@@ -11,6 +11,7 @@ import { isAiAssistantReady } from '../services/aiService'
 import { shanghaiToday } from '../utils/schedule'
 import { markNoticeAsRead, markAllNoticesAsRead } from '../utils/noticeUnread'
 import { useNoticeScanState } from '../composables/useNoticeScanState'
+import { notify, confirmAction } from '../composables/feedback'
 
 const router = useRouter()
 const route = useRoute()
@@ -347,17 +348,17 @@ function openEditModal(item, e) {
 
 async function submitSaveNotice() {
   if (!editForm.value.title.trim()) {
-    alert('请输入通知简短标题')
+    notify('请输入通知简短标题', 'error')
     return
   }
   if (!editForm.value.content.trim()) {
-    alert('请输入通知详细内容')
+    notify('请输入通知详细内容', 'error')
     return
   }
 
   if (editForm.value.has_validity && editForm.value.end_date && editForm.value.start_date) {
     if (editForm.value.end_date < editForm.value.start_date) {
-      alert('截止日期不能早于生效/开始日期')
+      notify('截止日期不能早于生效/开始日期', 'error')
       return
     }
   }
@@ -380,9 +381,10 @@ async function submitSaveNotice() {
     }
 
     showEditModal.value = false
+    notify(isEditing.value ? '通知已更新' : '通知已发布')
     await loadData()
   } catch (err) {
-    alert(err.message || '保存通知失败，请检查填写内容。')
+    notify(err.message || '保存通知失败，请检查填写内容。', 'error')
   } finally {
     savingNotice.value = false
   }
@@ -390,16 +392,22 @@ async function submitSaveNotice() {
 
 async function handleDeleteNotice(item, e) {
   if (e) e.stopPropagation()
-  if (!window.confirm(`确定要删除通知「${item.title}」吗？`)) return
+  const confirmed = await confirmAction(`确定要删除通知「${item.title}」吗？`, {
+    title: '删除通知',
+    confirmLabel: '确认删除',
+    danger: true,
+  })
+  if (!confirmed) return
 
   try {
     await noticeApi.delete(item.id)
     if (selectedNotice.value?.id === item.id) {
       closeDetail()
     }
+    notify('通知已删除')
     await loadData()
   } catch (err) {
-    alert(err.message || '删除通知失败')
+    notify(err.message || '删除通知失败', 'error')
   }
 }
 
