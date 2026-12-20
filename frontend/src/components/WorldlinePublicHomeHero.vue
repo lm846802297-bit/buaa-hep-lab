@@ -100,7 +100,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   --wl-ink: #202b38;
   --wl-muted: #5d6874;
   --wl-line: rgba(41, 65, 93, .2);
-  --wl-paper: #f4f1e9;
+  --wl-paper: #f5f5f3;
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -112,10 +112,10 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
     linear-gradient(to right, rgba(41, 65, 93, .018) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(41, 65, 93, .018) 1px, transparent 1px),
     radial-gradient(ellipse at 70% 38%, rgba(255,255,255,.9), transparent 58%);
-  background-size: 8px 8px, 8px 8px, 40px 40px, 40px 40px, auto;
+  background-size: 6px 6px, 6px 6px, 36px 36px, 36px 36px, auto;
   font-family: var(--font, Inter, Arial, sans-serif);
 }
-.worldline-header { position: relative; z-index: 10; display: flex; align-items: center; gap: clamp(12px, 2vw, 34px); width: min(calc(100% - 64px), 1216px); min-height: 64px; margin-inline: auto; padding: 8px 0; border-bottom: 1px solid var(--wl-line); background: rgba(250,248,242,.88); }
+.worldline-header { position: relative; z-index: 10; display: flex; align-items: center; gap: clamp(12px, 2vw, 34px); width: min(calc(100% - 64px), 1216px); min-height: 64px; margin-inline: auto; padding: 8px 0; border-bottom: 1px solid var(--wl-line); background: rgba(246,246,244,.9); }
 .worldline-brand { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; color: var(--wl-ink); text-decoration: none; }
 .worldline-brand-mark { width: 36px; height: 36px; stroke: currentColor; stroke-width: 1.2; }
 .worldline-brand span { display: grid; gap: 2px; }
@@ -160,16 +160,16 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 .worldline-actions .worldline-secondary-action { background: rgba(255,255,255,.58); }
 .worldline-actions .worldline-text-action { border-color: transparent; border-bottom-color: var(--wl-line); background: transparent; }
 .worldline-detector-figure { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 66%; margin: 0; overflow: hidden; background: #d9dfe0; }
-.worldline-detector-figure::before { position: absolute; z-index: 2; inset: 0; background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(244,241,233,.84) 8%, rgba(244,241,233,.25) 29%, transparent 50%), linear-gradient(0deg, rgba(244,241,233,.14), transparent 35%); content: ''; pointer-events: none; }
+.worldline-detector-figure::before { position: absolute; z-index: 2; inset: 0; background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(245,245,243,.84) 8%, rgba(245,245,243,.25) 29%, transparent 50%), linear-gradient(0deg, rgba(245,245,243,.14), transparent 35%); content: ''; pointer-events: none; }
 .worldline-home.visual-blueprint .worldline-blueprint-layer { display: none; }
 .worldline-home.visual-blueprint .worldline-detector-figure {
   top: 0; right: 0; bottom: 0; left: 0; width: 100%;
   background-color: var(--wl-paper);
   /* Echo the artwork's fine grid through the faded areas and under live text. */
   background-image:
-    linear-gradient(to right, rgb(41 65 93 / 2.5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(41 65 93 / 2.5%) 1px, transparent 1px);
-  background-size: 8px 8px;
+    linear-gradient(to right, rgb(41 65 93 / 2.4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(41 65 93 / 2.4%) 1px, transparent 1px);
+  background-size: 6px 6px;
 }
 .worldline-home.visual-blueprint .worldline-detector-figure::before { display: none; }
 /* The supplied 1672×941 design is a flattened mockup. The first 81 rows
@@ -194,10 +194,9 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   right: 0;
   width: 100%;
   aspect-ratio: 1672 / 941;
-  /* The wide heading only occupies source x≈10.5–50.5%, y≈34–53%. */
-  --wl-hide-title:
-    linear-gradient(to right, #000 7%, transparent 10.5%, transparent 51%, #000 55%),
-    linear-gradient(to bottom, #000 31%, transparent 33.5%, transparent 53.6%, #000 57%);
+  /* Source blueprint copy has been cleaned seamlessly onto drafting paper;
+     keep a continuous mask while preserving detector protection geometry. */
+  --wl-hide-title: linear-gradient(to right, #000 0%, #000 55%, #000 100%);
   -webkit-mask-image: var(--wl-hide-title);
   mask-image: var(--wl-hide-title);
 }
@@ -205,10 +204,10 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   display: block;
   width: 100%;
   height: auto;
-  /* The small copy never reaches the detector side; keep that part opaque. */
+  /* Cleaned archival blueprint canvas flows seamlessly behind live typography. */
   --wl-hide-copy:
-    linear-gradient(to right, #000 4%, transparent 7%, transparent 44.4%, #000 48%),
-    linear-gradient(to bottom, #000 24%, transparent 29%, transparent 70.8%, #000 77%);
+    linear-gradient(to right, #000 0%, #000 48%, #000 100%),
+    linear-gradient(to bottom, #000 0%, #000 100%);
   -webkit-mask-image: var(--wl-hide-copy);
   mask-image: var(--wl-hide-copy);
 }
@@ -233,7 +232,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 .worldline-image-credit { position: absolute; z-index: 4; right: 22px; bottom: 12px; left: 20%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px; padding: 7px 10px; background: rgba(255,254,250,.88); color: #344252; font: 500 9px/1.5 var(--font, Arial, sans-serif); }
 .worldline-image-credit a { color: inherit; text-underline-offset: 2px; }
 .worldline-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.visual-photo .worldline-detector-figure::before, .visual-terminal .worldline-detector-figure::before { background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(244,241,233,.62) 8%, rgba(244,241,233,.08) 28%, transparent 45%), linear-gradient(0deg, rgba(244,241,233,.1), transparent 32%); }
+.visual-photo .worldline-detector-figure::before, .visual-terminal .worldline-detector-figure::before { background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(245,245,243,.62) 8%, rgba(245,245,243,.08) 28%, transparent 45%), linear-gradient(0deg, rgba(245,245,243,.1), transparent 32%); }
 @media (min-width: 1600px) {
   .worldline-hero { padding-left: clamp(24px, calc(50vw - 512px), 640px); }
   .worldline-copy { width: min(600px, 100%); }
@@ -248,7 +247,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   .worldline-copy { width: min(58%, 620px); }
   .worldline-copy h1 { font-size: clamp(50px, 6vw, 76px); }
   .worldline-detector-figure { width: 63%; }
-  .worldline-detector-figure::before { background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(244,241,233,.92) 9%, rgba(244,241,233,.48) 36%, transparent 70%); }
+  .worldline-detector-figure::before { background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(245,245,243,.92) 9%, rgba(245,245,243,.48) 36%, transparent 70%); }
 }
 @media (max-width: 820px) {
   .worldline-home.visual-blueprint .worldline-detector-figure { position: relative; inset: auto; width: calc(100% + 44px); height: auto; margin: 20px -22px 0; }
@@ -270,7 +269,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   .worldline-actions { max-width: 440px; margin-top: 22px; gap: 8px; }
   .worldline-actions a { min-height: 42px; padding: 10px 11px; gap: 12px; font-size: 12px; }
   .worldline-detector-figure { position: relative; top: auto; right: auto; bottom: auto; width: calc(100% + 44px); height: 360px; margin: 20px -22px 0; }
-  .worldline-detector-figure::before { background: linear-gradient(180deg, var(--wl-paper) 0%, rgba(244,241,233,.9) 7%, rgba(244,241,233,.18) 28%, transparent 48%), linear-gradient(0deg, rgba(244,241,233,.12), transparent 24%); }
+  .worldline-detector-figure::before { background: linear-gradient(180deg, var(--wl-paper) 0%, rgba(245,245,243,.9) 7%, rgba(245,245,243,.18) 28%, transparent 48%), linear-gradient(0deg, rgba(245,245,243,.12), transparent 24%); }
   .worldline-visual-controls { top: 14px; right: 12px; left: 12px; justify-content: center; gap: 2px; padding: 3px; }
   .worldline-visual-controls button { min-height: 30px; padding: 6px 8px; font-size: 10px; }
   .worldline-image-credit { right: 8px; bottom: 8px; left: 8px; justify-content: flex-start; font-size: 8px; }
