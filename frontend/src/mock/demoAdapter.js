@@ -89,6 +89,8 @@ export function initDemoStorage(force = false) {
 
 export function resetDemoStorage() {
   initDemoStorage(true)
+  localStorage.removeItem('demo_arxiv_interests')
+  localStorage.removeItem('demo_arxiv_dismissed')
   localStorage.setItem('labhub_user', JSON.stringify(DEMO_MEMBERS[0]))
   localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
   window.location.reload()
@@ -388,6 +390,93 @@ export async function demoAxiosAdapter(config) {
 
     if (cleanUrl === '/api/arxiv/mark-viewed' || cleanUrl === '/api/arxiv/mark-all-read') {
       return respond({ ok: true })
+    }
+
+    if (cleanUrl === '/api/arxiv/interests') {
+      const { ARXIV_DIRECTION_PRESETS, ARXIV_COMMON_CATEGORIES } = await import('../utils/arxivDiscoveryPresets')
+      const defaultPrefs = {
+        directions: ['dark_matter', 'phase_transition_gw'],
+        categories: ['hep-ph', 'astro-ph.CO', 'gr-qc'],
+        keywords: ['axion', 'gravitational wave'],
+        exclude_keywords: [],
+        max_results: 15,
+        configured: true,
+        updated_at: DEMO_TODAY,
+      }
+      if (method === 'put') {
+        const nextPrefs = {
+          directions: Array.isArray(body.directions) ? body.directions : [],
+          categories: Array.isArray(body.categories) ? body.categories : [],
+          keywords: Array.isArray(body.keywords) ? body.keywords : [],
+          exclude_keywords: Array.isArray(body.exclude_keywords) ? body.exclude_keywords : [],
+          max_results: Number(body.max_results) || 15,
+          configured: true,
+          updated_at: new Date().toISOString(),
+        }
+        setStored('demo_arxiv_interests', nextPrefs)
+        return respond({ preferences: nextPrefs, presets: ARXIV_DIRECTION_PRESETS, common_categories: ARXIV_COMMON_CATEGORIES })
+      }
+      const savedPrefs = getStored('demo_arxiv_interests', defaultPrefs)
+      const dismissed = getStored('demo_arxiv_dismissed', [])
+      return respond({
+        preferences: savedPrefs,
+        presets: ARXIV_DIRECTION_PRESETS,
+        common_categories: ARXIV_COMMON_CATEGORIES,
+        dismissed_count: Array.isArray(dismissed) ? dismissed.length : 0,
+      })
+    }
+
+    if (cleanUrl === '/api/arxiv/discover/dismiss') {
+      if (method === 'delete') {
+        setStored('demo_arxiv_dismissed', [])
+        return respond({ success: true })
+      }
+      const dismissed = new Set(getStored('demo_arxiv_dismissed', []))
+      const baseId = String(body.arxiv_id || '').replace(/^arXiv:/i, '').replace(/v\d+$/i, '').trim()
+      if (baseId) dismissed.add(baseId.toLowerCase())
+      setStored('demo_arxiv_dismissed', Array.from(dismissed))
+      return respond({ success: true, arxiv_id: baseId })
+    }
+
+    if (cleanUrl.startsWith('/api/arxiv/discover')) {
+      const {
+        ARXIV_DIRECTION_PRESETS,
+        ARXIV_COMMON_CATEGORIES,
+        DEMO_DISCOVERY_CANDIDATES,
+        scoreDiscoveryPaper,
+      } = await import('../utils/arxivDiscoveryPresets')
+      const defaultPrefs = {
+        directions: ['dark_matter', 'phase_transition_gw'],
+        categories: ['hep-ph', 'astro-ph.CO', 'gr-qc'],
+        keywords: ['axion', 'gravitational wave'],
+        exclude_keywords: [],
+        max_results: 15,
+        configured: true,
+        updated_at: DEMO_TODAY,
+      }
+      const prefs = getStored('demo_arxiv_interests', defaultPrefs)
+      const dismissed = new Set((getStored('demo_arxiv_dismissed', []) || []).map((s) => String(s).toLowerCase()))
+      const existingIds = new Set(
+        (papers || []).map((p) => String(p.arxiv_id || '').replace(/^arXiv:/i, '').replace(/v\d+$/i, '').toLowerCase()).filter(Boolean)
+      )
+      const scored = DEMO_DISCOVERY_CANDIDATES
+        .filter((item) => !dismissed.has(item.arxiv_id.toLowerCase()))
+        .map((item) => scoreDiscoveryPaper(item, prefs, existingIds))
+        .filter(Boolean)
+        .sort((a, b) => (b.match_score - a.match_score) || String(b.published_date || '').localeCompare(String(a.published_date || '')))
+        .slice(0, prefs.max_results || 15)
+      return respond({
+        items: scored,
+        preferences: prefs,
+        presets: ARXIV_DIRECTION_PRESETS,
+        common_categories: ARXIV_COMMON_CATEGORIES,
+        dismissed_count: dismissed.size,
+        total_candidates: DEMO_DISCOVERY_CANDIDATES.length,
+        source: 'demo',
+        cached: false,
+        fetched_at: new Date().toISOString(),
+        notice: '当前为 Demo 演示模式，展示基于所选方向与关键词实时评分的 arXiv 推荐效果。',
+      })
     }
 
     if (cleanUrl.match(/\/api\/arxiv\/\d+\/translate/) && method === 'post') {

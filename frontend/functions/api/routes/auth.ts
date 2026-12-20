@@ -524,6 +524,8 @@ app.delete('/members/:id', authMiddleware, adminOnlyMiddleware, async (c) => {
     'DELETE FROM library_access WHERE user_id = ?',
     'DELETE FROM notice_ratings WHERE user_id = ?',
     'DELETE FROM issue_feedback WHERE user_id = ?',
+    'DELETE FROM user_arxiv_interests WHERE user_id = ?',
+    'DELETE FROM user_arxiv_discovery_dismissals WHERE user_id = ?',
   ];
   await Promise.all(
     optionalUserCleanupSql.map((sql) => c.env.DB.prepare(sql).bind(id).run().catch(() => {}))

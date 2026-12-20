@@ -92,8 +92,9 @@
         </div>
       </div>
     </SpotlightCard>
-    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ visibleFeed.length }} 篇</span></section>
-    <LoadingState v-if="loading" message="正在更新文献流" />
+    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></section>
+    <ArxivDiscoveryPanel v-if="scope === 'discover'" @share-paper="handlePrefillFromDiscovery" @discuss-paper="handleDiscussPaper" />
+    <LoadingState v-else-if="loading" message="正在更新文献流" />
     <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button type="button" class="button button-quiet" @click="loadFeed">重试</button></section>
     <section v-else-if="!visibleFeed.length" class="empty-state"><AppIcon name="file-text" :size="28" /><h2>这里还没有文献</h2><p>从上方录入一篇值得组内讨论的论文。</p></section>
     <section v-else class="paper-list">
@@ -677,6 +678,7 @@ import BaseDialog from '../components/BaseDialog.vue'
 const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/ZoteroCollectionTree.vue'))
 const JournalPaperForm = defineAsyncComponent(() => import('../components/JournalPaperForm.vue'))
 const RecommendationAudience = defineAsyncComponent(() => import('../components/RecommendationAudience.vue'))
+const ArxivDiscoveryPanel = defineAsyncComponent(() => import('../components/ArxivDiscoveryPanel.vue'))
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingState from '../components/LoadingState.vue'
@@ -689,7 +691,7 @@ import {
 } from '../services/aiConfigState'
 
 const confirm = ({ title, message, confirmText, tone }) => confirmAction(message, { title, confirmLabel: confirmText, danger: tone === 'danger' })
-const scopes = [{ id: 'all', label: '全部可见' }, { id: 'public', label: '公共推荐' }, { id: 'received', label: '推荐给我的' }, { id: 'sent', label: '我发出的' }, { id: 'teacher', label: '导师推荐' }, { id: 'unread', label: '未读' }]
+const scopes = [{ id: 'all', label: '全部可见' }, { id: 'discover', label: '为你推荐' }, { id: 'public', label: '公共推荐' }, { id: 'received', label: '推荐给我的' }, { id: 'sent', label: '我发出的' }, { id: 'teacher', label: '导师推荐' }, { id: 'unread', label: '未读' }]
 const editingPaper = ref(null), editAudience = ref({ visibility: 'public', recipient_ids: [] }), editComment = ref(''), savingVisibility = ref(false), visibilityError = ref('')
 const audience = ref({ visibility: 'public', recipient_ids: [] })
 const scope = ref('all'), feed = ref([]), loading = ref(false), loadError = ref(''), showInput = ref(false)
@@ -1141,7 +1143,11 @@ function handleDiscussWithAi(paper) {
 onMounted(() => {
   clearArxivUnread()
   checkAiReady()
-  loadFeed()
+  if (route.query.scope === 'discover') {
+    scope.value = 'discover'
+  } else {
+    loadFeed()
+  }
   loadMyUpcomingArxivIds().catch(() => {})
   checkRouteShareId()
   if (typeof window !== 'undefined') {
@@ -1176,7 +1182,9 @@ onActivated(() => {
 })
 let feedRequest = 0
 const loadFeed = async () => {
-  const request = ++feedRequest, requestedScope = scope.value
+  const requestedScope = scope.value
+  if (requestedScope === 'discover') return
+  const request = ++feedRequest
   loading.value = true; loadError.value = ''
   try {
     const [user, data] = await Promise.all([authApi.getMe(), arxivApi.getFeed(requestedScope)])
@@ -1213,7 +1221,35 @@ const loadFeed = async () => {
     if (request === feedRequest) { feed.value = []; loadError.value = error.message || '请检查连接后重试。' }
   } finally { if (request === feedRequest) loading.value = false }
 }
-const changeScope = (next) => { scope.value = next; loadFeed() }
+const changeScope = (next) => {
+  scope.value = next
+  if (next !== 'discover') loadFeed()
+}
+
+function handlePrefillFromDiscovery(paper) {
+  if (!paper) return
+  showInput.value = true
+  inputUrlOrId.value = paper.arxiv_id || ''
+  previewError.value = ''
+  previewData.value = {
+    arxiv_id: paper.arxiv_id,
+    title: paper.title,
+    authors: Array.isArray(paper.authors) ? paper.authors : [],
+    abstract: paper.abstract || '',
+    primary_category: paper.primary_category || '',
+    published_date: paper.published_date || '',
+    pdf_url: paper.pdf_url || `https://arxiv.org/pdf/${paper.arxiv_id}.pdf`,
+    source_url: paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`,
+    journal: '',
+  }
+  if (!recommendComment.value.trim() && paper.matched_directions?.length) {
+    recommendComment.value = `个性化 arXiv 推荐（匹配方向：${paper.matched_directions.join(' / ')}）`
+  }
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  notify('已填入上方快速归档面板，可直接选择可见范围并发布给课题组')
+}
 const handlePreview = async () => {
   previewing.value = true
   previewError.value = ''
@@ -1423,7 +1459,10 @@ function checkRouteShareId() {
   })
 }
 
-watch(() => [route.query.paper_id, route.query.arxiv_id, route.query.share_id], () => {
+watch(() => [route.query.paper_id, route.query.arxiv_id, route.query.share_id, route.query.scope], () => {
+  if (route.query.scope === 'discover' && scope.value !== 'discover') {
+    scope.value = 'discover'
+  }
   checkRouteHighlight()
   checkRouteShareId()
 })
