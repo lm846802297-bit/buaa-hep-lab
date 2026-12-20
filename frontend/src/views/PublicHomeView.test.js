@@ -10,6 +10,7 @@ describe('Public academic website', () => {
     const app = createSSRApp(PublicHomeView)
     app.component('router-link', { props: ['to'], setup: (props, { slots }) => () => h('a', { href: props.to }, slots.default?.()) })
     const html = await renderToString(app)
+    expect(html).toContain('科研导航')
     expect(html).toContain('高能粒子物理唯象学')
     expect(html).toContain(publicBrandIdentity.name)
     expect(html).toContain(publicBrandIdentity.fractionMark)

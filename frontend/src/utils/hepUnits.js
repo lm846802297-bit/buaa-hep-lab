@@ -432,3 +432,256 @@ export function computeInelasticDmRecoil({
     statusLabelZh,
   }
 }
+
+/**
+ * Standard CEνNS nuclear targets (RELICS, COHERENT, CONUS+/CDEX, PandaX).
+ */
+export const CEVNS_NUCLEAR_TARGETS = Object.freeze([
+  { id: 'Xe131', name: 'Xe-131', labelZh: '液氙 ¹³¹Xe (RELICS / PandaX)', labelEn: 'Liquid Xenon ¹³¹Xe (RELICS / PandaX)', Z: 54, N: 77, A: 131, massGeV: 121.97 },
+  { id: 'Ar40', name: 'Ar-40', labelZh: '液氩 ⁴⁰Ar (COHERENT)', labelEn: 'Liquid Argon ⁴⁰Ar (COHERENT)', Z: 18, N: 22, A: 40, massGeV: 37.22 },
+  { id: 'CsI', name: 'CsI (avg)', labelZh: '碘化铯 CsI (COHERENT)', labelEn: 'Cesium Iodide CsI (COHERENT)', Z: 54, N: 76, A: 130, massGeV: 121.0 },
+  { id: 'Ge73', name: 'Ge-73', labelZh: '高纯锗 ⁷³Ge (CONUS+ / CDEX)', labelEn: 'Germanium ⁷³Ge (CONUS+ / CDEX)', Z: 32, N: 41, A: 73, massGeV: 67.95 },
+])
+
+/**
+ * Helm nuclear form factor F_Helm(q) (Helm 1956; Lewin & Smith, Astropart. Phys. 6 (1996) 87).
+ * @param {number} qGeV Momentum transfer q = sqrt(2 M E_R) in GeV.
+ * @param {number} massNumber Nuclear mass number A = Z + N.
+ */
+export function computeHelmFormFactor(qGeV, massNumber) {
+  const q = Number(qGeV)
+  const A = Number(massNumber)
+  if (!Number.isFinite(q) || q < 0 || !Number.isFinite(A) || A <= 0) return null
+  if (q === 0) return 1
+  const qFmInv = q / HEP_CONSTANTS.HBAR_C_GEV_FM
+  const s = 0.9
+  const a = 0.52
+  const c = 1.23 * Math.cbrt(A) - 0.60
+  const rnSq = c * c + (7 / 3) * Math.PI * Math.PI * a * a - 5 * s * s
+  const rn = rnSq > 0.04 ? Math.sqrt(rnSq) : 1.14 * Math.cbrt(A)
+  const x = qFmInv * rn
+  const sphericalBesselTerm = x < 1e-4
+    ? 1 - (x * x) / 10
+    : (3 * (Math.sin(x) - x * Math.cos(x))) / (x * x * x)
+  return sphericalBesselTerm * Math.exp(-0.5 * (qFmInv * s) * (qFmInv * s))
+}
+
+/**
+ * Compute Coherent Elastic Neutrino-Nucleus Scattering (CEνNS) differential cross section
+ * dσ/dE_R in the Standard Model (Freedman 1974; PDG low-energy sin²θ_W(0) = 0.23867)
+ * and with a universal light vector mediator Z' benchmark
+ * Q_eff(q²) = Q_W + 6√2 A g_Z'² / [G_F (q² + m_Z'²)].
+ */
+export function computeCevnsRecoil({
+  neutrinoEnergyMeV = 3.5,
+  targetId = 'Xe131',
+  recoilKeV = 0.1,
+  zPrimeMassMeV = 10,
+  zPrimeCoupling = 1e-5,
+} = {}) {
+  const eNuMeV = Number(neutrinoEnergyMeV)
+  const erKeV = Number(recoilKeV)
+  const mZpMeV = Number(zPrimeMassMeV)
+  const gZp = Number(zPrimeCoupling)
+  const target = CEVNS_NUCLEAR_TARGETS.find(t => t.id === targetId) || CEVNS_NUCLEAR_TARGETS[0]
+
+  if (
+    !Number.isFinite(eNuMeV) || eNuMeV <= 0 ||
+    !Number.isFinite(erKeV) || erKeV <= 0 ||
+    !Number.isFinite(mZpMeV) || mZpMeV <= 0 ||
+    !Number.isFinite(gZp) || gZp < 0
+  ) {
+    return null
+  }
+
+  const G_F = 1.1663788e-5 // GeV^-2 (PDG 2024)
+  const SIN2_THETA_W_0 = 0.23867 // low-energy MS-bar (PDG 2024)
+  const HBAR_C_CM = HEP_CONSTANTS.HBAR_C_GEV_FM * 1e-13
+  const HBAR_C2_CM2 = HBAR_C_CM * HBAR_C_CM
+
+  const M = target.massGeV
+  const eNuGeV = eNuMeV * 1e-3
+  const erMaxGeV = (2 * eNuGeV * eNuGeV) / (M + 2 * eNuGeV)
+  const erMaxKeV = erMaxGeV * 1e6
+  const qW = target.N - (1 - 4 * SIN2_THETA_W_0) * target.Z
+  const mZpGeV = mZpMeV * 1e-3
+
+  function evalPoint(erValGeV) {
+    const qGeV = Math.sqrt(2 * M * erValGeV)
+    const formFactor = computeHelmFormFactor(qGeV, target.A)
+    const kinFactor = Math.max(0, 1 - (M * erValGeV) / (2 * eNuGeV * eNuGeV))
+    const smGeV3 = ((G_F * G_F * M) / (4 * Math.PI)) * (qW * qW) * kinFactor * (formFactor * formFactor)
+    const deltaQw = gZp > 0
+      ? (6 * Math.SQRT2 * target.A * gZp * gZp) / (G_F * (qGeV * qGeV + mZpGeV * mZpGeV))
+      : 0
+    const qEff = qW + deltaQw
+    const ratio = qW !== 0 ? (qEff / qW) * (qEff / qW) : 1
+    const smCm2PerKeV = smGeV3 * HBAR_C2_CM2 * 1e-6
+    const bsmCm2PerKeV = smCm2PerKeV * ratio
+    return { qGeV, formFactor, deltaQw, qEff, ratio, smCm2PerKeV, bsmCm2PerKeV }
+  }
+
+  const allowed = erKeV < erMaxKeV
+  const erGeV = erKeV * 1e-6
+  const pt = allowed ? evalPoint(erGeV) : null
+
+  // 80-point midpoint integral for total SM & BSM cross sections across (0, E_R,max)
+  const steps = 80
+  const dERGeV = erMaxGeV / steps
+  const dERKeV = dERGeV * 1e6
+  let totalSmCm2 = 0
+  let totalBsmCm2 = 0
+  for (let i = 0; i < steps; i += 1) {
+    const mid = (i + 0.5) * dERGeV
+    const r = evalPoint(mid)
+    totalSmCm2 += r.smCm2PerKeV * dERKeV
+    totalBsmCm2 += r.bsmCm2PerKeV * dERKeV
+  }
+
+  const totalEnhancement = totalSmCm2 > 0 ? totalBsmCm2 / totalSmCm2 : 1
+
+  let regimeLabelEn = 'Near-coherent regime (F² > 0.85)'
+  let regimeLabelZh = '高相干区（形状因子压低极小，F² > 0.85）'
+  if (!allowed) {
+    regimeLabelEn = 'Kinematically forbidden (E_R ≥ E_R,max)'
+    regimeLabelZh = '运动学禁戒（反冲能超过最大端点 E_R,max）'
+  } else if (pt.formFactor * pt.formFactor < 0.5) {
+    regimeLabelEn = 'Strong nuclear form-factor suppression (F² < 0.5)'
+    regimeLabelZh = '显著核形状因子压低区（F² < 0.5，进入非相干过渡）'
+  } else if (pt.formFactor * pt.formFactor < 0.85) {
+    regimeLabelEn = 'Moderate form-factor suppression (0.5 ≤ F² ≤ 0.85)'
+    regimeLabelZh = '中等形状因子压低区（0.5 ≤ F² ≤ 0.85）'
+  }
+
+  return {
+    target,
+    allowed,
+    qW,
+    erMaxKeV,
+    qMeV: pt ? pt.qGeV * 1e3 : Math.sqrt(2 * M * erGeV) * 1e3,
+    formFactor: pt ? pt.formFactor : 0,
+    formFactorSq: pt ? pt.formFactor * pt.formFactor : 0,
+    dsdErSmCm2KeV: pt ? pt.smCm2PerKeV : 0,
+    dsdErBsmCm2KeV: pt ? pt.bsmCm2PerKeV : 0,
+    bsmRatio: pt ? pt.ratio : 1,
+    totalSmCm2,
+    totalBsmCm2,
+    totalEnhancement,
+    regimeLabelEn,
+    regimeLabelZh,
+  }
+}
+
+/**
+ * Compute wave-like axion / ALP ultralight dark matter coherence properties,
+ * canonical QCD axion KSVZ/DFSZ photon couplings, and Sikivie microwave haloscope
+ * signal power (critical coupling β = 1, PDG Axions Review).
+ */
+export function computeAxionHaloscope({
+  massEv = 1e-5,
+  localRhoGeVCm3 = 0.45,
+  virialVelKmS = 220,
+  bFieldTesla = 8,
+  cavityVolL = 100,
+  cavityQ = 1e5,
+  formFactorC = 0.5,
+} = {}) {
+  const mEv = Number(massEv)
+  const rho = Number(localRhoGeVCm3)
+  const v0KmS = Number(virialVelKmS)
+  const B = Number(bFieldTesla)
+  const volL = Number(cavityVolL)
+  const QL = Number(cavityQ)
+  const C = Number(formFactorC)
+
+  if (
+    !Number.isFinite(mEv) || mEv <= 0 ||
+    !Number.isFinite(rho) || rho <= 0 ||
+    !Number.isFinite(v0KmS) || v0KmS <= 0 ||
+    !Number.isFinite(B) || B <= 0 ||
+    !Number.isFinite(volL) || volL <= 0 ||
+    !Number.isFinite(QL) || QL <= 0 ||
+    !Number.isFinite(C) || C <= 0 || C > 1
+  ) {
+    return null
+  }
+
+  const hbarEvS = HEP_CONSTANTS.HBAR_GEV_S * 1e9
+  const hEvS = 2 * Math.PI * hbarEvS
+  const cKmS = HEP_CONSTANTS.C_M_PER_S / 1000
+  const beta0 = v0KmS / cKmS
+  const alphaEm = 1 / 137.035999084
+  const eChargeC = 1.602176634e-19
+  const mu0 = 4 * Math.PI * 1e-7
+  const GeVToJ = 1e9 * eChargeC
+  const hbarCM = HEP_CONSTANTS.HBAR_C_GEV_FM * 1e-15
+  const hbarCCm = HEP_CONSTANTS.HBAR_C_GEV_FM * 1e-13
+
+  const freqHz = mEv / hEvS
+  const freqGHz = freqHz * 1e-9
+  const comptonWaveM = HEP_CONSTANTS.C_M_PER_S / freqHz
+  const deBroglieWaveM = comptonWaveM / beta0
+  const qAxion = 1 / (beta0 * beta0)
+  const coherenceTimeS = qAxion / (2 * Math.PI * freqHz)
+  const linewidthHz = freqHz / qAxion
+
+  const mGeV = mEv * 1e-9
+  const rhoGeV4 = rho * hbarCCm * hbarCCm * hbarCCm
+  const fieldAmpGeV = Math.sqrt(2 * rhoGeV4) / mGeV
+
+  // Lattice QCD relation (Borsanyi et al. 2016 / PDG): m_a = 5.691 ueV * (10^12 GeV / f_a)
+  const faGeV = 5.691e6 / mEv
+  const gKsvzGeVInv = (alphaEm / (2 * Math.PI * faGeV)) * 1.92
+  const gDfszGeVInv = (alphaEm / (2 * Math.PI * faGeV)) * Math.abs(8 / 3 - 1.92)
+
+  // Sikivie cavity power at critical coupling beta = 1 (beta / (1 + beta) = 0.5)
+  const b1TGeV2 = Math.sqrt((1 / mu0) / GeVToJ * (hbarCM * hbarCM * hbarCM))
+  const bGeV2 = B * b1TGeV2
+  const volGeVInv3 = (volL * 1e-3) / (hbarCM * hbarCM * hbarCM)
+  const qEff = Math.min(QL, qAxion)
+  const powerScale = (rhoGeV4 / mGeV) * (bGeV2 * bGeV2) * volGeVInv3 * C * qEff * 0.5 * (GeVToJ / HEP_CONSTANTS.HBAR_GEV_S)
+  const powerKsvzW = gKsvzGeVInv * gKsvzGeVInv * powerScale
+  const powerDfszW = gDfszGeVInv * gDfszGeVInv * powerScale
+
+  let regimeId = 'cavity'
+  let regimeLabelEn = 'Microwave Cavity Haloscope (ADMX / HAYSTAC / CAPP)'
+  let regimeLabelZh = '微波谐振腔 Haloscope 窗口（ADMX / HAYSTAC / CAPP）'
+  if (mEv < 1e-12) {
+    regimeId = 'ultralight'
+    regimeLabelEn = 'Fuzzy / Ultralight Cosmological & Atomic-Clock Regime'
+    regimeLabelZh = '超轻波状暗物质窗口（原子钟 / 干涉仪 / 脉冲星计时）'
+  } else if (mEv < 1e-6) {
+    regimeId = 'lc'
+    regimeLabelEn = 'Lumped-Element LC / NMR / Magnetometer Regime (ABRACADABRA / DMRadio / CASPEr)'
+    regimeLabelZh = '集总电路 LC / 磁力计与核磁共振窗口（DMRadio / CASPEr）'
+  } else if (mEv > 1e-4 && mEv <= 1e-2) {
+    regimeId = 'dielectric'
+    regimeLabelEn = 'Dielectric / Dish Haloscope & Dish Antenna Regime (MADMAX / BREAD)'
+    regimeLabelZh = '介质层叠与碟形天线窗口（MADMAX / BREAD）'
+  } else if (mEv > 1e-2) {
+    regimeId = 'optical'
+    regimeLabelEn = 'Infrared / Optical / Astrophysical Line Regime (JWST / LAMPOST / Helioscope)'
+    regimeLabelZh = '红外 / 光学与天体谱线窗口（JWST / 太阳轴子望远镜）'
+  }
+
+  return {
+    massEv: mEv,
+    freqHz,
+    freqGHz,
+    comptonWaveM,
+    deBroglieWaveM,
+    qAxion,
+    qEff,
+    coherenceTimeS,
+    linewidthHz,
+    fieldAmpGeV,
+    faGeV,
+    gKsvzGeVInv,
+    gDfszGeVInv,
+    powerKsvzW,
+    powerDfszW,
+    regimeId,
+    regimeLabelEn,
+    regimeLabelZh,
+  }
+}

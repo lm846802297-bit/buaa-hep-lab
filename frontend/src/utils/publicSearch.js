@@ -4,6 +4,7 @@
 import { directions, publications, publicPeople, publicResources } from '../content/lab'
 import { hepEvents } from '../content/hepEvents'
 import { directionTranslationsEn, peopleTranslationsEn, resourceDescriptionsEn } from '../content/publicI18n'
+import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 
 function normalizeText(value) {
   return String(value || '').trim().toLowerCase()
@@ -106,6 +107,44 @@ export function buildPublicSearchCorpus(locale = 'zh') {
     })
   }
 
+  for (const [topicId, bench] of Object.entries(researchTopicBenchmarks)) {
+    const dir = directions.find(d => d.id === topicId)
+    const dirEn = directionTranslationsEn[topicId] || {}
+    const topicLabel = dir ? (isEn ? (dirEn.title || dir.title) : dir.title) : topicId
+    for (const exp of bench.experiments || []) {
+      items.push({
+        id: `facility:${topicId}:${exp.name}`,
+        group: 'facility',
+        title: exp.name,
+        subtitle: `${topicLabel} · ${isEn ? exp.locationEn : exp.locationZh}`,
+        snippet: isEn ? `${exp.mediumEn} — ${exp.channelEn}` : `${exp.mediumZh} — ${exp.channelZh}`,
+        to: `/research/${topicId}#topic-experiments`,
+        external: false,
+        badge: isEn ? 'FACILITY' : '实验装置',
+        keywords: [
+          topicId, exp.name, exp.locationZh, exp.locationEn,
+          exp.mediumZh, exp.mediumEn, exp.channelZh, exp.channelEn,
+          exp.regimeZh, exp.regimeEn,
+        ].filter(Boolean).join(' '),
+      })
+    }
+    for (const term of bench.glossary || []) {
+      items.push({
+        id: `glossary:${topicId}:${term.termEn}`,
+        group: 'glossary',
+        title: isEn ? `${term.termEn} (${term.symbol})` : `${term.termZh} / ${term.termEn}`,
+        subtitle: `${topicLabel} · ${term.symbol}`,
+        snippet: isEn ? term.defEn : term.defZh,
+        to: `/research/${topicId}#topic-glossary`,
+        external: false,
+        badge: isEn ? 'TERM' : '术语',
+        keywords: [
+          topicId, term.termZh, term.termEn, term.symbol, term.defZh, term.defEn,
+        ].filter(Boolean).join(' '),
+      })
+    }
+  }
+
   items.push(
     {
       id: 'page:project-guide',
@@ -171,6 +210,32 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       external: false,
       badge: 'Z_A',
       keywords: 'collider significance asimov cowan lhc hl-lhc cepc fcc luminosity cross section systematic sigma discovery 对撞机 显著性 亮度 截面 系统误差 发现阈值',
+    },
+    {
+      id: 'page:cevns-calculator',
+      group: 'page',
+      title: isEn ? 'CEνNS Nuclear Recoil & Light Z′ Mediator Calculator' : 'CEνNS 相干中微子散射与轻 Z′ 媒介计算器',
+      subtitle: '/tools?tab=cevns#hep-calculator',
+      snippet: isEn
+        ? 'Compute Freedman SM CEνNS differential recoil spectrum with Helm nuclear form factor and light vector Z′ enhancement on Xe/Ar/CsI/Ge.'
+        : '计算液氙/液氩/碘化铯/锗靶上的标准模型 CEνNS 微分截面谱（含 Helm 核形状因子）与轻矢量媒介 Z′ 增强，支持导出 SVG 与 Python 脚本。',
+      to: '/tools?tab=cevns#hep-calculator',
+      external: false,
+      badge: 'CEνNS',
+      keywords: 'cevns coherent elastic neutrino nucleus scattering helm form factor relics coherent reactor solar zprime mediator xenon argon germanium 中微子 相干散射 形状因子 反应堆 液氙 媒介',
+    },
+    {
+      id: 'page:axion-calculator',
+      group: 'page',
+      title: isEn ? 'Axion / Ultralight DM Coherence & Haloscope Power Calculator' : '轴子 / 超轻暗物质相干尺度与微波腔 Haloscope 计算器',
+      subtitle: '/tools?tab=axion#hep-calculator',
+      snippet: isEn
+        ? 'Compute axion Compton frequency, de Broglie wavelength, coherence time, KSVZ/DFSZ photon coupling, and Sikivie haloscope signal power.'
+        : '计算轴子/超轻暗物质康普顿频率、德布罗意波长、相干时间、KSVZ/DFSZ 光子耦合与 Sikivie 谐振腔信号功率，绘制多波段探测图谱。',
+      to: '/tools?tab=axion#hep-calculator',
+      external: false,
+      badge: 'AXION',
+      keywords: 'axion alp ultralight dark matter ksvz dfsz sikivie haloscope admx haystac cavity compton frequency de broglie coherence time 轴子 超轻暗物质 谐振腔 相干时间 光子耦合',
     },
     {
       id: 'page:tools',

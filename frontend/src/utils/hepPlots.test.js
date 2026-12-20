@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildPhysicsReproductionPython,
+  sampleAxionCouplingCurve,
+  sampleCevnsSpectrum,
   sampleColliderSignificanceCurve,
   sampleDmRecoilCurve,
   sampleFoptGwSpectrum,
@@ -66,4 +68,24 @@ describe('hepPlots curve samplers and Python reproduction generators', () => {
     expect(slow.summary.fSwHz / fast.summary.fSwHz).toBeCloseTo(2.0, 5)
     expect(alias.summary.fSwHz).toBeCloseTo(slow.summary.fSwHz, 8)
   })
+  it('samples CEνNS differential recoil spectrum and Axion coupling band with runnable Python generators', () => {
+    const cevns = sampleCevnsSpectrum({ neutrinoEnergyMeV: 3.5, targetId: 'Xe131', recoilKeV: 0.1, zPrimeMassMeV: 10, zPrimeCoupling: 1e-5 })
+    expect(cevns).not.toBeNull()
+    expect(cevns.smPoints.length).toBeGreaterThan(30)
+    expect(cevns.bsmPoints.length).toBe(cevns.smPoints.length)
+    expect(cevns.bsmPoints[0].val).toBeGreaterThan(cevns.smPoints[0].val)
+
+    const axion = sampleAxionCouplingCurve({ massEv: 1e-5 })
+    expect(axion).not.toBeNull()
+    expect(axion.ksvzPoints.length).toBeGreaterThan(30)
+    expect(axion.bands.length).toBe(4)
+
+    const pyCevns = buildPhysicsReproductionPython('cevns-recoil', { neutrinoEnergyMeV: 3.5, targetId: 'Xe131' })
+    const pyAxion = buildPhysicsReproductionPython('axion-dm', { massEv: 1e-5 })
+    expect(pyCevns).toContain('def helm_form_factor')
+    expect(pyCevns).toContain('cevns_recoil_spectrum.svg')
+    expect(pyAxion).toContain('g_ksvz')
+    expect(pyAxion).toContain('axion_coupling_band.svg')
+  })
 })
+

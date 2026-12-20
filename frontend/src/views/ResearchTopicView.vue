@@ -35,6 +35,22 @@ const topic = computed(() => {
 const relatedPapers = computed(() => rawTopic.value
   ? rawTopic.value.references.map(id => publications.find(paper => paper.id === id)).filter(Boolean)
   : [])
+const topicCategoryId = computed(() => {
+  const id = rawTopic.value?.id
+  if (!id) return ''
+  return id === 'precision' ? 'quantum' : id
+})
+const topicAllPapers = computed(() => {
+  const cat = topicCategoryId.value
+  if (!cat) return []
+  return publications
+    .filter(paper => (paper.categories || [paper.category]).includes(cat))
+    .sort((a, b) => Number(b.year) - Number(a.year) || String(b.id).localeCompare(String(a.id)))
+})
+const additionalTopicPapers = computed(() => {
+  const shown = new Set(relatedPapers.value.map(p => p.id))
+  return topicAllPapers.value.filter(p => !shown.has(p.id))
+})
 const topicDetail = computed(() => {
   if (!rawTopic.value) return null
   const zh = researchTopicDetails[rawTopic.value.id] || null
@@ -461,8 +477,10 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
         <h2 id="topic-papers">{{ topicSectionTitles['topic-papers'] || '相关代表论文' }}</h2>
         <div class="topic-papers-head">
           <p class="section-intro">{{ sectionCopy.papersIntro }}</p>
-          <router-link v-if="topic" class="topic-archive-link" :to="{ path: '/publications', query: { category: topic.id } }">
-            {{ isEn ? 'Filter this topic in Archive →' : '在论文库中按本方向筛选 →' }}
+          <router-link v-if="topic" class="topic-archive-link" :to="`/publications?category=${topicCategoryId}`">
+            {{ isEn
+              ? `Browse all ${topicAllPapers.length} papers in Archive →`
+              : `查看本方向全部 ${topicAllPapers.length} 篇论文 →` }}
           </router-link>
         </div>
         <ul>
@@ -483,6 +501,28 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
             </div>
           </li>
         </ul>
+        <details v-if="additionalTopicPapers.length" class="topic-more-papers">
+          <summary>
+            {{ isEn
+              ? `Show ${additionalTopicPapers.length} additional verified papers in this topic (${topicAllPapers.length} total)`
+              : `展开本方向其余 ${additionalTopicPapers.length} 篇已核验论文（本方向共 ${topicAllPapers.length} 篇）` }}
+          </summary>
+          <ul class="topic-more-list">
+            <li v-for="paper in additionalTopicPapers" :key="paper.id">
+              <div>
+                <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} ↗</a>
+                <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.status === 'published' ? (paper.journal || sectionCopy.publishedLabel) : sectionCopy.preprintLabel }}</small>
+              </div>
+              <div class="topic-paper-links">
+                <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+                <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+                <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
+                  {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
+                </button>
+              </div>
+            </li>
+          </ul>
+        </details>
       </section>
 
       <section v-if="topicDetail" class="topic-section topic-resource-section" aria-labelledby="topic-resources">
@@ -709,4 +749,23 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 .topic-papers-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px 18px; }
 .topic-archive-link { color:var(--accent); font-size:13px; font-weight:500; text-decoration:none; white-space:nowrap; }
 .topic-archive-link:hover { text-decoration:underline; }
+
+.topic-more-papers {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 12px 16px;
+}
+.topic-more-papers summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--accent);
+}
+.topic-more-list {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 </style>

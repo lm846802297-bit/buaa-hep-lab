@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { directions, publications, publicPeople, publicResources } from '../content/lab'
 import { hepEvents } from '../content/hepEvents'
+import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 import { buildPublicSearchCorpus, searchPublicCorpus } from './publicSearch'
 
 describe('publicSearch academic corpus and ranking', () => {
@@ -8,8 +9,10 @@ describe('publicSearch academic corpus and ranking', () => {
     const corpus = buildPublicSearchCorpus('zh')
     const publicFacultyCount = publicPeople.filter(p => p.visibility === 'public').length
     const portalPageCount = corpus.filter(item => item.group === 'page').length
-    expect(portalPageCount).toBe(7)
-    const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + portalPageCount
+    expect(portalPageCount).toBe(9)
+    const facilityCount = Object.values(researchTopicBenchmarks).reduce((sum, b) => sum + (b.experiments?.length || 0), 0)
+    const glossaryCount = Object.values(researchTopicBenchmarks).reduce((sum, b) => sum + (b.glossary?.length || 0), 0)
+    const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + facilityCount + glossaryCount + portalPageCount
     expect(corpus).toHaveLength(expectedTotal)
   })
 
@@ -43,5 +46,17 @@ describe('publicSearch academic corpus and ranking', () => {
 
     const byGuide = searchPublicCorpus('科研 导航', { locale: 'zh' })
     expect(byGuide.some(item => item.to === '/guide')).toBe(true)
+
+    const byCevns = searchPublicCorpus('CEνNS RELICS', { locale: 'zh' })
+    expect(byCevns.some(item => item.to === '/tools?tab=cevns#hep-calculator')).toBe(true)
+
+    const byAxion = searchPublicCorpus('KSVZ haloscope', { locale: 'en' })
+    expect(byAxion.some(item => item.to === '/tools?tab=axion#hep-calculator')).toBe(true)
+
+    const byFacility = searchPublicCorpus('PandaX-4T', { locale: 'en' })
+    expect(byFacility.some(item => item.group === 'facility' && item.to === '/research/dark#topic-experiments')).toBe(true)
+
+    const byGlossary = searchPublicCorpus('Thermal Freeze-Out', { locale: 'en' })
+    expect(byGlossary.some(item => item.group === 'glossary' && item.to === '/research/dark#topic-glossary')).toBe(true)
   })
 })

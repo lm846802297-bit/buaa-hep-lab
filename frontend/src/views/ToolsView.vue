@@ -6,7 +6,10 @@ import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import {
+  CEVNS_NUCLEAR_TARGETS,
   DM_NUCLEAR_TARGETS,
+  computeAxionHaloscope,
+  computeCevnsRecoil,
   computeInelasticDmRecoil,
   computeTwoBodyKinematics,
   convertCrossSection,
@@ -147,6 +150,52 @@ const colliderPresets = [
   { label: 'Low-Bkg LLP (300 fb⁻¹)', sig: '0.04', bkg: '0.02', lumi: '300', eff: '0.80', syst: '0' },
 ]
 
+// CEνNS nuclear recoil & light Z' mediator calculator state
+const cevnsEnuMeV = ref('3.5')
+const cevnsTargetId = ref('Xe131')
+const cevnsErKeV = ref('0.1')
+const cevnsMzpMeV = ref('10')
+const cevnsGzp = ref('1e-5')
+const cevnsResult = computed(() => computeCevnsRecoil({
+  neutrinoEnergyMeV: cevnsEnuMeV.value,
+  targetId: cevnsTargetId.value,
+  recoilKeV: cevnsErKeV.value,
+  zPrimeMassMeV: cevnsMzpMeV.value,
+  zPrimeCoupling: cevnsGzp.value,
+}))
+
+const cevnsPresets = [
+  { label: 'RELICS Reactor (3.5 MeV, Xe)', enu: '3.5', target: 'Xe131', er: '0.1', mzp: '10', gzp: '1e-5' },
+  { label: 'Solar ⁸B (10 MeV, Xe)', enu: '10', target: 'Xe131', er: '0.8', mzp: '20', gzp: '2e-5' },
+  { label: 'COHERENT π-DAR (30 MeV, Ar)', enu: '30', target: 'Ar40', er: '15', mzp: '50', gzp: '1e-4' },
+  { label: 'CONUS+/CDEX Reactor (3.5 MeV, Ge)', enu: '3.5', target: 'Ge73', er: '0.15', mzp: '10', gzp: '0' },
+]
+
+// Axion / Ultralight DM coherence & haloscope calculator state
+const axionMassEv = ref('1e-5')
+const axionRho = ref('0.45')
+const axionVelKmS = ref('220')
+const axionBFieldT = ref('8')
+const axionVolL = ref('100')
+const axionCavityQ = ref('1e5')
+const axionFormC = ref('0.5')
+const axionResult = computed(() => computeAxionHaloscope({
+  massEv: axionMassEv.value,
+  localRhoGeVCm3: axionRho.value,
+  virialVelKmS: axionVelKmS.value,
+  bFieldTesla: axionBFieldT.value,
+  cavityVolL: axionVolL.value,
+  cavityQ: axionCavityQ.value,
+  formFactorC: axionFormC.value,
+}))
+
+const axionPresets = [
+  { label: 'Microwave Cavity (10 μeV)', m: '1e-5', rho: '0.45', v0: '220', b: '8', vol: '100', q: '1e5', c: '0.5' },
+  { label: 'ADMX Run 1A (2.81 μeV)', m: '2.81e-6', rho: '0.45', v0: '220', b: '7.6', vol: '136', q: '5e4', c: '0.4' },
+  { label: 'Lumped LC / DMRadio (10⁻⁸ eV)', m: '1e-8', rho: '0.45', v0: '220', b: '4', vol: '1000', q: '1e6', c: '0.2' },
+  { label: 'JWST IR ALP / Dark Photon (0.2 eV)', m: '0.2', rho: '0.45', v0: '220', b: '8', vol: '100', q: '1e5', c: '0.5' },
+]
+
 const energyPresets = [
   { label: 'Higgs (125.1 GeV)', value: '125.1', unit: 'GeV' },
   { label: 'Z (91.19 GeV)', value: '91.1876', unit: 'GeV' },
@@ -282,7 +331,7 @@ function updateTitle() {
   })
 }
 
-const validCalcTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'arxiv'])
+const validCalcTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv'])
 
 function syncCalcTabUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
@@ -425,6 +474,24 @@ watch(locale, updateTitle)
             @click="calcTab = 'collider'"
           >
             {{ t('toolsPage.calcTabCollider') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="calcTab === 'cevns'"
+            :class="{ selected: calcTab === 'cevns' }"
+            @click="calcTab = 'cevns'"
+          >
+            {{ t('toolsPage.calcTabCevns') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="calcTab === 'axion'"
+            :class="{ selected: calcTab === 'axion' }"
+            @click="calcTab = 'axion'"
+          >
+            {{ t('toolsPage.calcTabAxion') }}
           </button>
           <button
             type="button"
@@ -769,6 +836,138 @@ watch(locale, updateTitle)
             luminosityFbInv: colLumiFbInv,
             efficiency: colEff,
             bgSystPercent: colSystPct,
+          }"
+        />
+      </div>
+
+      <div v-else-if="calcTab === 'cevns'" class="calc-card calc-card-wide">
+        <h3>{{ t('toolsPage.calcCevnsHeading') }}</h3>
+        <p class="calc-card-intro">{{ t('toolsPage.calcCevnsIntro') }}</p>
+        <div class="calc-presets">
+          <span>{{ t('toolsPage.calcPresetsLabel') }}</span>
+          <button
+            v-for="p in cevnsPresets"
+            :key="p.label"
+            type="button"
+            @click="cevnsEnuMeV = p.enu; cevnsTargetId = p.target; cevnsErKeV = p.er; cevnsMzpMeV = p.mzp; cevnsGzp = p.gzp"
+          >
+            {{ p.label }}
+          </button>
+        </div>
+        <div class="calc-form-grid">
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcCevnsEnuLabel') }}</span>
+            <input v-model="cevnsEnuMeV" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcCevnsTargetLabel') }}</span>
+            <select v-model="cevnsTargetId">
+              <option v-for="tgt in CEVNS_NUCLEAR_TARGETS" :key="tgt.id" :value="tgt.id">
+                {{ isEn ? tgt.labelEn : tgt.labelZh }}
+              </option>
+            </select>
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcCevnsErLabel') }}</span>
+            <input v-model="cevnsErKeV" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcCevnsMzpLabel') }}</span>
+            <input v-model="cevnsMzpMeV" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcCevnsGzpLabel') }}</span>
+            <input v-model="cevnsGzp" type="text" inputmode="decimal" />
+          </label>
+        </div>
+        <dl v-if="cevnsResult" class="calc-results calc-results-cols">
+          <div><dt>E_R,max</dt><dd>{{ formatSci(cevnsResult.erMaxKeV) }} keV</dd></div>
+          <div><dt>Q_W (SM)</dt><dd>{{ cevnsResult.qW.toFixed(2) }}</dd></div>
+          <div><dt>q / F_Helm²</dt><dd>{{ formatSci(cevnsResult.qMeV) }} MeV · {{ cevnsResult.formFactorSq.toFixed(3) }}</dd></div>
+          <div><dt>dσ/dE_R (SM)</dt><dd>{{ cevnsResult.allowed ? `${formatSci(cevnsResult.dsdErSmCm2KeV)} cm²/keV` : '—' }}</dd></div>
+          <div><dt>dσ/dE_R (SM+Z′)</dt><dd>{{ cevnsResult.allowed ? `${formatSci(cevnsResult.dsdErBsmCm2KeV)} cm²/keV (×${cevnsResult.bsmRatio.toFixed(2)})` : '—' }}</dd></div>
+          <div><dt>σ_tot (SM / BSM)</dt><dd>{{ formatSci(cevnsResult.totalSmCm2) }} / {{ formatSci(cevnsResult.totalBsmCm2) }} cm²</dd></div>
+        </dl>
+        <p v-else class="calc-error">{{ t('toolsPage.calcCevnsInvalid') }}</p>
+        <HepPhysicsPlot
+          v-if="cevnsResult"
+          mode="cevns-recoil"
+          :locale="locale"
+          :params="{
+            neutrinoEnergyMeV: cevnsEnuMeV,
+            targetId: cevnsTargetId,
+            recoilKeV: cevnsErKeV,
+            zPrimeMassMeV: cevnsMzpMeV,
+            zPrimeCoupling: cevnsGzp,
+          }"
+        />
+      </div>
+
+      <div v-else-if="calcTab === 'axion'" class="calc-card calc-card-wide">
+        <h3>{{ t('toolsPage.calcAxionHeading') }}</h3>
+        <p class="calc-card-intro">{{ t('toolsPage.calcAxionIntro') }}</p>
+        <div class="calc-presets">
+          <span>{{ t('toolsPage.calcPresetsLabel') }}</span>
+          <button
+            v-for="p in axionPresets"
+            :key="p.label"
+            type="button"
+            @click="axionMassEv = p.m; axionRho = p.rho; axionVelKmS = p.v0; axionBFieldT = p.b; axionVolL = p.vol; axionCavityQ = p.q; axionFormC = p.c"
+          >
+            {{ p.label }}
+          </button>
+        </div>
+        <div class="calc-form-grid">
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionMassLabel') }}</span>
+            <input v-model="axionMassEv" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionRhoLabel') }}</span>
+            <input v-model="axionRho" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionVelLabel') }}</span>
+            <input v-model="axionVelKmS" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionBLabel') }}</span>
+            <input v-model="axionBFieldT" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionVolLabel') }}</span>
+            <input v-model="axionVolL" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionQLabel') }}</span>
+            <input v-model="axionCavityQ" type="text" inputmode="decimal" />
+          </label>
+          <label class="calc-field">
+            <span>{{ t('toolsPage.calcAxionCLabel') }}</span>
+            <input v-model="axionFormC" type="text" inputmode="decimal" />
+          </label>
+        </div>
+        <dl v-if="axionResult" class="calc-results calc-results-cols">
+          <div><dt>ν_a (Compton)</dt><dd>{{ formatSci(axionResult.freqHz) }} Hz ({{ formatSci(axionResult.freqGHz) }} GHz)</dd></div>
+          <div><dt>λ_dB / τ_coh</dt><dd>{{ formatSci(axionResult.deBroglieWaveM) }} m · {{ formatSci(axionResult.coherenceTimeS) }} s</dd></div>
+          <div><dt>Δν_a (Q_a)</dt><dd>{{ formatSci(axionResult.linewidthHz) }} Hz (Q_a = {{ formatSci(axionResult.qAxion) }})</dd></div>
+          <div><dt>f_a / a₀</dt><dd>{{ formatSci(axionResult.faGeV) }} GeV · {{ formatSci(axionResult.fieldAmpGeV) }} GeV</dd></div>
+          <div><dt>|g_{aγγ}| KSVZ / DFSZ</dt><dd>{{ formatSci(axionResult.gKsvzGeVInv) }} / {{ formatSci(axionResult.gDfszGeVInv) }} GeV⁻¹</dd></div>
+          <div><dt>P_sig (KSVZ / DFSZ)</dt><dd>{{ formatSci(axionResult.powerKsvzW) }} / {{ formatSci(axionResult.powerDfszW) }} W</dd></div>
+        </dl>
+        <p v-else class="calc-error">{{ t('toolsPage.calcAxionInvalid') }}</p>
+        <HepPhysicsPlot
+          v-if="axionResult"
+          mode="axion-dm"
+          :locale="locale"
+          :params="{
+            massEv: axionMassEv,
+            localRhoGeVCm3: axionRho,
+            virialVelKmS: axionVelKmS,
+            bFieldTesla: axionBFieldT,
+            cavityVolL: axionVolL,
+            cavityQ: axionCavityQ,
+            formFactorC: axionFormC,
           }"
         />
       </div>

@@ -30,6 +30,9 @@ describe('PublicationsView standalone archive page', () => {
     expect(html).toContain('王小平 (74)')
     expect(html).toContain('刘佳 (94)')
     expect(html).toContain('双方合作 (60)')
+    expect(html).toContain('仅看代表成果 (29)')
+    expect(html).toContain('紧凑目录')
+    expect(html).toContain('Phys.Rev.D')
     for (const paper of publications) {
       expect(html).toContain(paper.id)
       expect(html).toContain(paper.title)
@@ -43,5 +46,7 @@ describe('PublicationsView standalone archive page', () => {
     const html = await renderToString(createTestApp())
     expect(html).toContain('Publications &amp; Preprints')
     expect(html).toContain('Export Filtered (.bib)')
+    expect(html).toContain('Featured Only (29)')
+    expect(html).toContain('Compact')
   })
 })
