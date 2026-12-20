@@ -25,7 +25,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
       <button class="menu-toggle button secondary" :aria-expanded="menuOpen" aria-controls="public-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
       <nav id="public-navigation" :class="{ open: menuOpen }" :aria-label="t('nav.ariaLabel')">
         <a href="#research" @click="menuOpen = false">{{ t('nav.research') }}</a><a href="#research-guides" @click="menuOpen = false">{{ t('nav.guides') }}</a><router-link to="/publications" @click="menuOpen = false">{{ t('nav.publications') }}</router-link><a href="#physics-resources" @click="menuOpen = false">{{ t('nav.resources') }}</a><a href="#about" @click="menuOpen = false">{{ t('nav.about') }}</a>
-        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link><router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link><router-link to="/tools" @click="menuOpen = false">{{ t('nav.tools') }}</router-link><router-link to="/join" @click="menuOpen = false">{{ t('nav.join') }}</router-link>
+        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link><router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link><router-link to="/tools" @click="menuOpen = false">{{ t('nav.tools') }}</router-link><router-link to="/guide" @click="menuOpen = false">{{ t('nav.projectGuide') }}</router-link><router-link to="/join" @click="menuOpen = false">{{ t('nav.join') }}</router-link>
         <router-link v-if="hubEnabled" class="nav-hub" to="/hub">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></router-link>
         <a v-else-if="hubExternalUrl" class="nav-hub" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></a>
       </nav>
@@ -119,7 +119,7 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 .public-brand { display:flex; align-items:center; gap:14px; text-decoration:none; }
 .brand-mark { width:42px; height:42px; color:var(--accent); stroke:currentColor; stroke-width:1; }
 .public-brand strong { display:block; font-size:20px; font-weight:500; letter-spacing:.08em; }.public-brand small { display:block; font-size:11px; color:var(--muted); letter-spacing:.08em; margin-top:4px; }
-nav { display:flex; align-items:center; gap:28px; font-size:13px; } nav>a { padding:12px 0; color:var(--soft); } nav>a:hover { color:var(--accent); }
+nav { display:flex; align-items:center; gap:clamp(10px,1.05vw,18px); font-size:12.5px; } nav>a { padding:12px 0; color:var(--soft); white-space:nowrap; } nav>a:hover { color:var(--accent); }
 .public-header .nav-hub { display:inline-flex; align-items:center; gap:12px; min-height:40px; padding:0 15px; border:1px solid var(--text); border-radius:6px; background:var(--text); color:var(--bg); text-decoration:none; white-space:nowrap; transition:transform .2s ease,background .2s ease,border-color .2s ease; }
 .public-header .nav-hub:hover { transform:translateY(-1px); background:var(--accent); border-color:var(--accent); color:var(--accent-ink,var(--bg)); }
 .public-header .nav-hub span { margin:0; font-size:16px; }

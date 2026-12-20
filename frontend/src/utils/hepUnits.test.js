@@ -4,6 +4,10 @@ import {
   convertCrossSection,
   convertDecayWidth,
   DM_NUCLEAR_TARGETS,
+  CEVNS_NUCLEAR_TARGETS,
+  computeAxionHaloscope,
+  computeCevnsRecoil,
+  computeHelmFormFactor,
   computeInelasticDmRecoil,
   computeTwoBodyKinematics,
   convertEnergyScale,
@@ -194,5 +198,76 @@ describe('Elastic and inelastic dark matter nuclear recoil kinematics', () => {
     expect(blocked.vMinKmS).toBeGreaterThan(blocked.vMaxKmS)
     expect(blocked.statusId).toBe('blocked')
     expect(computeInelasticDmRecoil({ dmMassGeV: 0, targetMassGeV: 122, recoilKeV: 20 })).toBeNull()
+  })
+})
+
+describe('Wave 11 CEνNS recoil & Axion/Ultralight DM physics calculators', () => {
+  it('computes Helm nuclear form factor limits and monotonic suppression', () => {
+    expect(computeHelmFormFactor(0, 131)).toBe(1)
+    const lowQ = computeHelmFormFactor(0.005, 131)
+    const midQ = computeHelmFormFactor(0.04, 131)
+    expect(lowQ).toBeGreaterThan(0.95)
+    expect(midQ).toBeLessThan(lowQ)
+    expect(midQ).toBeGreaterThan(0)
+    expect(computeHelmFormFactor(-1, 131)).toBeNull()
+  })
+
+  it('computes SM CEνNS cross section and universal light Z′ enhancement on Xe-131 and Ar-40', () => {
+    expect(CEVNS_NUCLEAR_TARGETS.length).toBeGreaterThanOrEqual(4)
+    const relics = computeCevnsRecoil({
+      neutrinoEnergyMeV: 3.5,
+      targetId: 'Xe131',
+      recoilKeV: 0.1,
+      zPrimeMassMeV: 10,
+      zPrimeCoupling: 1e-5,
+    })
+    expect(relics).not.toBeNull()
+    expect(relics.allowed).toBe(true)
+    expect(relics.erMaxKeV).toBeCloseTo(0.2009, 3)
+    expect(relics.qW).toBeCloseTo(74.55, 1)
+    expect(relics.totalSmCm2).toBeGreaterThan(2e-40)
+    expect(relics.totalSmCm2).toBeLessThan(4e-40)
+    expect(relics.bsmRatio).toBeGreaterThan(2)
+
+    const coherentAr = computeCevnsRecoil({
+      neutrinoEnergyMeV: 30,
+      targetId: 'Ar40',
+      recoilKeV: 15,
+      zPrimeMassMeV: 50,
+      zPrimeCoupling: 0,
+    })
+    expect(coherentAr.allowed).toBe(true)
+    expect(coherentAr.erMaxKeV).toBeCloseTo(48.28, 1)
+    expect(coherentAr.totalSmCm2).toBeGreaterThan(1e-39)
+    expect(coherentAr.totalSmCm2).toBeLessThan(2.5e-39)
+    expect(coherentAr.bsmRatio).toBeCloseTo(1, 8)
+
+    const forbidden = computeCevnsRecoil({ neutrinoEnergyMeV: 3.5, targetId: 'Xe131', recoilKeV: 5 })
+    expect(forbidden.allowed).toBe(false)
+    expect(computeCevnsRecoil({ neutrinoEnergyMeV: 0 })).toBeNull()
+  })
+
+  it('computes Axion/ALP coherence scales, KSVZ/DFSZ couplings, and ADMX-matched Sikivie power', () => {
+    const admx = computeAxionHaloscope({
+      massEv: 2.81e-6,
+      localRhoGeVCm3: 0.45,
+      virialVelKmS: 220,
+      bFieldTesla: 7.6,
+      cavityVolL: 136,
+      cavityQ: 5e4,
+      formFactorC: 0.4,
+    })
+    expect(admx).not.toBeNull()
+    expect(admx.freqGHz).toBeCloseTo(0.6795, 3)
+    expect(admx.regimeId).toBe('cavity')
+    expect(admx.gKsvzGeVInv).toBeGreaterThan(admx.gDfszGeVInv)
+    expect(admx.powerDfszW).toBeGreaterThan(1.5e-23)
+    expect(admx.powerDfszW).toBeLessThan(3.0e-23)
+    expect(admx.powerKsvzW).toBeGreaterThan(1.0e-22)
+    expect(admx.powerKsvzW).toBeLessThan(2.0e-22)
+
+    const jwstIr = computeAxionHaloscope({ massEv: 0.2 })
+    expect(jwstIr.regimeId).toBe('optical')
+    expect(computeAxionHaloscope({ massEv: -1 })).toBeNull()
   })
 })

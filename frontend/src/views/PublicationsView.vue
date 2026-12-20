@@ -22,6 +22,8 @@ const { isEn, locale, t } = usePublicLocale()
 const filter = ref('all')
 const authorFilter = ref('all')
 const statusFilter = ref('all')
+const featuredOnly = ref(false)
+const viewMode = ref('detailed')
 const query = ref('')
 const selectedYear = ref('all')
 const sortOrder = ref('newest')
@@ -38,6 +40,7 @@ const yearSpan = computed(() => {
 
 const publishedCount = computed(() => publications.filter(p => p.status === 'published').length)
 const preprintCount = computed(() => publications.filter(p => p.status !== 'published').length)
+const featuredCount = computed(() => publications.filter(p => p.featured).length)
 
 const categoryTabs = computed(() => [
   { id: 'all', label: t('home.allPapers') },
@@ -84,6 +87,7 @@ const visiblePapers = computed(() => filterPublications(publications, {
   year: selectedYear.value,
   sort: sortOrder.value,
   status: statusFilter.value,
+  featuredOnly: featuredOnly.value,
 }))
 
 function categoryTagLabel(paper) {
@@ -144,9 +148,14 @@ function resetFilters() {
   filter.value = 'all'
   authorFilter.value = 'all'
   statusFilter.value = 'all'
+  featuredOnly.value = false
   query.value = ''
   selectedYear.value = 'all'
   sortOrder.value = 'newest'
+}
+
+function handleSelectJournal(journalName) {
+  query.value = journalName
 }
 
 function updateTitle() {
@@ -173,6 +182,7 @@ function syncPublicationsUrl() {
   if (authorFilter.value !== 'all') params.set('author', authorFilter.value)
   if (selectedYear.value !== 'all') params.set('year', String(selectedYear.value))
   if (statusFilter.value !== 'all') params.set('status', statusFilter.value)
+  if (featuredOnly.value) params.set('featured', '1')
   if (sortOrder.value !== 'newest') params.set('sort', sortOrder.value)
   if (query.value.trim()) params.set('q', query.value.trim())
   const qs = params.toString()
@@ -201,17 +211,19 @@ onMounted(() => {
     const authorParam = params.get('author')
     const yearParam = params.get('year')
     const statusParam = params.get('status')
+    const featuredParam = params.get('featured')
     const sortParam = params.get('sort')
     const qParam = params.get('q')
     if (catParam && validCategoryIds.has(catParam)) filter.value = catParam
     if (authorParam && validAuthorValues.has(authorParam)) authorFilter.value = authorParam
     if (yearParam && validYearValues.has(yearParam)) selectedYear.value = yearParam
     if (statusParam && validStatusValues.has(statusParam)) statusFilter.value = statusParam
+    if (featuredParam === '1' || featuredParam === 'true') featuredOnly.value = true
     if (sortParam && validSortValues.has(sortParam)) sortOrder.value = sortParam
     if (qParam) query.value = qParam
   }
 })
-watch([filter, authorFilter, selectedYear, statusFilter, sortOrder, query], syncPublicationsUrl)
+watch([filter, authorFilter, selectedYear, statusFilter, featuredOnly, sortOrder, query], syncPublicationsUrl)
 watch(locale, updateTitle)
 </script>
 
@@ -293,8 +305,10 @@ watch(locale, updateTitle)
       :categories="publicationCategories"
       :selected-year="selectedYear"
       :selected-category="filter"
+      :active-query="query"
       @select-year="selectedYear = $event"
       @select-category="filter = $event"
+      @select-journal="handleSelectJournal"
     />
 
     <section class="archive-controls" :aria-label="t('publicationsPage.categoryAria')">
@@ -345,6 +359,34 @@ watch(locale, updateTitle)
           >
             {{ item.label }}
           </button>
+          <button
+            type="button"
+            class="featured-toggle-btn"
+            :aria-pressed="featuredOnly"
+            :class="{ selected: featuredOnly }"
+            @click="featuredOnly = !featuredOnly"
+          >
+            {{ t('publicationsPage.featuredOnly') }} ({{ featuredCount }})
+          </button>
+        </div>
+
+        <div class="status-pills density-toggle" role="group" :aria-label="t('publicationsPage.viewModeAria')">
+          <button
+            type="button"
+            :aria-pressed="viewMode === 'detailed'"
+            :class="{ selected: viewMode === 'detailed' }"
+            @click="viewMode = 'detailed'"
+          >
+            {{ t('publicationsPage.viewDetailed') }}
+          </button>
+          <button
+            type="button"
+            :aria-pressed="viewMode === 'compact'"
+            :class="{ selected: viewMode === 'compact' }"
+            @click="viewMode = 'compact'"
+          >
+            {{ t('publicationsPage.viewCompact') }}
+          </button>
         </div>
 
         <label class="select-control">
@@ -372,7 +414,7 @@ watch(locale, updateTitle)
       <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
     </section>
 
-    <section class="paper-list" :aria-label="t('publicationsPage.heading')">
+    <section class="paper-list" :class="{ 'is-compact': viewMode === 'compact' }" :aria-label="t('publicationsPage.heading')">
       <article v-for="paper in visiblePapers" :key="paper.id" class="public-paper">
         <div class="paper-year">
           {{ paper.year }}
@@ -392,7 +434,7 @@ watch(locale, updateTitle)
             <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a>
           </h2>
           <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
-          <p v-if="isEn ? paper.summaryEn : paper.summary" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
+          <p v-if="viewMode !== 'compact' && (isEn ? paper.summaryEn : paper.summary)" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
           <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
           <a
             v-if="paper.doi"
@@ -838,5 +880,23 @@ watch(locale, updateTitle)
   .breadcrumb, .filters-panel, .paper-actions button, .stats-toggle, .page-footer { display: none !important; }
   .publications-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
   .public-paper { break-inside: avoid; border: 1px solid #ccc; background: #fff; }
+}
+
+.paper-list.is-compact .public-paper {
+  padding: 14px 18px;
+  gap: 14px;
+}
+
+.paper-list.is-compact .paper-content h2 {
+  font-size: 15.5px;
+  margin: 4px 0;
+}
+
+.paper-list.is-compact .paper-verification {
+  display: none;
+}
+
+.paper-list.is-compact .paper-actions {
+  margin-top: 6px;
 }
 </style>

@@ -2,16 +2,18 @@
 import { computed } from 'vue'
 import { publicationCategoryLabelsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
+import { extractJournalCounts } from '../utils/publications'
 
 const props = defineProps({
   publications: { type: Array, required: true },
   categories: { type: Array, required: true },
   selectedYear: { type: [String, Number], default: 'all' },
   selectedCategory: { type: String, default: 'all' },
+  activeQuery: { type: String, default: '' },
 })
 
-const emit = defineEmits(['select-year', 'select-category'])
-const { isEn } = usePublicLocale()
+const emit = defineEmits(['select-year', 'select-category', 'select-journal'])
+const { isEn, t } = usePublicLocale()
 
 const yearlyStats = computed(() => {
   const map = new Map()
@@ -51,6 +53,16 @@ function toggleYear(year) {
 function toggleCategory(categoryId) {
   const next = props.selectedCategory === categoryId ? 'all' : categoryId
   emit('select-category', next)
+}
+
+const topJournals = computed(() => extractJournalCounts(props.publications, 8))
+
+function isJournalActive(journalName) {
+  return String(props.activeQuery || '').trim().toLowerCase() === journalName.toLowerCase()
+}
+
+function toggleJournal(journalName) {
+  emit('select-journal', isJournalActive(journalName) ? '' : journalName)
 }
 </script>
 
@@ -137,6 +149,30 @@ function toggleCategory(categoryId) {
         </button>
       </div>
       <p class="chart-hint">{{ isEn ? 'Click a research area to filter publications.' : '点击研究方向条可一键筛选对应论文。' }}</p>
+    </div>
+
+    <div v-if="topJournals.length" class="chart-card journal-strip-card">
+      <div class="chart-head">
+        <div>
+          <span class="chart-eyebrow">TOP JOURNALS</span>
+          <h2>{{ t('publicationsPage.topJournals') }}</h2>
+        </div>
+        <p class="chart-hint">{{ t('publicationsPage.topJournalsHint') }}</p>
+      </div>
+      <div class="journal-pills" role="list">
+        <button
+          v-for="item in topJournals"
+          :key="item.journal"
+          type="button"
+          class="journal-pill"
+          :class="{ 'is-selected': isJournalActive(item.journal) }"
+          :aria-pressed="isJournalActive(item.journal)"
+          @click="toggleJournal(item.journal)"
+        >
+          <span>{{ item.journal }}</span>
+          <strong>{{ item.count }}</strong>
+        </button>
+      </div>
     </div>
   </section>
 </template>
@@ -356,5 +392,47 @@ function toggleCategory(categoryId) {
   .pub-charts {
     grid-template-columns: 1fr;
   }
+}
+
+.journal-strip-card {
+  grid-column: 1 / -1;
+}
+
+.journal-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.journal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.22));
+  background: var(--surface-alt, rgba(41, 65, 93, 0.04));
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.journal-pill strong {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--accent, #245787);
+}
+
+.journal-pill:hover,
+.journal-pill.is-selected {
+  border-color: var(--accent, #245787);
+  background: var(--accent, #245787);
+  color: #fff;
+}
+
+.journal-pill:hover strong,
+.journal-pill.is-selected strong {
+  color: #fff;
 }
 </style>

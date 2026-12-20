@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import {
   buildPhysicsReproductionPython,
+  sampleAxionCouplingCurve,
+  sampleCevnsSpectrum,
   sampleColliderSignificanceCurve,
   sampleDmRecoilCurve,
   sampleFoptGwSpectrum,
@@ -12,7 +14,7 @@ const props = defineProps({
   mode: {
     type: String,
     required: true,
-    validator: v => ['dm-recoil', 'fopt-gw', 'collider-za'].includes(v),
+    validator: v => ['dm-recoil', 'fopt-gw', 'collider-za', 'cevns-recoil', 'axion-dm'].includes(v),
   },
   params: {
     type: Object,
@@ -42,8 +44,10 @@ const plotH = computed(() => H.value - PAD.value.t - PAD.value.b)
 const dmData = computed(() => (props.mode === 'dm-recoil' ? sampleDmRecoilCurve(props.params) : null))
 const gwData = computed(() => (props.mode === 'fopt-gw' ? sampleFoptGwSpectrum(props.params) : null))
 const colData = computed(() => (props.mode === 'collider-za' ? sampleColliderSignificanceCurve(props.params) : null))
+const cevnsData = computed(() => (props.mode === 'cevns-recoil' ? sampleCevnsSpectrum(props.params) : null))
+const axionData = computed(() => (props.mode === 'axion-dm' ? sampleAxionCouplingCurve(props.params) : null))
 
-const activeData = computed(() => dmData.value || gwData.value || colData.value)
+const activeData = computed(() => dmData.value || gwData.value || colData.value || cevnsData.value || axionData.value)
 
 function sx(x, xMin, xMax) {
   const frac = (x - xMin) / Math.max(1e-12, xMax - xMin)
@@ -134,12 +138,68 @@ const colPaths = computed(() => {
   }
 })
 
+const cevnsPaths = computed(() => {
+  const d = cevnsData.value
+  if (!d) return null
+  const smCurve = toPath(d.smPoints, d.xMin, d.xMax, d.yMin, d.yMax)
+  const bsmCurve = toPath(d.bsmPoints, d.xMin, d.xMax, d.yMin, d.yMax)
+  const xTicks = [0, 0.25, 0.5, 0.75, 1].map(f => Number((d.xMax * f).toPrecision(3)))
+  const yTicks = []
+  for (let y = Math.ceil(d.yMin); y <= Math.floor(d.yMax); y += 1) yTicks.push(y)
+  const curPt = d.hasBsm ? d.currentBsm : d.currentSm
+  return {
+    smCurve,
+    bsmCurve,
+    curX: curPt ? sx(curPt.x, d.xMin, d.xMax) : null,
+    curY: curPt ? sy(curPt.y, d.yMin, d.yMax) : null,
+    xTicks,
+    yTicks,
+  }
+})
+
+const axionPaths = computed(() => {
+  const d = axionData.value
+  if (!d) return null
+  const ksvzCurve = toPath(d.ksvzPoints, d.xMin, d.xMax, d.yMin, d.yMax)
+  const dfszCurve = toPath(d.dfszPoints, d.xMin, d.xMax, d.yMin, d.yMax)
+  let bandPath = ''
+  if (d.ksvzPoints.length >= 2 && d.dfszPoints.length === d.ksvzPoints.length) {
+    const upper = d.ksvzPoints.map((pt, i) => `${i === 0 ? 'M' : 'L'}${sx(pt.x, d.xMin, d.xMax).toFixed(1)},${sy(pt.y, d.yMin, d.yMax).toFixed(1)}`).join(' ')
+    const lower = [...d.dfszPoints].reverse().map(pt => `L${sx(pt.x, d.xMin, d.xMax).toFixed(1)},${sy(pt.y, d.yMin, d.yMax).toFixed(1)}`).join(' ')
+    bandPath = `${upper} ${lower} Z`
+  }
+  const bands = d.bands.map(b => {
+    const x1 = sx(Math.log10(b.mMinEv), d.xMin, d.xMax)
+    const x2 = sx(Math.log10(b.mMaxEv), d.xMin, d.xMax)
+    return { ...b, x1, width: Math.max(4, x2 - x1), cx: (x1 + x2) / 2 }
+  })
+  const xTicks = [-11, -9, -7, -5, -3, -1]
+  const yTicks = [-22, -18, -14, -10]
+  return {
+    ksvzCurve,
+    dfszCurve,
+    bandPath,
+    bands,
+    curX: sx(d.currentKsvz.x, d.xMin, d.xMax),
+    curY: sy(d.currentKsvz.y, d.yMin, d.yMax),
+    curDfszY: sy(d.currentDfsz.y, d.yMin, d.yMax),
+    xTicks,
+    yTicks,
+  }
+})
+
 const plotHeading = computed(() => {
   if (props.mode === 'dm-recoil') {
     return isEn.value ? 'Live Recoil Window: v_min(E_R) vs. Galactic Escape Cutoff' : '实时反冲窗口曲线：v_min(E_R) 与银河系逃逸速度截断'
   }
   if (props.mode === 'fopt-gw') {
     return isEn.value ? 'Normalized Sound-Wave GW Spectral Template & Detector Bands' : '相变声波引力波归一化频谱模板与多波段探测器窗口'
+  }
+  if (props.mode === 'cevns-recoil') {
+    return isEn.value ? 'CEνNS Recoil Spectrum dσ/dE_R (SM vs. Light Vector Z′)' : 'CEνNS 核反冲微分截面谱 dσ/dE_R（标准模型 vs 轻矢量媒介 Z′）'
+  }
+  if (props.mode === 'axion-dm') {
+    return isEn.value ? 'QCD Axion Coupling Band |g_{aγγ}| vs. Mass & Haloscope Regimes' : 'QCD 轴子光子耦合带 |g_{aγγ}| 与多波段探测窗口'
   }
   return isEn.value ? 'Asimov Discovery Reach Z_A(L) & Systematic Saturation' : '对撞机 Asimov 显著性 Z_A(L) 随积分亮度演进与系统误差饱和'
 })
@@ -155,7 +215,7 @@ function onPointerMove(e) {
     hoverInfo.value = null
     return
   }
-  const pts = props.mode === 'collider-za' ? d.systPoints : d.points
+  const pts = props.mode === 'collider-za' ? d.systPoints : props.mode === 'cevns-recoil' ? (d.hasBsm ? d.bsmPoints : d.smPoints) : props.mode === 'axion-dm' ? d.ksvzPoints : d.points
   const idx = Math.min(pts.length - 1, Math.max(0, Math.round(frac * (pts.length - 1))))
   const pt = pts[idx]
   if (!pt) return
@@ -164,6 +224,11 @@ function onPointerMove(e) {
     label = `E_R = ${pt.x.toFixed(1)} keV · v_min = ${pt.y.toFixed(1)} km/s`
   } else if (props.mode === 'fopt-gw') {
     label = `f = ${formatSci(pt.fHz)} Hz · S_sw = ${formatSci(pt.shape)}`
+  } else if (props.mode === 'cevns-recoil') {
+    const smPt = d.smPoints[idx]
+    label = `E_R = ${formatSci(pt.x)} keV · dσ/dE_R = ${formatSci(pt.val)} cm²/keV${d.hasBsm && smPt ? ` (SM ${formatSci(smPt.val)})` : ''}`
+  } else if (props.mode === 'axion-dm') {
+    label = `m_a = ${formatSci(pt.massEv)} eV · ν_a = ${formatSci(pt.freqHz)} Hz · |g_KSVZ| = ${formatSci(pt.gKsvz)} GeV⁻¹`
   } else {
     const statPt = d.statPoints[idx]
     label = `L = ${pt.x.toFixed(0)} fb⁻¹ · Z_syst = ${pt.y.toFixed(2)}σ${statPt ? ` (stat ${statPt.y.toFixed(2)}σ)` : ''}`
@@ -239,6 +304,12 @@ async function copyPython() {
         </p>
         <p v-else-if="mode === 'collider-za' && colData" class="hep-plot-readout">
           {{ isEn ? 'Move pointer across curve to inspect Z_A(L)' : '移动鼠标可读取任意积分亮度对应的 Z_A 显著性' }}
+        </p>
+        <p v-else-if="mode === 'cevns-recoil' && cevnsData" class="hep-plot-readout">
+          E_R,max = {{ formatSci(cevnsData.summary.erMaxKeV) }} keV · σ_SM = {{ formatSci(cevnsData.summary.totalSmCm2) }} cm² · {{ isEn ? cevnsData.summary.regimeLabelEn : cevnsData.summary.regimeLabelZh }}
+        </p>
+        <p v-else-if="mode === 'axion-dm' && axionData" class="hep-plot-readout">
+          ν_a = {{ formatSci(axionData.summary.freqHz) }} Hz · τ_coh = {{ formatSci(axionData.summary.coherenceTimeS) }} s · {{ isEn ? axionData.summary.regimeLabelEn : axionData.summary.regimeLabelZh }}
         </p>
       </div>
       <div class="hep-plot-actions">
@@ -316,6 +387,47 @@ async function copyPython() {
         <text v-for="yt in colPaths.yTicks" :key="'ty'+yt" class="tick-text" :x="PAD.l - 7" :y="sy(yt, colData.yMin, colData.yMax) + 4" text-anchor="end">{{ yt }}σ</text>
         <text class="axis-title" :x="PAD.l + plotW / 2" :y="H - 6" text-anchor="middle">{{ isEn ? 'Integrated Luminosity L (fb⁻¹)' : '积分亮度 L (fb⁻¹)' }}</text>
         <text class="axis-title" :x="14" :y="PAD.t + plotH / 2" text-anchor="middle" :transform="`rotate(-90 14 ${PAD.t + plotH / 2})`">Asimov Z_A (σ)</text>
+      </template>
+
+      <!-- CEVNS SPECTRUM MODE -->
+      <template v-else-if="mode === 'cevns-recoil' && cevnsPaths && cevnsData">
+        <g class="grid-group">
+          <line v-for="yt in cevnsPaths.yTicks" :key="'gy'+yt" class="grid-ref" :x1="PAD.l" :x2="W - PAD.r" :y1="sy(yt, cevnsData.yMin, cevnsData.yMax)" :y2="sy(yt, cevnsData.yMin, cevnsData.yMax)" stroke-dasharray="2 4" />
+        </g>
+        <path :d="cevnsPaths.smCurve" :class="cevnsData.hasBsm ? 'curve-dashed' : 'curve-primary'" fill="none" :stroke-dasharray="cevnsData.hasBsm ? '5 4' : undefined" />
+        <path v-if="cevnsData.hasBsm" :d="cevnsPaths.bsmCurve" class="curve-primary" fill="none" />
+        <circle v-if="cevnsPaths.curX !== null" :cx="cevnsPaths.curX" :cy="cevnsPaths.curY" r="5" class="point-current" />
+        <!-- Axes -->
+        <line class="axis-line" :x1="PAD.l" :x2="W - PAD.r" :y1="H - PAD.b" :y2="H - PAD.b" />
+        <line class="axis-line" :x1="PAD.l" :x2="PAD.l" :y1="PAD.t" :y2="H - PAD.b" />
+        <text v-for="xt in cevnsPaths.xTicks" :key="'tx'+xt" class="tick-text" :x="sx(xt, cevnsData.xMin, cevnsData.xMax)" :y="H - PAD.b + 15" text-anchor="middle">{{ xt }}</text>
+        <text v-for="yt in cevnsPaths.yTicks" :key="'ty'+yt" class="tick-text" :x="PAD.l - 7" :y="sy(yt, cevnsData.yMin, cevnsData.yMax) + 4" text-anchor="end">10^{{ yt }}</text>
+        <text class="axis-title" :x="PAD.l + plotW / 2" :y="H - 6" text-anchor="middle">{{ isEn ? 'Nuclear Recoil Energy E_R (keV)' : '核反冲能量 E_R (keV)' }}</text>
+        <text class="axis-title" :x="14" :y="PAD.t + plotH / 2" text-anchor="middle" :transform="`rotate(-90 14 ${PAD.t + plotH / 2})`">dσ/dE_R (cm²/keV)</text>
+      </template>
+
+      <!-- AXION / ULTRALIGHT DM COUPLING BAND MODE -->
+      <template v-else-if="mode === 'axion-dm' && axionPaths && axionData">
+        <g v-for="b in axionPaths.bands" :key="b.id">
+          <rect :x="b.x1" :y="PAD.t" :width="b.width" :height="plotH" :fill="b.color" fill-opacity="0.11" />
+          <text class="band-label" :x="b.cx" :y="PAD.t + 13" text-anchor="middle" :fill="b.color">{{ isEn ? b.labelEn : b.labelZh }}</text>
+        </g>
+        <g class="grid-group">
+          <line v-for="yt in axionPaths.yTicks" :key="'gy'+yt" class="grid-ref" :x1="PAD.l" :x2="W - PAD.r" :y1="sy(yt, axionData.yMin, axionData.yMax)" :y2="sy(yt, axionData.yMin, axionData.yMax)" stroke-dasharray="2 4" />
+        </g>
+        <path v-if="axionPaths.bandPath" :d="axionPaths.bandPath" class="dm-window-fill" />
+        <path :d="axionPaths.dfszCurve" class="curve-dashed" fill="none" stroke-dasharray="5 4" />
+        <path :d="axionPaths.ksvzCurve" class="curve-primary" fill="none" />
+        <line class="peak-guide" :x1="axionPaths.curX" :x2="axionPaths.curX" :y1="axionPaths.curY" :y2="H - PAD.b" stroke-dasharray="4 3" />
+        <circle :cx="axionPaths.curX" :cy="axionPaths.curY" r="5" class="point-current" />
+        <circle :cx="axionPaths.curX" :cy="axionPaths.curDfszY" r="3.5" class="point-secondary" />
+        <!-- Axes -->
+        <line class="axis-line" :x1="PAD.l" :x2="W - PAD.r" :y1="H - PAD.b" :y2="H - PAD.b" />
+        <line class="axis-line" :x1="PAD.l" :x2="PAD.l" :y1="PAD.t" :y2="H - PAD.b" />
+        <text v-for="xt in axionPaths.xTicks" :key="'tx'+xt" class="tick-text" :x="sx(xt, axionData.xMin, axionData.xMax)" :y="H - PAD.b + 15" text-anchor="middle">10^{{ xt }}</text>
+        <text v-for="yt in axionPaths.yTicks" :key="'ty'+yt" class="tick-text" :x="PAD.l - 7" :y="sy(yt, axionData.yMin, axionData.yMax) + 4" text-anchor="end">10^{{ yt }}</text>
+        <text class="axis-title" :x="PAD.l + plotW / 2" :y="H - 6" text-anchor="middle">{{ isEn ? 'Axion Mass m_a (eV)' : '轴子质量 m_a (eV)' }}</text>
+        <text class="axis-title" :x="14" :y="PAD.t + plotH / 2" text-anchor="middle" :transform="`rotate(-90 14 ${PAD.t + plotH / 2})`">|g_{aγγ}| (GeV⁻¹)</text>
       </template>
 
       <!-- Live hover crosshair -->

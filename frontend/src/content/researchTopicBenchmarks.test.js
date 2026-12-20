@@ -6,7 +6,7 @@ import { learningTopics } from './learning'
 
 describe('researchTopicBenchmarks', () => {
   const validTrackIds = new Set(researchProjectTracks.map(t => t.id))
-  const validTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'arxiv'])
+  const validTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv'])
   const validLearningIds = new Set(learningTopics.map(t => t.id))
 
   it('covers all five public research directions with 4 facilities and 4 glossary terms each', () => {

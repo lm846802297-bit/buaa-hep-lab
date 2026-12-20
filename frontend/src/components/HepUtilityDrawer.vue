@@ -3,7 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getFocusableElements, trapDialogTabKey } from '../utils/focusTrap'
 import HepPhysicsPlot from './HepPhysicsPlot.vue'
 import {
+  CEVNS_NUCLEAR_TARGETS,
   DM_NUCLEAR_TARGETS,
+  computeAxionHaloscope,
+  computeCevnsRecoil,
   computeInelasticDmRecoil,
   computeTwoBodyKinematics,
   convertCrossSection,
@@ -15,7 +18,7 @@ import {
   parseArxivInput,
 } from '../utils/hepUnits'
 
-const VALID_TABS = new Set(['units', 'kinematics', 'gw', 'collider', 'arxiv'])
+const VALID_TABS = new Set(['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv'])
 
 const isOpen = ref(false)
 const activeTab = ref('units')
@@ -106,6 +109,38 @@ const colliderPresets = [
   { label: '低本底 LLP', sig: '0.04', bkg: '0.02', lumi: '300', eff: '0.80', syst: '0' },
 ]
 
+// 4b. CEνNS nuclear recoil state
+const cevnsEnuMeV = ref('3.5')
+const cevnsTargetId = ref('Xe131')
+const cevnsErKeV = ref('0.1')
+const cevnsMzpMeV = ref('10')
+const cevnsGzp = ref('1e-5')
+const cevnsResult = computed(() => computeCevnsRecoil({
+  neutrinoEnergyMeV: cevnsEnuMeV.value,
+  targetId: cevnsTargetId.value,
+  recoilKeV: cevnsErKeV.value,
+  zPrimeMassMeV: cevnsMzpMeV.value,
+  zPrimeCoupling: cevnsGzp.value,
+}))
+
+// 4c. Axion / Ultralight DM coherence state
+const axionMassEv = ref('1e-5')
+const axionRho = ref('0.45')
+const axionVelKmS = ref('220')
+const axionBFieldT = ref('8')
+const axionVolL = ref('100')
+const axionCavityQ = ref('1e5')
+const axionFormC = ref('0.5')
+const axionResult = computed(() => computeAxionHaloscope({
+  massEv: axionMassEv.value,
+  localRhoGeVCm3: axionRho.value,
+  virialVelKmS: axionVelKmS.value,
+  bFieldTesla: axionBFieldT.value,
+  cavityVolL: axionVolL.value,
+  cavityQ: axionCavityQ.value,
+  formFactorC: axionFormC.value,
+}))
+
 // 5. arXiv quick helper state
 const arxivInput = ref('2506.10673')
 const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
@@ -184,6 +219,25 @@ function buildActiveSummaryMarkdown() {
       `- 显著性: Z_A(stat) = ${Number.isFinite(r.zAsimov) ? formatSci(r.zAsimov) : '∞'} σ | Z_A(stat+syst) = ${Number.isFinite(r.zAsimovSyst) ? formatSci(r.zAsimovSyst) : '∞'} σ (${r.tierLabelZh})`,
     ].join('\n')
   }
+  if (activeTab.value === 'cevns' && cevnsResult.value) {
+    const r = cevnsResult.value
+    return [
+      '### CEνNS 核反冲与轻矢量媒介 Z′ 计算',
+      `- 靶核: ${r.target.name}, E_ν = ${cevnsEnuMeV.value} MeV, E_R = ${cevnsErKeV.value} keV (E_R,max = ${formatSci(r.erMaxKeV)} keV)`,
+      `- 媒介参数: m_Z′ = ${cevnsMzpMeV.value} MeV, g_Z′ = ${cevnsGzp.value}`,
+      `- 截面: dσ/dE_R(SM) = ${formatSci(r.dsdErSmCm2KeV)} cm²/keV | SM+Z′ = ${formatSci(r.dsdErBsmCm2KeV)} cm²/keV (×${r.bsmRatio.toFixed(2)})`,
+      `- 总截面: σ_SM = ${formatSci(r.totalSmCm2)} cm² | σ_BSM = ${formatSci(r.totalBsmCm2)} cm² (${r.regimeLabelZh})`,
+    ].join('\n')
+  }
+  if (activeTab.value === 'axion' && axionResult.value) {
+    const r = axionResult.value
+    return [
+      '### 轴子 / 超轻暗物质相干尺度与 Haloscope 功率',
+      `- 输入: m_a = ${axionMassEv.value} eV, ρ_DM = ${axionRho.value} GeV/cm³, B = ${axionBFieldT.value} T, V = ${axionVolL.value} L, Q_L = ${axionCavityQ.value}`,
+      `- 波状尺度: ν_a = ${formatSci(r.freqHz)} Hz (${formatSci(r.freqGHz)} GHz), λ_dB = ${formatSci(r.deBroglieWaveM)} m, τ_coh = ${formatSci(r.coherenceTimeS)} s`,
+      `- 耦合与功率: |g_KSVZ| = ${formatSci(r.gKsvzGeVInv)} GeV⁻¹, P_KSVZ = ${formatSci(r.powerKsvzW)} W | P_DFSZ = ${formatSci(r.powerDfszW)} W`,
+    ].join('\n')
+  }
   return ''
 }
 
@@ -249,6 +303,8 @@ onBeforeUnmount(() => {
           <button type="button" role="tab" :aria-selected="activeTab === 'kinematics'" :class="{ active: activeTab === 'kinematics' }" @click="activeTab = 'kinematics'">运动学与反冲</button>
           <button type="button" role="tab" :aria-selected="activeTab === 'gw'" :class="{ active: activeTab === 'gw' }" @click="activeTab = 'gw'">相变引力波</button>
           <button type="button" role="tab" :aria-selected="activeTab === 'collider'" :class="{ active: activeTab === 'collider' }" @click="activeTab = 'collider'">对撞机 Z_A</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'cevns'" :class="{ active: activeTab === 'cevns' }" @click="activeTab = 'cevns'">CEνNS</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'axion'" :class="{ active: activeTab === 'axion' }" @click="activeTab = 'axion'">轴子/超轻DM</button>
           <button type="button" role="tab" :aria-selected="activeTab === 'arxiv'" :class="{ active: activeTab === 'arxiv' }" @click="activeTab = 'arxiv'">arXiv 速查</button>
         </div>
 
@@ -465,6 +521,86 @@ onBeforeUnmount(() => {
             <p v-else class="hint-text">请输入合法截面、亮度与效率参数。</p>
           </section>
 
+          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+            {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
+          </button>
+        </div>
+
+        <div v-else-if="activeTab === 'cevns'" class="drawer-body">
+          <section class="calc-card">
+            <h3>CEνNS 核反冲与轻矢量媒介 Z′</h3>
+            <div class="input-grid">
+              <label>E_ν (MeV)<input v-model="cevnsEnuMeV" type="text" inputmode="decimal" /></label>
+              <label>靶核
+                <select v-model="cevnsTargetId">
+                  <option v-for="tgt in CEVNS_NUCLEAR_TARGETS" :key="tgt.id" :value="tgt.id">{{ tgt.name }}</option>
+                </select>
+              </label>
+              <label>E_R (keV)<input v-model="cevnsErKeV" type="text" inputmode="decimal" /></label>
+              <label>m_Z′ (MeV)<input v-model="cevnsMzpMeV" type="text" inputmode="decimal" /></label>
+              <label>g_Z′<input v-model="cevnsGzp" type="text" inputmode="decimal" /></label>
+            </div>
+            <template v-if="cevnsResult">
+              <dl class="result-grid">
+                <div><dt>E_R,max</dt><dd>{{ formatSci(cevnsResult.erMaxKeV) }} keV</dd></div>
+                <div><dt>Q_W / F²</dt><dd>{{ cevnsResult.qW.toFixed(1) }} · {{ cevnsResult.formFactorSq.toFixed(3) }}</dd></div>
+                <div><dt>dσ/dE_R (SM)</dt><dd>{{ cevnsResult.allowed ? `${formatSci(cevnsResult.dsdErSmCm2KeV)}` : '—' }}</dd></div>
+                <div><dt>SM+Z′ 增强</dt><dd>{{ cevnsResult.allowed ? `×${cevnsResult.bsmRatio.toFixed(2)}` : '禁戒' }}</dd></div>
+              </dl>
+              <HepPhysicsPlot
+                mode="cevns-recoil"
+                locale="zh"
+                compact
+                :params="{
+                  neutrinoEnergyMeV: cevnsEnuMeV,
+                  targetId: cevnsTargetId,
+                  recoilKeV: cevnsErKeV,
+                  zPrimeMassMeV: cevnsMzpMeV,
+                  zPrimeCoupling: cevnsGzp,
+                }"
+              />
+            </template>
+            <p v-else class="hint-text">请输入合法 CEνNS 参数。</p>
+          </section>
+          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+            {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
+          </button>
+        </div>
+
+        <div v-else-if="activeTab === 'axion'" class="drawer-body">
+          <section class="calc-card">
+            <h3>轴子 / 超轻暗物质相干与 Haloscope</h3>
+            <div class="input-grid">
+              <label>m_a (eV)<input v-model="axionMassEv" type="text" inputmode="decimal" /></label>
+              <label>ρ_DM (GeV/cm³)<input v-model="axionRho" type="text" inputmode="decimal" /></label>
+              <label>B₀ (T)<input v-model="axionBFieldT" type="text" inputmode="decimal" /></label>
+              <label>V (L)<input v-model="axionVolL" type="text" inputmode="decimal" /></label>
+              <label>Q_L<input v-model="axionCavityQ" type="text" inputmode="decimal" /></label>
+            </div>
+            <template v-if="axionResult">
+              <dl class="result-grid">
+                <div><dt>ν_a</dt><dd>{{ formatSci(axionResult.freqHz) }} Hz</dd></div>
+                <div><dt>λ_dB / τ_coh</dt><dd>{{ formatSci(axionResult.deBroglieWaveM) }} m · {{ formatSci(axionResult.coherenceTimeS) }} s</dd></div>
+                <div><dt>|g_KSVZ|</dt><dd>{{ formatSci(axionResult.gKsvzGeVInv) }} GeV⁻¹</dd></div>
+                <div><dt>P_KSVZ</dt><dd>{{ formatSci(axionResult.powerKsvzW) }} W</dd></div>
+              </dl>
+              <HepPhysicsPlot
+                mode="axion-dm"
+                locale="zh"
+                compact
+                :params="{
+                  massEv: axionMassEv,
+                  localRhoGeVCm3: axionRho,
+                  virialVelKmS: axionVelKmS,
+                  bFieldTesla: axionBFieldT,
+                  cavityVolL: axionVolL,
+                  cavityQ: axionCavityQ,
+                  formFactorC: axionFormC,
+                }"
+              />
+            </template>
+            <p v-else class="hint-text">请输入合法轴子与腔体参数。</p>
+          </section>
           <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>

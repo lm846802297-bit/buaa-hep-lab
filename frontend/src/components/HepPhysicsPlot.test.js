@@ -47,4 +47,23 @@ describe('HepPhysicsPlot.vue', () => {
     expect(html).toContain('hep-plot-shell compact')
     expect(html).toContain('5σ')
   })
+  it('renders cevns-recoil and axion-dm SVG plots cleanly', async () => {
+    const htmlCevns = await renderPlot({
+      mode: 'cevns-recoil',
+      locale: 'zh',
+      params: { neutrinoEnergyMeV: 3.5, targetId: 'Xe131', recoilKeV: 0.1, zPrimeMassMeV: 10, zPrimeCoupling: 1e-5 },
+    })
+    expect(htmlCevns).toContain('<svg')
+    expect(htmlCevns).toContain('CEνNS')
+
+    const htmlAxion = await renderPlot({
+      mode: 'axion-dm',
+      locale: 'en',
+      params: { massEv: 1e-5, localRhoGeVCm3: 0.45, bFieldTesla: 8 },
+    })
+    expect(htmlAxion).toContain('<svg')
+    expect(htmlAxion).toContain('Cavity (GHz)')
+    expect(htmlAxion).toContain('Axion Mass')
+  })
 })
+

@@ -27,6 +27,8 @@ describe('ToolsView (/tools)', () => {
     expect(htmlZh).toContain('运动学与暗物质反冲')
     expect(htmlZh).toContain('相变引力波峰频')
     expect(htmlZh).toContain('对撞机显著性 Z_A')
+    expect(htmlZh).toContain('CEνNS 与轻 Z′ 媒介')
+    expect(htmlZh).toContain('轴子 / 超轻暗物质')
 
     setLocale('en')
     const htmlEn = await mountSsr()
@@ -36,6 +38,8 @@ describe('ToolsView (/tools)', () => {
     expect(htmlEn).toContain('Kinematics &amp; DM Recoil')
     expect(htmlEn).toContain('Phase-Transition GW')
     expect(htmlEn).toContain('Collider Significance')
+    expect(htmlEn).toContain('CEνNS &amp; Light Z′')
+    expect(htmlEn).toContain('Axion / Ultralight DM')
     setLocale('zh')
   })
 })

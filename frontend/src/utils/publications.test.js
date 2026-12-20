@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterPublications, matchesAuthorFilter, publicationBibtex, publicationRis, citationText } from './publications'
+import { extractJournalCounts, filterPublications, matchesAuthorFilter, publicationBibtex, publicationRis, citationText } from './publications'
 import { publications, featuredPublications, publicationCategories, directions } from '../content/lab'
 import { DEMO_ARXIV_PAPERS, DEMO_BASE_DATE_STR, DEMO_BOOKS, DEMO_LIBRARY_PAPERS, DEMO_PAPER_CATALOG, DEMO_RESOURCES_CATEGORIES, DEMO_SEMINARS } from '../mock/demoData'
 
@@ -128,4 +128,16 @@ describe('Wave 6 bibliography filtering and RIS export', () => {
     expect(ris).toContain('N1  - arXiv:')
     expect(ris).toContain('ER  -')
   })
+  it('supports featuredOnly filtering and top journal extraction', () => {
+    const featured = filterPublications(publications, { featuredOnly: true })
+    expect(featured.length).toBe(29)
+    expect(featured.every(p => p.featured)).toBe(true)
+
+    const journals = extractJournalCounts(publications, 6)
+    expect(journals.length).toBe(6)
+    expect(journals[0].journal).toBe('Phys.Rev.D')
+    expect(journals[0].count).toBeGreaterThanOrEqual(30)
+    expect(journals[1].journal).toBe('JHEP')
+  })
 })
+

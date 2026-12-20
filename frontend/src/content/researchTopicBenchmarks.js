@@ -88,7 +88,7 @@ export const researchTopicBenchmarks = {
 
   neutrino: {
     guideTrackId: 'collider-llp-search',
-    toolsTab: 'units',
+    toolsTab: 'cevns',
     learningTopicId: 'bsm-consistency',
     experiments: [
       {
@@ -334,7 +334,7 @@ export const researchTopicBenchmarks = {
 
   precision: {
     guideTrackId: 'dm-direct-detection',
-    toolsTab: 'units',
+    toolsTab: 'axion',
     learningTopicId: 'eft',
     experiments: [
       {

@@ -10,13 +10,14 @@ export function matchesAuthorFilter(paper, author = 'all') {
   return names.some(name => name.includes(target))
 }
 
-export function filterPublications(papers, { category = 'all', author = 'all', query = '', year = 'all', status = 'all', sort = 'newest' } = {}) {
+export function filterPublications(papers, { category = 'all', author = 'all', query = '', year = 'all', status = 'all', featuredOnly = false, sort = 'newest' } = {}) {
   const term = query.trim().toLowerCase()
   return papers.filter(paper =>
     (category === 'all' || (paper.categories || [paper.category]).includes(category)) &&
     matchesAuthorFilter(paper, author) &&
     (year === 'all' || String(paper.year) === String(year)) &&
     (status === 'all' || paper.status === status) &&
+    (!featuredOnly || Boolean(paper.featured)) &&
     [
       paper.title,
       ...(paper.authors || []),
@@ -80,4 +81,23 @@ export function singlePublicationRis(paper) {
 
 export function publicationRis(papers) {
   return papers.map(singlePublicationRis).join('\r\n\r\n') + (papers.length ? '\r\n' : '')
+}
+
+/**
+ * Extract normalized top journal counts from published records (e.g. "Phys.Rev.D", "JHEP").
+ */
+export function extractJournalCounts(papers, limit = 8) {
+  const counts = new Map()
+  for (const paper of papers || []) {
+    const raw = String(paper.journal || '').trim()
+    if (!raw || paper.status !== 'published') continue
+    const match = raw.match(/^([A-Za-z][A-Za-z.\s-]*?)(?:\s+\d|\s+\(|$)/)
+    const name = (match ? match[1] : raw).trim().replace(/,$/, '')
+    if (!name) continue
+    counts.set(name, (counts.get(name) || 0) + 1)
+  }
+  return [...counts.entries()]
+    .map(([journal, count]) => ({ journal, count }))
+    .sort((a, b) => b.count - a.count || a.journal.localeCompare(b.journal))
+    .slice(0, limit)
 }
