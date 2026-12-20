@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, sanitizeAttachmentJson } from '../utils/params';
+import { parsePositiveIntId, readOptionalString, sanitizeAttachmentJson } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 
@@ -7,9 +7,9 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
 
-let tableEnsured = false;
-async function ensureNoticesTable(db: any) {
-  if (tableEnsured) return;
+const noticesTableEnsuredDbs = new WeakSet<D1Database>();
+async function ensureNoticesTable(db: D1Database) {
+  if (noticesTableEnsuredDbs.has(db)) return;
   try {
     await db.prepare(`
       CREATE TABLE IF NOT EXISTS notices (
@@ -35,15 +35,15 @@ async function ensureNoticesTable(db: any) {
     try {
       await db.prepare("ALTER TABLE notices ADD COLUMN attachments TEXT DEFAULT '[]'").run();
     } catch {}
-    tableEnsured = true;
+    noticesTableEnsuredDbs.add(db);
   } catch (e) {
     console.warn('ensureNoticesTable warning:', e);
   }
 }
 
-let ratingsTableEnsured = false;
-async function ensureNoticeRatingsTable(db: any) {
-  if (ratingsTableEnsured) return;
+const noticeRatingsTableEnsuredDbs = new WeakSet<D1Database>();
+async function ensureNoticeRatingsTable(db: D1Database) {
+  if (noticeRatingsTableEnsuredDbs.has(db)) return;
   try {
     await db.prepare(`
       CREATE TABLE IF NOT EXISTS notice_ratings (
@@ -57,7 +57,7 @@ async function ensureNoticeRatingsTable(db: any) {
       )
     `).run();
     await db.prepare('CREATE INDEX IF NOT EXISTS idx_notice_ratings_notice_id ON notice_ratings(notice_id)').run();
-    ratingsTableEnsured = true;
+    noticeRatingsTableEnsuredDbs.add(db);
   } catch (e) {
     console.warn('ensureNoticeRatingsTable warning:', e);
   }
@@ -285,6 +285,7 @@ app.get('/:id', async (c) => {
  * 评价通知（超满意、中立、不满意，支持取消）
  */
 app.post('/:id/rate', async (c) => {
+  await ensureNoticesTable(c.env.DB);
   await ensureNoticeRatingsTable(c.env.DB);
   const user = c.get('user');
   const noticeId = parsePositiveIntId(c.req.param('id'));
@@ -293,10 +294,15 @@ app.post('/:id/rate', async (c) => {
   }
 
   const body = await c.req.json().catch(() => ({}));
-  const rating = (body.rating || '').trim();
+  const rating = readOptionalString(body.rating);
   const allowed = ['super-happy', 'neutral', 'super-sad'];
   if (!allowed.includes(rating)) {
     return c.json({ detail: '无效的评价类型' }, 400);
+  }
+
+  const targetNotice = await c.env.DB.prepare('SELECT id FROM notices WHERE id = ?').bind(noticeId).first();
+  if (!targetNotice) {
+    return c.json({ detail: '通知不存在或已被删除' }, 404);
   }
 
   const existing = await c.env.DB.prepare(
@@ -356,18 +362,18 @@ app.post('', async (c) => {
   ) {
     return c.json({ detail: '通知标题与内容必须为字符串' }, 400);
   }
-  const title = (body.title || '').trim();
-  const content = (body.content || '').trim();
-  const category = String(body.category || 'general').trim();
-  const importance = String(body.importance || 'normal').trim();
+  const title = readOptionalString(body.title);
+  const content = readOptionalString(body.content);
+  const category = readOptionalString(body.category, 'general') || 'general';
+  const importance = readOptionalString(body.importance, 'normal') || 'normal';
   const { startDate, endDate } = sanitizeNoticeDates(body.start_date, body.end_date);
   const attachments = sanitizeAttachmentJson(body.attachments);
   if (attachments === null) {
     return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
-  const sourceEmailUid = (body.source_email_uid || '').trim();
-  const sourceEmailSubject = (body.source_email_subject || '').trim();
-  const sourceEmailSender = (body.source_email_sender || '').trim();
+  const sourceEmailUid = readOptionalString(body.source_email_uid);
+  const sourceEmailSubject = readOptionalString(body.source_email_subject);
+  const sourceEmailSender = readOptionalString(body.source_email_sender);
 
   if (!title) {
     return c.json({ detail: '通知标题/简短描述不能为空' }, 400);
@@ -455,19 +461,23 @@ app.post('/batch', async (c) => {
   const insertedItems: any[] = [];
 
   for (const item of rawList) {
-    const title = (item.title || '').trim();
-    const content = (item.content || '').trim();
-    const category = (item.category || 'general').trim();
-    const importance = (item.importance || 'normal').trim();
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      skippedCount++;
+      continue;
+    }
+    const title = readOptionalString(item.title);
+    const content = readOptionalString(item.content);
+    const category = readOptionalString(item.category, 'general') || 'general';
+    const importance = readOptionalString(item.importance, 'normal') || 'normal';
     const { startDate, endDate } = sanitizeNoticeDates(item.start_date, item.end_date);
     const attachments = sanitizeAttachmentJson(item.attachments);
     if (attachments === null) {
       skippedCount++;
       continue;
     }
-    const sourceUid = (item.source_email_uid || item.source_uid || '').trim();
-    const sourceSubject = (item.source_email_subject || item.source_subject || '').trim();
-    const sourceSender = (item.source_email_sender || item.source_sender || '').trim();
+    const sourceUid = readOptionalString(item.source_email_uid ?? item.source_uid);
+    const sourceSubject = readOptionalString(item.source_email_subject ?? item.source_subject);
+    const sourceSender = readOptionalString(item.source_email_sender ?? item.source_sender);
 
     if (!title || !content) {
       skippedCount++;
@@ -554,13 +564,18 @@ app.put('/:id', async (c) => {
   }
 
   const body = await c.req.json().catch(() => ({}));
-  const title = body.title !== undefined ? String(body.title).trim() : existing.title;
-  const content = body.content !== undefined ? String(body.content).trim() : existing.content;
-  const category = body.category !== undefined ? String(body.category).trim() : existing.category;
-  const importance = body.importance !== undefined ? String(body.importance).trim() : existing.importance;
+  for (const key of ['title', 'content', 'category', 'importance', 'start_date', 'end_date'] as const) {
+    if (body[key] !== undefined && body[key] !== null && typeof body[key] !== 'string') {
+      return c.json({ detail: `字段 ${key} 必须为字符串` }, 400);
+    }
+  }
+  const title = body.title !== undefined ? readOptionalString(body.title) : existing.title;
+  const content = body.content !== undefined ? readOptionalString(body.content) : existing.content;
+  const category = body.category !== undefined ? (readOptionalString(body.category, 'general') || 'general') : existing.category;
+  const importance = body.importance !== undefined ? (readOptionalString(body.importance, 'normal') || 'normal') : existing.importance;
   
-  const rawStart = body.start_date !== undefined ? String(body.start_date).trim() : (existing.start_date ?? '');
-  const rawEnd = body.end_date !== undefined ? String(body.end_date).trim() : (existing.end_date ?? '');
+  const rawStart = body.start_date !== undefined ? readOptionalString(body.start_date) : (existing.start_date ?? '');
+  const rawEnd = body.end_date !== undefined ? readOptionalString(body.end_date) : (existing.end_date ?? '');
   const { startDate, endDate } = sanitizeNoticeDates(rawStart, rawEnd);
 
   let attachments = existing.attachments || '[]';

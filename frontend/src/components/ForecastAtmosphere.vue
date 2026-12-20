@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { currentThemeStyle, currentBgType, currentBgDim, isBgVideoPaused } from '../composables/useThemeStyle'
+import { currentThemeStyle, currentBgType, currentBgDim, isBgVideoPaused } from '../composables/themeRuntime'
 import { getLocalBackground } from '../utils/localBgStorage'
 import {
   getOrLoadRawOrbitVideoUrl,

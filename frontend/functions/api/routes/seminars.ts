@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { parsePositiveIntId, parseBoundedInt, sanitizeSafeUrl } from '../utils/params';
+import { parsePositiveIntId, parseBoundedInt, readOptionalString, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars, isAssignedPresenter, adminOnlyMiddleware, seminarManagerMiddleware } from '../middleware/auth';
 import { resolveOrCreateSeminarPaper, archiveSeminarPresentationArxiv, unarchiveSeminarPresentationArxiv, ensureArxivFeedViewsTable, extractArxivId, extractAllArxivIds, fetchArxivMetadata, decodeHtmlEntities } from '../utils/papers';
@@ -584,7 +584,7 @@ app.post('/interest-toggle', async (c) => {
     return c.json({ detail: '请先登录' }, 401);
   }
   const body = await c.req.json().catch(() => ({}));
-  const itemType = (body.item_type || body.type || '').trim().toLowerCase();
+  const itemType = readOptionalString(body.item_type ?? body.type).toLowerCase();
   const itemId = parsePositiveIntId(body.item_id ?? body.id);
 
   if (!['seminar', 'talk', 'conference'].includes(itemType) || itemId === null) {
@@ -734,17 +734,17 @@ app.get('', async (c) => {
 
 app.post('', seminarManagerMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const date = (body.date || '').trim();
-  const time = (body.time || '14:30').trim();
-  const location = (body.location || '物理楼研讨室 / 腾讯会议').trim();
-  const presenter_name = (body.presenter_name || '').trim();
-  const topic = (body.topic || '').trim();
-  const notes = body.notes || '';
+  const date = readOptionalString(body.date);
+  const time = readOptionalString(body.time, '14:30') || '14:30';
+  const location = readOptionalString(body.location, '物理楼研讨室 / 腾讯会议') || '物理楼研讨室 / 腾讯会议';
+  const presenter_name = readOptionalString(body.presenter_name);
+  const topic = readOptionalString(body.topic);
+  const notes = readOptionalString(body.notes);
   const slides_url = sanitizeSafeUrl(body.slides_url);
   if (slides_url === null) {
     return c.json({ detail: '课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
-  const status = body.status || 'upcoming';
+  const status = readOptionalString(body.status, 'upcoming') || 'upcoming';
 
   if (!date || !topic || !presenter_name) {
     return c.json({ detail: '日期、主题与主讲人均为必填项' }, 400);
@@ -757,7 +757,7 @@ app.post('', seminarManagerMiddleware, async (c) => {
   const matchedUser = await c.env.DB.prepare(
     'SELECT id FROM users WHERE name = ? OR real_name = ?'
   ).bind(presenter_name, presenter_name).first<{ id: number }>();
-  const presenter_id = body.presenter_id || matchedUser?.id || null;
+  const presenter_id = parsePositiveIntId(body.presenter_id) || matchedUser?.id || null;
 
   // 主讲人不再提交关联文献，组会文献仅由 arXiv 分享生成
   const paper_id = null;
@@ -773,8 +773,9 @@ app.post('', seminarManagerMiddleware, async (c) => {
   if (Array.isArray(body.presentations)) {
     for (let i = 0; i < body.presentations.length; i++) {
       const p = body.presentations[i];
-      const pName = (p.presenter_name || '').trim();
-      const rawArxiv = (p.arxiv_id || '').trim();
+      if (!p || typeof p !== 'object') continue;
+      const pName = readOptionalString(p.presenter_name);
+      const rawArxiv = readOptionalString(p.arxiv_id);
       const extracted = extractAllArxivIds(rawArxiv);
       const pArxiv = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
       const pSlides = sanitizeSafeUrl(p.slides_url) ?? '';
@@ -878,8 +879,9 @@ app.put('/:id', async (c) => {
     await c.env.DB.prepare('DELETE FROM seminar_presentations WHERE seminar_id = ?').bind(id).run();
     for (let i = 0; i < body.presentations.length; i++) {
       const p = body.presentations[i];
-      const pName = (p.presenter_name || '').trim();
-      const rawArxiv = (p.arxiv_id || '').trim();
+      if (!p || typeof p !== 'object') continue;
+      const pName = readOptionalString(p.presenter_name);
+      const rawArxiv = readOptionalString(p.arxiv_id);
       const extracted = extractAllArxivIds(rawArxiv);
       const pArxiv = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
       const pSlides = sanitizeSafeUrl(p.slides_url) ?? '';
@@ -1307,8 +1309,11 @@ app.post('/batch-location', seminarManagerMiddleware, async (c) => {
   if (body.location !== undefined && body.location !== null && typeof body.location !== 'string') {
     return c.json({ detail: '会议地点必须为字符串' }, 400);
   }
-  const location = (body.location || '').trim();
-  const scope = body.scope || 'upcoming';
+  if (body.scope !== undefined && body.scope !== null && typeof body.scope !== 'string') {
+    return c.json({ detail: '作用范围必须为字符串' }, 400);
+  }
+  const location = readOptionalString(body.location);
+  const scope = readOptionalString(body.scope, 'upcoming') || 'upcoming';
 
   if (!location) {
     return c.json({ detail: '请提供有效的会议号或地点' }, 400);

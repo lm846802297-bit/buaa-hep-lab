@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { currentColorScheme } from '../composables/useThemeStyle'
+import { currentColorScheme } from '../composables/themeRuntime'
 
 const route = useRoute()
 const particleCanvas = ref(null)

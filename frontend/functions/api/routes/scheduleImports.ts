@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, sanitizeSafeUrl, sanitizeAttachmentJson } from '../utils/params';
+import { parsePositiveIntId, readOptionalString, sanitizeSafeUrl, sanitizeAttachmentJson } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars } from '../middleware/auth';
 import { scrapeUrlDeep } from '../utils/webScraper';
@@ -8,9 +8,9 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
 
-let tableEnsured = false;
-async function ensurePendingImportsTable(db: any) {
-  if (tableEnsured) return;
+const pendingImportsTableEnsuredDbs = new WeakSet<D1Database>();
+async function ensurePendingImportsTable(db: D1Database) {
+  if (pendingImportsTableEnsuredDbs.has(db)) return;
   try {
     await db.prepare(`
       CREATE TABLE IF NOT EXISTS pending_schedule_imports (
@@ -32,15 +32,15 @@ async function ensurePendingImportsTable(db: any) {
       )
     `).run();
     await db.prepare('CREATE INDEX IF NOT EXISTS idx_pending_imports_status ON pending_schedule_imports(status)').run();
-    tableEnsured = true;
+    pendingImportsTableEnsuredDbs.add(db);
   } catch (e) {
     console.warn('ensurePendingImportsTable warning:', e);
   }
 }
 
-let talksColumnsEnsured = false;
-async function ensureTalksColumns(db: any) {
-  if (talksColumnsEnsured) return;
+const importsTalksColumnsEnsuredDbs = new WeakSet<D1Database>();
+async function ensureTalksColumns(db: D1Database) {
+  if (importsTalksColumnsEnsuredDbs.has(db)) return;
   const cols = [
     "end_date VARCHAR(10) DEFAULT ''",
     "event_type VARCHAR(20) DEFAULT 'talk'",
@@ -63,12 +63,12 @@ async function ensureTalksColumns(db: any) {
       await db.prepare(`ALTER TABLE observatory_talks ADD COLUMN ${col}`).run();
     } catch {}
   }
-  talksColumnsEnsured = true;
+  importsTalksColumnsEnsuredDbs.add(db);
 }
 
-let noticesTableEnsured = false;
-async function ensureNoticesTable(db: any) {
-  if (noticesTableEnsured) return;
+const importsNoticesTableEnsuredDbs = new WeakSet<D1Database>();
+async function ensureNoticesTable(db: D1Database) {
+  if (importsNoticesTableEnsuredDbs.has(db)) return;
   try {
     await db.prepare(`
       CREATE TABLE IF NOT EXISTS notices (
@@ -89,7 +89,7 @@ async function ensureNoticesTable(db: any) {
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `).run();
-    noticesTableEnsured = true;
+    importsNoticesTableEnsuredDbs.add(db);
   } catch (e) {
     console.warn('ensureNoticesTable warning:', e);
   }
@@ -151,8 +151,8 @@ app.post('/pending', async (c) => {
     ) {
       return c.json({ detail: '待处理导入字段类型无效' }, 400);
     }
-    const rawText = (body.raw_text || '').trim();
-    const inferredType = (body.inferred_type || 'talk').trim().toLowerCase();
+    const rawText = readOptionalString(body.raw_text);
+    const inferredType = (readOptionalString(body.inferred_type, 'talk') || 'talk').toLowerCase();
     const parsedData = typeof body.parsed_data === 'string' ? body.parsed_data : JSON.stringify(body.parsed_data || {});
     const imageUrlsJson = sanitizeAttachmentJson(body.image_urls);
     const fileAttachmentsJson = sanitizeAttachmentJson(body.file_attachments);
@@ -227,8 +227,8 @@ app.post('/:id/resolve', async (c) => {
   if (body.target_type !== undefined && body.target_type !== null && typeof body.target_type !== 'string') {
     return c.json({ detail: '目标类型字段无效' }, 400);
   }
-  const targetType = (body.target_type || pendingItem.inferred_type || 'talk').trim().toLowerCase();
-  const cardData = body.data && typeof body.data === 'object' ? body.data : {};
+  const targetType = (readOptionalString(body.target_type) || readOptionalString(pendingItem.inferred_type, 'talk') || 'talk').toLowerCase();
+  const cardData = body.data && typeof body.data === 'object' && !Array.isArray(body.data) ? body.data : {};
 
   const resolverName = (user.real_name || user.name || user.email || '组员').trim();
   let targetId: number | null = null;
@@ -236,12 +236,12 @@ app.post('/:id/resolve', async (c) => {
   try {
     if (targetType === 'notice') {
       // 写入 notices 表
-      const title = (cardData.title || '').trim();
-      const content = (cardData.content || pendingItem.raw_text || '').trim();
-      const category = (cardData.category || 'general').trim();
-      const importance = (cardData.importance || 'normal').trim();
-      const startDate = (cardData.start_date || '').trim();
-      const endDate = (cardData.end_date || '').trim();
+      const title = readOptionalString(cardData.title);
+      const content = readOptionalString(cardData.content) || readOptionalString(pendingItem.raw_text);
+      const category = readOptionalString(cardData.category, 'general') || 'general';
+      const importance = readOptionalString(cardData.importance, 'normal') || 'normal';
+      const startDate = readOptionalString(cardData.start_date);
+      const endDate = readOptionalString(cardData.end_date);
       const attachments = sanitizeAttachmentJson(cardData.attachments);
       if (attachments === null) {
         return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
@@ -276,28 +276,28 @@ app.post('/:id/resolve', async (c) => {
       // 写入 observatory_talks 表 (报告或会议)
       const isConference = targetType === 'conference';
       const eventType = isConference ? 'conference' : 'talk';
-      const title = (cardData.title || (isConference ? '学术会议' : '学术报告')).trim();
-      const date = (cardData.date || new Date().toISOString().slice(0, 10)).trim();
-      const effectiveEndDate = isConference ? (cardData.end_date || date).trim() : '';
-      const effectiveTime = isConference ? (cardData.time || '全天').trim() : (cardData.time || '10:00').trim();
-      const speaker = isConference ? '' : (cardData.speaker || '').trim();
-      const location = (cardData.location || '').trim();
-      const notes = (cardData.notes || pendingItem.raw_text || '').trim();
+      const title = readOptionalString(cardData.title) || (isConference ? '学术会议' : '学术报告');
+      const date = readOptionalString(cardData.date) || new Date().toISOString().slice(0, 10);
+      const effectiveEndDate = isConference ? (readOptionalString(cardData.end_date) || date) : '';
+      const effectiveTime = isConference ? (readOptionalString(cardData.time) || '全天') : (readOptionalString(cardData.time) || '10:00');
+      const speaker = isConference ? '' : readOptionalString(cardData.speaker);
+      const location = readOptionalString(cardData.location);
+      const notes = readOptionalString(cardData.notes) || readOptionalString(pendingItem.raw_text);
       const posterUrl = sanitizeSafeUrl(cardData.poster_url);
-      const city = isConference ? String(cardData.city || '').trim() : '';
-      const organizer = isConference ? String(cardData.organizer || '').trim() : '';
-      const subType = isConference ? String(cardData.sub_type || '研讨会').trim() : '';
-      const abstractStartDate = isConference ? String(cardData.abstract_start_date || '').trim() : '';
-      const abstractDeadline = isConference ? String(cardData.abstract_deadline || '').trim() : '';
-      const earlyBirdDeadline = isConference ? String(cardData.early_bird_deadline || '').trim() : '';
-      const registrationDeadline = isConference ? String(cardData.registration_deadline || '').trim() : '';
+      const city = isConference ? readOptionalString(cardData.city) : '';
+      const organizer = isConference ? readOptionalString(cardData.organizer) : '';
+      const subType = isConference ? (readOptionalString(cardData.sub_type) || '研讨会') : '';
+      const abstractStartDate = isConference ? readOptionalString(cardData.abstract_start_date) : '';
+      const abstractDeadline = isConference ? readOptionalString(cardData.abstract_deadline) : '';
+      const earlyBirdDeadline = isConference ? readOptionalString(cardData.early_bird_deadline) : '';
+      const registrationDeadline = isConference ? readOptionalString(cardData.registration_deadline) : '';
       const websiteUrl = sanitizeSafeUrl(cardData.website_url);
       const registrationUrl = sanitizeSafeUrl(cardData.registration_url);
       const handbookUrl = sanitizeSafeUrl(cardData.handbook_url);
       if (posterUrl === null || websiteUrl === null || registrationUrl === null || handbookUrl === null) {
         return c.json({ detail: '活动海报或链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
       }
-      const source = (cardData.source || `手动粘贴导入 (${resolverName})`).trim();
+      const source = readOptionalString(cardData.source) || `手动粘贴导入 (${resolverName})`;
 
       const insertTalkRes = await c.env.DB.prepare(`
         INSERT INTO observatory_talks (
@@ -401,7 +401,7 @@ app.post('/scrape-url', async (c) => {
   if (body.url !== undefined && body.url !== null && typeof body.url !== 'string') {
     return c.json({ detail: '网址链接必须为字符串' }, 400);
   }
-  const targetUrl = (body.url || '').trim();
+  const targetUrl = readOptionalString(body.url);
   if (!targetUrl) {
     return c.json({ detail: '请提供待抓取的网址链接' }, 400);
   }

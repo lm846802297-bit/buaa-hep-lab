@@ -16,7 +16,7 @@ const DemoModeBanner = defineAsyncComponent(() => import('./components/DemoModeB
 import { enterPage, leavePage } from './composables/motion'
 import { usePublicLocaleState } from './composables/publicLocaleState'
 import { isDemoMode } from './mock/isDemo'
-import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/useThemeStyle'
+import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/themeRuntime'
 
 const WorkspaceSession = defineAsyncComponent(() => import('./components/WorkspaceSession.vue'))
 const WorkspaceCommandPalette = defineAsyncComponent(() => import('./components/WorkspaceCommandPalette.vue'))
