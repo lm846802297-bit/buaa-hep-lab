@@ -5,6 +5,7 @@ import {
   parsePort,
   parsePositiveIntId,
   safeDecodeURIComponent,
+  validatePublicMailHost,
 } from './params';
 
 describe('API route parameter validation helpers', () => {
@@ -63,5 +64,36 @@ describe('API route parameter validation helpers', () => {
     expect(parsePort('-1', 993)).toBeNull();
     expect(parsePort('65536', 993)).toBeNull();
     expect(parsePort('993abc', 993)).toBeNull();
+  });
+
+  it('validatePublicMailHost accepts normalized public mail FQDNs and blocks IP literals, localhost, and internal domains', () => {
+    expect(validatePublicMailHost('imap.buaa.edu.cn')).toBe('imap.buaa.edu.cn');
+    expect(validatePublicMailHost('  SMTP.Exmail.QQ.COM.  ')).toBe('smtp.exmail.qq.com');
+    expect(validatePublicMailHost('outlook.office365.com')).toBe('outlook.office365.com');
+    expect(validatePublicMailHost('imap.163.com')).toBe('imap.163.com');
+
+    expect(validatePublicMailHost('')).toBeNull();
+    expect(validatePublicMailHost(null)).toBeNull();
+    expect(validatePublicMailHost('localhost')).toBeNull();
+    expect(validatePublicMailHost('mail.localhost')).toBeNull();
+    expect(validatePublicMailHost('127.0.0.1')).toBeNull();
+    expect(validatePublicMailHost('169.254.169.254')).toBeNull();
+    expect(validatePublicMailHost('10.0.0.1')).toBeNull();
+    expect(validatePublicMailHost('192.168.1.5')).toBeNull();
+    expect(validatePublicMailHost('2130706433')).toBeNull();
+    expect(validatePublicMailHost('0x7f.0.0.1')).toBeNull();
+    expect(validatePublicMailHost('[::1]')).toBeNull();
+    expect(validatePublicMailHost('::1')).toBeNull();
+    expect(validatePublicMailHost('metadata.google.internal')).toBeNull();
+    expect(validatePublicMailHost('redis.local')).toBeNull();
+    expect(validatePublicMailHost('mail.home.arpa')).toBeNull();
+    expect(validatePublicMailHost('service.test')).toBeNull();
+    expect(validatePublicMailHost('hidden.onion')).toBeNull();
+    expect(validatePublicMailHost('internal-db')).toBeNull();
+    expect(validatePublicMailHost('https://imap.qq.com')).toBeNull();
+    expect(validatePublicMailHost('imap.qq.com:993')).toBeNull();
+    expect(validatePublicMailHost('imap.qq.com/inbox')).toBeNull();
+    expect(validatePublicMailHost('-bad.example.org')).toBeNull();
+    expect(validatePublicMailHost('a..b.com')).toBeNull();
   });
 });

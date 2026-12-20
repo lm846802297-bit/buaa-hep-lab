@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import {parsePositiveIntId, parsePort } from '../utils/params';
+import { parsePositiveIntId, parsePort, validatePublicMailHost } from '../utils/params';
 import { streamSSE } from 'hono/streaming';
 import { Buffer } from 'node:buffer';
 import { Env, UserRow } from '../types';
@@ -129,6 +129,12 @@ app.get('/sync-stream', authMiddleware, async (c) => {
     return c.json({ detail: '当前用户尚未配置邮箱' }, 400);
   }
 
+  const serverHost = validatePublicMailHost(config.server_host);
+  const port = parsePort(config.server_port, 993);
+  if (!serverHost || port === null) {
+    return c.json({ detail: '已保存的邮件服务器地址或端口不合法，请在邮箱设置中重新配置公开域名' }, 400);
+  }
+
   const password = decryptUserPassword(config.encrypted_password, c.env.JWT_SECRET);
   if (!password) {
     return c.json({ detail: '解密用户邮箱密码失败，请在设置中重新输入并保存密码' }, 400);
@@ -138,17 +144,16 @@ app.get('/sync-stream', authMiddleware, async (c) => {
     const client = new CloudflareImapClient();
     try {
       // 阶段 1: 建立连接
-      const port = config.server_port || 993;
       await stream.writeSSE({
         data: JSON.stringify({
           type: 'progress',
           percent: 15,
-          message: `正在连接 IMAP 服务器 ${config.server_host}:${port}…`,
-          detail: `${config.server_host}:${port}`
+          message: `正在连接 IMAP 服务器 ${serverHost}:${port}…`,
+          detail: `${serverHost}:${port}`
         })
       });
 
-      await client.connect(config.server_host, port, 10000);
+      await client.connect(serverHost, port, 10000);
 
       // 阶段 2: 验证身份
       await stream.writeSSE({
@@ -503,7 +508,7 @@ app.get('/sync-stream', authMiddleware, async (c) => {
             try {
               // 尝试重连一次以继续处理队列中的后续邮件，避免单封网络波动中断整个同步
               await client.close();
-              await client.connect(config.server_host, port, 8000);
+              await client.connect(serverHost, port, 8000);
               await client.login(config.username, password);
               await client.selectInbox();
               continue;
@@ -623,6 +628,10 @@ app.post('/config', async (c) => {
     if (!emailAddress || !serverHost || !username) {
       return c.json({ detail: '邮箱地址、服务器地址与用户名均不能为空' }, 400);
     }
+    const validatedHost = validatePublicMailHost(serverHost);
+    if (!validatedHost) {
+      return c.json({ detail: '邮件服务器地址必须为合法的公开域名（不允许 IP 地址、localhost 或内网域名）' }, 400);
+    }
 
     const existing = await c.env.DB.prepare(
       'SELECT * FROM user_mail_configs WHERE user_id = ?'
@@ -637,7 +646,7 @@ app.post('/config', async (c) => {
       await c.env.DB.prepare(
         `INSERT INTO user_mail_configs (user_id, email_address, protocol, server_host, server_port, use_ssl, username, encrypted_password, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-      ).bind(user.id, emailAddress, protocol, serverHost, serverPort, useSsl, username, encPass).run();
+      ).bind(user.id, emailAddress, protocol, validatedHost, serverPort, useSsl, username, encPass).run();
     } else {
       let encPass = existing.encrypted_password;
       if (password) {
@@ -647,7 +656,7 @@ app.post('/config', async (c) => {
         `UPDATE user_mail_configs
          SET email_address = ?, protocol = ?, server_host = ?, server_port = ?, use_ssl = ?, username = ?, encrypted_password = ?, updated_at = datetime('now')
          WHERE user_id = ?`
-      ).bind(emailAddress, protocol, serverHost, serverPort, useSsl, username, encPass, user.id).run();
+      ).bind(emailAddress, protocol, validatedHost, serverPort, useSsl, username, encPass, user.id).run();
     }
 
     const updated = await c.env.DB.prepare(
@@ -687,6 +696,10 @@ app.post('/test', async (c) => {
     if (!serverHost || !username) {
       return c.json({ success: false, detail: '请填写完整的服务器地址与用户名', message: '请填写完整的服务器地址与用户名' }, 400);
     }
+    const validatedHost = validatePublicMailHost(serverHost);
+    if (!validatedHost) {
+      return c.json({ success: false, detail: '邮件服务器地址必须为合法的公开域名（不允许 IP 地址、localhost 或内网域名）', message: '邮件服务器地址必须为合法的公开域名（不允许 IP 地址、localhost 或内网域名）' }, 400);
+    }
 
     if (!password) {
       const existing = await c.env.DB.prepare(
@@ -704,7 +717,7 @@ app.post('/test', async (c) => {
 
     const client = new CloudflareImapClient();
     try {
-      await client.connect(serverHost, serverPort, 8000);
+      await client.connect(validatedHost, serverPort, 8000);
       await client.login(username, password);
       const { exists } = await client.selectInbox();
       await client.logout();
@@ -933,11 +946,16 @@ app.post('/emails/:id/fetch-attachments', async (c) => {
       return c.json({ detail: '解密用户邮箱密码失败，请在设置中重新保存邮箱密码' }, 400);
     }
 
+    const serverHost = validatePublicMailHost(config.server_host);
+    const port = parsePort(config.server_port, 993);
+    if (!serverHost || port === null) {
+      return c.json({ detail: '已保存的邮件服务器地址或端口不合法，请在设置中重新配置公开域名' }, 400);
+    }
+
     const client = new CloudflareImapClient();
-    const port = config.server_port || 993;
 
     try {
-      await client.connect(config.server_host, port, 10000);
+      await client.connect(serverHost, port, 10000);
       await client.login(config.username, password);
       await client.selectInbox();
 
@@ -1297,6 +1315,10 @@ app.post('/smtp-config', adminOnlyMiddleware, async (c) => {
     if (!host || !username || !fromEmail) {
       return c.json({ detail: 'SMTP 服务器、用户名与发件人邮箱均不能为空' }, 400);
     }
+    const validatedHost = validatePublicMailHost(host);
+    if (!validatedHost) {
+      return c.json({ detail: 'SMTP 服务器地址必须为合法的公开域名（不允许 IP 地址、localhost 或内网域名）' }, 400);
+    }
 
     const existing = await c.env.DB.prepare(
       'SELECT * FROM system_smtp_configs ORDER BY id DESC LIMIT 1'
@@ -1324,13 +1346,13 @@ app.post('/smtp-config', adminOnlyMiddleware, async (c) => {
       await c.env.DB.prepare(
         `INSERT INTO system_smtp_configs (user_id, host, port, use_ssl, username, encrypted_password, from_email, from_name, use_imap_password, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-      ).bind(user.id, host, port, useSsl, username, encPass, fromEmail, fromName, useImapPassword ? 1 : 0).run();
+      ).bind(user.id, validatedHost, port, useSsl, username, encPass, fromEmail, fromName, useImapPassword ? 1 : 0).run();
     } else {
       await c.env.DB.prepare(
         `UPDATE system_smtp_configs
          SET user_id = ?, host = ?, port = ?, use_ssl = ?, username = ?, encrypted_password = ?, from_email = ?, from_name = ?, use_imap_password = ?, updated_at = datetime('now')
          WHERE id = ?`
-      ).bind(user.id, host, port, useSsl, username, encPass, fromEmail, fromName, useImapPassword ? 1 : 0, existing.id).run();
+      ).bind(user.id, validatedHost, port, useSsl, username, encPass, fromEmail, fromName, useImapPassword ? 1 : 0, existing.id).run();
     }
 
     const updated = await c.env.DB.prepare(
@@ -1380,6 +1402,10 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
     if (!host || !username) {
       return c.json({ success: false, message: '请填写完整的 SMTP 服务器地址与用户名' }, 400);
     }
+    const validatedHost = validatePublicMailHost(host);
+    if (!validatedHost) {
+      return c.json({ success: false, message: 'SMTP 服务器地址必须为合法的公开域名（不允许 IP 地址、localhost 或内网域名）' }, 400);
+    }
 
     if (useImapPassword) {
       const userImap = await c.env.DB.prepare(
@@ -1413,12 +1439,12 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
 
     const client = new CloudflareSmtpClient();
     try {
-      await client.connect(host, port, useSsl, 10000);
+      await client.connect(validatedHost, port, useSsl, 10000);
       await client.login(username, password, 10000);
       await client.close();
       return c.json({
         success: true,
-        message: `SMTP 服务器连接与授权码认证成功！(${host}:${port})`
+        message: `SMTP 服务器连接与授权码认证成功！(${validatedHost}:${port})`
       });
     } catch (connErr: any) {
       await client.close();
@@ -1520,10 +1546,16 @@ app.post('/send-seminar-notice', adminOnlyMiddleware, async (c) => {
     const fromEmail = smtpConfig.from_email || smtpConfig.username;
     const fromName = smtpConfig.from_name || user.real_name || user.name || '研讨会管理员';
 
+    const smtpHost = validatePublicMailHost(smtpConfig.host);
+    const smtpPort = parsePort(smtpConfig.port, 465);
+    if (!smtpHost || smtpPort === null) {
+      return c.json({ detail: '已保存的 SMTP 服务器地址或端口不合法，请在邮箱设置中重新配置公开域名' }, 400);
+    }
+
     // 5. 执行发信
     const client = new CloudflareSmtpClient();
     try {
-      await client.connect(smtpConfig.host, smtpConfig.port, Boolean(smtpConfig.use_ssl), 15000);
+      await client.connect(smtpHost, smtpPort, Boolean(smtpConfig.use_ssl), 15000);
       await client.login(smtpConfig.username, password, 15000);
 
       const sendResult = await client.sendMail({

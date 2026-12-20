@@ -300,7 +300,11 @@ onMounted(() => {
       }
     })
     .finally(() => clearTimeout(weatherTimeout))
-  clock = setInterval(() => { now.value = Date.now(); today.value = shanghaiToday() }, 60000)
+  clock = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return
+    now.value = Date.now()
+    today.value = shanghaiToday()
+  }, 60000)
 
   nextTick(() => {
     setupLiquidGlass()
@@ -311,7 +315,13 @@ onMounted(() => {
   window.addEventListener('atmosphere-media-ready', onAtmosphereMediaReady)
   window.addEventListener('glass-style-changed', onGlassStyleChanged)
   window.addEventListener('bg-dim-changed', onBgDimChanged)
+  document.addEventListener('visibilitychange', handleClockVisibilityChange)
 })
+function handleClockVisibilityChange() {
+  if (!alive || typeof document === 'undefined' || document.hidden) return
+  now.value = Date.now()
+  today.value = shanghaiToday()
+}
 onBeforeUnmount(() => {
   alive = false
   clearInterval(clock)
@@ -323,6 +333,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('atmosphere-media-ready', onAtmosphereMediaReady)
   window.removeEventListener('glass-style-changed', onGlassStyleChanged)
   window.removeEventListener('bg-dim-changed', onBgDimChanged)
+  document.removeEventListener('visibilitychange', handleClockVisibilityChange)
   cleanupDragListeners()
   if (liquidGlassInstance) {
     try {

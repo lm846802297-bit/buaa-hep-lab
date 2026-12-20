@@ -49,3 +49,45 @@ export function parsePort(
   }
   return parseBoundedInt(raw, 1, 65535);
 }
+
+const BLOCKED_MAIL_HOST_SUFFIXES = [
+  '.localhost',
+  '.local',
+  '.internal',
+  '.test',
+  '.invalid',
+  '.example',
+  '.onion',
+  '.home.arpa',
+];
+
+/**
+ * Validate a mail server hostname (IMAP/POP3/SMTP) to block SSRF targets such as
+ * IP literals, localhost, single-label internal hosts, and reserved local/internal TLDs.
+ */
+export function validatePublicMailHost(raw: string | null | undefined): string | null {
+  const trimmed = String(raw ?? '').trim().toLowerCase().replace(/\.$/, '');
+  if (!trimmed || trimmed.length > 253) return null;
+  if (/[\s/?#@\\:]/.test(trimmed)) return null;
+  if (trimmed.startsWith('[') || /^\d+(?:\.\d+){0,3}$/.test(trimmed)) return null;
+  if (!trimmed.includes('.')) return null;
+  if (
+    trimmed === 'localhost' ||
+    BLOCKED_MAIL_HOST_SUFFIXES.some(
+      (suffix) => trimmed === suffix.slice(1) || trimmed.endsWith(suffix)
+    )
+  ) {
+    return null;
+  }
+  const labels = trimmed.split('.');
+  if (
+    labels.some(
+      (label) => !label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
+    )
+  ) {
+    return null;
+  }
+  const tld = labels[labels.length - 1];
+  if (/^\d+$/.test(tld)) return null;
+  return trimmed;
+}

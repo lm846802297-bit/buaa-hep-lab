@@ -52,8 +52,9 @@ let pendingTargetProgress = null
 // 5 秒无操作自动复位定时器
 function startIdleTimer() {
   clearTimeout(idleTimer)
-  // 若指定了不自动回位或已定位到目标卡片，彻底跳过自动复位
-  if (props.disableAutoReset || props.targetIndex >= 0) {
+  idleTimer = null
+  // 后台标签页或指定不自动回位/已定位目标卡片时跳过自动复位，避免后台无效定时器唤醒
+  if ((typeof document !== 'undefined' && document.hidden) || props.disableAutoReset || props.targetIndex >= 0) {
     return
   }
   // 如果当前不是“最近一次/即将举行”（props.nearestIndex），5秒后自动旋转归位
@@ -65,7 +66,19 @@ function startIdleTimer() {
 }
 
 function cancelIdleTimer() {
-  clearTimeout(idleTimer)
+  if (idleTimer) {
+    clearTimeout(idleTimer)
+    idleTimer = null
+  }
+}
+
+function handleVisibilityChange() {
+  if (typeof document === 'undefined') return
+  if (document.hidden) {
+    cancelIdleTimer()
+  } else {
+    startIdleTimer()
+  }
 }
 
 // 平滑吸附动画 (Cubic-Bezier Spring Easing)
@@ -277,16 +290,28 @@ onMounted(() => {
   currentProgress.value = initialIdx
   startIdleTimer()
   window.addEventListener('resize', handleResize)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onBeforeUnmount(() => {
   cancelIdleTimer()
-  if (animationFrameId) cancelAnimationFrame(animationFrameId)
-  if (dragRafId) cancelAnimationFrame(dragRafId)
+  if (wheelSnapTimer) {
+    clearTimeout(wheelSnapTimer)
+    wheelSnapTimer = null
+  }
+  if (animationFrameId) {
+    cancelAnimationFrame(animationFrameId)
+    animationFrameId = null
+  }
+  if (dragRafId) {
+    cancelAnimationFrame(dragRafId)
+    dragRafId = null
+  }
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', onPointerUp)
   window.removeEventListener('resize', handleResize)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 
 // 3D 柱面透视算法（还原 strange-eel-100 真实圆弧凸面旋转姿态与间距，彻底杜绝重叠与重绘闪烁）
