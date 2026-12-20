@@ -5,12 +5,9 @@ import { parse, compileScript } from '@vue/compiler-sfc'
 import {
   saveAiConfig,
   setAiConnectivityPassed,
-  isAiConnectivityPassed,
-  AI_STORAGE_KEY,
-  AI_CONNECTIVITY_KEY
 } from '../services/aiService'
 
-describe('AssistantView & Global AI Configuration Instant Reactivity', () => {
+describe('AssistantView Web-Only Architecture & Global AI Config Reactivity', () => {
   const assistantPath = path.resolve(__dirname, 'AssistantView.vue')
   const assistantContent = fs.readFileSync(assistantPath, 'utf8')
   const assistantParsed = parse(assistantContent)
@@ -32,46 +29,32 @@ describe('AssistantView & Global AI Configuration Instant Reactivity', () => {
     }
   })
 
-  it('declares hasSavedConfig reactive ref and uses it inside isConfigured in AssistantView', () => {
-    const script = assistantParsed.descriptor.scriptSetup?.content || ''
-    expect(script).toContain('const hasSavedConfig = ref(Boolean(localStorage.getItem(AI_STORAGE_KEY)))')
-    expect(script).toContain('if (!hasSavedConfig.value) return false')
-    expect(script).toContain('return Boolean(connectivityPassed.value)')
-  })
-
-  it('compiles AssistantView SFC bindings without any missing reactive variables', () => {
-    const compiled = compileScript(assistantParsed.descriptor, { id: 'test-assistant-reactivity' })
+  it('compiles AssistantView SFC cleanly without any API key or provider configuration logic', () => {
+    const compiled = compileScript(assistantParsed.descriptor, { id: 'test-assistant-web-only' })
     const bindings = compiled.bindings || {}
-    expect('hasSavedConfig' in bindings).toBe(true)
-    expect('connectivityPassed' in bindings).toBe(true)
-    expect('isConfigured' in bindings).toBe(true)
+    expect('WEB_AI_TOOLS' in bindings).toBe(true)
+    expect('promptText' in bindings).toBe(true)
+    expect('launchChatGptWithPrompt' in bindings).toBe(true)
+    expect('launchCodexWithPrompt' in bindings).toBe(true)
+    expect(assistantContent).not.toContain('aiService')
+    expect(assistantContent).not.toContain('testAiConnection')
+    expect(assistantContent).not.toContain('sendChatMessageStream')
+    expect(assistantContent).not.toContain('PRESET_PROVIDERS')
   })
 
-  it('automatically persists valid config on successful connectivity test in AssistantView', () => {
-    const script = assistantParsed.descriptor.scriptSetup?.content || ''
-    expect(script).toContain('async function handleTestConnection()')
-    expect(script).toContain('if (res.ok) {')
-    expect(script).toContain('setAiConnectivityPassed(true)')
-    expect(script).toContain('connectivityPassed.value = true')
-    expect(script).toContain('saveAiConfig(config)')
-    expect(script).toContain('hasSavedConfig.value = true')
+  it('exclusively integrates ChatGPT and Codex web editions with zero other AI services', () => {
+    expect(assistantContent).toContain('https://chatgpt.com/')
+    expect(assistantContent).toContain('https://chatgpt.com/codex')
+    expect(assistantContent).toContain('ChatGPT 网页版')
+    expect(assistantContent).toContain('Codex 网页版')
+    for (const forbidden of ['DeepSeek', 'deepseek', '硅基流动', 'SiliconFlow', 'Moonshot', 'Ollama', 'Claude', 'Gemini', 'Qwen', 'Kimi', 'apiKey']) {
+      expect(assistantContent, `AssistantView must not reference ${forbidden}`).not.toContain(forbidden)
+    }
   })
 
-  it('updates hasSavedConfig and focuses textarea upon saving configuration in AssistantView', () => {
-    const script = assistantParsed.descriptor.scriptSetup?.content || ''
-    expect(script).toContain('function handleSaveConfig()')
-    expect(script).toContain('hasSavedConfig.value = true')
-    expect(script).toContain('textareaRef.value.focus()')
-  })
-
-  it('listens for labhub-ai-config-changed event across AssistantView, MailboxView, and ArxivFeedView', () => {
-    const assistantScript = assistantParsed.descriptor.scriptSetup?.content || ''
-    expect(assistantScript).toContain("window.addEventListener('labhub-ai-config-changed', syncConnectivityState)")
-    expect(assistantScript).toContain("window.removeEventListener('labhub-ai-config-changed', syncConnectivityState)")
-
+  it('preserves labhub-ai-config-changed listeners in MailboxView and ArxivFeedView', () => {
     expect(mailboxContent).toContain("window.addEventListener('labhub-ai-config-changed', refreshAiState)")
     expect(mailboxContent).toContain("window.removeEventListener('labhub-ai-config-changed', refreshAiState)")
-
     expect(arxivContent).toContain("window.addEventListener('labhub-ai-config-changed', checkAiReady)")
     expect(arxivContent).toContain("window.removeEventListener('labhub-ai-config-changed', checkAiReady)")
   })
@@ -79,15 +62,10 @@ describe('AssistantView & Global AI Configuration Instant Reactivity', () => {
   it('dispatches labhub-ai-config-changed event when saving config or updating connectivity in aiService', () => {
     const events = []
     const originalWindow = global.window
-    const fakeWindow = {
-      dispatchEvent: vi.fn((evt) => events.push(evt.type))
-    }
-    global.window = fakeWindow
-
+    global.window = { dispatchEvent: vi.fn((evt) => events.push(evt.type)) }
     try {
       setAiConnectivityPassed(true)
       expect(events).toContain('labhub-ai-config-changed')
-
       events.length = 0
       saveAiConfig({ provider: 'deepseek', baseUrl: 'https://api.deepseek.com/v1' })
       expect(events).toContain('labhub-ai-config-changed')

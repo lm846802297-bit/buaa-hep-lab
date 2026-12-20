@@ -3,42 +3,22 @@ import fs from 'fs'
 import path from 'path'
 import { parse } from '@vue/compiler-sfc'
 
-describe('AssistantView Modal Backdrop Drag Protection', () => {
+describe('AssistantView Web-Only Surface & No-API Modal Guarantee', () => {
   const filePath = path.resolve(__dirname, 'AssistantView.vue')
   const content = fs.readFileSync(filePath, 'utf8')
   const parsed = parse(content)
 
-  it('defines backdrop mouse tracking handlers in script setup', () => {
-    const script = parsed.descriptor.scriptSetup?.content || ''
-    expect(script).toContain('let isConfigBackdropMouseDown = false')
-    expect(script).toContain('function handleConfigOverlayMouseDown')
-    expect(script).toContain('function handleConfigOverlayMouseUp')
-    expect(script).toContain('function handleConfigOverlayClick')
-    expect(script).toContain('let isImageLightboxMouseDown = false')
-    expect(script).toContain('function handleImageLightboxMouseDown')
-    expect(script).toContain('function handleImageLightboxClick')
+  it('removes legacy API configuration modal and lightbox overlays completely', () => {
+    const template = parsed.descriptor.template?.content || ''
+    expect(template).not.toContain('config-modal-overlay')
+    expect(template).not.toContain('API Key')
+    expect(template).not.toContain('模型配置')
   })
 
-  it('binds mousedown, mouseup, and click handlers on config-modal-overlay', () => {
+  it('opens external ChatGPT and Codex links safely with noopener noreferrer', () => {
     const template = parsed.descriptor.template?.content || ''
-    expect(template).toContain('class="config-modal-overlay"')
-    expect(template).toContain('@mousedown="handleConfigOverlayMouseDown"')
-    expect(template).toContain('@mouseup="handleConfigOverlayMouseUp"')
-    expect(template).toContain('@click="handleConfigOverlayClick"')
-    expect(template).toContain('class="config-modal-card glass-card" @mousedown.stop')
-  })
-
-  it('binds drag protection on image lightbox modal as well', () => {
-    const template = parsed.descriptor.template?.content || ''
-    expect(template).toContain('class="image-lightbox-overlay"')
-    expect(template).toContain('@mousedown="handleImageLightboxMouseDown"')
-    expect(template).toContain('@mouseup="handleImageLightboxMouseUp"')
-    expect(template).toContain('@click="handleImageLightboxClick"')
-    expect(template).toContain('class="image-lightbox-card" @click.stop @mousedown.stop')
-  })
-
-  it('renders hint for active provider', () => {
-    const template = parsed.descriptor.template?.content || ''
-    expect(template).toContain('currentProviderInfo?.hint')
+    expect(template).toContain('rel="noopener noreferrer"')
+    expect(template).toContain('CHATGPT_WEB_URL')
+    expect(template).toContain('CODEX_WEB_URL')
   })
 })

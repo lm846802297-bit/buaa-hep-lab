@@ -62,7 +62,7 @@ describe('Wave 25: Internal workbench bug fixes, stability & non-blocking feedba
   it('handles clipboard failures gracefully and cleans up timers on unmount across workbench views and components', () => {
     const assistantSrc = readFileSync(resolve(process.cwd(), 'src/views/AssistantView.vue'), 'utf-8')
     expect(assistantSrc).toContain('navigator?.clipboard?.writeText')
-    expect(assistantSrc).toContain('codeCopyTimers.forEach')
+    expect(assistantSrc).toContain('clearTimeout(copyFeedbackTimer)')
     expect(assistantSrc).toContain('.catch(() =>')
 
     const arxivSrc = readFileSync(resolve(process.cwd(), 'src/views/ArxivFeedView.vue'), 'utf-8')
