@@ -7,7 +7,7 @@ import { renderToString } from 'vue/server-renderer'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AssistantView from './AssistantView.vue'
 
-describe('AssistantView SFC bindings & SSR web-only integrity', () => {
+describe('AssistantView SFC bindings & SSR minimalist layout integrity', () => {
   it('ensures all reactive ref (.value) variables in script setup are declared', () => {
     const filePath = path.resolve(__dirname, 'AssistantView.vue')
     const content = fs.readFileSync(filePath, 'utf8')
@@ -29,12 +29,12 @@ describe('AssistantView SFC bindings & SSR web-only integrity', () => {
     }
 
     expect(missing).toEqual([])
-    expect('promptText' in bindings).toBe(true)
     expect('arxivInput' in bindings).toBe(true)
-    expect('activeTemplateTab' in bindings).toBe(true)
+    expect('embeddedAlphaxivUrl' in bindings).toBe(true)
+    expect('openChatGptCompanionWindow' in bindings).toBe(true)
   })
 
-  it('renders ChatGPT and alphaXiv web cards via SSR without API config UI', async () => {
+  it('renders minimalist inline alphaXiv workspace and ChatGPT companion entry via SSR', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/assistant', component: AssistantView }]
@@ -46,13 +46,12 @@ describe('AssistantView SFC bindings & SSR web-only integrity', () => {
     app.use(router)
     const html = await renderToString(app)
 
-    expect(html).toContain('ChatGPT 网页版')
-    expect(html).toContain('alphaXiv 网页版')
     expect(html).toContain('https://chatgpt.com/')
     expect(html).toContain('https://www.alphaxiv.org/')
-    expect(html.toLowerCase()).not.toContain('codex')
     expect(html).toContain('alphaxiv-embed-frame')
     expect(html).toContain('ChatGPT 伴随小窗')
+    expect(html.toLowerCase()).not.toContain('codex')
+    expect(html).not.toContain('科研提示词工作台')
     expect(html).not.toContain('立即配置大模型')
     expect(html).not.toContain('DeepSeek')
     expect(html).not.toContain('测试连通性')

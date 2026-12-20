@@ -502,19 +502,19 @@ const GENERAL_STEPS = [
   },
   {
     id: 'assistant',
-    title: 'AI 科研助手（网页版）',
-    subtitle: '免 API 配置 · 仅接入 ChatGPT 与 alphaXiv 网页版',
-    description: '无需填写任何 API 密钥，直接通过网页版打开 ChatGPT 与 alphaXiv，结合本地科研提示词模板开展理论推导与 arXiv 论文交互精读。',
+    title: 'AI 助手（网页版）',
+    subtitle: '免 API 配置 · alphaXiv 页内直嵌与 ChatGPT 伴随小窗',
+    description: '极简科研入口：alphaXiv 直接在工作台页内打开使用，输入 arXiv 编号即可直达对应论文页；ChatGPT 通过右侧伴随小窗并排打开，零 API 密钥配置。',
     icon: 'sparkles',
     tag: '网页版 AI',
     targetRoute: '/assistant',
     targetNavName: 'AI 助手',
-    actionPrompt: '点击导航栏【AI 助手】打开 ChatGPT 与 alphaXiv 网页版入口',
+    actionPrompt: '点击导航栏【AI 助手】打开 alphaXiv 页内工作区与 ChatGPT 入口',
     keyHighlights: [
-      '免 API 密钥配置，仅保留 ChatGPT 与 alphaXiv 网页版官方入口',
-      '内置高能物理理论推导、LaTeX 润色与数值复现快捷提示词模板',
-      '支持从 arXiv 文献推荐页一键带入论文上下文到提示词工作台',
-      '提示词草稿纯本地存储，一键复制并跳转网页版开展研究'
+      '免 API 密钥配置，仅保留 alphaXiv 与 ChatGPT 网页版官方入口',
+      'alphaXiv 直接内嵌在工作台主视图，支持输入 arXiv 编号回车直达论文页',
+      '支持从 arXiv 文献推荐页一键联动打开对应论文的 alphaXiv 讨论页',
+      'ChatGPT 一键呼出右侧伴随小窗，与工作台并排使用'
     ],
     subSteps: [
       {
@@ -526,49 +526,36 @@ const GENERAL_STEPS = [
         requiresClick: true,
         isNavStep: true,
         title: '进入【AI 助手】',
-        subtitle: '点击侧边栏机器人图标',
-        description: '点击左侧导航栏中的机器人图标，进入课题组学术大模型科研对话工作台。',
-        purposeNote: '切换至 AI 科研助手模块。',
+        subtitle: '点击侧边栏图标',
+        description: '点击左侧导航栏中的 AI 助手图标，进入极简网页版科研助手。',
+        purposeNote: '切换至 AI 助手模块。',
         actionPrompt: '点击左侧【AI 助手】图标前往页面'
-      },
-      {
-        id: 'assistant_workspace',
-        targetId: 'tour-assistant-workspace',
-        targetSelector: '#tour-assistant-workspace, .chat-input-area, .assistant-main, .assistant-content-body',
-        targetRoute: '/assistant',
-        placement: 'top',
-        requiresClick: false,
-        title: '公式推导与学术问答',
-        subtitle: '理论研讨与代码调试',
-        description: '精通专业理论推导，支持实时渲染复杂的 LaTeX 数学公式与物理方程，并支持学术论文润色、翻译与算法代码调试。',
-        purposeNote: '开展前沿理论研讨、公式推演与学术咨询。',
-        actionPrompt: '遇到公式推导疑问或学术翻译时在此提问交流'
-      },
-      {
-        id: 'assistant_sessions',
-        targetId: 'tour-assistant-sidebar',
-        targetSelector: '#tour-assistant-sidebar, .assistant-sidebar, .new-chat-btn, .chat-mode-workspace',
-        targetRoute: '/assistant',
-        placement: 'right',
-        requiresClick: false,
-        title: '独立会话管理与沙箱',
-        subtitle: '沙箱隔离与多话题切换',
-        description: '左侧会话栏支持新建独立会话、重命名研讨主题与快速切换，所有对话沙箱纯本地隔离，保护科研数据隐私与思考连续性。',
-        purposeNote: '多课题并行推进，分类归档学术灵感。',
-        actionPrompt: '点击新建会话即可开启全新学术专题讨论'
       },
       {
         id: 'assistant_arxiv_copilot',
         targetId: 'tour-assistant-copilot',
-        targetSelector: '#tour-assistant-copilot, .assistant-mode-tabs, .assistant-nav-bar',
+        targetSelector: '#tour-assistant-copilot, .assistant-header',
         targetRoute: '/assistant',
         placement: 'bottom',
         requiresClick: false,
-        title: 'arXiv 论文深度伴读模式',
-        subtitle: '论文全文载入与多轮问答',
-        description: '可在顶栏切换【与 arXiv 对话】模式，输入论文编号即可将整篇学术预印本作为上下文，开展创新点溯源与公式复现研讨。',
-        purposeNote: '深度精读前沿文献，AI 全文精准伴读。',
-        actionPrompt: '切换至 arXiv 伴读模式可展开论文全文研讨'
+        title: '顶栏直达与 ChatGPT 伴随小窗',
+        subtitle: 'arXiv 编号跳转与并排窗口',
+        description: '在顶栏输入 arXiv 编号回车即可在下方页内直达对应论文的 alphaXiv 页面；点击右侧【ChatGPT 伴随小窗】可并排呼出 ChatGPT 网页版。',
+        purposeNote: '快速定位论文并按需呼出 ChatGPT 辅助推导。',
+        actionPrompt: '输入 arXiv 编号或点击右上角打开 ChatGPT 伴随小窗'
+      },
+      {
+        id: 'assistant_workspace',
+        targetId: 'tour-assistant-workspace',
+        targetSelector: '#tour-assistant-workspace, .alphaxiv-embed-card',
+        targetRoute: '/assistant',
+        placement: 'top',
+        requiresClick: false,
+        title: 'alphaXiv 页内工作区',
+        subtitle: '页内全文精读与论文讨论',
+        description: '下方主区域直接内嵌 alphaXiv 网页版，无需离开工作台即可阅读预印本、查看社区讨论与公式解析。',
+        purposeNote: '在工作台内直接完成论文精读与社区讨论。',
+        actionPrompt: '直接在页内浏览或阅读目标 arXiv 论文'
       }
     ]
   },
