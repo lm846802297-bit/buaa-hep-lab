@@ -1664,4 +1664,22 @@ watch(locale, updateHead)
     background: #fff !important;
   }
 }
+
+.guide-page button:focus-visible,
+.guide-page a:focus-visible,
+.guide-page input:focus-visible,
+.guide-page select:focus-visible,
+.guide-page textarea:focus-visible {
+  outline: 2px solid var(--accent, #245787);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-page *,
+  .guide-page *::before,
+  .guide-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
 </style>

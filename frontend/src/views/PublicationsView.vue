@@ -99,7 +99,12 @@ function categoryTagLabel(paper) {
 }
 
 const copiedActionKey = ref('')
+const previewBibtexId = ref('')
 let copiedActionTimer = null
+
+function toggleBibtexPreview(paperId) {
+  previewBibtexId.value = previewBibtexId.value === paperId ? '' : paperId
+}
 
 function markCopiedAction(key) {
   copiedActionKey.value = key
@@ -463,6 +468,7 @@ watch(locale, updateTitle)
             v-model="query"
             type="search"
             :placeholder="t('home.searchPlaceholder')"
+            @keydown.escape="query = ''"
           />
         </label>
 
@@ -524,7 +530,7 @@ watch(locale, updateTitle)
           </select>
         </label>
 
-        <p class="result-count" role="status">
+        <p class="result-count" role="status" aria-live="polite">
           {{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ publications.length }} {{ t('home.showingUnit') }}
         </p>
       </div>
@@ -547,7 +553,7 @@ watch(locale, updateTitle)
         </button>
       </div>
 
-      <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
+      <p v-if="copyMessage" class="citation-status" role="status" aria-live="polite">{{ copyMessage }}</p>
     </section>
 
     <section class="paper-list" :class="{ 'is-compact': viewMode === 'compact' }" :aria-label="t('publicationsPage.heading')">
@@ -593,7 +599,20 @@ watch(locale, updateTitle)
             <a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a>
             <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:citation` }" @click="copyCitation(paper)">{{ copiedActionKey === `${paper.id}:citation` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('home.copyCitation') }}</button>
             <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:bibtex` }" @click="copyBibtex(paper)">{{ copiedActionKey === `${paper.id}:bibtex` ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}</button>
+            <button
+              type="button"
+              class="bibtex-preview-btn"
+              :aria-expanded="previewBibtexId === paper.id"
+              :aria-controls="`bibtex-preview-${paper.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`"
+              @click="toggleBibtexPreview(paper.id)"
+            >{{ previewBibtexId === paper.id ? (isEn ? 'Hide BibTeX' : '收起 BibTeX') : (isEn ? 'Preview BibTeX' : '预览 BibTeX') }}</button>
           </div>
+          <pre
+            v-if="previewBibtexId === paper.id"
+            :id="`bibtex-preview-${paper.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`"
+            class="paper-bibtex-preview"
+            tabindex="0"
+          ><code>{{ singlePublicationBibtex(paper) }}</code></pre>
         </div>
       </article>
 
@@ -1066,9 +1085,31 @@ watch(locale, updateTitle)
   }
 }
 @media print {
-  .breadcrumb, .filters-panel, .paper-actions button, .stats-toggle, .page-footer { display: none !important; }
+  .breadcrumb, .hero-actions, .archive-controls, .active-filter-bar, .citation-status, .paper-actions button, .paper-bibtex-preview, .page-footer { display: none !important; }
   .publications-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
   .public-paper { break-inside: avoid; border: 1px solid #ccc; background: #fff; }
+}
+
+.paper-bibtex-preview {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.22));
+  border-radius: 10px;
+  background: var(--bg, #f4f1e9);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.publications-page button:focus-visible,
+.publications-page a:focus-visible,
+.publications-page input:focus-visible,
+.publications-page select:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
 }
 
 .paper-list.is-compact .public-paper {

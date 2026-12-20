@@ -235,7 +235,7 @@ watch(locale, updateTitle)
       <h2>{{ t('joinPage.contactHeading') }}</h2>
       <p class="section-intro">{{ t('joinPage.contactPolicy') }}</p>
       <div class="contact-template-bar">
-        <button type="button" class="button secondary copy-inquiry-btn" @click="copyInquiryTemplate">
+        <button type="button" class="button secondary copy-inquiry-btn" aria-live="polite" @click="copyInquiryTemplate">
           {{ copiedInquiry ? (isEn ? 'Copied Email Outline' : '已复制邮件模板') : (isEn ? 'Copy Inquiry Email Template' : '复制学术联系邮件模板') }}
         </button>
         <span class="contact-template-note">
@@ -550,6 +550,12 @@ section h2 {
   .breadcrumb, .hero-actions, .contact-template-bar, .page-footer { display:none !important; }
   .join-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .track-card, .channel-card { break-inside:avoid; background:#fff; border-color:#ccc; }
+}
+
+.join-page button:focus-visible,
+.join-page a:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

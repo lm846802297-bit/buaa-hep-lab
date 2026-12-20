@@ -1733,6 +1733,14 @@ watch(locale, updateTitle)
   .tool-card, .checklist-item { break-inside:avoid; background:#fff; border-color:#ccc; }
 }
 
+.tools-page button:focus-visible,
+.tools-page a:focus-visible,
+.tools-page input:focus-visible,
+.tools-page select:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tools-page *,
   .tools-page *::before,

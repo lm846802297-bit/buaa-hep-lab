@@ -10,13 +10,32 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 
 const menuOpen = ref(false)
+const showBackTop = ref(false)
+const readProgress = ref(0)
 const headerRef = ref(null)
 const menuToggleRef = ref(null)
 
 function closeMenu(restoreFocus = false) {
   if (!menuOpen.value) return
   menuOpen.value = false
-  if (restoreFocus) menuToggleRef.value?.focus?.()
+  if (restoreFocus === true) menuToggleRef.value?.focus?.()
+}
+
+function onHomeScroll() {
+  if (typeof window === 'undefined') return
+  const y = window.scrollY || 0
+  showBackTop.value = y > 520
+  if (typeof document !== 'undefined') {
+    const doc = document.documentElement
+    const maxScroll = Math.max(1, (doc?.scrollHeight || 0) - window.innerHeight)
+    readProgress.value = Math.min(100, Math.max(0, Math.round((y / maxScroll) * 100)))
+  }
+}
+
+function scrollHomeToTop() {
+  if (typeof window === 'undefined') return
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
 }
 
 function onDocumentKeydown(event) {
@@ -42,12 +61,19 @@ function skipToMainContent() {
 }
 
 onMounted(() => {
+  if (typeof window !== 'undefined') {
+    onHomeScroll()
+    window.addEventListener('scroll', onHomeScroll, { passive: true })
+  }
   if (typeof document === 'undefined') return
   document.addEventListener('keydown', onDocumentKeydown)
   document.addEventListener('pointerdown', onDocumentPointerDown)
 })
 
 onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('scroll', onHomeScroll)
+  }
   if (typeof document === 'undefined') return
   document.removeEventListener('keydown', onDocumentKeydown)
   document.removeEventListener('pointerdown', onDocumentPointerDown)
@@ -60,9 +86,23 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
 
 <template>
   <div class="worldline-home" :class="'visual-' + heroVisualMode">
+    <div class="home-read-progress" aria-hidden="true">
+      <span class="home-read-progress-bar" :style="{ width: `${readProgress}%` }" />
+    </div>
     <a href="#research" class="worldline-skip-link" @click.prevent="skipToMainContent">
       {{ isEn ? 'Skip to main content' : '跳至主要内容' }}
     </a>
+    <button
+      v-show="showBackTop"
+      type="button"
+      class="home-back-top"
+      :aria-label="isEn ? 'Back to top' : '返回顶部'"
+      :title="isEn ? 'Back to top' : '返回顶部'"
+      @click="scrollHomeToTop"
+    >
+      <span aria-hidden="true">↑</span>
+      <span class="home-back-top-label">{{ isEn ? 'Top' : '顶部' }}</span>
+    </button>
     <PublicSectionNav keep-art-clear />
     <header ref="headerRef" class="worldline-header">
       <PublicBrand variant="worldline" @click="closeMenu(false)" />
@@ -381,9 +421,83 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
   outline-offset: 2px;
 }
 
+.home-read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 10050;
+  pointer-events: none;
+  background: transparent;
+}
+
+.home-read-progress-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--wl-ink, #202b38), #c78e3e);
+  transition: width 0.08s linear;
+}
+
+.home-back-top {
+  position: fixed;
+  left: 20px;
+  bottom: 22px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 13px;
+  border: 1px solid rgba(32, 43, 56, 0.22);
+  border-radius: 999px;
+  background: rgba(248, 246, 239, 0.94);
+  color: var(--wl-ink, #202b38);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(18, 28, 42, 0.12);
+  backdrop-filter: blur(8px);
+  transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+}
+
+.home-back-top:hover {
+  border-color: var(--wl-ink, #202b38);
+  transform: translateY(-2px);
+}
+
+.home-back-top:focus-visible,
+.worldline-menu-toggle:focus-visible,
+.worldline-search-btn:focus-visible,
+.worldline-navigation a:focus-visible,
+.worldline-actions a:focus-visible {
+  outline: 2px solid #254e7a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
+  .home-back-top {
+    left: 14px;
+    bottom: 16px;
+    padding: 8px 11px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .worldline-skip-link {
+  .worldline-skip-link,
+  .home-read-progress-bar,
+  .home-back-top {
     transition: none;
+  }
+}
+
+@media print {
+  .home-read-progress,
+  .home-back-top,
+  .worldline-skip-link,
+  .worldline-menu-toggle,
+  .worldline-header-tools {
+    display: none !important;
   }
 }
 </style>

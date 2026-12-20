@@ -25,7 +25,7 @@ const menuToggleRef = ref(null)
 function closeMenu(restoreFocus = false) {
   if (!menuOpen.value) return
   menuOpen.value = false
-  if (restoreFocus) menuToggleRef.value?.focus?.()
+  if (restoreFocus === true) menuToggleRef.value?.focus?.()
 }
 
 function onDocumentKeydown(event) {
@@ -110,15 +110,15 @@ onBeforeUnmount(() => {
       :class="{ open: menuOpen }"
       :aria-label="t('nav.ariaLabel')"
     >
-      <router-link to="/" :class="{ active: props.active === 'home' }" :aria-current="props.active === 'home' ? 'page' : undefined" @click="closeMenu">{{ t('nav.home') }}</router-link>
-      <a href="/#research-guides" :class="{ active: props.active === 'research' }" :aria-current="props.active === 'research' ? 'page' : undefined" @click="closeMenu">{{ t('nav.guides') }}</a>
-      <router-link to="/publications" :class="{ active: props.active === 'publications' }" :aria-current="props.active === 'publications' ? 'page' : undefined" @click="closeMenu">{{ t('nav.publicationsFull') }}</router-link>
-      <router-link to="/people" :class="{ active: props.active === 'people' }" :aria-current="props.active === 'people' ? 'page' : undefined" @click="closeMenu">{{ t('nav.people') }}</router-link>
-      <router-link to="/events" :class="{ active: props.active === 'events' }" :aria-current="props.active === 'events' ? 'page' : undefined" @click="closeMenu">{{ t('nav.events') }}</router-link>
-      <router-link to="/tools" :class="{ active: props.active === 'tools' }" :aria-current="props.active === 'tools' ? 'page' : undefined" @click="closeMenu">{{ t('nav.tools') }}</router-link>
-      <router-link to="/guide" :class="{ active: props.active === 'guide' }" :aria-current="props.active === 'guide' ? 'page' : undefined" @click="closeMenu">{{ t('nav.projectGuide') }}</router-link>
-      <router-link to="/join" :class="{ active: props.active === 'join' }" :aria-current="props.active === 'join' ? 'page' : undefined" @click="closeMenu">{{ t('nav.join') }}</router-link>
-      <router-link v-if="hubEnabled" to="/hub" class="subpage-hub-link" @click="closeMenu">
+      <router-link to="/" :class="{ active: props.active === 'home' }" :aria-current="props.active === 'home' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.home') }}</router-link>
+      <a href="/#research-guides" :class="{ active: props.active === 'research' }" :aria-current="props.active === 'research' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.guides') }}</a>
+      <router-link to="/publications" :class="{ active: props.active === 'publications' }" :aria-current="props.active === 'publications' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.publicationsFull') }}</router-link>
+      <router-link to="/people" :class="{ active: props.active === 'people' }" :aria-current="props.active === 'people' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.people') }}</router-link>
+      <router-link to="/events" :class="{ active: props.active === 'events' }" :aria-current="props.active === 'events' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.events') }}</router-link>
+      <router-link to="/tools" :class="{ active: props.active === 'tools' }" :aria-current="props.active === 'tools' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.tools') }}</router-link>
+      <router-link to="/guide" :class="{ active: props.active === 'guide' }" :aria-current="props.active === 'guide' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.projectGuide') }}</router-link>
+      <router-link to="/join" :class="{ active: props.active === 'join' }" :aria-current="props.active === 'join' ? 'page' : undefined" @click="closeMenu(false)">{{ t('nav.join') }}</router-link>
+      <router-link v-if="hubEnabled" to="/hub" class="subpage-hub-link" @click="closeMenu(false)">
         {{ t('nav.hub') }} <span aria-hidden="true">↗</span>
       </router-link>
       <a
@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
         class="subpage-hub-link"
         target="_blank"
         rel="noopener noreferrer"
-        @click="closeMenu"
+        @click="closeMenu(false)"
       >
         {{ t('nav.hub') }} <span aria-hidden="true">↗</span>
       </a>
