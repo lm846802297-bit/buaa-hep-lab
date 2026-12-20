@@ -10,6 +10,7 @@ import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import {
   buildCuratedHepIcsCalendar,
   buildPublicIcsCalendar,
+  hepEventCountdown,
   listPublicArchivedEvents,
   listPublicUpcomingEvents,
 } from '../utils/publicEvents'
@@ -27,6 +28,7 @@ const hepScope = ref('upcoming')
 const hepRegion = ref('all')
 const hepType = ref('all')
 const hepQuery = ref('')
+const copiedFilterLink = ref(false)
 
 const todayIso = computed(() => now.value.toISOString().slice(0, 10))
 
@@ -158,6 +160,26 @@ const validScopes = new Set(['upcoming', 'all', 'archive'])
 const validRegions = new Set(['all', 'domestic', 'international'])
 const validTypes = new Set(['all', 'conference', 'workshop', 'school', 'talk'])
 
+function hepCountdownLabel(ev) {
+  const info = hepEventCountdown(ev, todayIso.value)
+  if (!info || info.state === 'past') return ''
+  if (info.state === 'ongoing') return isEn.value ? 'Ongoing' : '进行中'
+  if (info.state === 'today') return isEn.value ? 'Starts today' : '今天开始'
+  return isEn.value ? `In ${info.days}d` : `距开始 ${info.days} 天`
+}
+
+async function copyEventsFilterLink() {
+  if (typeof window === 'undefined') return
+  syncEventsUrl()
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copiedFilterLink.value = true
+    setTimeout(() => { copiedFilterLink.value = false }, 2200)
+  } catch {
+    copiedFilterLink.value = false
+  }
+}
+
 function syncEventsUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
   const params = new URLSearchParams()
@@ -216,6 +238,13 @@ watch(locale, updateTitle)
           @click="downloadCuratedCalendar"
         >
           {{ t('eventsPage.communityDownloadIcs') }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          @click="copyEventsFilterLink"
+        >
+          {{ copiedFilterLink ? (isEn ? 'Copied Filter Link' : '已复制筛选链接') : (isEn ? 'Copy Filter Link' : '复制筛选链接') }}
         </button>
       </div>
     </header>
@@ -326,6 +355,7 @@ watch(locale, updateTitle)
             <span class="badge-row">
               <span class="event-badge">{{ hepTypeLabel(ev.type) }}</span>
               <span v-if="ev.format" class="event-badge muted">{{ hepFormatLabel(ev.format) }}</span>
+              <span v-if="hepCountdownLabel(ev)" class="event-badge countdown">{{ hepCountdownLabel(ev) }}</span>
             </span>
           </div>
           <div class="event-main">
@@ -397,6 +427,7 @@ watch(locale, updateTitle)
 .badge-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
 .event-badge { padding:2px 8px; border:1px solid var(--accent); border-radius:999px; color:var(--accent); font-size:11px; }
 .event-badge.muted { border-color:var(--line); color:var(--muted); }
+.event-badge.countdown { border-color:color-mix(in srgb, var(--accent) 46%, var(--line)); background:color-mix(in srgb, var(--accent) 10%, transparent); color:var(--accent); font-family:var(--font-mono, monospace); font-weight:600; }
 .event-main { min-width:0; overflow-wrap:anywhere; }
 .event-main h3 { margin:0 0 10px; font-size:19px; font-weight:500; line-height:1.5; }
 .event-main h3 a { color:var(--text); text-decoration:none; }
@@ -414,7 +445,7 @@ watch(locale, updateTitle)
 .page-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; padding-top:26px; }.page-footer p { max-width:700px; color:var(--muted); font-size:12px; line-height:1.8; }
 @media(max-width:680px) { .events-page { width:calc(100% - 36px); padding-top:12px; }.breadcrumb { margin-bottom:24px; }.series-grid { grid-template-columns:1fr; }.event-card { grid-template-columns:1fr; gap:14px; padding:20px; }.event-main h3 { font-size:17px; }.community-count { margin-left:0; width:100%; } }
 @media print {
-  .breadcrumb, .event-controls, .page-footer { display: none !important; }
+  .breadcrumb, .hero-actions, .community-controls, .event-ics-btn, .sources-box, .page-footer { display: none !important; }
   .events-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
   .event-row, .event-card { break-inside: avoid; background: #fff; border-color: #ccc; }
 }

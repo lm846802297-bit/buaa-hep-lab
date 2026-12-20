@@ -10,6 +10,7 @@ import {
   citationText,
   filterPublications,
   publicationBibtex,
+  publicationRis,
   singlePublicationBibtex,
 } from '../utils/publications'
 import { publicationReviewStatus } from '../utils/publicationReview'
@@ -91,6 +92,17 @@ function downloadBibtex() {
   const link = document.createElement('a')
   link.href = url
   link.download = 'buaa-hep-publications.bib'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function downloadRis() {
+  if (!visiblePapers.value.length) return
+  const entries = publicationRis(visiblePapers.value)
+  const url = URL.createObjectURL(new Blob([entries], { type: 'application/x-research-info-systems;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-publications.ris'
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -229,6 +241,14 @@ watch(locale, updateTitle)
         <button
           type="button"
           class="button secondary"
+          :disabled="!visiblePapers.length"
+          @click="downloadRis"
+        >
+          {{ isEn ? 'Download RIS (.ris)' : '导出 RIS (.ris)' }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
           @click="copyFilterLink"
         >
           {{ isEn ? 'Copy Filter Link' : '复制筛选链接' }}
@@ -299,6 +319,7 @@ watch(locale, updateTitle)
           <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')">
             <option value="newest">{{ t('home.sortNewest') }}</option>
             <option value="oldest">{{ t('home.sortOldest') }}</option>
+            <option value="title">{{ isEn ? 'Title A–Z' : '按标题 A–Z' }}</option>
           </select>
         </label>
 

@@ -8,7 +8,7 @@ describe('publicSearch academic corpus and ranking', () => {
     const corpus = buildPublicSearchCorpus('zh')
     const publicFacultyCount = publicPeople.filter(p => p.visibility === 'public').length
     const portalPageCount = corpus.filter(item => item.group === 'page').length
-    expect(portalPageCount).toBe(3)
+    expect(portalPageCount).toBe(5)
     const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + portalPageCount
     expect(corpus).toHaveLength(expectedTotal)
   })
@@ -31,5 +31,11 @@ describe('publicSearch academic corpus and ranking', () => {
 
     const byPortalPage = searchPublicCorpus('reproducibility', { locale: 'en' })
     expect(byPortalPage.some(item => item.to === '/tools')).toBe(true)
+
+    const byGwCalc = searchPublicCorpus('LISA', { locale: 'en' })
+    expect(byGwCalc.some(item => item.to === '/tools?tab=gw#hep-calculator')).toBe(true)
+
+    const byColliderCalc = searchPublicCorpus('Asimov', { locale: 'zh' })
+    expect(byColliderCalc.some(item => item.to === '/tools?tab=collider#hep-calculator')).toBe(true)
   })
 })

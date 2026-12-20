@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterPublications, publicationBibtex, citationText } from './publications'
+import { filterPublications, publicationBibtex, publicationRis, citationText } from './publications'
 import { publications, publicationCategories, directions } from '../content/lab'
 import { DEMO_ARXIV_PAPERS, DEMO_BASE_DATE_STR, DEMO_BOOKS, DEMO_LIBRARY_PAPERS, DEMO_PAPER_CATALOG, DEMO_RESOURCES_CATEGORIES, DEMO_SEMINARS } from '../mock/demoData'
 
@@ -99,5 +99,26 @@ describe('approved public bibliography', () => {
     expect(text).not.toContain('doi =')
     expect(publicationBibtex(publications.filter(p => p.status === 'published'))).toContain('doi = {10.')
     expect(citationText(preprint)).toContain('预印本')
+  })
+})
+
+describe('Wave 6 bibliography filtering and RIS export', () => {
+  it('supports alphabetical title sorting and searching summary/summaryEn text', () => {
+    const byTitle = filterPublications(publications, { sort: 'title' })
+    expect(byTitle).toHaveLength(publications.length)
+    for (let i = 1; i < byTitle.length; i++) {
+      expect(byTitle[i - 1].title.localeCompare(byTitle[i].title)).toBeLessThanOrEqual(0)
+    }
+    const bySummary = filterPublications(publications, { query: '引力波' })
+    expect(bySummary.length).toBeGreaterThan(0)
+  })
+
+  it('exports valid RIS records for Zotero / EndNote import', () => {
+    const ris = publicationRis(publications.slice(0, 2))
+    expect(ris).toContain('TY  - ')
+    expect(ris).toContain('TI  - ')
+    expect(ris).toContain('AU  - Xiao-Ping Wang')
+    expect(ris).toContain('N1  - arXiv:')
+    expect(ris).toContain('ER  -')
   })
 })
