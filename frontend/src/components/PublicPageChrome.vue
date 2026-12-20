@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PublicBrand from './PublicBrand.vue'
 import PublicLocaleToggle from './PublicLocaleToggle.vue'
-import PublicThemeSwitcher from './PublicThemeSwitcher.vue'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 
@@ -137,7 +136,6 @@ onBeforeUnmount(() => {
         <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <PublicLocaleToggle />
-      <PublicThemeSwitcher inline />
     </div>
   </header>
   <button

@@ -48,7 +48,7 @@ describe('Public academic website', () => {
     expect(html).not.toContain('photo by zipckr (Flickr)')
     expect(html).not.toContain('https://creativecommons.org/licenses/by/2.0/')
     expect(html).toContain('并非真实实验事件显示图')
-    expect(html).toContain('aria-label="切换官网风格"')
+    expect(html).not.toContain('aria-label="切换官网风格"')
     expect(html).toContain('BibTeX')
     expect(html).toContain('aria-label="导师：王小平"')
     expect(html).toContain('aria-label="学术指导：刘佳"')

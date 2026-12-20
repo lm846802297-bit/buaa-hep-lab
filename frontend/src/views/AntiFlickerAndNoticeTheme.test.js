@@ -14,7 +14,7 @@ describe('Scroll Anti-Flicker Architecture & Theme Colors', () => {
 
   function renderFirstPaint(pathname, preferences = {}, base = '/') {
     const script = [...indexHtml.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)]
-      .map(match => match[1]).find(value => value.includes('savedPublicScheme'))
+      .map(match => match[1]).find(value => value.includes('defaultPublicScheme'))
     expect(script, 'missing first-paint theme script').toBeTruthy()
     const attributes = {}
     const documentElement = {
@@ -48,13 +48,13 @@ describe('Scroll Anti-Flicker Architecture & Theme Colors', () => {
     }, '/lab/')).toEqual({ public: 'true', color: 'worldline-console', background: 'paper', backgroundColor: '#F4F1E9' })
   })
 
-  it('keeps the stored visitor preference separate from the workspace setting', () => {
+  it('locks public routes to Worldline Blueprint even with stale public preferences while keeping workspace preferences intact', () => {
     const preferences = {
       labhub_public_color_scheme: 'classic-cyan',
       laborbit_color_scheme: 'nebula-purple',
       laborbit_bg_type: 'galaxy',
     }
-    expect(renderFirstPaint('/', preferences)).toEqual({ public: 'true', color: 'classic-cyan', background: 'paper', backgroundColor: '#081f28' })
+    expect(renderFirstPaint('/', preferences)).toEqual({ public: 'true', color: 'worldline-console', background: 'paper', backgroundColor: '#F4F1E9' })
     expect(renderFirstPaint('/hub', preferences)).toEqual({ public: 'false', color: 'nebula-purple', background: 'galaxy', backgroundColor: '#03020a' })
     expect(renderFirstPaint('/hub')).toEqual({ public: 'false', color: 'quiet-research', background: 'paper', backgroundColor: '#F7F5F0' })
   })
@@ -71,7 +71,7 @@ describe('Scroll Anti-Flicker Architecture & Theme Colors', () => {
     expect(indexHtml).toContain("var bgType = isPublicRoute ? 'paper' : (")
     expect(indexHtml).toContain("['paper', 'galaxy', 'vanta-fog', 'clouds-static', 'custom-local'].includes(savedBg)")
     expect(indexHtml).toContain("var bgHex = scheme === 'quiet-research' ? '#F7F5F0'")
-    expect(indexHtml).toContain('name="theme-color" content="#F7F5F0"')
+    expect(indexHtml).toContain('name="theme-color" content="#F4F1E9"')
     expect(indexHtml).toContain('name="color-scheme" content="light dark"')
     expect(indexHtml).toContain("if (bgType === 'clouds-static' && doc.dataset.publicPage !== 'true')")
     expect(indexHtml).not.toContain('</script>ipt>')
@@ -91,29 +91,25 @@ describe('Scroll Anti-Flicker Architecture & Theme Colors', () => {
     expect(styleViewVue).not.toContain('border-color: rgba(184, 155, 248, 0.4);')
   })
 
-  it('exposes an independent public skin selector on every public route without duplicate switchers', () => {
+  it('locks the public website to the single Worldline Blueprint theme without a public theme switcher', () => {
     const appVue = readFileSync(resolve(__dirname, '../App.vue'), 'utf-8')
-    const themeSwitcher = readFileSync(resolve(__dirname, '../components/PublicThemeSwitcher.vue'), 'utf-8')
     const pageChrome = readFileSync(resolve(__dirname, '../components/PublicPageChrome.vue'), 'utf-8')
-    const publicI18n = readFileSync(resolve(__dirname, '../content/publicI18n.js'), 'utf-8')
     const publicHomeView = readFileSync(resolve(__dirname, 'PublicHomeView.vue'), 'utf-8')
     const publicHeroRouter = readFileSync(resolve(__dirname, '../components/PublicHomeHero.vue'), 'utf-8')
-    const quietResearchHero = readFileSync(resolve(__dirname, '../components/QuietResearchPublicHomeHero.vue'), 'utf-8')
     const worldlineHero = readFileSync(resolve(__dirname, '../components/WorldlinePublicHomeHero.vue'), 'utf-8')
     const themeModule = readFileSync(resolve(__dirname, '../composables/useThemeStyle.js'), 'utf-8')
-    expect(appVue).not.toContain('<PublicThemeSwitcher')
-    expect(pageChrome).toContain('<PublicThemeSwitcher inline />')
+    expect(appVue).not.toContain('PublicThemeSwitcher')
+    expect(pageChrome).not.toContain('PublicThemeSwitcher')
+    expect(worldlineHero).not.toContain('PublicThemeSwitcher')
     expect(publicHomeView).toContain('<PublicHomeHero />')
+    expect(publicHomeView).toContain('class="lab-public worldline-theme"')
     expect(publicHeroRouter).toContain('WorldlinePublicHomeHero')
-    expect(quietResearchHero).toContain('<PublicThemeSwitcher inline />')
-    expect(worldlineHero).toContain('<PublicThemeSwitcher inline />')
-    expect(themeSwitcher).toContain(":aria-label=\"t('theme.triggerLabel')\"")
-    expect(themeSwitcher).toContain(":aria-label=\"t('theme.selectLabel')\"")
-    expect(publicI18n).toContain("triggerLabel: '切换官网风格'")
-    expect(publicI18n).toContain("selectLabel: '选择官网皮肤风格'")
-    expect(themeSwitcher).toContain('v-for="scheme in colorSchemes"')
+    expect(publicHeroRouter).not.toContain('QuietResearchPublicHomeHero')
+    expect(publicHeroRouter).not.toContain('ClassicCyanPublicHomeHero')
+    expect(publicHeroRouter).not.toContain('ObsidianGrayPublicHomeHero')
+    expect(publicHeroRouter).not.toContain('NebulaPurplePublicHomeHero')
     expect(themeModule).toContain("export const PUBLIC_COLOR_SCHEME_KEY = 'labhub_public_color_scheme'")
-    expect(themeModule).toContain('actualScheme = publicColorScheme.value')
+    expect(themeModule).toContain('actualScheme = DEFAULT_PUBLIC_COLOR_SCHEME')
     expect(themeModule).toContain('function setPublicColorScheme(scheme)')
   })
 

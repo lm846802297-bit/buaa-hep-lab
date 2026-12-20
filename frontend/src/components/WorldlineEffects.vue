@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { currentColorScheme, publicColorScheme } from '../composables/useThemeStyle'
+import { currentColorScheme } from '../composables/useThemeStyle'
 
 const route = useRoute()
 const particleCanvas = ref(null)
@@ -13,7 +13,7 @@ const shiftTimelineActive = ref(false)
 
 const excludedRoutes = ['/login', '/setup', '/quick-share']
 const isWorldlineActive = computed(() => {
-  if (route.meta.public) return publicColorScheme.value === 'worldline-console'
+  if (route.meta.public) return true
   if (excludedRoutes.includes(route.path)) return false
   return currentColorScheme.value === 'worldline-console'
 })
@@ -651,19 +651,12 @@ watch(reducedMotion, reduced => {
   }
 })
 
-watch([currentColorScheme, publicColorScheme], ([nextWorkspace, nextPublic], [previousWorkspace, previousPublic]) => {
+watch(currentColorScheme, (nextWorkspace, previousWorkspace) => {
   // Theme tones are read from CSS custom properties and cached; drop the caches so a theme
   // switch cannot paint particles in the previous palette.
   toneCache.clear()
   glowSpriteCache.clear()
-  if (route.meta.public) {
-    if (nextPublic !== previousPublic && (nextPublic === 'worldline-console' || previousPublic === 'worldline-console')) {
-      triggerShift()
-    }
-    return
-  }
-
-  if (excludedRoutes.includes(route.path)) return
+  if (route.meta.public || excludedRoutes.includes(route.path)) return
   if (nextWorkspace !== previousWorkspace && (nextWorkspace === 'worldline-console' || previousWorkspace === 'worldline-console')) {
     triggerShift()
   }

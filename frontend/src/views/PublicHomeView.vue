@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, ref, nextTick, watch } from 'vue'
-import { useThemeStyle } from '../composables/useThemeStyle'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/PublicHomeHero.vue'
@@ -17,7 +16,6 @@ import { filterPublications, publicationBibtex, citationText, singlePublicationB
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
-const { publicColorScheme } = useThemeStyle()
 const { isEn, locale, t } = usePublicLocale()
 const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
@@ -146,7 +144,7 @@ function downloadBibtex() {
 </script>
 
 <template>
-  <div class="lab-public" :class="{ 'worldline-theme': publicColorScheme === 'worldline-console' }">
+  <div class="lab-public worldline-theme">
     <PublicHomeHero />
     <div class="research-strip"><span v-for="item in heroStripItems" :key="item">{{ item }}</span></div>
 
@@ -356,7 +354,6 @@ function downloadBibtex() {
   .public-brand strong { font-size:14px; }
   .public-brand small { font-size:9px; }
   .public-header .menu-toggle { margin-left:auto; }
-  .public-header .public-theme-switcher { order:3; }
   .public-hero { display:flex; flex-direction:column; align-items:stretch; gap:18px; min-height:0; padding:48px 0 34px; }
   .hero-copy { position:relative; z-index:1; }
   h1.hero-title { font-size:clamp(39px,11vw,58px); line-height:1.02; }
@@ -470,15 +467,6 @@ h1.hero-title span { color:var(--accent); }
   --raised: #e7e9e9;
   --panel: #f7f5ef;
   --panel-solid: #f7f5ef;
-  --theme-tuner-ring: #526b82;
-  --theme-tuner-axis: #526b82;
-  --theme-tuner-core: #263f5a;
-  --theme-tuner-core-fill: rgb(38 63 90 / 12%);
-  --theme-tuner-node: #263f5a;
-  --theme-tuner-node-stroke: #f7f5ef;
-  --theme-tuner-button-border: #c8cdd1;
-  --theme-tuner-button-background: #f7f5ef;
-  --theme-tuner-button-shadow: 0 4px 12px rgb(32 42 54 / 9%);
   --atelier-paper: color-mix(in srgb, var(--bg) 92%, #f8f7f6);
   background-color: var(--atelier-paper);
   background-image:
@@ -998,7 +986,6 @@ h1.hero-title span { color:var(--accent); }
   .public-header,
   .public-search-btn,
   .public-locale-toggle,
-  .public-theme-switcher,
   .publication-controls,
   .publication-options,
   .paper-copy-btn,

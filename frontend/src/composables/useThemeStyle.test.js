@@ -156,7 +156,7 @@ describe('useThemeStyle', () => {
     expect(attrs['data-bg-type']).toBe('galaxy')
   })
 
-  it('persists public-site skin independently from the workspace preference', async () => {
+  it('locks the public site to Worldline Blueprint even with stale storage while preserving workspace preferences', async () => {
     store['laborbit_color_scheme'] = 'obsidian-gray'
     store['laborbit_bg_type'] = 'galaxy'
     store['labhub_public_color_scheme'] = 'classic-cyan'
@@ -173,11 +173,12 @@ describe('useThemeStyle', () => {
 
     expect(currentColorScheme.value).toBe('obsidian-gray')
     expect(currentBgType.value).toBe('galaxy')
-    expect(publicColorScheme.value).toBe('classic-cyan')
-    expect(attrs['data-color-scheme']).toBe('classic-cyan')
+    expect(publicColorScheme.value).toBe('worldline-console')
+    expect(attrs['data-color-scheme']).toBe('worldline-console')
     expect(attrs['data-bg-type']).toBe('paper')
 
-    setPublicColorScheme('worldline-console')
+    // Attempting to switch the public site to a removed theme normalizes to worldline-console.
+    setPublicColorScheme('classic-cyan')
     expect(publicColorScheme.value).toBe('worldline-console')
     expect(store['labhub_public_color_scheme']).toBe('worldline-console')
     expect(attrs['data-color-scheme']).toBe('worldline-console')

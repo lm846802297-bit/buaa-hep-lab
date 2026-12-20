@@ -58,15 +58,6 @@ export const publicI18n = {
         collaboration: '组内协作',
       },
     },
-    theme: {
-      triggerLabel: '切换官网风格',
-      panelAria: '官网外观设置',
-      heading: '官网风格',
-      description: '选择公开网站的显示风格',
-      closeLabel: '关闭官网风格面板',
-      selectLabel: '选择官网皮肤风格',
-      currentPrefix: '当前风格：',
-    },
     hero: {
       exploreResearch: '探索研究方向',
       aboutGroup: '关于课题组',
@@ -498,15 +489,6 @@ export const publicI18n = {
         about: 'About',
         collaboration: 'Lab Hub',
       },
-    },
-    theme: {
-      triggerLabel: 'Switch public site theme',
-      panelAria: 'Public site appearance settings',
-      heading: 'Site Theme',
-      description: 'Choose the visual style for the public website',
-      closeLabel: 'Close site theme panel',
-      selectLabel: 'Choose public site theme',
-      currentPrefix: 'Active theme: ',
     },
     hero: {
       exploreResearch: 'Explore Research',

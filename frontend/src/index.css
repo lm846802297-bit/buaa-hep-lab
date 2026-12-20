@@ -2207,70 +2207,6 @@ html[data-bg-style="clouds-static"] body {
 :root[data-color-scheme="quiet-research"] .demo-watermark-overlay {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='340' viewBox='0 0 480 340'%3E%3Cg transform='rotate(-22 240 170)'%3E%3Ctext x='240' y='135' text-anchor='middle' dominant-baseline='central' fill='%2329231F' fill-opacity='0.07' font-size='56' font-family='system-ui, sans-serif' font-weight='600' letter-spacing='4'%3E%E8%99%9A%E6%9E%84%E4%BF%A1%E6%81%AF%3C/text%3E%3Ctext x='240' y='205' text-anchor='middle' dominant-baseline='central' fill='%2329231F' fill-opacity='0.07' font-size='56' font-family='system-ui, sans-serif' font-weight='600' letter-spacing='4'%3E%E4%BB%85%E4%BE%9B%E5%B1%95%E7%A4%BA%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
-:root[data-color-scheme="quiet-research"] .lab-public {
-  background: var(--bg);
-}
-:root[data-color-scheme="quiet-research"] .lab-public h1,
-:root[data-color-scheme="quiet-research"] .lab-public h2,
-:root[data-color-scheme="quiet-research"] .lab-public h3,
-:root[data-color-scheme="quiet-research"] .lab-public .paper-content h3 {
-  font-family: var(--serif);
-  font-weight: 400;
-  letter-spacing: -.025em;
-}
-:root[data-color-scheme="quiet-research"] .lab-public .public-header {
-  min-height: 78px;
-}
-:root[data-color-scheme="quiet-research"] .lab-public .public-hero {
-  min-height: 610px;
-}
-:root[data-color-scheme="quiet-research"] .lab-public .public-section {
-  padding-block: 84px;
-}
-:root[data-color-scheme="quiet-research"] .lab-public .research-detail,
-:root[data-color-scheme="quiet-research"] .lab-public .physics-resource-card {
-  background: #FFFEFA;
-  border-color: var(--line);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .research-tabs button {
-  border-bottom-color: var(--line);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .paper-summary,
-:root[data-color-scheme="quiet-research"] .lab-public .hero-intro,
-:root[data-color-scheme="quiet-research"] .lab-public .section-top > p,
-:root[data-color-scheme="quiet-research"] .lab-public .section-description,
-:root[data-color-scheme="quiet-research"] .lab-public .about-section > div > p {
-  color: var(--soft);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .paper-actions,
-:root[data-color-scheme="quiet-research"] .lab-public .paper-doi,
-:root[data-color-scheme="quiet-research"] .lab-public .paper-actions button {
-  color: var(--accent);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .nav-hub {
-  border-left-color: var(--line);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #FFFFFF;
-}
-:root[data-color-scheme="quiet-research"] .lab-public .button.primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .button.ghost {
-  color: var(--soft);
-  border: 1px solid var(--line);
-}
-:root[data-color-scheme="quiet-research"] .lab-public .button.ghost:hover {
-  background: #F0ECE4;
-}
-:root[data-color-scheme="quiet-research"] .lab-public .research-symbol {
-  color: var(--accent);
-}
 /* Theme specificity must not silently disable glass modes in Quiet Research. */
 :root[data-color-scheme="quiet-research"][data-glass-style="frosted"] .app-shell .glass-card,
 :root[data-color-scheme="quiet-research"][data-glass-style="liquid"] .app-shell .glass-card {
@@ -2317,21 +2253,6 @@ html[data-bg-style="clouds-static"] body {
 }
 
 
-/* Shared appearance-tuner tokens: SVG colors follow the active theme rather than hard-coded values. */
-:root {
-  --theme-tuner-ring: color-mix(in srgb, var(--text) 74%, var(--accent) 26%);
-  --theme-tuner-axis: color-mix(in srgb, var(--text) 42%, transparent);
-  --theme-tuner-core: var(--accent);
-  --theme-tuner-core-fill: color-mix(in srgb, var(--accent) 16%, transparent);
-  --theme-tuner-core-hover-fill: color-mix(in srgb, var(--accent) 25%, transparent);
-  --theme-tuner-node: var(--accent);
-  --theme-tuner-node-stroke: var(--surface);
-  --theme-tuner-button-border: color-mix(in srgb, var(--line) 70%, var(--accent) 30%);
-  --theme-tuner-button-background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 92%, var(--accent) 8%), var(--surface));
-  --theme-tuner-button-shadow: 0 6px 18px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 8%);
-  --theme-tuner-button-hover-shadow: 0 8px 24px rgb(0 0 0 / 16%), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), inset 0 1px 0 rgb(255 255 255 / 10%);
-}
-
 /* Worldline Console: an original, optional sci-fi research skin inspired by retro lab terminals. */
 :root[data-color-scheme="worldline-console"] {
   color-scheme: dark;
@@ -2370,17 +2291,6 @@ html[data-bg-style="clouds-static"] body {
   --worldline-cyan-ambient: color-mix(in srgb, var(--worldline-cyan) 13%, transparent);
   --worldline-blue-ambient: color-mix(in srgb, var(--worldline-blue) 10%, transparent);
   --worldline-screenline: color-mix(in srgb, var(--worldline-cyan) 2.5%, transparent);
-  --theme-tuner-ring: color-mix(in srgb, var(--text) 42%, var(--worldline-blue) 58%);
-  --theme-tuner-axis: color-mix(in srgb, var(--worldline-cyan) 68%, transparent);
-  --theme-tuner-core: var(--worldline-cyan);
-  --theme-tuner-core-fill: color-mix(in srgb, var(--worldline-cyan) 20%, transparent);
-  --theme-tuner-core-hover-fill: color-mix(in srgb, var(--worldline-cyan-hot) 32%, transparent);
-  --theme-tuner-node: var(--worldline-anomaly);
-  --theme-tuner-node-stroke: var(--panel-solid);
-  --theme-tuner-button-border: color-mix(in srgb, var(--worldline-blue) 35%, var(--line) 65%);
-  --theme-tuner-button-background: linear-gradient(145deg, color-mix(in srgb, var(--panel-solid) 88%, var(--worldline-blue) 12%), color-mix(in srgb, var(--surface) 94%, var(--worldline-cyan) 6%));
-  --theme-tuner-button-shadow: 0 6px 18px rgb(0 0 0 / 22%), inset 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent);
-  --theme-tuner-button-hover-shadow: 0 8px 24px rgb(0 0 0 / 26%), 0 0 0 3px color-mix(in srgb, var(--worldline-cyan) 24%, transparent), 0 0 18px color-mix(in srgb, var(--worldline-blue) 8%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 9%, transparent);
 }
 :root[data-color-scheme="worldline-console"][data-bg-style="paper"] {
   color-scheme: light;
@@ -2420,17 +2330,6 @@ html[data-bg-style="clouds-static"] body {
   --worldline-cyan-ambient: color-mix(in srgb, var(--worldline-cyan) 4%, transparent);
   --worldline-blue-ambient: color-mix(in srgb, var(--worldline-blue) 3%, transparent);
   --worldline-screenline: rgba(41, 65, 93, .018);
-  --theme-tuner-ring: color-mix(in srgb, var(--text) 72%, var(--worldline-blue) 28%);
-  --theme-tuner-axis: color-mix(in srgb, var(--worldline-blue) 38%, transparent);
-  --theme-tuner-core: var(--worldline-cyan);
-  --theme-tuner-core-fill: color-mix(in srgb, var(--worldline-cyan) 14%, transparent);
-  --theme-tuner-core-hover-fill: color-mix(in srgb, var(--worldline-cyan) 22%, transparent);
-  --theme-tuner-node: var(--worldline-device-coral);
-  --theme-tuner-node-stroke: var(--panel-solid);
-  --theme-tuner-button-border: color-mix(in srgb, var(--worldline-blue) 28%, var(--line) 72%);
-  --theme-tuner-button-background: linear-gradient(145deg, color-mix(in srgb, var(--panel-solid) 96%, var(--worldline-blue) 4%), var(--surface));
-  --theme-tuner-button-shadow: 0 2px 10px rgb(32 43 56 / 8%);
-  --theme-tuner-button-hover-shadow: 0 4px 14px rgb(32 43 56 / 12%), 0 0 0 3px color-mix(in srgb, var(--worldline-cyan) 10%, transparent);
 }
 :root[data-color-scheme="worldline-console"][data-bg-style="paper"] body {
   background-color: var(--bg);
@@ -2876,9 +2775,6 @@ html[data-color-scheme="worldline-console"] .app-shell > .public-workspace {
   border-radius: 1px;
   background: var(--worldline-device-coral);
   box-shadow: 0 0 7px color-mix(in srgb, var(--worldline-device-coral) 38%, transparent);
-}
-:root[data-color-scheme="worldline-console"] .public-theme-trigger {
-  border-radius: 7px;
 }
 :root[data-color-scheme="worldline-console"] .lab-public .research-detail,
 :root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card {
