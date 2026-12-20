@@ -396,7 +396,7 @@ onMounted(() => {
           rel="noopener noreferrer"
           class="button secondary assistant-link-btn"
         >
-          <AppIcon name="code" :size="15" />
+          <AppIcon name="terminal" :size="15" />
           打开 Codex
         </a>
       </div>
@@ -412,7 +412,7 @@ onMounted(() => {
         <div class="tool-card-top">
           <div class="tool-card-title-wrap">
             <span class="tool-icon-badge" aria-hidden="true">
-              <AppIcon :name="tool.id === 'codex' ? 'code' : 'sparkles'" :size="18" />
+              <AppIcon :name="tool.id === 'codex' ? 'terminal' : 'sparkle'" :size="18" />
             </span>
             <div>
               <h2 class="tool-name">{{ tool.name }}</h2>
@@ -550,7 +550,7 @@ onMounted(() => {
               带入 ChatGPT 网页版
             </button>
             <button type="button" class="button small secondary" @click="launchCodexWithPrompt">
-              <AppIcon name="code" :size="14" />
+              <AppIcon name="terminal" :size="14" />
               复制并打开 Codex 网页版
             </button>
           </div>
