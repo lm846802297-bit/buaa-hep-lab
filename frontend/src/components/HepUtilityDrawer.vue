@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getFocusableElements, trapDialogTabKey } from '../utils/focusTrap'
+import HepPhysicsPlot from './HepPhysicsPlot.vue'
 import {
   DM_NUCLEAR_TARGETS,
   computeInelasticDmRecoil,
@@ -365,6 +366,17 @@ onBeforeUnmount(() => {
                 <div><dt>最大可达劈裂 δ_max (keV)</dt><dd>{{ formatSci(dmRecoilResult.deltaMaxKeV) }}</dd></div>
                 <div><dt>最优反冲能 E_R^opt (keV)</dt><dd>{{ formatSci(dmRecoilResult.optimalRecoilKeV) }}</dd></div>
               </dl>
+              <HepPhysicsPlot
+                mode="dm-recoil"
+                locale="zh"
+                compact
+                :params="{
+                  dmMassGeV,
+                  targetMassGeV: selectedDmTarget.massGeV,
+                  recoilKeV: dmRecoilKeV,
+                  deltaKeV: dmDeltaKeV,
+                }"
+              />
             </template>
             <p v-else class="hint-text">请输入有效质量与反冲能（mχ &gt; 0, E_R &gt; 0）。</p>
           </section>
@@ -394,6 +406,17 @@ onBeforeUnmount(() => {
                 <div><dt>湍流峰频 f_turb (Hz)</dt><dd>{{ formatSci(gwResult.fTurbHz) }}</dd></div>
                 <div><dt>哈勃尺度 H* (GeV)</dt><dd>{{ formatSci(gwResult.hubbleGeV) }}</dd></div>
               </dl>
+              <HepPhysicsPlot
+                mode="fopt-gw"
+                locale="zh"
+                compact
+                :params="{
+                  tempGeV: gwTempGeV,
+                  betaOverH: gwBetaOverH,
+                  wallVelocity: gwWallVelocity,
+                  gStar: gwGStar,
+                }"
+              />
             </template>
             <p v-else class="hint-text">请输入合法相变参数：T* &gt; 0, β/H* &gt; 0, 0 &lt; vw ≤ 1, g* &gt; 0。</p>
           </section>
@@ -426,6 +449,18 @@ onBeforeUnmount(() => {
                 <div><dt>Z_A (仅统计)</dt><dd>{{ Number.isFinite(colliderResult.zAsimov) ? formatSci(colliderResult.zAsimov) : '∞' }} σ</dd></div>
                 <div><dt>Z_A (含系统误差)</dt><dd>{{ Number.isFinite(colliderResult.zAsimovSyst) ? formatSci(colliderResult.zAsimovSyst) : '∞' }} σ</dd></div>
               </dl>
+              <HepPhysicsPlot
+                mode="collider-za"
+                locale="zh"
+                compact
+                :params="{
+                  signalFb: colSigFb,
+                  backgroundFb: colBkgFb,
+                  luminosityFbInv: colLumiFbInv,
+                  efficiency: colEff,
+                  bgSystPercent: colSystPct,
+                }"
+              />
             </template>
             <p v-else class="hint-text">请输入合法截面、亮度与效率参数。</p>
           </section>

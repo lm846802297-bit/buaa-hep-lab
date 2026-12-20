@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
+import HepPhysicsPlot from '../components/HepPhysicsPlot.vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { researchProjectTracks } from '../content/researchProjectGuide'
 import { usePublicLocale } from '../composables/usePublicLocale'
@@ -511,6 +512,16 @@ watch(locale, updateHead)
                 <div><dt>δ_max (keV)</dt><dd>{{ formatSci(dmResult.deltaMaxKeV) }}</dd></div>
                 <div><dt>E_R^opt (keV)</dt><dd>{{ formatSci(dmResult.optimalRecoilKeV) }}</dd></div>
               </dl>
+              <HepPhysicsPlot
+                mode="dm-recoil"
+                :locale="locale"
+                :params="{
+                  dmMassGeV,
+                  targetMassGeV: selectedDmTarget.massGeV,
+                  recoilKeV: dmRecoilKeV,
+                  deltaKeV: dmDeltaKeV,
+                }"
+              />
             </div>
           </div>
 
@@ -558,6 +569,19 @@ watch(locale, updateHead)
                 </dl>
               </div>
             </div>
+            <div v-if="colSignificance" class="sandbox-plot-full">
+              <HepPhysicsPlot
+                mode="collider-za"
+                :locale="locale"
+                :params="{
+                  signalFb: colSigFb,
+                  backgroundFb: colBkgFb,
+                  luminosityFbInv: colLumi,
+                  efficiency: colEff,
+                  bgSystPercent: colSyst,
+                }"
+              />
+            </div>
           </div>
 
           <div v-else class="sandbox-body">
@@ -577,6 +601,16 @@ watch(locale, updateHead)
                 <div><dt>f_turb (Hz)</dt><dd>{{ formatSci(gwResult.fTurbHz) }}</dd></div>
                 <div><dt>H* (GeV)</dt><dd>{{ formatSci(gwResult.hubbleGeV) }}</dd></div>
               </dl>
+              <HepPhysicsPlot
+                mode="fopt-gw"
+                :locale="locale"
+                :params="{
+                  tempGeV: gwTempGeV,
+                  betaOverH: gwBetaOverH,
+                  wallVelocity: gwVw,
+                  gStar: gwGstar,
+                }"
+              />
             </div>
           </div>
         </div>
@@ -1043,6 +1077,7 @@ watch(locale, updateHead)
   font-weight: 600;
 }
 
+.sandbox-plot-full { grid-column: 1 / -1; min-width: 0; }
 .sandbox-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

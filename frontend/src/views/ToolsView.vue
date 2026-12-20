@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
+import HepPhysicsPlot from '../components/HepPhysicsPlot.vue'
 import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
@@ -630,6 +631,17 @@ watch(locale, updateTitle)
             <div><dt>E_R^opt (keV)</dt><dd>{{ formatSci(dmRecoilResult.optimalRecoilKeV) }}</dd></div>
           </dl>
           <p v-else class="calc-error">{{ t('toolsPage.calcDmInvalid') }}</p>
+          <HepPhysicsPlot
+            v-if="dmRecoilResult"
+            mode="dm-recoil"
+            :locale="locale"
+            :params="{
+              dmMassGeV,
+              targetMassGeV: selectedDmTarget.massGeV,
+              recoilKeV: dmRecoilKeV,
+              deltaKeV: dmDeltaKeV,
+            }"
+          />
         </article>
       </div>
 
@@ -681,6 +693,17 @@ watch(locale, updateTitle)
           <div><dt>H* / ℏ (s⁻¹)</dt><dd>{{ formatSci(gwResult.hubbleHz) }}</dd></div>
         </dl>
         <p v-else class="calc-error">{{ t('toolsPage.calcGwInvalid') }}</p>
+        <HepPhysicsPlot
+          v-if="gwResult"
+          mode="fopt-gw"
+          :locale="locale"
+          :params="{
+            tempGeV: gwTempGeV,
+            betaOverH: gwBetaOverH,
+            wallVelocity: gwWallVelocity,
+            gStar: gwGStar,
+          }"
+        />
       </div>
 
       <div v-else-if="calcTab === 'collider'" class="calc-card calc-wide-card">
@@ -736,6 +759,18 @@ watch(locale, updateTitle)
           <div><dt>Z_A (stat+syst)</dt><dd>{{ Number.isFinite(colliderResult.zAsimovSyst) ? formatSci(colliderResult.zAsimovSyst) : '∞' }} σ</dd></div>
         </dl>
         <p v-else class="calc-error">{{ t('toolsPage.calcColliderInvalid') }}</p>
+        <HepPhysicsPlot
+          v-if="colliderResult"
+          mode="collider-za"
+          :locale="locale"
+          :params="{
+            signalFb: colSigFb,
+            backgroundFb: colBkgFb,
+            luminosityFbInv: colLumiFbInv,
+            efficiency: colEff,
+            bgSystPercent: colSystPct,
+          }"
+        />
       </div>
 
       <div v-else class="arxiv-card">
