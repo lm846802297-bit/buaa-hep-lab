@@ -15,10 +15,11 @@ describe('AssistantView Web-Only Surface & No-API Modal Guarantee', () => {
     expect(template).not.toContain('模型配置')
   })
 
-  it('opens external ChatGPT and Codex links safely with noopener noreferrer', () => {
+  it('opens external ChatGPT and alphaXiv links safely with noopener noreferrer', () => {
     const template = parsed.descriptor.template?.content || ''
     expect(template).toContain('rel="noopener noreferrer"')
-    expect(template).toContain('CHATGPT_WEB_URL')
-    expect(template).toContain('CODEX_WEB_URL')
+    expect(template).toContain('embeddedAlphaxivUrl')
+    expect(template).toContain('alphaxivTargetUrl')
+    expect(template).toContain('alphaxiv-embed-frame')
   })
 })

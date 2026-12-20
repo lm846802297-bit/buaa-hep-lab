@@ -503,15 +503,15 @@ const GENERAL_STEPS = [
   {
     id: 'assistant',
     title: 'AI 科研助手（网页版）',
-    subtitle: '免 API 配置 · 仅接入 ChatGPT 与 Codex 网页版',
-    description: '无需填写任何 API 密钥，直接通过网页版打开 ChatGPT 与 Codex，结合本地科研提示词模板开展理论推导、arXiv 精读与数值代码复现。',
+    subtitle: '免 API 配置 · 仅接入 ChatGPT 与 alphaXiv 网页版',
+    description: '无需填写任何 API 密钥，直接通过网页版打开 ChatGPT 与 alphaXiv，结合本地科研提示词模板开展理论推导与 arXiv 论文交互精读。',
     icon: 'sparkles',
     tag: '网页版 AI',
     targetRoute: '/assistant',
     targetNavName: 'AI 助手',
-    actionPrompt: '点击导航栏【AI 助手】打开 ChatGPT 与 Codex 网页版入口',
+    actionPrompt: '点击导航栏【AI 助手】打开 ChatGPT 与 alphaXiv 网页版入口',
     keyHighlights: [
-      '免 API 密钥配置，仅保留 ChatGPT 与 Codex 网页版官方入口',
+      '免 API 密钥配置，仅保留 ChatGPT 与 alphaXiv 网页版官方入口',
       '内置高能物理理论推导、LaTeX 润色与数值复现快捷提示词模板',
       '支持从 arXiv 文献推荐页一键带入论文上下文到提示词工作台',
       '提示词草稿纯本地存储，一键复制并跳转网页版开展研究'

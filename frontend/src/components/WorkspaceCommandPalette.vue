@@ -27,7 +27,7 @@ const commands = [
   { id: 'nav-resources', group: '工作区模块', title: '组内资料库', subtitle: '/resources · 讲义、教材与计算资源', to: '/resources', keywords: 'resources books 资料库 讲义 教材' },
   { id: 'nav-favorites', group: '工作区模块', title: '我的收藏夹', subtitle: '/favorites · 收藏的文献与资料', to: '/favorites', keywords: 'favorites bookmarks 收藏' },
   { id: 'nav-learning', group: '工作区模块', title: '高能物理学习导读', subtitle: '/learning · 理论基础与 FeynCalc 实践', to: '/learning', keywords: 'learning study smeft feyncalc 学习 导读' },
-  { id: 'nav-assistant', group: '工作区模块', title: 'AI 科研助手（网页版）', subtitle: '/assistant · ChatGPT 与 Codex 网页版入口', to: '/assistant', keywords: 'assistant ai chatgpt codex 助手 网页版' },
+  { id: 'nav-assistant', group: '工作区模块', title: 'AI 科研助手（网页版）', subtitle: '/assistant · ChatGPT 与 alphaXiv 网页版入口', to: '/assistant', keywords: 'assistant ai chatgpt alphaxiv 助手 网页版' },
   { id: 'nav-style', group: '系统设置', title: '外观与主题风格', subtitle: '/style · 主题色板、背景与字体', to: '/style', keywords: 'style theme font 外观 主题 皮肤' },
   { id: 'nav-account', group: '系统设置', title: '账号与 Zotero 设置', subtitle: '/account · 个人资料与密钥管理', to: '/account', keywords: 'account profile zotero 账号 设置' },
   { id: 'nav-feedback', group: '系统设置', title: '问题反馈与建议', subtitle: '/feedback · 提交使用反馈', to: '/feedback', keywords: 'feedback bug 反馈' },

@@ -10,7 +10,7 @@ defineOptions({
 })
 
 const CHATGPT_WEB_URL = 'https://chatgpt.com/'
-const CODEX_WEB_URL = 'https://chatgpt.com/codex'
+const ALPHAXIV_WEB_URL = 'https://www.alphaxiv.org/'
 const HISTORY_STORAGE_KEY = 'labhub_web_ai_prompt_history'
 const MAX_HISTORY_ITEMS = 12
 const MAX_CHATGPT_QUERY_CHARS = 1600
@@ -31,22 +31,22 @@ const WEB_AI_TOOLS = [
       'LaTeX 段落润色、摘要精简与审稿意见回复'
     ],
     primaryActionLabel: '直接打开 ChatGPT 网页版',
-    launchWithPromptLabel: '带提示词打开 ChatGPT'
+    launchWithPromptLabel: '右侧伴随小窗打开 ChatGPT'
   },
   {
-    id: 'codex',
-    name: 'Codex 网页版',
-    badge: '代码编写 · 数值复现',
-    url: CODEX_WEB_URL,
-    hostLabel: 'chatgpt.com/codex',
-    description: '免 API 密钥配置，直接打开 Codex 网页版，专注高能物理数值计算脚本、符号计算代码、论文结果独立复现与仓库级 Bug 排查。',
+    id: 'alphaxiv',
+    name: 'alphaXiv 网页版',
+    badge: 'arXiv 精读 · 论文讨论',
+    url: ALPHAXIV_WEB_URL,
+    hostLabel: 'www.alphaxiv.org',
+    description: '免 API 密钥配置，直接打开 alphaXiv 网页版，支持 arXiv 论文交互式全文阅读、AI 伴读解析、公式与图表拆解及公开学术社区讨论。',
     capabilities: [
-      'Python / C++ / Mathematica / FeynCalc 唯象计算与绘图脚本',
-      '论文数值表与曲线独立复现、边界条件与单元测试',
-      'GitHub 仓库级代码审计、性能剖析与重构修复'
+      '输入 arXiv 编号即可一键直达对应论文的 alphaXiv 交互阅读与讨论页',
+      '结合论文原文开展公式拆解、假设核验、关键图表梳理与批注讨论',
+      '浏览高能物理前沿预印本的社区点评与关联文献线索'
     ],
-    primaryActionLabel: '直接打开 Codex 网页版',
-    launchWithPromptLabel: '复制提示词并打开 Codex'
+    primaryActionLabel: '新标签打开 alphaXiv',
+    launchWithPromptLabel: '工作台页内加载 alphaXiv'
   }
 ]
 
@@ -86,40 +86,44 @@ const PROMPT_TEMPLATES = {
         '针对以下粒子物理新物理模型，请梳理当前主要实验限制（包括 LHC 对撞机搜寻、暗物质直接/间接探测、电弱精密测量或中微子实验）及其对应的参数空间敏感区间，并标明需要重点核对的实验合作组与基准通道：\n\n[请在此描述模型粒子谱与耦合参数]'
     }
   ],
-  codex: [
+  alphaxiv: [
     {
-      id: 'cx-numeric-script',
-      title: '唯象数值计算与出版级绘图脚本',
-      summary: '生成可复现的 Python / NumPy / SciPy 扫描脚本',
+      id: 'ax-paper-deep',
+      title: 'alphaXiv 论文全文精读与公式拆解',
+      summary: '直达 alphaXiv 论文页，逐节梳理模型与关键推导',
       build: (paper) => {
         const ref = paper?.arxivId
-          ? `参考 arXiv:${paper.arxivId}（https://arxiv.org/abs/${paper.arxivId}）中的物理模型与参数基准，`
-          : ''
-        return `${ref}请编写一个可独立运行的 Python（NumPy / SciPy / Matplotlib）数值计算与绘图脚本：\n1. 明确列出全部物理常数、输入参数单位与数值积分容差；\n2. 输出关键参数点的数值校验表格到终端；\n3. 保存出版级 PNG/SVG 图像，并附带至少 2 个极限情形的自检断言。\n\n[请在此补充具体公式、参数范围与图像坐标要求]`
+          ? `请结合 alphaXiv 页面（https://www.alphaxiv.org/abs/${paper.arxivId}）精读 arXiv:${paper.arxivId}${paper.title ? `《${paper.title}》` : ''}：`
+          : '请结合当前打开的 alphaXiv 论文原文进行逐节精读：'
+        return `${ref}\n1. 用简明语言概括本文要解决的高能物理核心问题与创新点；\n2. 逐项拆解核心拉格朗日量、关键近似条件与主要解析公式的物理含义；\n3. 解读核心结果图/表中的实验排除线或参数空间敏感区间；\n4. 指出文中值得进一步核验的假设或开放问题。`
       }
     },
     {
-      id: 'cx-feyncalc',
-      title: 'FeynCalc / Mathematica 符号振幅校验',
-      summary: '自动计算矩阵元平方、Dirac 迹与截面极限',
-      build: () =>
-        '请编写一份清晰的 Mathematica（FeynCalc）脚本，完成以下散射/衰变过程的树级或单圈振幅计算：\n1. 显式定义 Mandelstam 变量与质量外壳条件；\n2. 计算自旋平均后的矩阵元平方 |M|^2 与总衰变宽度/微分截面；\n3. 验证规范不变性（Ward 恒等式）及无质量极限下的解析简化结果。\n\n[请在此描述初末态粒子与相互作用顶点]'
-    },
-    {
-      id: 'cx-repro-audit',
-      title: '论文数值复现与边界条件单测',
-      summary: '编写独立复算程序核对表格与反例',
+      id: 'ax-derivation-check',
+      title: '关键推导步骤与图表细节追问',
+      summary: '针对论文中的某条公式或图表向 alphaXiv 提问',
       build: (paper) => {
-        const ref = paper?.arxivId ? `（目标文献：arXiv:${paper.arxivId}）` : ''
-        return `请针对以下科研计算仓库或论文算法${ref}编写独立复算脚本与自动化测试：\n1. 不复用原实现中的隐式假设，从第一性原理重算核心数值表；\n2. 构造极端边界与反例输入，检查数值发散、符号翻转或收敛失败；\n3. 输出逐项对比误差报告（绝对误差与相对误差）。\n\n[请在此补充仓库路径、目标表格或核心方程]`
+        const ref = paper?.arxivId ? `在 arXiv:${paper.arxivId} 中，` : '在当前论文中，'
+        return `${ref}请帮我定位并详细解释以下公式/图表背后的推导细节：\n1. 写出从前一步方程过渡到该结论的中间代数步骤；\n2. 说明所采用的归一化约定、重整化方案或截断条件；\n3. 与经典基准模型或前期文献结果做定量对比。\n\n[请在此补充具体章节、公式编号或图号]`
       }
     },
     {
-      id: 'cx-bug-audit',
-      title: '科研代码性能剖析与 Bug 排查',
-      summary: '定位内存泄漏、数值不稳定与边界异常',
-      build: () =>
-        '请对以下代码进行系统性 Bug 审计与性能优化：\n1. 检查数组越界、除零/NaN 传播、浮点精度损失与隐式类型转换；\n2. 识别可向量化或缓存的计算瓶颈，给出最小改动修复补丁；\n3. 补充回归测试以防止同类问题复发。\n\n[请在此粘贴代码片段或仓库文件说明]'
+      id: 'ax-discussion-note',
+      title: '组会汇报提纲与讨论问题整理',
+      summary: '提炼论文汇报结构与组会问答切入点',
+      build: (paper) => {
+        const ref = paper?.arxivId ? `基于 arXiv:${paper.arxivId}${paper.title ? `《${paper.title}》` : ''}，` : '基于当前阅读的预印本论文，'
+        return `${ref}请帮我整理一份 15 分钟组会文献汇报提纲：\n1. 研究动机与实验/理论背景（2-3 分钟）；\n2. 模型框架与核心计算方法（5 分钟）；\n3. 关键数值图表与物理解释（5 分钟）；\n4. 提出 3 个适合组会深入探讨的批判性问题与后续研究思路。`
+      }
+    },
+    {
+      id: 'ax-related-work',
+      title: '关联文献脉络与实验约束对比',
+      summary: '梳理同方向前期工作差异与后续检验通道',
+      build: (paper) => {
+        const ref = paper?.arxivId ? `围绕 arXiv:${paper.arxivId}，` : '围绕当前论文的研究主题，'
+        return `${ref}请对比该工作与同领域代表性前期研究的核心差异：\n1. 在理论机制或有效场论算符选取上有何突破；\n2. 与最新 LHC / 暗物质直接探测 / 中微子 / 精密测量实验限制的兼容情况；\n3. 未来对撞机或高精度实验中最有希望区分该模型的观测量。`
+      }
     }
   ]
 }
@@ -151,6 +155,12 @@ onBeforeUnmount(() => {
 })
 
 const normalizedArxivId = computed(() => cleanArxivId(arxivInput.value) || '')
+const alphaxivTargetUrl = computed(() => normalizedArxivId.value ? `https://www.alphaxiv.org/abs/${normalizedArxivId.value}` : ALPHAXIV_WEB_URL)
+const showAlphaxivEmbed = ref(true)
+const expandAlphaxivEmbed = ref(false)
+const embedReloadKey = ref(0)
+const embeddedAlphaxivUrl = ref(ALPHAXIV_WEB_URL)
+const embedSectionRef = ref(null)
 const activeTemplates = computed(() => PROMPT_TEMPLATES[activeTemplateTab.value] || PROMPT_TEMPLATES.chatgpt)
 const promptCharCount = computed(() => promptText.value.trim().length)
 
@@ -229,6 +239,29 @@ function openExternalWebUrl(url) {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
+function openChatGptCompanionWindow(url = CHATGPT_WEB_URL) {
+  if (typeof window === 'undefined') return
+  const width = Math.min(580, Math.max(420, Math.round((window.screen?.availWidth || 1440) * 0.38)))
+  const height = Math.min(900, Math.max(660, (window.screen?.availHeight || 900) - 80))
+  const left = Math.max(0, (window.screen?.availWidth || 1440) - width - 16)
+  const top = 40
+  window.open(url, '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top},noopener,noreferrer`)
+}
+
+function loadAlphaxivInWorkbench(url = alphaxivTargetUrl.value) {
+  embeddedAlphaxivUrl.value = url || ALPHAXIV_WEB_URL
+  showAlphaxivEmbed.value = true
+  embedReloadKey.value += 1
+  if (embedSectionRef.value && typeof embedSectionRef.value.scrollIntoView === 'function') {
+    embedSectionRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+function resetAlphaxivEmbedHome() {
+  loadAlphaxivInWorkbench(ALPHAXIV_WEB_URL)
+  setStatus('已在工作台页内切换到 alphaXiv 首页。')
+}
+
 async function handleCopyOnly() {
   const text = promptText.value.trim()
   if (!text) {
@@ -239,43 +272,45 @@ async function handleCopyOnly() {
   if (ok) {
     recordPromptHistory(activeTemplateTab.value, text)
     notify('提示词已复制到剪贴板')
-    setStatus('已复制提示词，可直接粘贴至 ChatGPT 或 Codex 网页版。')
+    setStatus('已复制提示词，可直接粘贴至 ChatGPT 或 alphaXiv 网页版。')
   }
 }
 
-async function launchChatGptWithPrompt() {
+async function launchChatGptWithPrompt(useCompanion = true) {
+  const launcher = useCompanion ? openChatGptCompanionWindow : openExternalWebUrl
+  const modeText = useCompanion ? '右侧伴随小窗' : '新标签页'
   const text = promptText.value.trim()
   if (!text) {
-    openExternalWebUrl(CHATGPT_WEB_URL)
-    setStatus('已在新标签页打开 ChatGPT 网页版。')
+    launcher(CHATGPT_WEB_URL)
+    setStatus(`已在${modeText}打开 ChatGPT 网页版。`)
     return
   }
   recordPromptHistory('chatgpt', text)
   const copied = await copyPromptToClipboard(text)
   if (text.length <= MAX_CHATGPT_QUERY_CHARS) {
     const targetUrl = `${CHATGPT_WEB_URL}?q=${encodeURIComponent(text)}`
-    openExternalWebUrl(targetUrl)
-    notify(copied ? '已自动带入提示词并打开 ChatGPT 网页版（同时已复制备份）' : '已带入提示词并打开 ChatGPT 网页版')
-    setStatus('已通过网页参数带入提示词至 ChatGPT 网页版。')
+    launcher(targetUrl)
+    notify(copied ? `已自动带入提示词并在${modeText}打开 ChatGPT（同时已复制备份）` : `已带入提示词并在${modeText}打开 ChatGPT`)
+    setStatus(`已通过网页参数带入提示词至 ChatGPT（${modeText}）。`)
   } else {
-    openExternalWebUrl(CHATGPT_WEB_URL)
-    notify(copied ? '提示词较长，已复制到剪贴板并打开 ChatGPT 网页版，粘贴即可发送' : '已打开 ChatGPT 网页版，请手动粘贴提示词')
-    setStatus('提示词较长，已复制并打开 ChatGPT 网页版。')
+    launcher(CHATGPT_WEB_URL)
+    notify(copied ? `提示词较长，已复制到剪贴板并在${modeText}打开 ChatGPT，粘贴即可发送` : `已在${modeText}打开 ChatGPT，请手动粘贴提示词`)
+    setStatus(`提示词较长，已复制并打开 ChatGPT（${modeText}）。`)
   }
 }
 
-async function launchCodexWithPrompt() {
+async function launchAlphaxivWithPrompt() {
+  const targetUrl = alphaxivTargetUrl.value
   const text = promptText.value.trim()
+  loadAlphaxivInWorkbench(targetUrl)
   if (!text) {
-    openExternalWebUrl(CODEX_WEB_URL)
-    setStatus('已在新标签页打开 Codex 网页版。')
+    setStatus(normalizedArxivId.value ? `已在工作台页内加载 alphaXiv 论文页（arXiv:${normalizedArxivId.value}）。` : '已在工作台页内加载 alphaXiv 网页版。')
     return
   }
-  recordPromptHistory('codex', text)
+  recordPromptHistory('alphaxiv', text)
   const copied = await copyPromptToClipboard(text)
-  openExternalWebUrl(CODEX_WEB_URL)
-  notify(copied ? '提示词已复制到剪贴板，已打开 Codex 网页版（直接粘贴即可）' : '已打开 Codex 网页版，请手动粘贴提示词')
-  setStatus('已复制提示词并打开 Codex 网页版。')
+  notify(copied ? '提示词已复制到剪贴板，已在工作台页内加载 alphaXiv（直接粘贴提问即可）' : '已在工作台页内加载 alphaXiv，请手动粘贴提示词')
+  setStatus(normalizedArxivId.value ? `已复制提示词并在页内加载 alphaXiv（arXiv:${normalizedArxivId.value}）。` : '已复制提示词并在页内加载 alphaXiv。')
 }
 
 function applyTemplate(tpl) {
@@ -298,7 +333,7 @@ function buildArxivPromptNow(targetTab = 'chatgpt') {
     return
   }
   activeTemplateTab.value = targetTab
-  const template = targetTab === 'codex' ? PROMPT_TEMPLATES.codex[0] : PROMPT_TEMPLATES.chatgpt[0]
+  const template = targetTab === 'alphaxiv' ? PROMPT_TEMPLATES.alphaxiv[0] : PROMPT_TEMPLATES.chatgpt[0]
   applyTemplate(template)
 }
 
@@ -309,7 +344,7 @@ function clearPrompt() {
 
 function restoreHistoryItem(item) {
   promptText.value = item.text
-  if (item.tool === 'codex' || item.tool === 'chatgpt') {
+  if (item.tool === 'alphaxiv' || item.tool === 'chatgpt') {
     activeTemplateTab.value = item.tool
   }
   if (item.arxivId) {
@@ -352,8 +387,10 @@ function syncArxivContextFromRoute() {
   } catch {
     // ignore malformed session payload
   }
+  embeddedAlphaxivUrl.value = `https://www.alphaxiv.org/abs/${queryPaperId}`
+  showAlphaxivEmbed.value = true
   if (!promptText.value.trim()) {
-    applyTemplate(PROMPT_TEMPLATES.chatgpt[0])
+    applyTemplate(PROMPT_TEMPLATES.alphaxiv[0])
   }
 }
 
@@ -373,32 +410,30 @@ onMounted(() => {
       <div class="assistant-header-copy">
         <div class="assistant-eyebrow-row">
           <span class="assistant-eyebrow">WEB AI LAUNCHPAD</span>
-          <span class="assistant-mode-pill">仅网页版 · ChatGPT &amp; Codex</span>
+          <span class="assistant-mode-pill">仅网页版 · ChatGPT &amp; alphaXiv</span>
         </div>
         <h1 class="assistant-title">AI 科研助手</h1>
         <p class="assistant-subtitle">
-          无需配置任何 API 密钥或第三方模型接口，直接通过网页版使用 ChatGPT 与 Codex 完成理论推导、arXiv 精读与数值代码复现。
+          无需配置任何 API 密钥或第三方模型接口，直接通过网页版使用 ChatGPT 与 alphaXiv 完成理论推导、arXiv 交互式精读与学术论文讨论。
         </p>
       </div>
       <div class="assistant-header-actions">
-        <a
-          :href="CHATGPT_WEB_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="button primary assistant-link-btn"
+        <button
+          type="button"
+          class="button primary"
+          @click="launchAlphaxivWithPrompt()"
+        >
+          <AppIcon name="book-open" :size="15" />
+          页内使用 alphaXiv
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          @click="launchChatGptWithPrompt(true)"
         >
           <AppIcon name="external" :size="15" />
-          打开 ChatGPT
-        </a>
-        <a
-          :href="CODEX_WEB_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="button secondary assistant-link-btn"
-        >
-          <AppIcon name="terminal" :size="15" />
-          打开 Codex
-        </a>
+          ChatGPT 伴随小窗
+        </button>
       </div>
     </header>
 
@@ -412,7 +447,7 @@ onMounted(() => {
         <div class="tool-card-top">
           <div class="tool-card-title-wrap">
             <span class="tool-icon-badge" aria-hidden="true">
-              <AppIcon :name="tool.id === 'codex' ? 'terminal' : 'sparkle'" :size="18" />
+              <AppIcon :name="tool.id === 'alphaxiv' ? 'book-open' : 'sparkle'" :size="18" />
             </span>
             <div>
               <h2 class="tool-name">{{ tool.name }}</h2>
@@ -430,7 +465,7 @@ onMounted(() => {
 
         <div class="tool-card-actions">
           <a
-            :href="tool.url"
+            :href="tool.id === 'alphaxiv' ? alphaxivTargetUrl : tool.url"
             target="_blank"
             rel="noopener noreferrer"
             class="button primary assistant-link-btn"
@@ -441,7 +476,7 @@ onMounted(() => {
           <button
             type="button"
             class="button secondary"
-            @click="tool.id === 'codex' ? launchCodexWithPrompt() : launchChatGptWithPrompt()"
+            @click="tool.id === 'alphaxiv' ? launchAlphaxivWithPrompt() : launchChatGptWithPrompt()"
           >
             <AppIcon name="send" :size="14" />
             {{ tool.launchWithPromptLabel }}
@@ -450,12 +485,73 @@ onMounted(() => {
       </article>
     </section>
 
+    <section
+      ref="embedSectionRef"
+      class="alphaxiv-embed-card panel-solid-surface"
+      aria-label="alphaXiv 工作台内嵌工作区"
+    >
+      <div class="embed-toolbar">
+        <div class="embed-toolbar-copy">
+          <div class="embed-title-row">
+            <h2 class="embed-title">alphaXiv 页内阅读与讨论区</h2>
+            <span class="embed-live-badge">页内直嵌</span>
+          </div>
+          <p class="embed-url-line">
+            当前页面：<code>{{ embeddedAlphaxivUrl }}</code>
+          </p>
+        </div>
+        <div class="embed-toolbar-actions">
+          <button type="button" class="button small secondary" @click="loadAlphaxivInWorkbench(alphaxivTargetUrl)">
+            {{ normalizedArxivId ? `页内加载 arXiv:${normalizedArxivId}` : '刷新页内视图' }}
+          </button>
+          <button
+            v-if="embeddedAlphaxivUrl !== ALPHAXIV_WEB_URL"
+            type="button"
+            class="button small ghost"
+            @click="resetAlphaxivEmbedHome"
+          >
+            回到首页
+          </button>
+          <button type="button" class="button small ghost" @click="expandAlphaxivEmbed = !expandAlphaxivEmbed">
+            {{ expandAlphaxivEmbed ? '标准高度' : '加高视图' }}
+          </button>
+          <button type="button" class="button small ghost" @click="showAlphaxivEmbed = !showAlphaxivEmbed">
+            {{ showAlphaxivEmbed ? '收起' : '展开' }}
+          </button>
+          <a
+            :href="embeddedAlphaxivUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="button small ghost assistant-link-btn"
+          >
+            <AppIcon name="external" :size="14" />
+            新标签打开
+          </a>
+        </div>
+      </div>
+
+      <div v-if="showAlphaxivEmbed" :class="['alphaxiv-frame-shell', { expanded: expandAlphaxivEmbed }]">
+        <iframe
+          :key="`${embeddedAlphaxivUrl}-${embedReloadKey}`"
+          :src="embeddedAlphaxivUrl"
+          title="alphaXiv 工作台页内工作区"
+          class="alphaxiv-embed-frame"
+          referrerpolicy="no-referrer-when-downgrade"
+          loading="lazy"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <p class="embed-footnote">
+        提示：alphaXiv 支持直接在工作台页内阅读与互动；若浏览器拦截跨站登录 Cookie，可点右上角「新标签打开」。ChatGPT 网页版因 OpenAI 强制安全策略（<code>frame-ancestors 'self'</code>）禁止第三方页内 iframe，建议使用上方「右侧伴随小窗」与工作台并排操作。
+      </p>
+    </section>
+
     <section id="tour-assistant-workspace" class="composer-card panel-solid-surface" aria-label="科研提示词工作台">
       <div class="composer-header">
         <div>
           <h2 class="composer-title">科研提示词工作台</h2>
           <p class="composer-desc">
-            在本地整理公式、arXiv 编号或代码需求后，一键带入 ChatGPT 网页版或复制到 Codex 网页版，不经由任何站内 API 转发。
+            在本地整理公式、arXiv 编号或阅读问题后，一键带入 ChatGPT 网页版或直达 alphaXiv 论文页，不经由任何站内 API 转发。
           </p>
         </div>
         <div class="template-tabs" role="tablist" aria-label="提示词模板分组">
@@ -471,11 +567,11 @@ onMounted(() => {
           <button
             type="button"
             role="tab"
-            :aria-selected="activeTemplateTab === 'codex'"
-            :class="['tab-pill', { active: activeTemplateTab === 'codex' }]"
-            @click="activeTemplateTab = 'codex'"
+            :aria-selected="activeTemplateTab === 'alphaxiv'"
+            :class="['tab-pill', { active: activeTemplateTab === 'alphaxiv' }]"
+            @click="activeTemplateTab = 'alphaxiv'"
           >
-            Codex 模板
+            alphaXiv 模板
           </button>
         </div>
       </div>
@@ -494,9 +590,18 @@ onMounted(() => {
           <button type="button" class="button small secondary" @click="buildArxivPromptNow('chatgpt')">
             生成精读提示词
           </button>
-          <button type="button" class="button small secondary" @click="buildArxivPromptNow('codex')">
-            生成复现提示词
+          <button type="button" class="button small secondary" @click="buildArxivPromptNow('alphaxiv')">
+            生成 alphaXiv 伴读词
           </button>
+          <a
+            v-if="normalizedArxivId"
+            :href="alphaxivTargetUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="button small secondary assistant-link-btn"
+          >
+            alphaXiv 论文页
+          </a>
           <a
             v-if="normalizedArxivId"
             :href="`https://arxiv.org/abs/${normalizedArxivId}`"
@@ -545,13 +650,13 @@ onMounted(() => {
               <AppIcon :name="copiedState ? 'check' : 'copy'" :size="14" />
               {{ copiedState ? '已复制' : '仅复制提示词' }}
             </button>
-            <button type="button" class="button small primary" @click="launchChatGptWithPrompt">
+            <button type="button" class="button small primary" @click="launchChatGptWithPrompt(true)">
               <AppIcon name="external" :size="14" />
-              带入 ChatGPT 网页版
+              ChatGPT 伴随小窗
             </button>
-            <button type="button" class="button small secondary" @click="launchCodexWithPrompt">
-              <AppIcon name="terminal" :size="14" />
-              复制并打开 Codex 网页版
+            <button type="button" class="button small secondary" @click="launchAlphaxivWithPrompt">
+              <AppIcon name="book-open" :size="14" />
+              复制并在页内加载 alphaXiv
             </button>
           </div>
         </div>
@@ -568,7 +673,7 @@ onMounted(() => {
       <div class="history-header">
         <div>
           <h2 class="history-title">最近本地提示词草稿</h2>
-          <p class="history-desc">仅缓存在当前浏览器本地，方便重复打开 ChatGPT 或 Codex 时复用。</p>
+          <p class="history-desc">仅缓存在当前浏览器本地，方便重复打开 ChatGPT 或 alphaXiv 时复用。</p>
         </div>
         <button type="button" class="button small ghost" @click="clearHistory">
           清空草稿
@@ -578,7 +683,7 @@ onMounted(() => {
         <div v-for="item in promptHistory" :key="item.id" class="history-item">
           <button type="button" class="history-restore-btn" @click="restoreHistoryItem(item)">
             <span class="history-meta">
-              <span class="history-tool-tag">{{ item.tool === 'codex' ? 'Codex' : 'ChatGPT' }}</span>
+              <span class="history-tool-tag">{{ item.tool === 'alphaxiv' ? 'alphaXiv' : 'ChatGPT' }}</span>
               <span v-if="item.arxivId" class="history-arxiv-tag">arXiv:{{ item.arxivId }}</span>
               <span class="history-time">{{ item.updatedAt }}</span>
             </span>
@@ -1052,6 +1157,94 @@ onMounted(() => {
   outline-offset: 2px;
 }
 
+.alphaxiv-embed-card {
+  padding: 18px 20px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.embed-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.embed-toolbar-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.embed-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.embed-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text, #1d2b3a);
+}
+
+.embed-live-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #254e7a) 14%, transparent);
+  color: var(--accent, #254e7a);
+}
+
+.embed-url-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted, #5c6b7a);
+  word-break: break-all;
+}
+
+.embed-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.alphaxiv-frame-shell {
+  width: 100%;
+  height: 680px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  background: #ffffff;
+}
+
+.alphaxiv-frame-shell.expanded {
+  height: 84vh;
+  min-height: 760px;
+}
+
+.alphaxiv-embed-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.embed-footnote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted, #5c6b7a);
+}
+
 @media (max-width: 820px) {
   .assistant-main-pane {
     padding: 14px 12px 32px;
@@ -1078,7 +1271,8 @@ onMounted(() => {
   .arxiv-context-bar,
   .template-chips-grid,
   .editor-actions,
-  .history-card {
+  .history-card,
+  .alphaxiv-embed-card {
     display: none !important;
   }
 }

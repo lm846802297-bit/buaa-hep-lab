@@ -34,7 +34,7 @@ describe('AssistantView SFC bindings & SSR web-only integrity', () => {
     expect('activeTemplateTab' in bindings).toBe(true)
   })
 
-  it('renders ChatGPT and Codex web cards via SSR without API config UI', async () => {
+  it('renders ChatGPT and alphaXiv web cards via SSR without API config UI', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/assistant', component: AssistantView }]
@@ -47,9 +47,12 @@ describe('AssistantView SFC bindings & SSR web-only integrity', () => {
     const html = await renderToString(app)
 
     expect(html).toContain('ChatGPT 网页版')
-    expect(html).toContain('Codex 网页版')
+    expect(html).toContain('alphaXiv 网页版')
     expect(html).toContain('https://chatgpt.com/')
-    expect(html).toContain('https://chatgpt.com/codex')
+    expect(html).toContain('https://www.alphaxiv.org/')
+    expect(html.toLowerCase()).not.toContain('codex')
+    expect(html).toContain('alphaxiv-embed-frame')
+    expect(html).toContain('ChatGPT 伴随小窗')
     expect(html).not.toContain('立即配置大模型')
     expect(html).not.toContain('DeepSeek')
     expect(html).not.toContain('测试连通性')
