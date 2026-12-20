@@ -377,7 +377,12 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
       <section class="topic-section topic-publications" aria-labelledby="topic-papers">
         <p class="eyebrow">11 / SELECTED PAPERS</p>
         <h2 id="topic-papers">{{ topicSectionTitles['topic-papers'] || '相关代表论文' }}</h2>
-        <p class="section-intro">{{ sectionCopy.papersIntro }}</p>
+        <div class="topic-papers-head">
+          <p class="section-intro">{{ sectionCopy.papersIntro }}</p>
+          <router-link v-if="topic" class="topic-archive-link" :to="{ path: '/publications', query: { category: topic.id } }">
+            {{ isEn ? 'Filter this topic in Archive →' : '在论文库中按本方向筛选 →' }}
+          </router-link>
+        </div>
         <ul>
           <li v-for="paper in relatedPapers" :key="paper.id">
             <div>
@@ -471,7 +476,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 .topic-sidebar-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .topic-local-nav { display:flex; flex-direction:column; gap:3px; padding-top:10px; }
 .topic-local-nav a { display:grid; grid-template-columns:22px minmax(0,1fr); align-items:start; gap:7px; padding:9px 8px; border-left:2px solid transparent; border-radius:7px; color:var(--soft); font-size:12px; line-height:1.55; text-decoration:none; transition:background .16s ease,color .16s ease,border-color .16s ease; }
-.topic-nav-index { padding-top:1px; color:var(--muted); font-family:var(--mono,ui-monospace,monospace); font-size:10px; }
+.topic-nav-index { padding-top:1px; color:var(--muted); font-family:var(--font-mono,ui-monospace,monospace); font-size:10px; }
 .topic-local-nav a:hover,.topic-local-nav a:focus-visible,.topic-local-nav a.is-active { background:var(--surface); color:var(--accent); outline-offset:2px; }
 .topic-local-nav a.is-active { border-left-color:var(--accent); }
 .topic-local-nav a.is-active .topic-nav-index { color:var(--accent); }
@@ -487,7 +492,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 .relation-card { min-width:0; padding:24px; border:1px solid var(--line); border-radius:15px; background:var(--panel); }
 .relation-label { color:var(--accent); font-size:10px; letter-spacing:.13em; line-height:1.7; }
 .relation-card h3,.assumption-card h3,.research-question-card h3 { margin:10px 0 12px; font-size:17px; font-weight:600; line-height:1.55; }
-.relation-formula { display:block; margin:14px 0; padding:13px 14px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--text); font-family:var(--mono,ui-monospace,monospace); font-size:12px; line-height:1.85; white-space:normal; overflow-wrap:anywhere; }
+.relation-formula { display:block; margin:14px 0; padding:13px 14px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--text); font-family:var(--font-mono,ui-monospace,monospace); font-size:12px; line-height:1.85; white-space:normal; overflow-wrap:anywhere; }
 .relation-card>p:not(.relation-label),.relation-note p,.relation-warning p,.assumption-card p,.research-question-card p,.topic-source-card p { color:var(--soft); font-size:13px; line-height:1.9; }
 .relation-note,.relation-warning { margin-top:16px; padding:13px 14px; border-left:2px solid var(--line); background:var(--surface); }
 .relation-note strong,.relation-warning strong { display:block; margin-bottom:5px; color:var(--accent); font-size:12px; }
@@ -502,7 +507,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 .assumption-card h3 { margin:0 0 8px; }
 .research-question-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:22px; }
 .research-question-card { padding:22px; border:1px solid var(--line); border-radius:13px; background:var(--panel); }
-.question-index { color:var(--accent); font-family:var(--mono,ui-monospace,monospace); font-size:12px; letter-spacing:.1em; }
+.question-index { color:var(--accent); font-family:var(--font-mono,ui-monospace,monospace); font-size:12px; letter-spacing:.1em; }
 .research-question-card h3 { margin-top:18px; }
 .topic-source-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:22px; }
 .topic-source-card { display:block; padding:20px; border:1px solid var(--line); border-radius:13px; background:var(--panel); text-decoration:none; transition:border-color .18s ease,transform .18s ease; }
@@ -513,7 +518,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 .physics-card,.interpretation-card { min-width:0; padding:22px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
 .physics-card-label,.interpretation-card>span { color:var(--accent); font-size:10px; letter-spacing:.12em; line-height:1.6; }
  .physics-card h3,.interpretation-card h3,.topic-workflow h3 { margin:10px 0 12px; font-size:17px; font-weight:600; line-height:1.5; }
-.physics-formula { display:block; margin:14px 0 10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font-family:var(--mono,ui-monospace,monospace); font-size:12px; line-height:1.7; white-space:normal; overflow-wrap:anywhere; }
+.physics-formula { display:block; margin:14px 0 10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font-family:var(--font-mono,ui-monospace,monospace); font-size:12px; line-height:1.7; white-space:normal; overflow-wrap:anywhere; }
 .physics-card>p:not(.physics-card-label),.interpretation-card p,.topic-workflow li p { color:var(--soft); font-size:14px; line-height:1.9; }
 .physics-card ul { margin:14px 0 0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.9; }
 .blueprint-output { margin:8px 0 0!important; padding-left:12px; border-left:2px solid var(--line); color:var(--muted)!important; font-size:13px!important; }
@@ -598,4 +603,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
   .topic-layout { display:block !important; }
   section, article, aside { break-inside:avoid; background:#fff !important; border-color:#ccc !important; }
 }
+.topic-papers-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px 18px; }
+.topic-archive-link { color:var(--accent); font-size:13px; font-weight:500; text-decoration:none; white-space:nowrap; }
+.topic-archive-link:hover { text-decoration:underline; }
 </style>

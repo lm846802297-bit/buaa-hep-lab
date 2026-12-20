@@ -124,13 +124,54 @@ function updateTitle() {
   })
 }
 
+const validCategoryIds = new Set(['all', ...publicationCategories.map(item => item.id)])
+const validYearValues = new Set(['all', ...years.map(y => String(y))])
+const validStatusValues = new Set(['all', 'published', 'preprint'])
+const validSortValues = new Set(['newest', 'oldest', 'title'])
+
+function syncPublicationsUrl() {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return
+  const params = new URLSearchParams()
+  if (filter.value !== 'all') params.set('category', filter.value)
+  if (selectedYear.value !== 'all') params.set('year', String(selectedYear.value))
+  if (statusFilter.value !== 'all') params.set('status', statusFilter.value)
+  if (sortOrder.value !== 'newest') params.set('sort', sortOrder.value)
+  if (query.value.trim()) params.set('q', query.value.trim())
+  const qs = params.toString()
+  const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
+  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
+    window.history.replaceState(null, '', nextUrl)
+  }
+}
+
+async function copyFilterLink() {
+  if (typeof window === 'undefined') return
+  syncPublicationsUrl()
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copyMessage.value = isEn.value ? 'Copied shareable filter URL' : '已复制当前筛选链接'
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
 onMounted(() => {
   updateTitle()
   if (typeof window !== 'undefined') {
-    const qParam = new URLSearchParams(window.location.search).get('q')
+    const params = new URLSearchParams(window.location.search)
+    const catParam = params.get('category')
+    const yearParam = params.get('year')
+    const statusParam = params.get('status')
+    const sortParam = params.get('sort')
+    const qParam = params.get('q')
+    if (catParam && validCategoryIds.has(catParam)) filter.value = catParam
+    if (yearParam && validYearValues.has(yearParam)) selectedYear.value = yearParam
+    if (statusParam && validStatusValues.has(statusParam)) statusFilter.value = statusParam
+    if (sortParam && validSortValues.has(sortParam)) sortOrder.value = sortParam
     if (qParam) query.value = qParam
   }
 })
+watch([filter, selectedYear, statusFilter, sortOrder, query], syncPublicationsUrl)
 watch(locale, updateTitle)
 </script>
 
@@ -184,6 +225,13 @@ watch(locale, updateTitle)
           @click="copyFilteredBibtex"
         >
           {{ t('publicationsPage.copyFilteredBib') }}
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          @click="copyFilterLink"
+        >
+          {{ isEn ? 'Copy Filter Link' : '复制筛选链接' }}
         </button>
         <a href="/rss.xml" class="button secondary" target="_blank" rel="noopener noreferrer">
           {{ t('publicationsPage.subscribeRss') }} <span aria-hidden="true">↗</span>

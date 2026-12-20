@@ -132,6 +132,17 @@ function downloadCuratedCalendar() {
   URL.revokeObjectURL(url)
 }
 
+function downloadSingleHepEvent(ev) {
+  const content = buildCuratedHepIcsCalendar([ev], now.value)
+  const slug = String(ev.id || ev.name || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'event'
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `buaa-hep-${slug}.ics`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
@@ -143,16 +154,40 @@ function updateTitle() {
   })
 }
 
+const validScopes = new Set(['upcoming', 'all', 'archive'])
+const validRegions = new Set(['all', 'domestic', 'international'])
+const validTypes = new Set(['all', 'conference', 'workshop', 'school', 'talk'])
+
+function syncEventsUrl() {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return
+  const params = new URLSearchParams()
+  if (hepScope.value !== 'upcoming') params.set('scope', hepScope.value)
+  if (hepRegion.value !== 'all') params.set('region', hepRegion.value)
+  if (hepType.value !== 'all') params.set('type', hepType.value)
+  if (hepQuery.value.trim()) params.set('q', hepQuery.value.trim())
+  const qs = params.toString()
+  const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
+  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
+    window.history.replaceState(null, '', nextUrl)
+  }
+}
+
 onMounted(() => {
   updateTitle()
   if (typeof window !== 'undefined') {
-    const qParam = new URLSearchParams(window.location.search).get('q')
-    if (qParam) {
-      hepScope.value = 'all'
-      hepQuery.value = qParam
-    }
+    const params = new URLSearchParams(window.location.search)
+    const scopeParam = params.get('scope')
+    const regionParam = params.get('region')
+    const typeParam = params.get('type')
+    const qParam = params.get('q')
+    if (scopeParam && validScopes.has(scopeParam)) hepScope.value = scopeParam
+    else if (qParam) hepScope.value = 'all'
+    if (regionParam && validRegions.has(regionParam)) hepRegion.value = regionParam
+    if (typeParam && validTypes.has(typeParam)) hepType.value = typeParam
+    if (qParam) hepQuery.value = qParam
   }
 })
+watch([hepScope, hepRegion, hepType, hepQuery], syncEventsUrl)
 watch(locale, updateTitle)
 </script>
 
@@ -311,6 +346,9 @@ watch(locale, updateTitle)
             </div>
             <p class="event-review">
               <a :href="ev.url" target="_blank" rel="noopener noreferrer">{{ t('eventsPage.communityOrganizer') }} ↗</a>
+              <button type="button" class="event-ics-btn" @click="downloadSingleHepEvent(ev)">
+                {{ isEn ? '+ Add .ics' : '+ 导出 .ics' }}
+              </button>
               <span v-if="ev.checkedOn"> · {{ t('eventsPage.communityVerified') }}: {{ ev.checkedOn }}</span>
             </p>
           </div>
@@ -380,4 +418,6 @@ watch(locale, updateTitle)
   .events-page { width: 100%; max-width: none; padding: 0; color: #111; background: #fff; }
   .event-row, .event-card { break-inside: avoid; background: #fff; border-color: #ccc; }
 }
+.event-ics-btn { margin-left:10px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--accent); font-size:11.5px; cursor:pointer; transition:border-color .16s ease,background-color .16s ease; }
+.event-ics-btn:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); }
 </style>
