@@ -20,6 +20,7 @@
             type="button"
             class="switch-side"
             :class="{ active: !isRegister }"
+            :aria-pressed="!isRegister"
             @click="isRegister = false"
           >
             登录
@@ -32,6 +33,7 @@
             type="button"
             class="switch-side"
             :class="{ active: isRegister }"
+            :aria-pressed="isRegister"
             @click="isRegister = true"
           >
             注册
@@ -48,7 +50,7 @@
           <!-- 正面：登录表单 -->
           <section class="flip-card__front">
             <h2 class="card-title">欢迎登录</h2>
-            <p v-if="errorMsg && !isRegister" class="form-error">{{ errorMsg }}</p>
+            <p v-if="errorMsg && !isRegister" class="form-error" role="alert" aria-live="assertive">{{ errorMsg }}</p>
 
             <form class="auth-form" @submit.prevent="handleLogin">
               <WaveInput
@@ -66,7 +68,7 @@
                 required
                 autocomplete="current-password"
               />
-              <button class="button button-primary submit-btn" :disabled="loading">
+              <button type="submit" class="button button-primary submit-btn" :disabled="loading">
                 {{ loading ? '验证中…' : '登录并继续' }}
               </button>
             </form>
@@ -75,7 +77,7 @@
           <!-- 背面：注册表单 -->
           <section class="flip-card__back">
             <h2 class="card-title">加入系统</h2>
-            <p v-if="errorMsg && isRegister" class="form-error">{{ errorMsg }}</p>
+            <p v-if="errorMsg && isRegister" class="form-error" role="alert" aria-live="assertive">{{ errorMsg }}</p>
 
             <form class="auth-form" @submit.prevent="handleRegister">
               <WaveInput
@@ -117,7 +119,7 @@
                     :style="{ width: passwordScore.width }"
                   ></div>
                 </div>
-                <div class="strength-info-row">
+                <div class="strength-info-row" aria-live="polite">
                   <span class="strength-badge" :class="passwordScore.class">
                     安全等级：{{ passwordScore.label }}
                   </span>
@@ -131,7 +133,7 @@
                 required
                 hint="请输入课题组提供的邀请码"
               />
-              <button class="button button-primary submit-btn" :disabled="loading">
+              <button type="submit" class="button button-primary submit-btn" :disabled="loading">
                 {{ loading ? '验证中…' : '注册并进入' }}
               </button>
             </form>
@@ -777,5 +779,36 @@ const handleRegister = async () => {
   background: linear-gradient(135deg, var(--accent-strong, var(--accent)) 0%, var(--accent) 100%) !important;
   color: var(--accent-ink, #070314) !important;
   box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent), 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+
+.login-page button:focus-visible,
+.login-page a:focus-visible,
+.login-page input:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-card__inner,
+  .slider,
+  .slider::before,
+  .switch-side,
+  .submit-btn,
+  .strength-bar-fill {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .card-switch,
+  .submit-btn,
+  .login-brand-header .button {
+    display: none !important;
+  }
+  .login-page {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
 }
 </style>

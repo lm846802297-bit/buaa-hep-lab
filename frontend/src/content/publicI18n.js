@@ -277,6 +277,8 @@ export const publicI18n = {
       allGuides: '浏览全部专题导读',
       visualCaption: '概念插图 · 非真实实验事件或科研数据',
       sidebarToggle: '专题目录',
+      exportTopicBibtex: '导出本方向 BibTeX',
+      exportTopicRis: '导出本方向 RIS',
       englishReadingNote: '',
     },
     searchModal: {
@@ -709,6 +711,8 @@ export const publicI18n = {
       allGuides: 'Browse All Topic Guides',
       visualCaption: 'Conceptual diagram · Not real experimental event data',
       sidebarToggle: 'Topic Index',
+      exportTopicBibtex: 'Export Topic BibTeX',
+      exportTopicRis: 'Export Topic RIS',
       englishReadingNote: '',
     },
     searchModal: {

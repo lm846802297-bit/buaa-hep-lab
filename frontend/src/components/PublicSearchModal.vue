@@ -582,4 +582,10 @@ onBeforeUnmount(() => {
     transition: none !important;
   }
 }
+
+@media print {
+  .public-search-backdrop {
+    display: none !important;
+  }
+}
 </style>

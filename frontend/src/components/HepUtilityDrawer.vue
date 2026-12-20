@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
             </dl>
           </section>
 
-          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+          <button type="button" class="copy-btn full-copy" aria-live="polite" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>
         </div>
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
             <p v-else class="hint-text">请输入有效质量与反冲能（mχ &gt; 0, E_R &gt; 0）。</p>
           </section>
 
-          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+          <button type="button" class="copy-btn full-copy" aria-live="polite" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>
         </div>
@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
             <p v-else class="hint-text">请输入合法相变参数：T* &gt; 0, β/H* &gt; 0, 0 &lt; vw ≤ 1, g* &gt; 0。</p>
           </section>
 
-          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+          <button type="button" class="copy-btn full-copy" aria-live="polite" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>
         </div>
@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
             <p v-else class="hint-text">请输入合法截面、亮度与效率参数。</p>
           </section>
 
-          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+          <button type="button" class="copy-btn full-copy" aria-live="polite" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>
         </div>
@@ -562,7 +562,7 @@ onBeforeUnmount(() => {
             </template>
             <p v-else class="hint-text">请输入合法 CEνNS 参数。</p>
           </section>
-          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+          <button type="button" class="copy-btn full-copy" aria-live="polite" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>
         </div>
@@ -601,7 +601,7 @@ onBeforeUnmount(() => {
             </template>
             <p v-else class="hint-text">请输入合法轴子与腔体参数。</p>
           </section>
-          <button type="button" class="copy-btn full-copy" @click="copyActiveSummary">
+          <button type="button" class="copy-btn full-copy" aria-live="polite" @click="copyActiveSummary">
             {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
           </button>
         </div>
@@ -623,7 +623,7 @@ onBeforeUnmount(() => {
                 <a :href="parsedArxiv.inspireSearchUrl" target="_blank" rel="noopener noreferrer">INSPIRE-HEP ↗</a>
               </div>
               <pre class="bib-preview">{{ parsedArxiv.bibtexStub }}</pre>
-              <button type="button" class="copy-btn" @click="copyBibtexStub">
+              <button type="button" class="copy-btn" aria-live="polite" @click="copyBibtexStub">
                 {{ copiedBib ? '已复制 BibTeX 骨架' : '复制 BibTeX 骨架' }}
               </button>
             </div>
@@ -907,5 +907,30 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   color: var(--warning, #b45309);
   background: color-mix(in srgb, var(--warning, #b45309) 12%, transparent);
+}
+
+.hep-drawer button:focus-visible,
+.hep-drawer input:focus-visible,
+.hep-drawer select:focus-visible,
+.hep-drawer a:focus-visible {
+  outline: 2px solid var(--accent, #245787);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hep-drawer,
+  .hep-drawer button,
+  .hep-drawer a,
+  .preset-chip,
+  .copy-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .hep-drawer-backdrop {
+    display: none !important;
+  }
 }
 </style>

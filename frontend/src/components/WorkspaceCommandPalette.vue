@@ -192,10 +192,10 @@ onBeforeUnmount(() => {
             </button>
           </li>
         </ul>
-        <p v-else class="ws-palette-empty">未找到匹配的工作区模块或快捷命令。</p>
+        <p v-else class="ws-palette-empty" role="status" aria-live="polite">未找到匹配的工作区模块或快捷命令。</p>
 
         <div class="ws-palette-footer">
-          <span>⌘K / Ctrl+K 呼出 · ↑↓ 选择 · Enter 执行 · ESC 关闭</span>
+          <span aria-live="polite">共 {{ filteredCommands.length }} 项命令 · ⌘K / Ctrl+K 呼出 · ↑↓ 选择 · Enter 执行 · ESC 关闭</span>
         </div>
       </div>
     </div>
@@ -312,5 +312,26 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--line, rgba(41, 65, 93, 0.14));
   font-size: 11.5px;
   color: var(--muted);
+}
+
+.ws-palette-dialog button:focus-visible,
+.ws-palette-dialog input:focus-visible {
+  outline: 2px solid var(--accent, #245787);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-palette-dialog,
+  .ws-palette-item,
+  .ws-palette-close {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .ws-palette-backdrop {
+    display: none !important;
+  }
 }
 </style>
