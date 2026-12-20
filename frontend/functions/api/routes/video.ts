@@ -28,37 +28,42 @@ app.get('/earth-orbit', async (c) => {
   const { start, end } = parsedRange;
 
   const chunksToFetch = CHUNKS.filter(chunk => chunk.end >= start && chunk.start <= end);
-  const slices: Uint8Array[] = [];
-
-  for (const chunk of chunksToFetch) {
+  const sliceResults = await Promise.all(chunksToFetch.map(async (chunk) => {
     const chunkRelStart = Math.max(0, start - chunk.start);
     const chunkRelEnd = Math.min(chunk.size - 1, end - chunk.start);
     const chunkUrl = new URL(chunk.path, c.req.url).toString();
 
-    let chunkRes: Response;
-    if (c.env.ASSETS) {
-      chunkRes = await c.env.ASSETS.fetch(new Request(chunkUrl, {
-        headers: { 'Range': 'bytes=' + chunkRelStart + '-' + chunkRelEnd }
-      }));
-    } else {
-      chunkRes = await fetch(chunkUrl, {
-        headers: { 'Range': 'bytes=' + chunkRelStart + '-' + chunkRelEnd }
-      });
+    const req = new Request(chunkUrl, {
+      headers: { 'Range': 'bytes=' + chunkRelStart + '-' + chunkRelEnd }
+    });
+    const chunkRes = c.env.ASSETS ? await c.env.ASSETS.fetch(req) : await fetch(req);
+    if (!chunkRes.ok && chunkRes.status !== 206) {
+      return null;
     }
 
-    if (chunkRes.ok || chunkRes.status === 206) {
-      const buf = await chunkRes.arrayBuffer();
-      if (chunkRes.status === 206) {
-        slices.push(new Uint8Array(buf));
-      } else {
-        const fullArr = new Uint8Array(buf);
-        const actualSlice = fullArr.subarray(chunkRelStart, chunkRelEnd + 1);
-        slices.push(actualSlice);
-      }
+    const buf = await chunkRes.arrayBuffer();
+    if (chunkRes.status === 206) {
+      return new Uint8Array(buf);
     }
+    const fullArr = new Uint8Array(buf);
+    return fullArr.subarray(chunkRelStart, chunkRelEnd + 1);
+  }));
+
+  if (sliceResults.some((slice) => slice === null)) {
+    return new Response(null, {
+      status: 502,
+      headers: { 'Cache-Control': 'no-store' }
+    });
   }
 
+  const slices = sliceResults as Uint8Array[];
   const totalLen = slices.reduce((acc, s) => acc + s.byteLength, 0);
+  if (totalLen <= 0) {
+    return new Response(null, {
+      status: 502,
+      headers: { 'Cache-Control': 'no-store' }
+    });
+  }
   const combined = new Uint8Array(totalLen);
   let offset = 0;
   for (const slice of slices) {

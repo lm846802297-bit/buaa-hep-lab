@@ -1,4 +1,5 @@
-import { lab, publications } from '../content/lab'
+import { lab } from '../content/labProfile.js'
+import { demoPublications } from '../content/demoPublications.js'
 import { DEMO_BASE_DATE_STR } from './demoConstants.js'
 
 // Fictional sandbox people and schedules; no actual private group data.
@@ -38,7 +39,7 @@ export const DEMO_SEMINARS = [2, 9, 16, -5, -12].map((offset, i) => {
 })
 const DEMO_PAPER_IDS = [...seminarPaperIds, '2603.17237', '2610.04971']
 export const DEMO_PAPER_CATALOG = DEMO_PAPER_IDS
-  .map(id => publications.find(paper => paper.id === id))
+  .map(id => demoPublications.find(paper => paper.id === id))
   .filter(Boolean)
 export const DEMO_ARXIV_PAPERS = DEMO_PAPER_CATALOG.map((p, i) => ({
   id: 301 + i, arxiv_id: p.id, title: p.title, authors: p.authors.join(', '), journal: p.journal, primary_category: 'hep-ph',

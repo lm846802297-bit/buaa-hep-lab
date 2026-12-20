@@ -131,7 +131,10 @@ def test_resource_books_catalog():
     assert first_book["github_url"] is not None
 
 def test_spa_frontend_serving():
-    # 测试直接通过 FastAPI 访问根路径是否返回打包后的 index.html
+    # 仅在前端构建产物存在时验证 SPA 静态托管，避免纯后端 CI 环境误报 404
+    dist_index = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend", "dist", "index.html"))
+    if not os.path.exists(dist_index):
+        pytest.skip("frontend/dist/index.html not built in standalone backend test run")
     root_res = client.get("/")
     assert root_res.status_code == 200
     assert "Lab-Hub" in root_res.text or "科研协作" in root_res.text or "<title>" in root_res.text
