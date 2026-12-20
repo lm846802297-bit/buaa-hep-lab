@@ -5,6 +5,7 @@ import ResearchProjectGuideView from './ResearchProjectGuideView.vue'
 import { researchProjectTracks } from '../content/researchProjectGuide'
 import { buildProjectReportMarkdown, computeGuideProgress } from '../utils/researchProjectGuide'
 import { usePublicLocale } from '../composables/usePublicLocale'
+import { publicI18n } from '../content/publicI18n'
 
 function mountSsr() {
   const app = createSSRApp(ResearchProjectGuideView)
@@ -86,5 +87,22 @@ describe('ResearchProjectGuideView (/guide) & interactive workflow engine', () =
     expect(htmlEn).toContain('Download Markdown Archive')
     expect(htmlEn).toContain('Dark Matter Freeze-Out &amp; Inelastic Direct-Detection Project')
     setLocale('zh')
+  })
+})
+
+describe('publicI18n ZH/EN parity & nav.projectGuide', () => {
+  function flattenKeys(obj, prefix = '') {
+    return Object.entries(obj).flatMap(([k, v]) => {
+      const next = prefix ? `${prefix}.${k}` : k
+      return v && typeof v === 'object' && !Array.isArray(v) ? flattenKeys(v, next) : [next]
+    })
+  }
+
+  it('keeps ZH and EN i18n key trees identical and defines nav.projectGuide in both locales', () => {
+    const zhKeys = flattenKeys(publicI18n.zh).sort()
+    const enKeys = flattenKeys(publicI18n.en).sort()
+    expect(zhKeys).toEqual(enKeys)
+    expect(publicI18n.zh.nav.projectGuide).toBe('科研导航')
+    expect(publicI18n.en.nav.projectGuide).toBe('Project Guide')
   })
 })

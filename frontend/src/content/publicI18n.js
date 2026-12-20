@@ -29,6 +29,7 @@ export const publicI18n = {
       people: '团队',
       events: '学术活动',
       tools: '工具与清单',
+      projectGuide: '科研导航',
       join: '加入我们',
       hub: '组内协作',
       search: '搜索',
