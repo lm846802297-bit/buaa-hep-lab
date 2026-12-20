@@ -26,6 +26,10 @@ describe('PublicationsView standalone archive page', () => {
     expect(mains).toHaveLength(1)
     expect(html).toContain('代表论文与成果库')
     expect(html).toContain('/rss.xml')
+    expect(html).toContain('全部成员 (108)')
+    expect(html).toContain('王小平 (74)')
+    expect(html).toContain('刘佳 (94)')
+    expect(html).toContain('双方合作 (60)')
     for (const paper of publications) {
       expect(html).toContain(paper.id)
       expect(html).toContain(paper.title)

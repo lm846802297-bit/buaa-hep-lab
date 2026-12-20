@@ -1,7 +1,20 @@
-export function filterPublications(papers, { category = 'all', query = '', year = 'all', status = 'all', sort = 'newest' } = {}) {
+export function matchesAuthorFilter(paper, author = 'all') {
+  if (!author || author === 'all') return true
+  const names = (paper.authors || []).map(item => String(item).toLowerCase())
+  const hasXpWang = names.some(name => name.includes('xiao-ping wang'))
+  const hasJiaLiu = names.some(name => name.includes('jia liu'))
+  if (author === 'xpwang') return hasXpWang
+  if (author === 'jialiu') return hasJiaLiu
+  if (author === 'both') return hasXpWang && hasJiaLiu
+  const target = String(author).trim().toLowerCase()
+  return names.some(name => name.includes(target))
+}
+
+export function filterPublications(papers, { category = 'all', author = 'all', query = '', year = 'all', status = 'all', sort = 'newest' } = {}) {
   const term = query.trim().toLowerCase()
   return papers.filter(paper =>
     (category === 'all' || (paper.categories || [paper.category]).includes(category)) &&
+    matchesAuthorFilter(paper, author) &&
     (year === 'all' || String(paper.year) === String(year)) &&
     (status === 'all' || paper.status === status) &&
     [
@@ -9,6 +22,7 @@ export function filterPublications(papers, { category = 'all', query = '', year 
       ...(paper.authors || []),
       paper.id,
       paper.year,
+      paper.primary_class,
       paper.journal,
       paper.doi,
       paper.summary,
@@ -19,7 +33,7 @@ export function filterPublications(papers, { category = 'all', query = '', year 
     if (sort === 'title') {
       return String(a.title || '').localeCompare(String(b.title || ''))
     }
-    return (sort === 'oldest' ? 1 : -1) * (Number(a.year) - Number(b.year) || a.arxivSubmitted.localeCompare(b.arxivSubmitted))
+    return (sort === 'oldest' ? 1 : -1) * (Number(a.year) - Number(b.year) || String(a.arxivSubmitted || '').localeCompare(String(b.arxivSubmitted || '')))
   })
 }
 

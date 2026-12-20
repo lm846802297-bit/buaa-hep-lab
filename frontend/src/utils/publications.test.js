@@ -1,22 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { filterPublications, publicationBibtex, publicationRis, citationText } from './publications'
-import { publications, publicationCategories, directions } from '../content/lab'
+import { filterPublications, matchesAuthorFilter, publicationBibtex, publicationRis, citationText } from './publications'
+import { publications, featuredPublications, publicationCategories, directions } from '../content/lab'
 import { DEMO_ARXIV_PAPERS, DEMO_BASE_DATE_STR, DEMO_BOOKS, DEMO_LIBRARY_PAPERS, DEMO_PAPER_CATALOG, DEMO_RESOURCES_CATEGORIES, DEMO_SEMINARS } from '../mock/demoData'
 
 describe('approved public bibliography', () => {
-  it('publishes the group-approved 29 papers, 6 categories and 5 directions', () => {
-    expect(publications).toHaveLength(29)
+  it('publishes the complete 108 verified papers (29 featured), 6 categories and 5 directions', () => {
+    expect(publications).toHaveLength(108)
+    expect(featuredPublications).toHaveLength(29)
     expect(publicationCategories).toHaveLength(6)
     expect(directions).toHaveLength(5)
-    expect(publications.filter(p => p.status === 'published')).toHaveLength(23)
-    expect(publications.filter(p => p.status === 'preprint')).toHaveLength(6)
+    expect(publications.filter(p => p.status === 'published')).toHaveLength(93)
+    expect(publications.filter(p => p.status === 'preprint')).toHaveLength(15)
+    expect(publications.filter(p => matchesAuthorFilter(p, 'xpwang'))).toHaveLength(74)
+    expect(publications.filter(p => matchesAuthorFilter(p, 'jialiu'))).toHaveLength(94)
+    expect(publications.filter(p => matchesAuthorFilter(p, 'both'))).toHaveLength(60)
     for (const paper of publications) {
       expect(paper.source_url).toBe(`https://arxiv.org/abs/${paper.id}`)
       expect(['2026-10-20', '2026-12-19']).toContain(paper.last_verified_at)
       expect(paper.arxivSubmitted).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(paper).not.toHaveProperty('published')
       expect(paper.inspire_url).toMatch(/^https:\/\/inspirehep.net\/literature\/\d+$/)
-      expect(paper.authors).toContain('Xiao-Ping Wang')
+      expect(matchesAuthorFilter(paper, 'xpwang') || matchesAuthorFilter(paper, 'jialiu')).toBe(true)
       expect(paper.categories).toContain(paper.category)
       expect(paper.categories.every(id => publicationCategories.some(c => c.id === id))).toBe(true)
       if (paper.status === 'published') { expect(paper.doi).toMatch(/^10\./); expect(paper.journal).toBeTruthy() }
@@ -81,7 +85,10 @@ describe('approved public bibliography', () => {
   it('supports multiple topics, year filtering, ordering and empty results', () => {
     expect(filterPublications(publications, { category: 'llp' }).some(p => p.id === '2508.13276')).toBe(true)
     expect(filterPublications(publications, { year: '2026' }).every(p => p.year === '2026')).toBe(true)
-    expect(filterPublications(publications, { sort: 'oldest' })[0].year).toBe('2021')
+    expect(filterPublications(publications, { sort: 'oldest' })[0].year).toBe('2008')
+    expect(filterPublications(publications, { author: 'xpwang' })).toHaveLength(74)
+    expect(filterPublications(publications, { author: 'jialiu' })).toHaveLength(94)
+    expect(filterPublications(publications, { author: 'both' })).toHaveLength(60)
     expect(filterPublications(publications, { query: 'does-not-exist' })).toEqual([])
   })
   it('includes arXiv primary class only when explicitly verified in the record', () => {

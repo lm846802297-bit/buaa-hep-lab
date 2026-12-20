@@ -91,7 +91,7 @@ try {
   const { default: ToolsView } = await server.ssrLoadModule('/src/views/ToolsView.vue')
   const { default: ResearchProjectGuideView } = await server.ssrLoadModule('/src/views/ResearchProjectGuideView.vue')
   const { default: JoinUsView } = await server.ssrLoadModule('/src/views/JoinUsView.vue')
-  const { lab, publications, directions, publicPeople, publicEvents, publicContentIndexCheckedAt } = await server.ssrLoadModule('/src/content/lab.js')
+  const { lab, publications, featuredPublications, directions, publicPeople, publicEvents, publicContentIndexCheckedAt } = await server.ssrLoadModule('/src/content/lab.js')
   const { hepEvents } = await server.ssrLoadModule('/src/content/hepEvents.js')
   const { publicBrandIdentity } = await server.ssrLoadModule('/src/content/brandIdentity.js')
   const template = await readFile(`${outputDir}/index.html`, 'utf8')
@@ -101,7 +101,7 @@ try {
   const homeDescription = '引力之外：高能理论与粒子唯象研究。北京航空航天大学粒子物理研究组（暂定名称）关注暗物质、中微子、希格斯物理与标准模型之外的新物理，并提供经确认的代表论文与公开科研资源。'
   const homeJsonLd = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [
     { '@type': 'ResearchOrganization', '@id': `${publicOrigin}/#group`, name: `${lab.name}${lab.provisional ? '（暂定名称）' : ''}`, url: `${publicOrigin}/`, description: lab.intro, parentOrganization: { '@type': 'CollegeOrUniversity', name: lab.institution } },
-    { '@type': 'CollectionPage', url: `${publicOrigin}/`, name: '研究方向与代表论文', mainEntity: { '@type': 'ItemList', itemListElement: publications.map((paper, index) => ({ '@type': 'ListItem', position: index + 1, item: { '@type': 'ScholarlyArticle', name: paper.title, url: paper.source_url, identifier: `arXiv:${paper.id}`, author: paper.authors.map(name => ({ '@type': 'Person', name })), ...(paper.doi ? { sameAs: `https://doi.org/${paper.doi}` } : {}) } })) } },
+    { '@type': 'CollectionPage', url: `${publicOrigin}/`, name: '研究方向与代表论文', mainEntity: { '@type': 'ItemList', itemListElement: featuredPublications.map((paper, index) => ({ '@type': 'ListItem', position: index + 1, item: { '@type': 'ScholarlyArticle', name: paper.title, url: paper.source_url, identifier: `arXiv:${paper.id}`, author: paper.authors.map(name => ({ '@type': 'Person', name })), ...(paper.doi ? { sameAs: `https://doi.org/${paper.doi}` } : {}) } })) } },
   ] }).replace(/</g, '\\u003c')}</script>`
   await renderPublicRoute(template, manifest, PublicHome, {}, {
     path: '/',
@@ -128,7 +128,7 @@ try {
   await renderPublicRoute(template, manifest, PublicationsView, {}, {
     path: publicationsPath,
     title: `代表论文与成果库 | ${publicBrandIdentity.name}`,
-    description: '经课题组核验的公开代表论文与预印本目录，支持按研究方向、发表年份、出版状态与关键词检索并导出 BibTeX。',
+    description: '完整收录课题组王小平导师与刘佳学术指导经 arXiv 与 INSPIRE-HEP 核验的全部 108 篇研究论文与预印本（2008–2026），支持按成员、方向、年份与关键词检索并导出 BibTeX / RIS。',
     url: routeUrl(publicationsPath),
     jsonld: routeJsonLd('CollectionPage', routeUrl(publicationsPath), `代表论文与成果库 | ${publicBrandIdentity.name}`, '经课题组核验的公开代表论文与预印本目录。', {
       mainEntity: {

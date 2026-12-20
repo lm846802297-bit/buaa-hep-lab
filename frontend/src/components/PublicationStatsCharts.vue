@@ -55,7 +55,7 @@ function toggleCategory(categoryId) {
 </script>
 
 <template>
-  <section class="pub-charts" :aria-label="isEn ? 'Publication statistics' : '代表论文统计分布'">
+  <section class="pub-charts" :aria-label="isEn ? 'Publication statistics' : '论文统计分布'">
     <div class="chart-card">
       <div class="chart-head">
         <div>
@@ -224,22 +224,24 @@ function toggleCategory(categoryId) {
 .year-bars {
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 4px;
   min-height: 136px;
-  padding-top: 6px;
+  padding: 6px 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .year-col {
-  flex: 1 1 0;
-  max-width: 72px;
+  flex: 1 0 34px;
+  max-width: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 6px 4px;
+  gap: 5px;
+  padding: 5px 2px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -254,13 +256,13 @@ function toggleCategory(categoryId) {
 
 .bar-count {
   font-family: var(--font-mono, monospace);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text);
 }
 
 .bar-track {
-  width: 36px;
+  width: 20px;
   height: 84px;
   display: block;
 }
@@ -281,7 +283,7 @@ function toggleCategory(categoryId) {
 
 .bar-year {
   font-family: var(--font-mono, monospace);
-  font-size: 12px;
+  font-size: 10px;
   color: var(--muted);
 }
 

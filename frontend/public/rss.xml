@@ -8,6 +8,15 @@
     <language>zh-CN</language>
     <lastBuildDate>Sat, 19 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
+      <title>Oxygen Outgassing Measurements and Mitigation for the RELICS Liquid Xenon Time Projection Chamber</title>
+      <link>https://arxiv.org/abs/2611.37424</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2611.37424</guid>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>precision</category>
+      <description>Authors: RELICS Collaboration, Xiao-Ping Wang, et al. (40 authors) | Venue: arXiv:2611.37424 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/3235355 | Summary: 测量并抑制 RELICS 双相液氙时间投影室中的氧气放气本底，以满足反应堆中微子相干弹性散射实验的纯电离探测要求。</description>
+    </item>
+    <item>
       <title>High-Energy Nuclear Recoils from 2→3 Dark Matter Scattering</title>
       <link>https://arxiv.org/abs/2611.35653</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2611.35653</guid>
@@ -23,6 +32,14 @@
       <category>precision</category>
       <category>collider</category>
       <description>Authors: Qi Bi, Zekun Li, Chuntao Liu, Jia Liu, Xiao-Ping Wang | Venue: arXiv:2610.04971 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/3211613 | Summary: 研究利用 b 夸克与 W 玻色子自旋关联检验异常 Wtb 耦合的方法，并估算 HL-LHC 条件下的统计灵敏度。</description>
+    </item>
+    <item>
+      <title>Cosmological Constrained Axion-Portal Inelastic Dark Matter for the LZ Event</title>
+      <link>https://arxiv.org/abs/2609.17412</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2609.17412</guid>
+      <pubDate>Tue, 15 Sep 2026 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Haipeng An, Fei Gao, Jia Liu, Minghao Liu, Changlong Xu | Venue: arXiv:2609.17412 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/3204104 | Summary: 在宇宙学约束下研究轴子门户两态非弹性暗物质模型，分析其非标准核反冲运动学对 LZ 高能反冲候选事例的解释。</description>
     </item>
     <item>
       <title>An Axial U_A(1)_{Lμ−Lτ}: UV Completion and Experimental Searches</title>
@@ -52,6 +69,24 @@
       <description>Authors: Tengyu Ai, Qi Bi, Yuxin He, Zekun Li, Jia Liu, Xiao-Ping Wang | Venue: arXiv:2607.28346 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/3184893 | Summary: 针对含不可见中微子的末态建立粗粒化 POVM 自旋层析框架，评估存在运动学歧义时重建自旋密度矩阵的可行性。</description>
     </item>
     <item>
+      <title>Ferromagnetic conversion and sensing of axionlike dark matter</title>
+      <link>https://arxiv.org/abs/2606.22814</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2606.22814</guid>
+      <pubDate>Mon, 22 Jun 2026 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Chenhao Peng, Dmitry Budker, Yuanning Gao, Xinran Li, Jia Liu, Wei Ji, Jing Shu, Zhenxing Tang, Liheng Wang | Venue: arXiv:2606.22814 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/3170906 | Summary: 研究低频类轴子暗物质的铁磁转换与宽带磁传感方案，分析悬浮磁体等精密磁力计对轴子-光子耦合的探测灵敏度。</description>
+    </item>
+    <item>
+      <title>Projection of purification performance for the RELICS experiment</title>
+      <link>https://arxiv.org/abs/2604.12572</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2604.12572</guid>
+      <pubDate>Tue, 14 Apr 2026 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>precision</category>
+      <description>Authors: RELICS Collaboration, Xiao-Ping Wang, et al. (50 authors) | Venue: arXiv:2604.12572 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/3144712 | Summary: 评估 RELICS 双相液氙探测器的纯化系统性能，以支持亚 keV 能区反应堆中微子相干弹性核散射的探测目标。</description>
+    </item>
+    <item>
       <title>Supermassive Primordial Black Holes from a Catalyzed Dark Phase Transition for Little Red Dots</title>
       <link>https://arxiv.org/abs/2604.01304</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2604.01304</guid>
@@ -69,6 +104,32 @@
       <description>Authors: Jinhui Guo, Jia Liu, Chenhao Peng, Xiao-Ping Wang, Hang Zhao | Venue: Phys.Rev.D 114 (2026) 015022 | DOI: https://doi.org/10.1103/3c9n-gfvj | INSPIRE-HEP: https://inspirehep.net/literature/3131006 | Summary: 研究具有非对角味耦合的超轻标量暗物质，以及时域观测和味物理检验的互补性。</description>
     </item>
     <item>
+      <title>Cavity, Lumped Circuit, and Spin-Based Detection of Axion Dark Matter: Differences and Similarities</title>
+      <link>https://arxiv.org/abs/2602.06726</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2602.06726</guid>
+      <pubDate>Fri, 06 Feb 2026 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Deniz Aybas, Hendrik Bekker, Dmitry Budker, Wei Ji, On Kim, Younggeun Kim, Derek F. Jackson Kimball, Jia Liu, Xiaolin Ma, Chiara P. Salemi, Yannis K. Semertzidis, Alexander O. Sushkov, Kai Wei, Arne Wickenbrock, Yuzhe Zhang | Venue: Universe 12 (2026) 106 | DOI: https://doi.org/10.3390/universe12040106 | INSPIRE-HEP: https://inspirehep.net/literature/3117300 | Summary: 系统比较谐振腔、集总电路与自旋磁共振三类轴子暗物质晕探测方案的物理机制、异同与互补灵敏度。</description>
+    </item>
+    <item>
+      <title>Dark matter implications from the LZ, PandaX-4T and XENONnT data</title>
+      <link>https://arxiv.org/abs/2512.05850</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2512.05850</guid>
+      <pubDate>Fri, 05 Dec 2025 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Haipeng An, Fei Gao, Jia Liu, Minghao Liu, Haoming Nie, Changlong Xu | Venue: Phys.Lett.B 881 (2026) 140947 | DOI: https://doi.org/10.1016/j.physletb.2026.140947 | INSPIRE-HEP: https://inspirehep.net/literature/3089757 | Summary: 结合 LZ、PandaX-4T 与 XENONnT 液氙时间投影室数据，分析可解释高能类核反冲事例的暗物质相互作用唯象学。</description>
+    </item>
+    <item>
+      <title>Development of a dual-phase xenon time projection chamber prototype for the RELICS experiment</title>
+      <link>https://arxiv.org/abs/2511.18693</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2511.18693</guid>
+      <pubDate>Mon, 24 Nov 2025 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>precision</category>
+      <description>Authors: RELICS Collaboration, Xiao-Ping Wang, et al. (55 authors) | Venue: Eur.Phys.J.C 86 (2026) 348 | DOI: https://doi.org/10.1140/epjc/s10052-026-15529-y | INSPIRE-HEP: https://inspirehep.net/literature/3085908 | Summary: 介绍 RELICS 反应堆中微子相干弹性散射实验双相液氙时间投影室原型机的研制与性能验证。</description>
+    </item>
+    <item>
       <title>Parameter inference from final-state entanglement in Higgs boson decays</title>
       <link>https://arxiv.org/abs/2511.17321</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2511.17321</guid>
@@ -78,12 +139,30 @@
       <description>Authors: Jia Liu, Masanori Tanaka, Xiao-Ping Wang, Jing-Jun Zhang, Zifan Zheng | Venue: Phys.Rev.D 114 (2026) 015036 | DOI: https://doi.org/10.1103/jynb-w9kq | INSPIRE-HEP: https://inspirehep.net/literature/3085487 | Summary: 以希格斯玻色子衰变末态纠缠为检验对象，研究量子信息观测量对标准模型与新物理参数推断的敏感度。</description>
     </item>
     <item>
+      <title>Design and characterization of a photosensor system for the RELICS experiment</title>
+      <link>https://arxiv.org/abs/2510.24196</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2510.24196</guid>
+      <pubDate>Tue, 28 Oct 2025 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>precision</category>
+      <description>Authors: RELICS Collaboration, Xiao-Ping Wang, et al. (48 authors) | Venue: JINST 21 (2026) P02039 | DOI: https://doi.org/10.1088/1748-0221/21/02/P02039 | INSPIRE-HEP: https://inspirehep.net/literature/3074291 | Summary: 设计并标定 RELICS 实验的光电倍增管读出与宽动态范围基座系统，以抑制地面强宇宙线缪子本底导致的信号饱和。</description>
+    </item>
+    <item>
       <title>An Axial-Vector Leptophilic Fifth Force Sourced by Solar Neutrinos</title>
       <link>https://arxiv.org/abs/2510.20672</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2510.20672</guid>
       <pubDate>Thu, 23 Oct 2025 00:00:00 GMT</pubDate>
       <category>neutrino</category>
       <description>Authors: Rundong Fang, Ji-Heng Guo, Jia Liu, Xiao-Ping Wang, YanLi Zhao | Venue: Phys.Rev.D 113 (2026) 055041 | DOI: https://doi.org/10.1103/mrm8-qv1j | INSPIRE-HEP: https://inspirehep.net/literature/3072560 | Summary: 研究太阳中微子作为源产生的轴矢量轻子第五力及其唯象学约束。</description>
+    </item>
+    <item>
+      <title>CEPC Technical Design Report - Reference Detector</title>
+      <link>https://arxiv.org/abs/2510.05260</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2510.05260</guid>
+      <pubDate>Mon, 06 Oct 2025 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>precision</category>
+      <description>Authors: CEPC Study Group, Jia Liu, Xiao-Ping Wang, et al. (1337 authors) | Venue: Radiat.Detect.Technol.Methods 11 (2026) 1 | DOI: https://doi.org/10.3724/rdtm-2026-0001 | INSPIRE-HEP: https://inspirehep.net/literature/3064336 | Summary: 环形正负电子对撞机（CEPC）参考探测器技术设计报告，系统规划希格斯精密测量与标准模型检验的探测器方案。</description>
     </item>
     <item>
       <title>Probing Scalar-Mediated Sterile Neutrinos with Gravitational Wave and Colliders Signals</title>
@@ -116,6 +195,25 @@
       <description>Authors: Tengyu Ai, Qi Bi, Yuxin He, Jia Liu, Xiao-Ping Wang | Venue: Phys.Rev.Lett. 135 (2025) 241804 | DOI: https://doi.org/10.1103/3m4t-pk9b | INSPIRE-HEP: https://inspirehep.net/literature/2933814 | Summary: 研究对撞机测量达到量子精度极限的条件，并通过案例讨论可用信息与可达精度。</description>
     </item>
     <item>
+      <title>Wess-Zumino-Witten interactions of axions: three-flavor</title>
+      <link>https://arxiv.org/abs/2505.24822</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2505.24822</guid>
+      <pubDate>Fri, 30 May 2025 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Yang Bai, Ting-Kuo Chen, Jia Liu, Xiaolin Ma | Venue: JHEP 02 (2026) 117 | DOI: https://doi.org/10.1007/JHEP02(2026)117 | INSPIRE-HEP: https://inspirehep.net/literature/2926967 | Summary: 在三轻味夸克框架下建立包含标准手征拉氏量与完整 Wess-Zumino-Witten 项的轴子-介子相互作用完整理论。</description>
+    </item>
+    <item>
+      <title>New physics search at the CEPC: a general perspective</title>
+      <link>https://arxiv.org/abs/2505.24810</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2505.24810</guid>
+      <pubDate>Fri, 30 May 2025 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <category>llp</category>
+      <description>Authors: CEPC Study Group, Jia Liu, Xiao-Ping Wang, et al. (214 authors) | Venue: Chin.Phys.C 49 (2025) 123108 | DOI: https://doi.org/10.1088/1674-1137/ae1194 | INSPIRE-HEP: https://inspirehep.net/literature/2927088 | Summary: 综合评述环形正负电子对撞机（CEPC）在干净轻子对撞环境下探索超出标准模型新物理的广泛前景与探测灵敏度。</description>
+    </item>
+    <item>
       <title>Scattering Entanglement Entropy and Its Implications for Electroweak Phase Transitions</title>
       <link>https://arxiv.org/abs/2505.06001</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2505.06001</guid>
@@ -131,6 +229,15 @@
       <pubDate>Mon, 28 Apr 2025 00:00:00 GMT</pubDate>
       <category>neutrino</category>
       <description>Authors: Yuxuan He, Jia Liu, Xiao-Ping Wang, Yi-Ming Zhong | Venue: Phys.Rev.D 113 (2026) 043022 | DOI: https://doi.org/10.1103/bb85-7kyf | INSPIRE-HEP: https://inspirehep.net/literature/2916539 | Summary: 结合 KM3NeT 超高能中微子事例分析轻玻色子介导的中微子自相互作用及其对天体中微子能谱的吸收特征。</description>
+    </item>
+    <item>
+      <title>Flavor Physics at the CEPC: a General Perspective</title>
+      <link>https://arxiv.org/abs/2412.19743</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2412.19743</guid>
+      <pubDate>Fri, 27 Dec 2024 00:00:00 GMT</pubDate>
+      <category>precision</category>
+      <category>collider</category>
+      <description>Authors: CEPC Study Group, Jia Liu, Xiao-Ping Wang, et al. (150 authors) | Venue: Chin.Phys.C 49 (2025) 103003 | DOI: https://doi.org/10.1088/1674-1137/adf1f0 | INSPIRE-HEP: https://inspirehep.net/literature/2863363 | Summary: 基于 CEPC 技术设计报告的名义亮度规划，系统评估 Z 极点等多运行模式下的重味与轻子味物理前景。</description>
     </item>
     <item>
       <title>Testing the fifth force on lepton spins through neutrino oscillations</title>
@@ -170,6 +277,43 @@
       <description>Authors: Yuxuan He, Gang Li, Jia Liu, Xiao-Ping Wang, Xiang Zhao | Venue: Chin.Phys.C 50 (2026) 063101 | DOI: https://doi.org/10.1088/1674-1137/ae4a08 | INSPIRE-HEP: https://inspirehep.net/literature/2806150 | Summary: 研究包含马约拉纳暗物质的半轻子四费米子算符紫外实现，分析轻子味守恒与味破坏过程的一圈效应与检验。</description>
     </item>
     <item>
+      <title>Revisiting for maximal flavor violating Z′_eμ and its phenomenology constraints</title>
+      <link>https://arxiv.org/abs/2407.05831</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2407.05831</guid>
+      <pubDate>Mon, 08 Jul 2024 00:00:00 GMT</pubDate>
+      <category>precision</category>
+      <category>neutrino</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Muyuan Song, Haohao Zhang | Venue: JHEP 10 (2024) 128 | DOI: https://doi.org/10.1007/JHEP10(2024)128 | INSPIRE-HEP: https://inspirehep.net/literature/2805804 | Summary: 重新检验最大轻子味破坏规范玻色子 Z′_eμ 的唯象学约束，系统连接带电轻子味破坏精密测量与对撞机搜索。</description>
+    </item>
+    <item>
+      <title>Wess-Zumino-Witten Interactions of Axions</title>
+      <link>https://arxiv.org/abs/2406.11948</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2406.11948</guid>
+      <pubDate>Mon, 17 Jun 2024 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Yang Bai, Ting-Kuo Chen, Jia Liu, Xiaolin Ma | Venue: Phys.Rev.Lett. 134 (2025) 081803 | DOI: https://doi.org/10.1103/PhysRevLett.134.081803 | INSPIRE-HEP: https://inspirehep.net/literature/2799888 | Summary: 通过将轴子场导数处理为背景规范场，自洽推导了满足标准模型规范不变性的完整轴子 Wess-Zumino-Witten 相互作用与反项。</description>
+    </item>
+    <item>
+      <title>In Situ Measurements of Dark Photon Dark Matter Using Parker Solar Probe: Going beyond the Radio Window</title>
+      <link>https://arxiv.org/abs/2405.12285</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2405.12285</guid>
+      <pubDate>Mon, 20 May 2024 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Haipeng An, Shuailiang Ge, Jia Liu, Mingzhe Liu | Venue: Phys.Rev.Lett. 134 (2025) 171001 | DOI: https://doi.org/10.1103/PhysRevLett.134.171001 | INSPIRE-HEP: https://inspirehep.net/literature/2788770 | Summary: 利用帕克太阳探测器（PSP）日冕原位观测数据，突破地面射电窗口限制搜寻超轻暗光子暗物质在等离子体中的共振转换信号。</description>
+    </item>
+    <item>
+      <title>Reactor neutrino liquid xenon coherent elastic scattering experiment</title>
+      <link>https://arxiv.org/abs/2405.05554</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2405.05554</guid>
+      <pubDate>Thu, 09 May 2024 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>precision</category>
+      <description>Authors: RELICS Collaboration, Xiao-Ping Wang, et al. (49 authors) | Venue: Phys.Rev.D 110 (2024) 072011 | DOI: https://doi.org/10.1103/PhysRevD.110.072011 | INSPIRE-HEP: https://inspirehep.net/literature/2784703 | Summary: 提出并论证基于液氙时间投影室的反应堆中微子相干弹性核散射实验（RELICS），用于检验中微子性质与低能新物理。</description>
+    </item>
+    <item>
       <title>Muon (g−2), long-range muon spin force, and neutrino oscillations</title>
       <link>https://arxiv.org/abs/2405.02084</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2405.02084</guid>
@@ -185,6 +329,41 @@
       <pubDate>Tue, 12 Mar 2024 00:00:00 GMT</pubDate>
       <category>dark</category>
       <description>Authors: Mingxuan Du, Jia Liu, Xiao-Ping Wang, Tianhao Wu | Venue: JHEP 10 (2024) 026 | DOI: https://doi.org/10.1007/JHEP10(2024)026 | INSPIRE-HEP: https://inspirehep.net/literature/2767780 | Summary: 研究以暗光子为主组分、毫荷费米子为次组分的共相互作用暗物质模型及其增强单色光子发射信号。</description>
+    </item>
+    <item>
+      <title>Direct detection of dark photon dark matter with the James Webb Space Telescope</title>
+      <link>https://arxiv.org/abs/2402.17140</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2402.17140</guid>
+      <pubDate>Mon, 26 Feb 2024 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Haipeng An, Shuailiang Ge, Jia Liu, Zhiyao Lu | Venue: JCAP 02 (2026) 009 | DOI: https://doi.org/10.1088/1475-7516/2026/02/009 | INSPIRE-HEP: https://inspirehep.net/literature/2762113 | Summary: 提出利用詹姆斯·韦伯空间望远镜（JWST）等高灵敏度空间红外探测器直接搜寻红外频段超轻暗光子暗物质的新方案。</description>
+    </item>
+    <item>
+      <title>CEPC Technical Design Report: Accelerator</title>
+      <link>https://arxiv.org/abs/2312.14363</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2312.14363</guid>
+      <pubDate>Thu, 21 Dec 2023 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: CEPC Study Group, Jia Liu, Xiao-Ping Wang, et al. (1108 authors) | Venue: Radiat.Detect.Technol.Methods 8 (2024) 1 | DOI: https://doi.org/10.1007/s41605-024-00463-y | INSPIRE-HEP: https://inspirehep.net/literature/2740505 | Summary: 环形正负电子对撞机（CEPC）加速器技术设计报告，涵盖直线加速器、阻尼环、增强器与主对撞环的总体设计。</description>
+    </item>
+    <item>
+      <title>Axion-Like Particle Detection in Alkali-Noble-Gas Haloscopes</title>
+      <link>https://arxiv.org/abs/2312.09491</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2312.09491</guid>
+      <pubDate>Thu, 14 Dec 2023 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Lei Cong, Wei Quan, Kai Wei, Xiaofei Huang, Xiaolin Ma, Wei Ji, Jia Liu | Venue: JAIS 2024 (2024) 505 | DOI: https://doi.org/10.31526/jais.2024.505 | INSPIRE-HEP: https://inspirehep.net/literature/2745054 | Summary: 评述基于碱金属-惰性气体共磁力计晕探测器搜寻亚 10 eV 超轻类轴子暗物质的原理、实验进展与灵敏度前景。</description>
+    </item>
+    <item>
+      <title>Probing CP violation in dark sector through the electron electric dipole moment</title>
+      <link>https://arxiv.org/abs/2312.03340</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2312.03340</guid>
+      <pubDate>Wed, 06 Dec 2023 00:00:00 GMT</pubDate>
+      <category>precision</category>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Yuichiro Nakai, Yoshihiro Shigekami, Muyuan Song | Venue: JHEP 02 (2024) 082 | DOI: https://doi.org/10.1007/JHEP02(2024)082 | INSPIRE-HEP: https://inspirehep.net/literature/2731365 | Summary: 在双希格斯二重态模型框架下研究暗扇区 CP 破坏通过两圈机制对电子电偶极矩（eEDM）的贡献与精密检验。</description>
     </item>
     <item>
       <title>Long-lived searches of vectorlike lepton and its accompanying scalar at colliders</title>
@@ -205,6 +384,15 @@
       <description>Authors: Zitong Xu, Xiaolin Ma, Kai Wei, Yuxuan He, Xing Heng, Xiaofei Huang, Tengyu Ai, Jian Liao, Wei Ji, Jia Liu, Xiao-Ping Wang, Dmitry Budker | Venue: Commun.Phys. 7 (2024) 226 | DOI: https://doi.org/10.1038/s42005-024-01713-7 | INSPIRE-HEP: https://inspirehep.net/literature/2703879 | Summary: 提出并验证突破常规共振带宽限制的加速扫描策略，对超轻暗物质参数空间给出新的实验约束。</description>
     </item>
     <item>
+      <title>New mechanism for primordial black hole formation from the QCD axion</title>
+      <link>https://arxiv.org/abs/2309.01739</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2309.01739</guid>
+      <pubDate>Mon, 04 Sep 2023 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>phase</category>
+      <description>Authors: Shuailiang Ge, Jinhui Guo, Jia Liu | Venue: Phys.Rev.D 109 (2024) 123030 | DOI: https://doi.org/10.1103/PhysRevD.109.123030 | INSPIRE-HEP: https://inspirehep.net/literature/2693587 | Summary: 提出暴胀期 Peccei-Quinn 对称性破缺与 QCD 轴子畴壁动力学触发原初黑洞形成的新机制。</description>
+    </item>
+    <item>
       <title>Amplifying nonresonant production of dark sector particles in scattering dominance regime</title>
       <link>https://arxiv.org/abs/2309.00231</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2309.00231</guid>
@@ -222,6 +410,40 @@
       <description>Authors: Kai Wei, Zitong Xu, Yuxuan He, Xiaolin Ma, Xing Heng, Xiaofei Huang, Wei Quan, Wei Ji, Jia Liu, Xiao-Ping Wang, Dmitry Budker, Jiancheng Fang | Venue: Rept.Prog.Phys. 88 (2025) 057801 | DOI: https://doi.org/10.1088/1361-6633/adca52 | INSPIRE-HEP: https://inspirehep.net/literature/2668858 | Summary: 利用共振耦合混合自旋量子传感体系拓展宽质量区间超轻暗物质的非引力相互作用探测灵敏度。</description>
     </item>
     <item>
+      <title>Exploring ultralight scalar assistance in sterile neutrino dark matter: cold spectrum and unusual X/gamma-ray signatures</title>
+      <link>https://arxiv.org/abs/2305.08095</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2305.08095</guid>
+      <pubDate>Sun, 14 May 2023 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>dark</category>
+      <description>Authors: Yuxuan He, Jia Liu, Xiaolin Ma, Xiao-Ping Wang | Venue: JCAP 09 (2023) 047 | DOI: https://doi.org/10.1088/1475-7516/2023/09/047 | INSPIRE-HEP: https://inspirehep.net/literature/2659745 | Summary: 研究超轻标量场辅助的早期宇宙惰性中微子暗物质振荡产生机制，预言更冷的相空间谱及独特 X/伽马射线信号。</description>
+    </item>
+    <item>
+      <title>Investigation of the concurrent effects of ALP-photon and ALP-electron couplings in Collider and Beam Dump Searches</title>
+      <link>https://arxiv.org/abs/2304.05435</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2304.05435</guid>
+      <pubDate>Tue, 11 Apr 2023 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Yan Luo, Muyuan Song | Venue: JHEP 09 (2023) 104 | DOI: https://doi.org/10.1007/JHEP09(2023)104 | INSPIRE-HEP: https://inspirehep.net/literature/2650788 | Summary: 研究类轴子粒子同时存在光子与电子耦合时在对撞机和束流卸靶实验中的协同产生、衰变与联合约束效应。</description>
+    </item>
+    <item>
+      <title>Solar Radio Emissions and Ultralight Dark Matter</title>
+      <link>https://arxiv.org/abs/2304.01056</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2304.01056</guid>
+      <pubDate>Mon, 03 Apr 2023 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Haipeng An, Shuailiang Ge, Jia Liu | Venue: Universe 9 (2023) 142 | DOI: https://doi.org/10.3390/universe9030142 | INSPIRE-HEP: https://inspirehep.net/literature/2641826 | Summary: 评述超轻轴子与暗光子暗物质在太阳等离子体中满足等离子体频率共振条件时转化为射电电磁波的机制与观测检验。</description>
+    </item>
+    <item>
+      <title>Searching for ultralight dark matter conversion in solar corona using Low Frequency Array data</title>
+      <link>https://arxiv.org/abs/2301.03622</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2301.03622</guid>
+      <pubDate>Mon, 09 Jan 2023 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Haipeng An, Xingyao Chen, Shuailiang Ge, Jia Liu, Yan Luo | Venue: Nature Commun. 15 (2024) 915 | DOI: https://doi.org/10.1038/s41467-024-45033-4 | INSPIRE-HEP: https://inspirehep.net/literature/2621892 | Summary: 利用低频射电阵列（LOFAR）太阳观测数据，实际搜寻超轻暗光子与轴子暗物质在日冕等离子体中的共振转换信号。</description>
+    </item>
+    <item>
       <title>The ALP explanation to muon (g−2) and its test at future Tera-Z and Higgs factories</title>
       <link>https://arxiv.org/abs/2210.09335</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2210.09335</guid>
@@ -229,6 +451,24 @@
       <category>collider</category>
       <category>dark</category>
       <description>Authors: Jia Liu, Xiaolin Ma, Lian-Tao Wang, Xiao-Ping Wang | Venue: Phys.Rev.D 107 (2023) 095016 | DOI: https://doi.org/10.1103/PhysRevD.107.095016 | INSPIRE-HEP: https://inspirehep.net/literature/2166736 | Summary: 研究类轴子对缪子反常磁矩的解释及未来 Tera-Z 和希格斯工厂的检验。</description>
+    </item>
+    <item>
+      <title>Direct Detection of Dark Photon Dark Matter Using Radio Telescopes</title>
+      <link>https://arxiv.org/abs/2207.05767</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2207.05767</guid>
+      <pubDate>Tue, 12 Jul 2022 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Haipeng An, Shuailiang Ge, Wen-Qing Guo, Xiaoyuan Huang, Jia Liu, Zhiyao Lu | Venue: Phys.Rev.Lett. 130 (2023) 181001 | DOI: https://doi.org/10.1103/PhysRevLett.130.181001 | INSPIRE-HEP: https://inspirehep.net/literature/2111202 | Summary: 提出利用射电望远镜天线反射面直接吸收局域超轻暗光子暗物质的桌面/射电直接探测新方法。</description>
+    </item>
+    <item>
+      <title>Unveiling time-varying signals of ultralight bosonic dark matter at collider and beam dump experiments</title>
+      <link>https://arxiv.org/abs/2206.14221</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2206.14221</guid>
+      <pubDate>Tue, 28 Jun 2022 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>collider</category>
+      <description>Authors: Jinhui Guo, Yuxuan He, Jia Liu, Xiao-Ping Wang, Ke-Pan Xie | Venue: Commun.Phys. 6 (2023) 225 | DOI: https://doi.org/10.1038/s42005-023-01350-6 | INSPIRE-HEP: https://inspirehep.net/literature/2103442 | Summary: 揭示波状超轻玻色暗物质通过暗光子等媒介在对撞机与束流卸靶实验中诱导周期性时变观测量的新探测途径。</description>
     </item>
     <item>
       <title>Heavy long-lived coannihilation partner from inelastic Dark Matter model and its signatures at the LHC</title>
@@ -249,6 +489,15 @@
       <description>Authors: Jia Liu, Navin McGinnis, Carlos E. M. Wagner, Xiao-Ping Wang | Venue: Phys.Rev.D 105 (2022) L051702 | DOI: https://doi.org/10.1103/PhysRevD.105.L051702 | INSPIRE-HEP: https://inspirehep.net/literature/1954952 | Summary: 研究轻标量、中微子相互作用、早期宇宙约束与缪子反常磁矩之间的联系。</description>
     </item>
     <item>
+      <title>Dark matter transient annihilations in the early Universe</title>
+      <link>https://arxiv.org/abs/2109.07479</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2109.07479</guid>
+      <pubDate>Wed, 15 Sep 2021 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>phase</category>
+      <description>Authors: Katsuya Hashino, Jia Liu, Xiao-Ping Wang, Ke-Pan Xie | Venue: Phys.Rev.D 105 (2022) 055009 | DOI: https://doi.org/10.1103/PhysRevD.105.055009 | INSPIRE-HEP: https://inspirehep.net/literature/1922743 | Summary: 提出暗物质在早期宇宙因宇宙学演化发生瞬态增强湮灭的新机制，重新审视遗迹丰度与当今间接探测约束的关系。</description>
+    </item>
+    <item>
       <title>Searching for lepton portal dark matter with colliders and gravitational waves</title>
       <link>https://arxiv.org/abs/2104.06421</link>
       <guid isPermaLink="true">https://arxiv.org/abs/2104.06421</guid>
@@ -265,6 +514,446 @@
       <pubDate>Fri, 19 Feb 2021 00:00:00 GMT</pubDate>
       <category>dark</category>
       <description>Authors: Jia Liu, Navin McGinnis, Carlos E. M. Wagner, Xiao-Ping Wang | Venue: JHEP 05 (2021) 138 | DOI: https://doi.org/10.1007/JHEP05(2021)138 | INSPIRE-HEP: https://inspirehep.net/literature/1847786 | Summary: 分析约 10 MeV 尺度 QCD 轴子模型面临的唯象学挑战与约束。</description>
+    </item>
+    <item>
+      <title>Higgs alignment and novel CP-violating observables in two-Higgs-doublet models</title>
+      <link>https://arxiv.org/abs/2012.00773</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2012.00773</guid>
+      <pubDate>Tue, 01 Dec 2020 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>precision</category>
+      <description>Authors: Ian Low, Nausheen R. Shah, Xiao-Ping Wang | Venue: Phys.Rev.D 105 (2022) 035009 | DOI: https://doi.org/10.1103/PhysRevD.105.035009 | INSPIRE-HEP: https://inspirehep.net/literature/1834425 | Summary: 系统分析双希格斯二重态模型中希格斯对齐极限与新颖 CP 破坏可观测量之间的关联及 LHC 检验前景。</description>
+    </item>
+    <item>
+      <title>Radio-frequency Dark Photon Dark Matter across the Sun</title>
+      <link>https://arxiv.org/abs/2010.15836</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2010.15836</guid>
+      <pubDate>Thu, 29 Oct 2020 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Haipeng An, Fa Peng Huang, Jia Liu, Wei Xue | Venue: Phys.Rev.Lett. 126 (2021) 181102 | DOI: https://doi.org/10.1103/PhysRevLett.126.181102 | INSPIRE-HEP: https://inspirehep.net/literature/1827337 | Summary: 提出利用射电望远镜观测太阳方向来搜寻动力学混合超轻暗光子暗物质在日冕中共振转化的射频信号。</description>
+    </item>
+    <item>
+      <title>The scale of superpartner masses and electroweakino searches at the high-luminosity LHC</title>
+      <link>https://arxiv.org/abs/2008.11847</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2008.11847</guid>
+      <pubDate>Wed, 26 Aug 2020 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Navin McGinnis, Carlos E.M. Wagner, Xiao-Ping Wang | Venue: JHEP 12 (2020) 087 | DOI: https://doi.org/10.1007/JHEP12(2020)087 | INSPIRE-HEP: https://inspirehep.net/literature/1813610 | Summary: 研究高亮度 LHC 上以 Wino 和 Bino 为主导的电弱微子搜寻，揭示标量夸克 t 道贡献对超伴子质量标度探测的关键作用。</description>
+    </item>
+    <item>
+      <title>Reexamining the Solar Axion Explanation for the XENON1T Excess</title>
+      <link>https://arxiv.org/abs/2006.14598</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2006.14598</guid>
+      <pubDate>Thu, 25 Jun 2020 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Christina Gao, Jia Liu, Lian-Tao Wang, Xiao-Ping Wang, Wei Xue, Yi-Ming Zhong | Venue: Phys.Rev.Lett. 125 (2020) 131806 | DOI: https://doi.org/10.1103/PhysRevLett.125.131806 | INSPIRE-HEP: https://inspirehep.net/literature/1802897 | Summary: 重新检验太阳轴子模型对 XENON1T 低能电子反冲超出事例的解释，并分析其与恒星冷却等天体物理约束之间的张力。</description>
+    </item>
+    <item>
+      <title>Searching for the Higgsino-Bino Sector at the LHC</title>
+      <link>https://arxiv.org/abs/2006.07389</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2006.07389</guid>
+      <pubDate>Fri, 12 Jun 2020 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Navin McGinnis, Carlos E.M. Wagner, Xiao-Ping Wang | Venue: JHEP 09 (2020) 073 | DOI: https://doi.org/10.1007/JHEP09(2020)073 | INSPIRE-HEP: https://inspirehep.net/literature/1801141 | Summary: 在重标量超伴子情形下研究 13 TeV LHC 上轻 Higgsino-Bino 扇区的直接产生与重希格斯衰变级联搜寻策略。</description>
+    </item>
+    <item>
+      <title>Enhancing Sensitivities to Long-lived Particles with High Granularity Calorimeters at the LHC</title>
+      <link>https://arxiv.org/abs/2005.10836</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2005.10836</guid>
+      <pubDate>Thu, 21 May 2020 00:00:00 GMT</pubDate>
+      <category>llp</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Zhen Liu, Lian-Tao Wang, Xiao-Ping Wang | Venue: JHEP 11 (2020) 066 | DOI: https://doi.org/10.1007/JHEP11(2020)066 | INSPIRE-HEP: https://inspirehep.net/literature/1797452 | Summary: 提出利用 CMS 高粒度量能器（HGCAL）空间与时间分辨能力显著提升 LHC 长寿命粒子搜索灵敏度的新分析策略。</description>
+    </item>
+    <item>
+      <title>A light scalar explanation of (g-2)_μ and the KOTO anomaly</title>
+      <link>https://arxiv.org/abs/2001.06522</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/2001.06522</guid>
+      <pubDate>Fri, 17 Jan 2020 00:00:00 GMT</pubDate>
+      <category>precision</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Navin McGinnis, Carlos E.M. Wagner, Xiao-Ping Wang | Venue: JHEP 04 (2020) 197 | DOI: https://doi.org/10.1007/JHEP04(2020)197 | INSPIRE-HEP: https://inspirehep.net/literature/1776630 | Summary: 构建轻标量新物理模型以同时解释缪子反常磁矩与 KOTO 实验中性 K 介子稀有衰变候选事例，并给出互补实验检验。</description>
+    </item>
+    <item>
+      <title>ν solution to the strong CP problem</title>
+      <link>https://arxiv.org/abs/1904.05360</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1904.05360</guid>
+      <pubDate>Wed, 10 Apr 2019 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>precision</category>
+      <description>Authors: Marcela Carena, Da Liu, Jia Liu, Nausheen R. Shah, Carlos E.M. Wagner, Xiao-Ping Wang | Venue: Phys.Rev.D 100 (2019) 094018 | DOI: https://doi.org/10.1103/PhysRevD.100.094018 | INSPIRE-HEP: https://inspirehep.net/literature/1729235 | Summary: 提出利用产生微小中微子质量的狄拉克跷跷板机制自然导出极小上夸克质量虚部，从而给出强 CP 问题的新解。</description>
+    </item>
+    <item>
+      <title>Seeking for sterile neutrinos with displaced leptons at the LHC</title>
+      <link>https://arxiv.org/abs/1904.01020</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1904.01020</guid>
+      <pubDate>Mon, 01 Apr 2019 00:00:00 GMT</pubDate>
+      <category>llp</category>
+      <category>neutrino</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Zhen Liu, Lian-Tao Wang, Xiao-Ping Wang | Venue: JHEP 07 (2019) 159 | DOI: https://doi.org/10.1007/JHEP07(2019)159 | INSPIRE-HEP: https://inspirehep.net/literature/1727793 | Summary: 研究 LHC 上由 W 玻色子衰变产生的长寿命惰性中微子信号，通过瞬发硬轻子加位移轻子特征显著压低标准模型本底。</description>
+    </item>
+    <item>
+      <title>Searching for long-lived particles beyond the Standard Model at the Large Hadron Collider</title>
+      <link>https://arxiv.org/abs/1903.04497</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1903.04497</guid>
+      <pubDate>Mon, 11 Mar 2019 00:00:00 GMT</pubDate>
+      <category>llp</category>
+      <category>collider</category>
+      <description>Authors: Juliette Alimena, Jia Liu, Xiao-Ping Wang, et al. (201 authors) | Venue: J.Phys.G 47 (2020) 090501 | DOI: https://doi.org/10.1088/1361-6471/ab4574 | INSPIRE-HEP: https://inspirehep.net/literature/1724682 | Summary: 大型强子对撞机超出标准模型长寿命粒子（LLP）联合社区白皮书，系统综述理论动机、探测器触发与重建策略。</description>
+    </item>
+    <item>
+      <title>Co-Interacting Dark Matter</title>
+      <link>https://arxiv.org/abs/1902.02348</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1902.02348</guid>
+      <pubDate>Wed, 06 Feb 2019 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Xiao-Ping Wang, Wei Xue | Venue: Phys.Rev.D 100 (2019) 123012 | DOI: https://doi.org/10.1103/PhysRevD.100.123012 | INSPIRE-HEP: https://inspirehep.net/literature/1718889 | Summary: 提出双组分共相互作用暗物质机制：次要超轻暗光子组分热化主要 GeV–TeV 暗物质组分，自然形成星系中心平缓核轮廓。</description>
+    </item>
+    <item>
+      <title>What can We Learn from Triple Top-Quark Production?</title>
+      <link>https://arxiv.org/abs/1901.04643</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1901.04643</guid>
+      <pubDate>Mon, 14 Jan 2019 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>precision</category>
+      <description>Authors: Qing-Hong Cao, Shao-Long Chen, Yandong Liu, Xiao-Ping Wang | Venue: Phys.Rev.D 100 (2019) 055035 | DOI: https://doi.org/10.1103/PhysRevD.100.055035 | INSPIRE-HEP: https://inspirehep.net/literature/1713785 | Summary: 分析对撞机上三顶夸克产生过程如何同时检验顶夸克味改变中性相互作用与味守恒中性耦合的新物理效应。</description>
+    </item>
+    <item>
+      <title>A light complex scalar for the electron and muon anomalous magnetic moments</title>
+      <link>https://arxiv.org/abs/1810.11028</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1810.11028</guid>
+      <pubDate>Thu, 25 Oct 2018 00:00:00 GMT</pubDate>
+      <category>precision</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Carlos E.M. Wagner, Xiao-Ping Wang | Venue: JHEP 03 (2019) 008 | DOI: https://doi.org/10.1007/JHEP03(2019)008 | INSPIRE-HEP: https://inspirehep.net/literature/1700577 | Summary: 构建轻复标量场模型以同时解释电子与缪子反常磁矩精密测量结果，并检验其对撞机与味物理限制。</description>
+    </item>
+    <item>
+      <title>Enhancing Long-Lived Particles Searches at the LHC with Precision Timing Information</title>
+      <link>https://arxiv.org/abs/1805.05957</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1805.05957</guid>
+      <pubDate>Tue, 15 May 2018 00:00:00 GMT</pubDate>
+      <category>llp</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Zhen Liu, Lian-Tao Wang | Venue: Phys.Rev.Lett. 122 (2019) 131801 | DOI: https://doi.org/10.1103/PhysRevLett.122.131801 | INSPIRE-HEP: https://inspirehep.net/literature/1673386 | Summary: 提出利用 LHC 探测器皮秒级精密时间延迟信息识别大质量长寿命粒子衰变产物，极大压低本底并拓展参数空间。</description>
+    </item>
+    <item>
+      <title>A Light Higgs at the LHC and the B-Anomalies</title>
+      <link>https://arxiv.org/abs/1805.01476</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1805.01476</guid>
+      <pubDate>Thu, 03 May 2018 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>precision</category>
+      <description>Authors: Da Liu, Jia Liu, Carlos E.M. Wagner, Xiao-Ping Wang | Venue: JHEP 06 (2018) 150 | DOI: https://doi.org/10.1007/JHEP06(2018)150 | INSPIRE-HEP: https://inspirehep.net/literature/1671786 | Summary: 探讨约 96 GeV 轻希格斯共振态在 LHC 双光子道的信号特征及其与 B 介子味反常之间的理论联系。</description>
+    </item>
+    <item>
+      <title>Exposing the dark sector with future Z factories</title>
+      <link>https://arxiv.org/abs/1712.07237</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1712.07237</guid>
+      <pubDate>Tue, 19 Dec 2017 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <category>llp</category>
+      <description>Authors: Jia Liu, Lian-Tao Wang, Xiao-Ping Wang, Wei Xue | Venue: Phys.Rev.D 97 (2018) 095044 | DOI: https://doi.org/10.1103/PhysRevD.97.095044 | INSPIRE-HEP: https://inspirehep.net/literature/1644390 | Summary: 系统评估未来正负电子对撞机 Giga-Z / Tera-Z 运行模式下通过 Z 玻色子奇异衰变探测四类暗扇区模型的前景。</description>
+    </item>
+    <item>
+      <title>Bottom-quark Forward-Backward Asymmetry, Dark Matter and the LHC</title>
+      <link>https://arxiv.org/abs/1712.05802</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1712.05802</guid>
+      <pubDate>Fri, 15 Dec 2017 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <category>precision</category>
+      <description>Authors: Da Liu, Jia Liu, Carlos E. M. Wagner, Xiao-Ping Wang | Venue: Phys.Rev.D 97 (2018) 055021 | DOI: https://doi.org/10.1103/PhysRevD.97.055021 | INSPIRE-HEP: https://inspirehep.net/literature/1643846 | Summary: 联系 LEP 底夸克前后不对称性偏差、暗物质遗迹丰度与 LHC 对撞机搜寻，构建可检验的新物理相互作用模型。</description>
+    </item>
+    <item>
+      <title>Science with e-ASTROGAM: A space mission for MeV–GeV gamma-ray astrophysics</title>
+      <link>https://arxiv.org/abs/1711.01265</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1711.01265</guid>
+      <pubDate>Fri, 03 Nov 2017 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: e-ASTROGAM Collaboration, Jia Liu, Xiao-Ping Wang, et al. (250 authors) | Venue: JHEAp 19 (2018) 1 | DOI: https://doi.org/10.1016/j.jheap.2018.07.001 | INSPIRE-HEP: https://inspirehep.net/literature/1634531 | Summary: e-ASTROGAM 空间任务科学白皮书，系统论述 0.3 MeV–3 GeV 伽马射线天文观测在暗物质及非热宇宙研究中的科学目标。</description>
+    </item>
+    <item>
+      <title>X-Ray Lines from Dark Matter Annihilation at the keV Scale</title>
+      <link>https://arxiv.org/abs/1710.02146</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1710.02146</guid>
+      <pubDate>Thu, 05 Oct 2017 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Vedran Brdar, Joachim Kopp, Jia Liu, Xiao-Ping Wang | Venue: Phys.Rev.Lett. 120 (2018) 061301 | DOI: https://doi.org/10.1103/PhysRevLett.120.061301 | INSPIRE-HEP: https://inspirehep.net/literature/1628936 | Summary: 研究 keV 能标暗物质湮灭产生星系及星系团 3.5 keV 单色 X 射线谱线的粒子物理机制与宇宙学限制。</description>
+    </item>
+    <item>
+      <title>Fuzzy dark matter and nonstandard neutrino interactions</title>
+      <link>https://arxiv.org/abs/1705.09455</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1705.09455</guid>
+      <pubDate>Fri, 26 May 2017 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <category>dark</category>
+      <description>Authors: Vedran Brdar, Joachim Kopp, Jia Liu, Pascal Prass, Xiao-Ping Wang | Venue: Phys.Rev.D 97 (2018) 043001 | DOI: https://doi.org/10.1103/PhysRevD.97.043001 | INSPIRE-HEP: https://inspirehep.net/literature/1601366 | Summary: 提出利用中微子振荡实验探测约 10⁻²² eV 超轻“模糊”暗物质与中微子之间非标准相互作用的新途径。</description>
+    </item>
+    <item>
+      <title>A Tale of Two Portals: Testing Light, Hidden New Physics at Future e⁺e⁻ Colliders</title>
+      <link>https://arxiv.org/abs/1704.00730</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1704.00730</guid>
+      <pubDate>Mon, 03 Apr 2017 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Xiao-Ping Wang, Felix Yu | Venue: JHEP 06 (2017) 077 | DOI: https://doi.org/10.1007/JHEP06(2017)077 | INSPIRE-HEP: https://inspirehep.net/literature/1589434 | Summary: 研究同时具有矢量与标量双门户耦合的希格斯化暗 U(1)_D 模型在未来正负电子对撞机上的轻暗态产生与检验。</description>
+    </item>
+    <item>
+      <title>Sterile Neutrinos and Flavor Ratios in IceCube</title>
+      <link>https://arxiv.org/abs/1611.04598</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1611.04598</guid>
+      <pubDate>Mon, 14 Nov 2016 00:00:00 GMT</pubDate>
+      <category>neutrino</category>
+      <description>Authors: Vedran Brdar, Joachim Kopp, Xiao-Ping Wang | Venue: JCAP 01 (2017) 026 | DOI: https://doi.org/10.1088/1475-7516/2017/01/026 | INSPIRE-HEP: https://inspirehep.net/literature/1498042 | Summary: 分析惰性中微子混合如何改变 IceCube 观测到的高能天体物理中微子味比例分布，并讨论其与天体产生机制的区分度。</description>
+    </item>
+    <item>
+      <title>Impeded Dark Matter</title>
+      <link>https://arxiv.org/abs/1609.02147</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1609.02147</guid>
+      <pubDate>Wed, 07 Sep 2016 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Joachim Kopp, Jia Liu, Tracy R. Slatyer, Xiao-Ping Wang, Wei Xue | Venue: JHEP 12 (2016) 033 | DOI: https://doi.org/10.1007/JHEP12(2016)033 | INSPIRE-HEP: https://inspirehep.net/literature/1485662 | Summary: 提出“受阻暗物质”（Impeded Dark Matter）机制，研究暗物质与湮灭末态质量劈裂极小时的热退耦动力学与探测特征。</description>
+    </item>
+    <item>
+      <title>Dark Gamma Ray Bursts</title>
+      <link>https://arxiv.org/abs/1607.04278</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1607.04278</guid>
+      <pubDate>Thu, 14 Jul 2016 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Vedran Brdar, Joachim Kopp, Jia Liu | Venue: Phys.Rev.D 95 (2017) 055031 | DOI: https://doi.org/10.1103/PhysRevD.95.055031 | INSPIRE-HEP: https://inspirehep.net/literature/1476321 | Summary: 追踪暗物质在恒星内部被俘获、凝聚成暗核并湮灭的演化过程，提出可能引发瞬变“暗伽马射线暴”的天体物理信号。</description>
+    </item>
+    <item>
+      <title>Hunting for dark matter coannihilation by mixing dijet resonances and missing transverse energy</title>
+      <link>https://arxiv.org/abs/1605.08056</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1605.08056</guid>
+      <pubDate>Wed, 25 May 2016 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>collider</category>
+      <description>Authors: Malte Buschmann, Sonia El Hedri, Anna Kaminska, Jia Liu, Maikel de Vries, Xiao-Ping Wang, Felix Yu, Jose Zurita | Venue: JHEP 09 (2016) 033 | DOI: https://doi.org/10.1007/JHEP09(2016)033 | INSPIRE-HEP: https://inspirehep.net/literature/1465845 | Summary: 基于共湮灭分类体系，提出在 LHC 联合双喷注共振峰与缺失横能量来搜寻暗物质共湮灭伴子的新对撞机信号。</description>
+    </item>
+    <item>
+      <title>New Signatures of Flavor Violating Higgs Couplings</title>
+      <link>https://arxiv.org/abs/1601.02616</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1601.02616</guid>
+      <pubDate>Mon, 11 Jan 2016 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>precision</category>
+      <description>Authors: Malte Buschmann, Joachim Kopp, Jia Liu, Xiao-Ping Wang | Venue: JHEP 06 (2016) 149 | DOI: https://doi.org/10.1007/JHEP06(2016)149 | INSPIRE-HEP: https://inspirehep.net/literature/1414949 | Summary: 探索夸克与轻子味破坏希格斯耦合在 LHC 顶夸克与 τ 轻子末态的新型信号，并利用 LHC 数据给出定量限制。</description>
+    </item>
+    <item>
+      <title>LHC diphoton excess from colorful resonances</title>
+      <link>https://arxiv.org/abs/1512.07885</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1512.07885</guid>
+      <pubDate>Thu, 24 Dec 2015 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Xiao-Ping Wang, Wei Xue | Venue: arXiv:1512.07885 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/1411325 | Summary: 构建 SU(3)₁×SU(3)₂ 破缺色子与彩色共振态模型，分析其在 13 TeV LHC 上诱导高能双光子共振信号的唯象特征。</description>
+    </item>
+    <item>
+      <title>The Coannihilation Codex</title>
+      <link>https://arxiv.org/abs/1510.03434</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1510.03434</guid>
+      <pubDate>Mon, 12 Oct 2015 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>collider</category>
+      <description>Authors: Michael J. Baker, Joachim Brod, Sonia El Hedri, Anna Kaminska, Joachim Kopp, Jia Liu, Andrea Thamm, Maikel de Vries, Xiao-Ping Wang, Felix Yu, José Zurita | Venue: JHEP 12 (2015) 120 | DOI: https://doi.org/10.1007/JHEP12(2015)120 | INSPIRE-HEP: https://inspirehep.net/literature/1397646 | Summary: 系统建立暗物质共湮灭简化模型完整分类图谱（The Coannihilation Codex），为对撞机暗物质搜索提供系统理论框架。</description>
+    </item>
+    <item>
+      <title>Lepton Jets from Radiating Dark Matter</title>
+      <link>https://arxiv.org/abs/1505.07459</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1505.07459</guid>
+      <pubDate>Wed, 27 May 2015 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>collider</category>
+      <description>Authors: Malte Buschmann, Joachim Kopp, Jia Liu, Pedro A. N. Machado | Venue: JHEP 07 (2015) 045 | DOI: https://doi.org/10.1007/JHEP07(2015)045 | INSPIRE-HEP: https://inspirehep.net/literature/1373528 | Summary: 研究扩展暗扇区中暗物质辐射轻媒介衰变产生的“轻子喷注”（Lepton Jets）特征及其对撞机探测前景。</description>
+    </item>
+    <item>
+      <title>Boosted Dark Matter in IceCube and at the Galactic Center</title>
+      <link>https://arxiv.org/abs/1503.02669</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1503.02669</guid>
+      <pubDate>Mon, 09 Mar 2015 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>neutrino</category>
+      <description>Authors: Joachim Kopp, Jia Liu, Xiao-Ping Wang | Venue: JHEP 04 (2015) 105 | DOI: https://doi.org/10.1007/JHEP04(2015)105 | INSPIRE-HEP: https://inspirehep.net/literature/1351455 | Summary: 提出高能加速暗物质（Boosted Dark Matter）散射作为 IceCube TeV–PeV 超出事例的替代解释，并联系银心探测。</description>
+    </item>
+    <item>
+      <title>The leptophilic dark matter with Z′ interaction: from indirect searches to future e⁺e⁻ collider searches</title>
+      <link>https://arxiv.org/abs/1501.04486</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1501.04486</guid>
+      <pubDate>Mon, 19 Jan 2015 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>collider</category>
+      <description>Authors: Ning Chen, Jian Wang, Xiao-Ping Wang | Venue: arXiv:1501.04486 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/1340059 | Summary: 研究仅通过矢量媒介 Z′ 与带电轻子耦合的亲轻子暗物质模型，联合 AMS-02 正电子谱拟合与未来正负电子对撞机搜寻。</description>
+    </item>
+    <item>
+      <title>Signals of a Light Dark Force in the Galactic Center</title>
+      <link>https://arxiv.org/abs/1412.1485</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1412.1485</guid>
+      <pubDate>Wed, 03 Dec 2014 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Jia Liu, Neal Weiner, Wei Xue | Venue: JHEP 08 (2015) 050 | DOI: https://doi.org/10.1007/JHEP08(2015)050 | INSPIRE-HEP: https://inspirehep.net/literature/1332710 | Summary: 针对银心 GeV 伽马射线超出，分析低质量暗物质与轻暗力媒介模型在间接探测与高能实验中的可检验信号。</description>
+    </item>
+    <item>
+      <title>On Extra Neutral and Charged Higgs bosons at the LHC</title>
+      <link>https://arxiv.org/abs/1405.1800</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1405.1800</guid>
+      <pubDate>Thu, 08 May 2014 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Xiao-Ping Wang, Zhu Shou-hua | Venue: arXiv:1405.1800 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/1294943 | Summary: 在 125 GeV 类标准模型希格斯发现背景下，研究 LHC 上搜寻额外中性与带电希格斯玻色子的产生道与灵敏度。</description>
+    </item>
+    <item>
+      <title>Hiding Missing Energy in Missing Energy</title>
+      <link>https://arxiv.org/abs/1312.4965</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1312.4965</guid>
+      <pubDate>Tue, 17 Dec 2013 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <description>Authors: Daniele S. M. Alves, Jia Liu, Neal Weiner | Venue: JHEP 04 (2015) 088 | DOI: https://doi.org/10.1007/JHEP04(2015)088 | INSPIRE-HEP: https://inspirehep.net/literature/1272696 | Summary: 研究“双不可见”超对称（SUSY）情景下缺失横能量被另一不可见态掩盖的对撞机运动学特征与搜寻策略。</description>
+    </item>
+    <item>
+      <title>Discovering extra Higgs boson via pair production of the SM-like Higgs bosons</title>
+      <link>https://arxiv.org/abs/1310.3634</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1310.3634</guid>
+      <pubDate>Mon, 14 Oct 2013 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Xiao-Ping Wang, Shou-hua Zhu | Venue: arXiv:1310.3634 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/1258422 | Summary: 提出通过类标准模型希格斯玻色子对产生过程（hh）发现额外重希格斯共振态的对撞机探测策略。</description>
+    </item>
+    <item>
+      <title>Looking for new charged states at the LHC: Signatures of Magnetic and Rayleigh Dark Matter</title>
+      <link>https://arxiv.org/abs/1303.4404</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1303.4404</guid>
+      <pubDate>Mon, 18 Mar 2013 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>collider</category>
+      <description>Authors: Jia Liu, Brian Shuve, Neal Weiner, Itay Yavin | Venue: JHEP 07 (2013) 144 | DOI: https://doi.org/10.1007/JHEP07(2013)144 | INSPIRE-HEP: https://inspirehep.net/literature/1224268 | Summary: 针对高维算符描述的磁矩与瑞利暗物质模型，分析紫外完备所需新带电粒子在 LHC 上的对撞机信号。</description>
+    </item>
+    <item>
+      <title>Searching for Charged Higgs Boson in Polarized Top Quark</title>
+      <link>https://arxiv.org/abs/1301.6608</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1301.6608</guid>
+      <pubDate>Mon, 28 Jan 2013 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Qing-Hong Cao, Xia Wan, Xiao-Ping Wang, Shou-hua Zhu | Venue: Phys.Rev.D 87 (2013) 055022 | DOI: https://doi.org/10.1103/PhysRevD.87.055022 | INSPIRE-HEP: https://inspirehep.net/literature/1216543 | Summary: 在 II 型双希格斯二重态模型中利用极化顶夸克自旋信息提升重带电希格斯衰变至 tb 道的 LHC 搜寻灵敏度。</description>
+    </item>
+    <item>
+      <title>Four Jets as a Probe of O(100 GeV) Physics beyond Standard Model at Hadron Colliders</title>
+      <link>https://arxiv.org/abs/1111.6133</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1111.6133</guid>
+      <pubDate>Mon, 28 Nov 2011 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Xiao-Ping Wang, Jia Xu, Shou-hua Zhu | Venue: Phys.Rev.D 85 (2012) 115001 | DOI: https://doi.org/10.1103/PhysRevD.85.115001 | INSPIRE-HEP: https://inspirehep.net/literature/963350 | Summary: 探讨在强子对撞机上利用四喷注末态发掘隐藏在喷注或希格斯扇区中的 O(100 GeV) 超出标准模型新物理。</description>
+    </item>
+    <item>
+      <title>An Effective Z′</title>
+      <link>https://arxiv.org/abs/1104.4127</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1104.4127</guid>
+      <pubDate>Thu, 21 Apr 2011 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Patrick J. Fox, Jia Liu, David Tucker-Smith, Neal Weiner | Venue: Phys.Rev.D 84 (2011) 115006 | DOI: https://doi.org/10.1103/PhysRevD.84.115006 | INSPIRE-HEP: https://inspirehep.net/literature/896959 | Summary: 提出不让标准模型场带 U(1)′ 荷而通过有效高维算符耦合的新型有效 Z′ 规范玻色子模型及其唯象分析。</description>
+    </item>
+    <item>
+      <title>New color-octet vector boson revisited</title>
+      <link>https://arxiv.org/abs/1104.1917</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1104.1917</guid>
+      <pubDate>Mon, 11 Apr 2011 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Xiao-Ping Wang, You-Kai Wang, Bo Xiao, Jia Xu, Shou-hua Zhu | Venue: Phys.Rev.D 83 (2011) 115010 | DOI: https://doi.org/10.1103/PhysRevD.83.115010 | INSPIRE-HEP: https://inspirehep.net/literature/895687 | Summary: 结合 CDF 轻子伴随双喷注不变质量谱观测，重新评估大质量色八重态轴矢量玻色子 Z_c 的对撞机模拟与约束。</description>
+    </item>
+    <item>
+      <title>O(100 GeV) Deci-weak W′/Z′ at Tevatron and LHC</title>
+      <link>https://arxiv.org/abs/1104.1161</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1104.1161</guid>
+      <pubDate>Wed, 06 Apr 2011 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <description>Authors: Xiao-Ping Wang, You-Kai Wang, Bo Xiao, Jia Xu, Shou-hua Zhu | Venue: Phys.Rev.D 83 (2011) 117701 | DOI: https://doi.org/10.1103/PhysRevD.83.117701 | INSPIRE-HEP: https://inspirehep.net/literature/895065 | Summary: 分析百 GeV 量级弱耦合 W′/Z′ 规范玻色子在 Tevatron 与 LHC 双规范玻色子及双喷注谱中的信号与检验。</description>
+    </item>
+    <item>
+      <title>Integrating Out Astrophysical Uncertainties</title>
+      <link>https://arxiv.org/abs/1011.1915</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1011.1915</guid>
+      <pubDate>Tue, 09 Nov 2010 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Patrick J. Fox, Jia Liu, Neal Weiner | Venue: Phys.Rev.D 83 (2011) 103514 | DOI: https://doi.org/10.1103/PhysRevD.83.103514 | INSPIRE-HEP: https://inspirehep.net/literature/876620 | Summary: 发展去除暗晕速度分布等天体物理不确定度的方法，实现不同暗物质直接探测实验信号之间的无模型映射比较。</description>
+    </item>
+    <item>
+      <title>CoGeNT Interpretations</title>
+      <link>https://arxiv.org/abs/1004.0697</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/1004.0697</guid>
+      <pubDate>Tue, 06 Apr 2010 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Spencer Chang, Jia Liu, Aaron Pierce, Neal Weiner, Itay Yavin | Venue: JCAP 08 (2010) 018 | DOI: https://doi.org/10.1088/1475-7516/2010/08/018 | INSPIRE-HEP: https://inspirehep.net/literature/851032 | Summary: 针对 CoGeNT 地下实验低能超出事例，系统评估多种轻暗物质直接探测散射情景的参数空间与实验兼容性。</description>
+    </item>
+    <item>
+      <title>Dark Matter as a Possible New Energy Source for Future Rocket Technology</title>
+      <link>https://arxiv.org/abs/0908.1429</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0908.1429</guid>
+      <pubDate>Tue, 11 Aug 2009 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Jia Liu | Venue: arXiv:0908.1429 (Preprint) | INSPIRE-HEP: https://inspirehep.net/literature/828252 | Summary: 从理论物理视角探讨利用银河系暗物质湮灭能量作为深空推进能源的物理原理与能量标度估算。</description>
+    </item>
+    <item>
+      <title>Clumpiness enhancement of charged cosmic rays from dark matter annihilation with Sommerfeld effect</title>
+      <link>https://arxiv.org/abs/0905.2736</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0905.2736</guid>
+      <pubDate>Mon, 18 May 2009 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Qiang Yuan, Xiao-Jun Bi, Jia Liu, Peng-Fei Yin, Juan Zhang, Shou-Hua Zhu | Venue: JCAP 12 (2009) 011 | DOI: https://doi.org/10.1088/1475-7516/2009/12/011 | INSPIRE-HEP: https://inspirehep.net/literature/820690 | Summary: 计入索末菲（Sommerfeld）增强效应，定量研究暗物质子结构成团对宇宙线反质子与正负电子湮灭流强的增强因子。</description>
+    </item>
+    <item>
+      <title>Detecting light leptophilic gauge boson at BESIII detector</title>
+      <link>https://arxiv.org/abs/0904.4644</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0904.4644</guid>
+      <pubDate>Wed, 29 Apr 2009 00:00:00 GMT</pubDate>
+      <category>collider</category>
+      <category>dark</category>
+      <description>Authors: Peng-fei Yin, Jia Liu, Shou-hua Zhu | Venue: Phys.Lett.B 679 (2009) 362 | DOI: https://doi.org/10.1016/j.physletb.2009.07.014 | INSPIRE-HEP: https://inspirehep.net/literature/819027 | Summary: 研究解释 PAMELA 与 ATIC 观测所需的 GeV 级轻亲轻子 U(1) 规范玻色子在 BESIII 探测器上的直接搜寻前景。</description>
+    </item>
+    <item>
+      <title>Prospects for Detecting Neutrino Signals from Annihilating/Decaying Dark Matter to Account for the PAMELA and ATIC results</title>
+      <link>https://arxiv.org/abs/0812.0964</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0812.0964</guid>
+      <pubDate>Thu, 04 Dec 2008 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>neutrino</category>
+      <description>Authors: Jia Liu, Peng-fei Yin, Shou-hua Zhu | Venue: Phys.Rev.D 79 (2009) 063522 | DOI: https://doi.org/10.1103/PhysRevD.79.063522 | INSPIRE-HEP: https://inspirehep.net/literature/804338 | Summary: 针对解释 PAMELA 正电子与 ATIC 电子超出的湮灭/衰变暗物质模型，预言中微子望远镜可检验的高能中微子信号。</description>
+    </item>
+    <item>
+      <title>Discriminating different scenarios to account for the cosmic e + /- excess by synchrotron and inverse Compton radiation</title>
+      <link>https://arxiv.org/abs/0812.0522</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0812.0522</guid>
+      <pubDate>Tue, 02 Dec 2008 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Juan Zhang, Xiao-Jun Bi, Jia Liu, Si-Ming Liu, Peng-Fei Yin, Qiang Yuan, Shou-Hua Zhu | Venue: Phys.Rev.D 80 (2009) 023007 | DOI: https://doi.org/10.1103/PhysRevD.80.023007 | INSPIRE-HEP: https://inspirehep.net/literature/804138 | Summary: 提出利用同步辐射与逆康普顿辐射多波段观测区分暗物质湮灭/衰变与脉冲星等宇宙线正负电子超出起源。</description>
+    </item>
+    <item>
+      <title>PAMELA data and leptonically decaying dark matter</title>
+      <link>https://arxiv.org/abs/0811.0176</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0811.0176</guid>
+      <pubDate>Mon, 03 Nov 2008 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <description>Authors: Peng-fei Yin, Qiang Yuan, Jia Liu, Juan Zhang, Xiao-jun Bi, Shou-hua Zhu | Venue: Phys.Rev.D 79 (2009) 023512 | DOI: https://doi.org/10.1103/PhysRevD.79.023512 | INSPIRE-HEP: https://inspirehep.net/literature/801351 | Summary: 结合宇宙线传播模型计算次级正电子与反质子能谱，分析轻子道衰变暗物质对 PAMELA 最新数据的解释能力。</description>
+    </item>
+    <item>
+      <title>Constraints on the Dark Matter Annihilations by Neutrinos with Substructure Effects Included</title>
+      <link>https://arxiv.org/abs/0806.3689</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0806.3689</guid>
+      <pubDate>Mon, 23 Jun 2008 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>neutrino</category>
+      <description>Authors: Peng-fei Yin, Jia Liu, Qiang Yuan, Xiao-jun Bi, Shou-hua Zhu | Venue: Phys.Rev.D 78 (2008) 065027 | DOI: https://doi.org/10.1103/PhysRevD.78.065027 | INSPIRE-HEP: https://inspirehep.net/literature/788922 | Summary: 计入银河系暗晕子结构增强效应，评估 IceCube、ANTARES 与 Super-Kamiokande 等中微子望远镜对暗物质湮灭的约束。</description>
+    </item>
+    <item>
+      <title>Neutrino Signals from Solar Neutralino Annihilations in Anomaly Mediated Supersymmetry Breaking Model</title>
+      <link>https://arxiv.org/abs/0803.2164</link>
+      <guid isPermaLink="true">https://arxiv.org/abs/0803.2164</guid>
+      <pubDate>Sun, 16 Mar 2008 00:00:00 GMT</pubDate>
+      <category>dark</category>
+      <category>neutrino</category>
+      <description>Authors: Jia Liu, Peng-fei Yin, Shou-hua Zhu | Venue: Phys.Rev.D 77 (2008) 115014 | DOI: https://doi.org/10.1103/PhysRevD.77.115014 | INSPIRE-HEP: https://inspirehep.net/literature/781390 | Summary: 在反常破缺超对称（AMSB）模型中研究太阳核心引力俘获的中性微子暗物质湮灭产生的高能中微子探测信号。</description>
     </item>
   </channel>
 </rss>

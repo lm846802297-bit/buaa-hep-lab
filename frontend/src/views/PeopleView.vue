@@ -34,6 +34,13 @@ function mentorPaperCount(person) {
   return publications.filter(pub => (pub.authors || []).some(a => String(a).toLowerCase().includes(key))).length
 }
 
+function mentorPublicationsLink(person) {
+  const key = String(person.english || '').trim().toLowerCase()
+  if (key.includes('xiao-ping wang')) return '/publications?author=xpwang'
+  if (key.includes('jia liu')) return '/publications?author=jialiu'
+  return `/publications?q=${encodeURIComponent(person.english || '')}`
+}
+
 function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
@@ -79,8 +86,8 @@ watch(locale, updateTitle)
           <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.officialHomepage') }} ↗</a>
           <a v-if="person.inspire_url" class="source-link academic-id-link" :href="person.inspire_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.inspireProfile') }} ↗</a>
           <a v-if="person.orcid" class="source-link academic-id-link" :href="`https://orcid.org/${person.orcid}`" target="_blank" rel="noopener noreferrer" :aria-label="`${t('peoplePage.orcidProfile')} ${person.orcid}`">ORCID: {{ person.orcid }} ↗</a>
-          <router-link v-if="mentorPaperCount(person) > 0" class="source-link academic-id-link" :to="{ path: '/publications', query: { q: person.english } }">
-            {{ isEn ? `Selected Papers (${mentorPaperCount(person)})` : `相关代表论文 (${mentorPaperCount(person)})` }} →
+          <router-link v-if="mentorPaperCount(person) > 0" class="source-link academic-id-link" :to="mentorPublicationsLink(person)">
+            {{ isEn ? `Verified Papers (${mentorPaperCount(person)})` : `全部核验论文 (${mentorPaperCount(person)})` }} →
           </router-link>
         </div>
       </article>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import PublicHomeView from './PublicHomeView.vue'
-import { lab, advisorProfile, collaborators, publications, directions, publicResources } from '../content/lab'
+import { lab, advisorProfile, collaborators, publications, featuredPublications, directions, publicResources } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
 
 describe('Public academic website', () => {
@@ -65,7 +65,9 @@ describe('Public academic website', () => {
       for (const highlight of person.highlights) expect(html).toContain(highlight)
     }
     expect(html).toContain('https://faculty.pku.edu.cn/liujia/zh_CN/index.htm')
-    for (const paper of publications) expect(html).toContain(`https://arxiv.org/abs/${paper.id}`)
+    expect(featuredPublications).toHaveLength(29)
+    for (const paper of featuredPublications) expect(html).toContain(`https://arxiv.org/abs/${paper.id}`)
+    expect(html).toContain(`(${publications.length})`)
     expect(html).toContain('id="physics-resources"')
     for (const resource of publicResources) {
       expect(html).toContain(resource.url)
