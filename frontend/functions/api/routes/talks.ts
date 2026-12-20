@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, sanitizeSafeUrl } from '../utils/params';
+import { parsePositiveIntId, readOptionalString, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 
@@ -18,9 +18,9 @@ function normalizeSpeaker(s: string): string {
   return (s || '').replace(/[\s·•（）()\[\]]/g, '').toLowerCase();
 }
 
-let columnsEnsured = false;
-async function ensureTalksColumns(db: any) {
-  if (columnsEnsured) return;
+const talksColumnsEnsuredDbs = new WeakSet<D1Database>();
+async function ensureTalksColumns(db: D1Database) {
+  if (talksColumnsEnsuredDbs.has(db)) return;
   const cols = [
     "end_date VARCHAR(10) DEFAULT ''",
     "event_type VARCHAR(20) DEFAULT 'talk'",
@@ -42,7 +42,7 @@ async function ensureTalksColumns(db: any) {
       await db.prepare(`ALTER TABLE observatory_talks ADD COLUMN ${col}`).run();
     } catch {}
   }
-  columnsEnsured = true;
+  talksColumnsEnsuredDbs.add(db);
 }
 
 app.get('', async (c) => {
@@ -152,26 +152,26 @@ app.post('', async (c) => {
   await ensureTalksColumns(c.env.DB);
   const body = await c.req.json().catch(() => ({}));
 
-  const date = (body.date || '').trim();
-  const end_date = (body.end_date || '').trim();
-  const event_type = (body.event_type || 'talk').trim();
-  const time = (body.time || (event_type === 'conference' ? '全天' : '')).trim();
-  const title = (body.title || '').trim();
-  const speaker = (body.speaker || '').trim();
-  const location = (body.location || '').trim();
+  const date = readOptionalString(body.date);
+  const end_date = readOptionalString(body.end_date);
+  const event_type = readOptionalString(body.event_type, 'talk') || 'talk';
+  const time = readOptionalString(body.time, event_type === 'conference' ? '全天' : '');
+  const title = readOptionalString(body.title);
+  const speaker = readOptionalString(body.speaker);
+  const location = readOptionalString(body.location);
   const poster_url = sanitizeSafeUrl(body.poster_url);
-  const notes = (body.notes || '').trim();
-  const city = (body.city || '').trim();
-  const organizer = (body.organizer || '').trim();
-  const sub_type = (body.sub_type || '').trim();
-  const abstract_start_date = (body.abstract_start_date || '').trim();
-  const abstract_deadline = (body.abstract_deadline || '').trim();
-  const early_bird_deadline = (body.early_bird_deadline || '').trim();
-  const registration_deadline = (body.registration_deadline || '').trim();
+  const notes = readOptionalString(body.notes);
+  const city = readOptionalString(body.city);
+  const organizer = readOptionalString(body.organizer);
+  const sub_type = readOptionalString(body.sub_type);
+  const abstract_start_date = readOptionalString(body.abstract_start_date);
+  const abstract_deadline = readOptionalString(body.abstract_deadline);
+  const early_bird_deadline = readOptionalString(body.early_bird_deadline);
+  const registration_deadline = readOptionalString(body.registration_deadline);
   const website_url = sanitizeSafeUrl(body.website_url);
   const registration_url = sanitizeSafeUrl(body.registration_url);
   const handbook_url = sanitizeSafeUrl(body.handbook_url);
-  const source = (body.source || '').trim();
+  const source = readOptionalString(body.source);
 
   if ([poster_url, website_url, registration_url, handbook_url].some((u) => u === null)) {
     return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
@@ -347,27 +347,44 @@ app.put('/:id', async (c) => {
     return c.json({ detail: '仅创建人、管理员或具备组会管理权限的成员可以修改' }, 403);
   }
 
-  const date = body.date || existing.date || '';
-  const end_date = body.end_date !== undefined ? (body.end_date || '') : (existing.end_date || '');
-  const event_type = body.event_type !== undefined ? (body.event_type || 'talk') : (existing.event_type || 'talk');
-  const time = body.time || existing.time || (event_type === 'conference' ? '全天' : '');
-  const title = body.title || existing.title || '';
-  const speaker = body.speaker !== undefined ? (body.speaker || '') : (existing.speaker || '');
-  const location = body.location !== undefined ? (body.location || '') : (existing.location || '');
+  const stringFieldKeys = [
+    'date', 'end_date', 'event_type', 'time', 'title', 'speaker', 'location',
+    'notes', 'city', 'organizer', 'sub_type', 'abstract_start_date',
+    'abstract_deadline', 'early_bird_deadline', 'registration_deadline', 'source',
+  ] as const;
+  for (const key of stringFieldKeys) {
+    const val = (body as Record<string, unknown>)[key];
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      return c.json({ detail: `字段 ${key} 格式无效，必须为字符串` }, 400);
+    }
+  }
+
+  const date = body.date !== undefined ? readOptionalString(body.date) : (existing.date || '');
+  const end_date = body.end_date !== undefined ? readOptionalString(body.end_date) : (existing.end_date || '');
+  const event_type = body.event_type !== undefined ? (readOptionalString(body.event_type, 'talk') || 'talk') : (existing.event_type || 'talk');
+  const time = body.time !== undefined
+    ? (readOptionalString(body.time) || (event_type === 'conference' ? '全天' : ''))
+    : (existing.time || (event_type === 'conference' ? '全天' : ''));
+  const title = body.title !== undefined ? readOptionalString(body.title) : (existing.title || '');
+  const speaker = body.speaker !== undefined ? readOptionalString(body.speaker) : (existing.speaker || '');
+  const location = body.location !== undefined ? readOptionalString(body.location) : (existing.location || '');
   const poster_url = body.poster_url !== undefined ? sanitizeSafeUrl(body.poster_url) : (existing.poster_url || '');
-  const notes = body.notes !== undefined ? (body.notes || '') : (existing.notes || '');
-  const city = body.city !== undefined ? (body.city || '') : (((existing as any).city) || '');
-  const organizer = body.organizer !== undefined ? (body.organizer || '') : (((existing as any).organizer) || '');
-  const sub_type = body.sub_type !== undefined ? (body.sub_type || '') : (((existing as any).sub_type) || '');
-  const abstract_start_date = body.abstract_start_date !== undefined ? (body.abstract_start_date || '') : (((existing as any).abstract_start_date) || '');
-  const abstract_deadline = body.abstract_deadline !== undefined ? (body.abstract_deadline || '') : (((existing as any).abstract_deadline) || '');
-  const early_bird_deadline = body.early_bird_deadline !== undefined ? (body.early_bird_deadline || '') : (((existing as any).early_bird_deadline) || '');
-  const registration_deadline = body.registration_deadline !== undefined ? (body.registration_deadline || '') : (((existing as any).registration_deadline) || '');
+  const notes = body.notes !== undefined ? readOptionalString(body.notes) : (existing.notes || '');
+  const city = body.city !== undefined ? readOptionalString(body.city) : (((existing as any).city) || '');
+  const organizer = body.organizer !== undefined ? readOptionalString(body.organizer) : (((existing as any).organizer) || '');
+  const sub_type = body.sub_type !== undefined ? readOptionalString(body.sub_type) : (((existing as any).sub_type) || '');
+  const abstract_start_date = body.abstract_start_date !== undefined ? readOptionalString(body.abstract_start_date) : (((existing as any).abstract_start_date) || '');
+  const abstract_deadline = body.abstract_deadline !== undefined ? readOptionalString(body.abstract_deadline) : (((existing as any).abstract_deadline) || '');
+  const early_bird_deadline = body.early_bird_deadline !== undefined ? readOptionalString(body.early_bird_deadline) : (((existing as any).early_bird_deadline) || '');
+  const registration_deadline = body.registration_deadline !== undefined ? readOptionalString(body.registration_deadline) : (((existing as any).registration_deadline) || '');
   const website_url = body.website_url !== undefined ? sanitizeSafeUrl(body.website_url) : (((existing as any).website_url) || '');
   const registration_url = body.registration_url !== undefined ? sanitizeSafeUrl(body.registration_url) : (((existing as any).registration_url) || '');
   const handbook_url = body.handbook_url !== undefined ? sanitizeSafeUrl(body.handbook_url) : (((existing as any).handbook_url) || '');
-  const source = body.source !== undefined ? (body.source || '') : (((existing as any).source) || '');
+  const source = body.source !== undefined ? readOptionalString(body.source) : (((existing as any).source) || '');
 
+  if (!date || !title) {
+    return c.json({ detail: '日期与标题均为必填项' }, 400);
+  }
   if ([poster_url, website_url, registration_url, handbook_url].some((u) => u === null)) {
     return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
@@ -583,7 +600,7 @@ app.post('/parse-email', async (c) => {
   const cType = c.req.header('content-type') || '';
   if (cType.includes('application/json')) {
     const jsonBody = await c.req.json().catch(() => ({}));
-    text = (jsonBody.text || jsonBody.content || '').trim();
+    text = readOptionalString(jsonBody.text) || readOptionalString(jsonBody.content);
   } else {
     const formBody = await c.req.parseBody().catch(() => ({} as Record<string, any>));
     if (formBody.file instanceof File) {

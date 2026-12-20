@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt, sanitizeSafeUrl } from '../utils/params';
+import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt, readOptionalString, sanitizeSafeUrl } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -51,7 +51,7 @@ function getBeijingDateFromTimestamp(timestampStr: string): string {
 
 app.post('/preview', async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const input = (body.url_or_id || '').trim();
+  const input = readOptionalString(body.url_or_id);
 
   // 1. 若输入中包含多篇 arXiv 编号或链接，批量抓取并返回
   const allArxivIds = extractAllArxivIds(input);
@@ -289,15 +289,17 @@ app.post('/recommend', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
 
-  const arxiv_id = (body.arxiv_id || '').trim();
-  const title = (body.title || '').trim();
-  const authors = Array.isArray(body.authors) ? JSON.stringify(body.authors) : (body.authors || '[]');
-  const abstract = body.abstract || '';
-  let primary_category = (body.primary_category || '').trim();
-  const published_date = body.published_date || '';
+  const arxiv_id = readOptionalString(body.arxiv_id);
+  const title = readOptionalString(body.title);
+  const authors = Array.isArray(body.authors)
+    ? JSON.stringify(body.authors.filter((a: unknown): a is string => typeof a === 'string').map((a: string) => a.trim()).filter(Boolean))
+    : (typeof body.authors === 'string' && body.authors.trim() ? body.authors : '[]');
+  const abstract = typeof body.abstract === 'string' ? body.abstract : '';
+  let primary_category = readOptionalString(body.primary_category);
+  const published_date = readOptionalString(body.published_date);
   const pdf_url = sanitizeSafeUrl(body.pdf_url);
-  const recommend_comment = body.recommend_comment || '';
-  let journal = (body.journal || '').trim();
+  const recommend_comment = typeof body.recommend_comment === 'string' ? body.recommend_comment : '';
+  let journal = readOptionalString(body.journal);
   const source_url = sanitizeSafeUrl(body.source_url);
   if (pdf_url === null || source_url === null) {
     return c.json({ detail: '论文链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
@@ -307,9 +309,13 @@ app.post('/recommend', async (c) => {
   const is_teacher = user.identity === 'teacher';
   const is_pinned = is_teacher ? 1 : 0;
 
-  const visibility = body.visibility || (body.is_public === false ? 'direct' : 'public');
+  const visibility = typeof body.visibility === 'string' && body.visibility.trim()
+    ? body.visibility.trim()
+    : (body.is_public === false ? 'direct' : 'public');
   const is_direct = visibility === 'direct';
-  const recipient_ids: number[] = Array.isArray(body.recipient_ids) ? body.recipient_ids : [];
+  const recipient_ids: number[] = Array.isArray(body.recipient_ids)
+    ? Array.from(new Set(body.recipient_ids.map((id: unknown) => parsePositiveIntId(id as any)).filter((id: number | null): id is number => id !== null)))
+    : [];
 
   if (!arxiv_id || !title) {
     return c.json({ detail: '论文标识与标题不能为空' }, 400);
@@ -728,16 +734,25 @@ app.put('/:id/visibility', async (c) => {
     return c.json({ detail: '只有推荐人本人可以编辑可见范围' }, 403);
   }
 
+  if (body.recommend_comment !== undefined && body.recommend_comment !== null && typeof body.recommend_comment !== 'string') {
+    return c.json({ detail: '推荐评语格式无效，必须为字符串' }, 400);
+  }
+  if (body.visibility !== undefined && body.visibility !== null && typeof body.visibility !== 'string') {
+    return c.json({ detail: '可见范围格式无效' }, 400);
+  }
+
   // Update recommend_comment if provided in payload
   if (body.recommend_comment !== undefined) {
-    const commentVal = String(body.recommend_comment || '').trim();
+    const commentVal = readOptionalString(body.recommend_comment);
     await c.env.DB.prepare('UPDATE arxiv_papers SET recommend_comment = ? WHERE id = ?')
       .bind(commentVal, paperId)
       .run();
   }
 
-  const visibility = body.visibility || 'public';
-  const recipient_ids: number[] = Array.isArray(body.recipient_ids) ? body.recipient_ids : [];
+  const visibility = readOptionalString(body.visibility, 'public') || 'public';
+  const recipient_ids: number[] = Array.isArray(body.recipient_ids)
+    ? Array.from(new Set(body.recipient_ids.map((id: unknown) => parsePositiveIntId(id as any)).filter((id: number | null): id is number => id !== null)))
+    : [];
 
   if (visibility === 'direct') {
     await c.env.DB.prepare('INSERT OR IGNORE INTO recommendation_audiences (paper_id) VALUES (?)').bind(paperId).run();
@@ -787,24 +802,35 @@ app.put('/:id', async (c) => {
     return c.json({ detail: '只有文献上传者本人或管理员可以编辑文献' }, 403);
   }
 
+  for (const key of ['recommend_comment', 'title', 'journal', 'abstract'] as const) {
+    const val = (body as Record<string, unknown>)[key];
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      return c.json({ detail: `字段 ${key} 格式无效，必须为字符串` }, 400);
+    }
+  }
+
   const updates: string[] = [];
   const binds: any[] = [];
 
   if (body.recommend_comment !== undefined) {
     updates.push('recommend_comment = ?');
-    binds.push(String(body.recommend_comment || '').trim());
+    binds.push(readOptionalString(body.recommend_comment));
   }
-  if (body.title !== undefined && String(body.title).trim()) {
+  if (body.title !== undefined) {
+    const trimmedTitle = readOptionalString(body.title);
+    if (!trimmedTitle) {
+      return c.json({ detail: '文献标题不能为空' }, 400);
+    }
     updates.push('title = ?');
-    binds.push(String(body.title).trim());
+    binds.push(trimmedTitle);
   }
   if (body.journal !== undefined) {
     updates.push('journal = ?');
-    binds.push(String(body.journal || '').trim());
+    binds.push(readOptionalString(body.journal));
   }
   if (body.abstract !== undefined) {
     updates.push('abstract = ?');
-    binds.push(String(body.abstract || '').trim());
+    binds.push(readOptionalString(body.abstract));
   }
 
   if (updates.length > 0) {
@@ -893,8 +919,8 @@ app.post('/:id/translate', async (c) => {
   const paperId = parsePositiveIntId(c.req.param('id'));
   if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
-  const title_zh = (body.title_zh || '').trim();
-  const abstract_zh = (body.abstract_zh || '').trim();
+  const title_zh = readOptionalString(body.title_zh);
+  const abstract_zh = readOptionalString(body.abstract_zh);
 
   if (!title_zh && !abstract_zh) {
     return c.json({ detail: '翻译标题或摘要不能为空' }, 400);
@@ -1006,7 +1032,7 @@ app.post('/:id/comments', async (c) => {
   const paperId = parsePositiveIntId(c.req.param('id'));
   if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
-  const content = (body.content || '').trim();
+  const content = readOptionalString(body.content);
 
   if (!content) {
     return c.json({ detail: '讨论内容不能为空' }, 400);

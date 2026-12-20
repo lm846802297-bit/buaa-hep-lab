@@ -1,5 +1,5 @@
 import { isDemoMode } from '../mock/isDemo'
-import { DEMO_BASE_DATE_STR } from '../mock/demoData'
+import { DEMO_BASE_DATE_STR } from '../mock/demoConstants.js'
 
 export const DEMO_FROZEN_DATE_STR = DEMO_BASE_DATE_STR
 export const DEMO_FROZEN_TIME_MS = Date.parse(`${DEMO_BASE_DATE_STR}T12:00:00+08:00`)

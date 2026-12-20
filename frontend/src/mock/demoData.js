@@ -1,7 +1,8 @@
 import { lab, publications } from '../content/lab'
+import { DEMO_BASE_DATE_STR } from './demoConstants.js'
 
 // Fictional sandbox people and schedules; no actual private group data.
-export const DEMO_BASE_DATE_STR = '2026-10-21'
+export { DEMO_BASE_DATE_STR }
 function formatOffsetDate(offset = 0) {
   const d = new Date(`${DEMO_BASE_DATE_STR}T12:00:00+08:00`)
   d.setUTCDate(d.getUTCDate() + offset)

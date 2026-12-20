@@ -1,3 +1,11 @@
+export function readOptionalString(raw: unknown, fallback = ''): string {
+  return typeof raw === 'string' ? raw.trim() : fallback;
+}
+
+export function readRawString(raw: unknown): string {
+  return typeof raw === 'string' ? raw : '';
+}
+
 export function parsePositiveIntId(raw: string | number | null | undefined): number | null {
   if (typeof raw === 'number') {
     return Number.isSafeInteger(raw) && raw > 0 ? raw : null;
