@@ -502,19 +502,19 @@ const GENERAL_STEPS = [
   },
   {
     id: 'assistant',
-    title: 'AI 科研智囊助手',
-    subtitle: '学科专业大模型答疑、公式推导与学术翻译',
-    description: '适配课题组前沿方向的大模型助理。精通专业理论答疑、LaTeX 实时数学推导、代码调试与前沿论文伴读。',
+    title: 'AI 科研助手（网页版）',
+    subtitle: '免 API 配置 · 仅接入 ChatGPT 与 Codex 网页版',
+    description: '无需填写任何 API 密钥，直接通过网页版打开 ChatGPT 与 Codex，结合本地科研提示词模板开展理论推导、arXiv 精读与数值代码复现。',
     icon: 'sparkles',
-    tag: 'AI 智囊',
+    tag: '网页版 AI',
     targetRoute: '/assistant',
     targetNavName: 'AI 助手',
-    actionPrompt: '点击导航栏【AI 助手】体验智能科研对话',
+    actionPrompt: '点击导航栏【AI 助手】打开 ChatGPT 与 Codex 网页版入口',
     keyHighlights: [
-      '深度适配课题组科研方向的大模型全天候学术助理',
-      '精通专业物理/数学公式推导、LaTeX 实时渲染与学术润色',
-      '多会话独立隔离管理与上下文即时切换',
-      '支持与前沿 arXiv 论文联动的深度伴读与代码调试'
+      '免 API 密钥配置，仅保留 ChatGPT 与 Codex 网页版官方入口',
+      '内置高能物理理论推导、LaTeX 润色与数值复现快捷提示词模板',
+      '支持从 arXiv 文献推荐页一键带入论文上下文到提示词工作台',
+      '提示词草稿纯本地存储，一键复制并跳转网页版开展研究'
     ],
     subSteps: [
       {
