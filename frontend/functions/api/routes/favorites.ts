@@ -1,12 +1,33 @@
-import { parsePositiveIntId } from '../utils/params';
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { safeDecodeURIComponent } from '../utils/params';
+import { parsePositiveIntId, safeDecodeURIComponent } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
+
+const D1_IN_CHUNK_SIZE = 40;
+
+async function fetchByColumnChunks<T>(
+  db: D1Database,
+  table: 'library_papers' | 'resource_books',
+  column: 'arxiv_id' | 'id',
+  values: (string | number)[]
+): Promise<T[]> {
+  const unique = Array.from(new Set(values));
+  if (!unique.length) return [];
+  const rows: T[] = [];
+  for (let i = 0; i < unique.length; i += D1_IN_CHUNK_SIZE) {
+    const chunk = unique.slice(i, i + D1_IN_CHUNK_SIZE);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const { results } = await db.prepare(
+      `SELECT * FROM ${table} WHERE ${column} IN (${placeholders})`
+    ).bind(...chunk).all<T>();
+    if (results?.length) rows.push(...results);
+  }
+  return rows;
+}
 
 app.get('', async (c) => {
   const user = c.get('user');
@@ -14,23 +35,72 @@ app.get('', async (c) => {
     'SELECT kind, target, created_at FROM favorites WHERE user_id = ? ORDER BY created_at DESC'
   ).bind(user.id).all();
 
+  const entries = (rows || []) as Array<{ kind: string; target: string; created_at: string }>;
+  if (!entries.length) {
+    return c.json([]);
+  }
+
+  const paperTargets: string[] = [];
+  const paperNumericIds: number[] = [];
+  const bookIds: number[] = [];
+
+  for (const entry of entries) {
+    if (entry.kind === 'paper' && typeof entry.target === 'string' && entry.target) {
+      paperTargets.push(entry.target);
+      const numId = parsePositiveIntId(entry.target);
+      if (numId !== null) paperNumericIds.push(numId);
+    } else if (entry.kind === 'book' && typeof entry.target === 'string') {
+      const bookId = parsePositiveIntId(entry.target);
+      if (bookId !== null) bookIds.push(bookId);
+    }
+  }
+
+  const [papersByArxiv, papersById, directAccessRows, books] = await Promise.all([
+    fetchByColumnChunks<any>(c.env.DB, 'library_papers', 'arxiv_id', paperTargets),
+    fetchByColumnChunks<any>(c.env.DB, 'library_papers', 'id', paperNumericIds),
+    paperTargets.length
+      ? c.env.DB.prepare('SELECT paper_id FROM library_access WHERE user_id = ?')
+          .bind(user.id)
+          .all<{ paper_id: number }>()
+          .then((r) => r.results || [])
+      : Promise.resolve([] as Array<{ paper_id: number }>),
+    fetchByColumnChunks<any>(c.env.DB, 'resource_books', 'id', bookIds),
+  ]);
+
+  const paperMapByArxiv = new Map<string, any>();
+  const paperMapById = new Map<number, any>();
+  for (const paper of [...papersByArxiv, ...papersById]) {
+    if (!paper) continue;
+    if (paper.arxiv_id && !paperMapByArxiv.has(String(paper.arxiv_id))) {
+      paperMapByArxiv.set(String(paper.arxiv_id), paper);
+    }
+    const pid = Number(paper.id);
+    if (Number.isInteger(pid) && pid > 0 && !paperMapById.has(pid)) {
+      paperMapById.set(pid, paper);
+    }
+  }
+  const directSet = new Set<number>(directAccessRows.map((r) => Number(r.paper_id)));
+  const bookMap = new Map<number, any>();
+  for (const book of books) {
+    const bid = Number(book?.id);
+    if (Number.isInteger(bid) && bid > 0 && !bookMap.has(bid)) {
+      bookMap.set(bid, book);
+    }
+  }
+
   const result: any[] = [];
-  for (const entry of (rows || [])) {
-    const kind = entry.kind as string;
-    const target = entry.target as string;
+  for (const entry of entries) {
+    const kind = entry.kind;
+    const target = entry.target;
 
     if (kind === 'paper') {
-      const paper = await c.env.DB.prepare(
-        'SELECT * FROM library_papers WHERE arxiv_id = ? OR id = ? LIMIT 1'
-      ).bind(target, target).first<any>();
-
+      const numericId = parsePositiveIntId(target);
+      const paper = paperMapByArxiv.get(target) || (numericId !== null ? paperMapById.get(numericId) : null);
       if (!paper) continue;
 
-      if (!paper.from_recommendation && !paper.from_seminar) {
-        const hasAccess = await c.env.DB.prepare(
-          'SELECT 1 FROM library_access WHERE paper_id = ? AND user_id = ?'
-        ).bind(paper.id, user.id).first();
-        if (!hasAccess) continue;
+      const hasDirectAccess = directSet.has(Number(paper.id));
+      if (!paper.from_recommendation && !paper.from_seminar && !hasDirectAccess) {
+        continue;
       }
 
       let authorsList: string[] = [];
@@ -43,7 +113,7 @@ app.get('', async (c) => {
       const item = {
         ...paper,
         authors: authorsList,
-        from_direct: false,
+        from_direct: hasDirectAccess,
         from_recommendation: Boolean(paper.from_recommendation),
         arxiv_url: paper.arxiv_id && !paper.arxiv_id.startsWith('doi:') && !paper.arxiv_id.startsWith('url:')
           ? `https://arxiv.org/abs/${paper.arxiv_id}`
@@ -63,10 +133,7 @@ app.get('', async (c) => {
       const bookId = parsePositiveIntId(target);
       if (!bookId) continue;
 
-      const book = await c.env.DB.prepare(
-        'SELECT * FROM resource_books WHERE id = ? LIMIT 1'
-      ).bind(bookId).first<any>();
-
+      const book = bookMap.get(bookId);
       if (!book) continue;
 
       result.push({

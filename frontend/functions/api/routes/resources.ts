@@ -5,6 +5,13 @@ import { authMiddleware, adminOnlyMiddleware, canManageResource } from '../middl
 import { uploadAttachment } from './files';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
+const ensuredResourceUpdatedAtDbs = new WeakSet<D1Database>();
+
+async function ensureResourceUpdatedAtColumn(db: D1Database) {
+  if (ensuredResourceUpdatedAtDbs.has(db)) return;
+  await db.prepare('ALTER TABLE resource_books ADD COLUMN updated_at TEXT').run().catch(() => {});
+  ensuredResourceUpdatedAtDbs.add(db);
+}
 
 app.use('*', authMiddleware);
 
@@ -32,7 +39,7 @@ app.get('/categories', async (c) => {
 
 app.post('/categories', adminOnlyMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const name = (body.name || '').trim();
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name) return c.json({ detail: '分类名称不能为空' }, 400);
   if (name === '全部') return c.json({ detail: '不能添加名为「全部」的分类' }, 400);
 
@@ -117,7 +124,7 @@ app.post('/books', async (c) => {
   }
   const order_num = Number.isFinite(Number(body.order_num)) ? Number(body.order_num) : 0;
 
-  await c.env.DB.prepare('ALTER TABLE resource_books ADD COLUMN updated_at TEXT').run().catch(() => {});
+  await ensureResourceUpdatedAtColumn(c.env.DB);
   const res = await c.env.DB.prepare(
     `INSERT INTO resource_books
      (title, original_title, authors, category, description, cover_url, tutorial_url, exercise_url, github_url, download_url, order_num, created_by_id, created_at, updated_at)
@@ -133,7 +140,7 @@ app.put('/books/:id', async (c) => {
   if (!id) return c.json({ detail: '无效的资料 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
-  await c.env.DB.prepare('ALTER TABLE resource_books ADD COLUMN updated_at TEXT').run().catch(() => {});
+  await ensureResourceUpdatedAtColumn(c.env.DB);
   const existing = await c.env.DB.prepare('SELECT * FROM resource_books WHERE id = ?').bind(id).first();
   if (!existing) return c.json({ detail: '资料条目不存在' }, 404);
   if (!canManageResource(c.get('user'), existing.created_by_id)) {

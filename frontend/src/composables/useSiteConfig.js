@@ -1,6 +1,6 @@
 import { ref, reactive } from 'vue'
 import { systemApi } from '../api/client'
-import { lab } from '../content/lab'
+import { lab } from '../content/labProfile'
 
 const siteConfig = reactive({
   initialized: null, // null = 未知/检测中, true = 已初始化, false = 未初始化
