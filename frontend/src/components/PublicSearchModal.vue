@@ -31,8 +31,19 @@ watch(searchModalOpen, async open => {
   }
 })
 
+watch(query, () => {
+  activeIndex.value = 0
+})
+
 watch(results, list => {
   if (activeIndex.value >= list.length) activeIndex.value = 0
+})
+
+watch(activeIndex, async idx => {
+  if (!searchModalOpen.value || !isBrowser) return
+  await nextTick()
+  const activeEl = dialogEl.value?.querySelectorAll('.public-search-item')?.[idx]
+  activeEl?.scrollIntoView?.({ block: 'nearest' })
 })
 
 function groupLabel(group) {
@@ -149,6 +160,9 @@ onBeforeUnmount(() => {
 
         <div class="public-search-footer">
           <span>{{ t('searchModal.shortcutHint') }}</span>
+          <span v-if="query.trim()" class="public-search-count" aria-live="polite">
+            {{ locale === 'en' ? `${results.length} results` : `匹配 ${results.length} 条` }}
+          </span>
         </div>
       </div>
     </div>
@@ -297,5 +311,9 @@ onBeforeUnmount(() => {
   color: var(--muted, #5d6874);
   font-size: 11px;
   letter-spacing: 0.04em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 </style>

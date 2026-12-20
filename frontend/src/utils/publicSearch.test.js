@@ -68,4 +68,23 @@ describe('publicSearch academic corpus and ranking', () => {
     const byAxionTrack = searchPublicCorpus('axion-uldm-precision', { locale: 'en' })
     expect(byAxionTrack.some(item => item.group === 'guide' && item.to === '/guide?track=axion-uldm-precision')).toBe(true)
   })
+
+  it('keeps the English search corpus free of unintended CJK leaks and supports English event/city queries', () => {
+    const corpusEn = buildPublicSearchCorpus('en')
+    const cjk = /[\u4e00-\u9fff]/
+    for (const item of corpusEn) {
+      if (item.group === 'person') continue // intentional bilingual faculty name format: English (中文)
+      const visible = `${item.title} ${item.subtitle} ${item.badge} ${item.snippet}`
+      expect(cjk.test(visible), `EN search leak on ${item.id}: ${visible}`).toBe(false)
+    }
+
+    const beijingHits = searchPublicCorpus('Beijing', { locale: 'en' })
+    expect(beijingHits.some(item => item.group === 'event')).toBe(true)
+
+    const futureColliderHits = searchPublicCorpus('Future Colliders', { locale: 'en' })
+    expect(futureColliderHits.some(item => item.id === 'event:fcc-week-2027')).toBe(true)
+
+    const arxivPrefixed = searchPublicCorpus('arXiv:2603.17237', { locale: 'en' })
+    expect(arxivPrefixed[0]?.id).toBe('publication:2603.17237')
+  })
 })

@@ -21,6 +21,7 @@ describe('researchTopicBenchmarks', () => {
       expect(entry.glossary).toHaveLength(4)
       for (const exp of entry.experiments) {
         expect(exp.name.trim().length).toBeGreaterThan(1)
+        expect(exp.nameEn || exp.name).not.toMatch(/[\u4e00-\u9fff]/)
         expect(exp.locationZh.trim().length).toBeGreaterThan(2)
         expect(exp.locationEn.trim().length).toBeGreaterThan(2)
         expect(exp.mediumZh.trim().length).toBeGreaterThan(2)

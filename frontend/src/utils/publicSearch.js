@@ -3,16 +3,47 @@
 
 import { directions, publications, publicPeople, publicResources } from '../content/lab'
 import { hepEvents } from '../content/hepEvents'
-import { directionTranslationsEn, peopleTranslationsEn, resourceDescriptionsEn } from '../content/publicI18n'
+import { localizeHepEventEn } from '../content/hepEventsEn'
+import {
+  directionTranslationsEn,
+  peopleTranslationsEn,
+  resourceCategoryLabelsEn,
+  resourceDescriptionsEn,
+} from '../content/publicI18n'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 import { researchProjectTracks } from '../content/researchProjectGuide'
+
+const EVENT_TYPE_BADGES = {
+  zh: {
+    conference: '会议',
+    workshop: '研讨会',
+    school: '学校',
+    talk: '报告',
+  },
+  en: {
+    conference: 'CONFERENCE',
+    workshop: 'WORKSHOP',
+    school: 'SCHOOL',
+    talk: 'TALK',
+  },
+}
 
 function normalizeText(value) {
   return String(value || '').trim().toLowerCase()
 }
 
+function normalizeQuery(value) {
+  return normalizeText(value).replace(/\barxiv:/g, '')
+}
+
+const corpusCache = new Map()
+const preparedIndexCache = new Map()
+
 export function buildPublicSearchCorpus(locale = 'zh') {
-  const isEn = locale === 'en'
+  const key = locale === 'en' ? 'en' : 'zh'
+  if (corpusCache.has(key)) return corpusCache.get(key)
+
+  const isEn = key === 'en'
   const items = []
 
   for (const d of directions) {
@@ -21,7 +52,7 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       id: `direction:${d.id}`,
       group: 'direction',
       title: isEn ? (en.title || d.title) : d.title,
-      subtitle: isEn ? d.title : d.en,
+      subtitle: isEn ? (en.question || d.en) : d.en,
       snippet: isEn ? (en.text || d.text) : d.text,
       to: `/research/${d.id}`,
       external: false,
@@ -74,6 +105,7 @@ export function buildPublicSearchCorpus(locale = 'zh') {
   }
 
   for (const resource of publicResources) {
+    const enCat = resourceCategoryLabelsEn[resource.category] || resource.category
     items.push({
       id: `resource:${resource.id}`,
       group: 'resource',
@@ -82,28 +114,33 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       snippet: isEn ? (resourceDescriptionsEn[resource.id] || resource.description) : resource.description,
       to: resource.url,
       external: true,
-      badge: resource.category,
+      badge: isEn ? enCat : resource.category,
       keywords: [
-        resource.id, resource.name, resource.category, resource.description,
+        resource.id, resource.name, resource.category, enCat, resource.description,
         resourceDescriptionsEn[resource.id],
       ].filter(Boolean).join(' '),
     })
   }
 
   for (const ev of hepEvents) {
+    const enEv = localizeHepEventEn(ev)
+    const displayEv = isEn ? enEv : ev
+    const typeBadges = isEn ? EVENT_TYPE_BADGES.en : EVENT_TYPE_BADGES.zh
     items.push({
       id: `event:${ev.id}`,
       group: 'event',
-      title: ev.name,
-      subtitle: `${ev.start}${ev.end && ev.end !== ev.start ? ` – ${ev.end}` : ''} · ${ev.city}`,
-      snippet: (ev.topics || []).join(' · '),
-      to: `/events?q=${encodeURIComponent(ev.name)}`,
+      title: displayEv.name,
+      subtitle: `${ev.start}${ev.end && ev.end !== ev.start ? ` – ${ev.end}` : ''} · ${displayEv.city}`,
+      snippet: (displayEv.topics || []).join(' · '),
+      to: `/events?q=${encodeURIComponent(displayEv.name)}`,
       externalUrl: ev.url,
       external: false,
-      badge: ev.type,
+      badge: typeBadges[ev.type] || ev.type,
       keywords: [
         ev.id, ev.name, ev.city, ev.type, ev.region, ev.speaker, ev.start,
         ...(ev.topics || []),
+        enEv.name, enEv.city, enEv.speaker,
+        ...(enEv.topics || []),
       ].filter(Boolean).join(' '),
     })
   }
@@ -113,17 +150,18 @@ export function buildPublicSearchCorpus(locale = 'zh') {
     const dirEn = directionTranslationsEn[topicId] || {}
     const topicLabel = dir ? (isEn ? (dirEn.title || dir.title) : dir.title) : topicId
     for (const exp of bench.experiments || []) {
+      const expTitleEn = exp.nameEn || String(exp.name || '').replace(/\s*[（(][^()（）]*[\u4e00-\u9fff][^()（）]*[）)]/g, '').trim()
       items.push({
         id: `facility:${topicId}:${exp.name}`,
         group: 'facility',
-        title: exp.name,
+        title: isEn ? expTitleEn : exp.name,
         subtitle: `${topicLabel} · ${isEn ? exp.locationEn : exp.locationZh}`,
         snippet: isEn ? `${exp.mediumEn} — ${exp.channelEn}` : `${exp.mediumZh} — ${exp.channelZh}`,
         to: `/research/${topicId}#topic-experiments`,
         external: false,
         badge: isEn ? 'FACILITY' : '实验装置',
         keywords: [
-          topicId, exp.name, exp.locationZh, exp.locationEn,
+          topicId, exp.name, exp.nameEn, exp.locationZh, exp.locationEn,
           exp.mediumZh, exp.mediumEn, exp.channelZh, exp.channelEn,
           exp.regimeZh, exp.regimeEn,
         ].filter(Boolean).join(' '),
@@ -287,33 +325,46 @@ export function buildPublicSearchCorpus(locale = 'zh') {
     },
   )
 
+  corpusCache.set(key, items)
   return items
 }
 
+function getPreparedIndex(locale = 'zh') {
+  const key = locale === 'en' ? 'en' : 'zh'
+  if (preparedIndexCache.has(key)) return preparedIndexCache.get(key)
+  const prepared = buildPublicSearchCorpus(key).map(item => ({
+    item,
+    idSuffix: normalizeText(item.id.includes(':') ? item.id.slice(item.id.indexOf(':') + 1) : item.id),
+    titleNorm: normalizeText(item.title),
+    haystack: normalizeText(`${item.title} ${item.subtitle} ${item.snippet} ${item.keywords}`),
+  }))
+  preparedIndexCache.set(key, prepared)
+  return prepared
+}
+
 export function searchPublicCorpus(query, { locale = 'zh', limit = 18 } = {}) {
-  const trimmed = normalizeText(query)
-  const corpus = buildPublicSearchCorpus(locale)
+  const trimmed = normalizeQuery(query)
+  const prepared = getPreparedIndex(locale)
   if (!trimmed) {
-    return corpus.filter(item => item.group === 'direction').slice(0, 5)
+    return prepared.filter(entry => entry.item.group === 'direction').slice(0, 5).map(entry => entry.item)
   }
 
   const tokens = trimmed.split(/\s+/).filter(Boolean)
   const scored = []
 
-  for (const item of corpus) {
-    const titleNorm = normalizeText(item.title)
-    const haystack = normalizeText(`${item.title} ${item.subtitle} ${item.snippet} ${item.keywords}`)
-    if (!tokens.every(token => haystack.includes(token))) continue
+  for (const entry of prepared) {
+    if (!tokens.every(token => entry.haystack.includes(token))) continue
 
     let score = 0
-    if (titleNorm.includes(trimmed)) score += 10
+    if (entry.idSuffix === trimmed) score += 20
+    if (entry.titleNorm.includes(trimmed)) score += 10
     for (const token of tokens) {
-      if (titleNorm.includes(token)) score += 4
+      if (entry.titleNorm.includes(token)) score += 4
       else score += 1
     }
-    if (item.group === 'direction') score += 2
-    if (item.group === 'publication') score += 1.5
-    scored.push({ item, score })
+    if (entry.item.group === 'direction') score += 2
+    if (entry.item.group === 'publication') score += 1.5
+    scored.push({ item: entry.item, score })
   }
 
   scored.sort((a, b) => b.score - a.score)

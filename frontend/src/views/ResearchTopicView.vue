@@ -383,7 +383,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
             </thead>
             <tbody>
               <tr v-for="exp in topicBenchmark.experiments" :key="exp.name">
-                <th scope="row">{{ exp.name }}</th>
+                <th scope="row">{{ isEn ? (exp.nameEn || exp.name) : exp.name }}</th>
                 <td>{{ isEn ? exp.locationEn : exp.locationZh }}</td>
                 <td>{{ isEn ? exp.mediumEn : exp.mediumZh }}</td>
                 <td>{{ isEn ? exp.channelEn : exp.channelZh }}</td>

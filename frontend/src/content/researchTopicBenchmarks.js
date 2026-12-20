@@ -93,6 +93,7 @@ export const researchTopicBenchmarks = {
     experiments: [
       {
         name: 'JUNO (江门中微子实验)',
+        nameEn: 'JUNO (Jiangmen Underground Neutrino Observatory)',
         locationZh: '中国广东江门地下 700 米',
         locationEn: 'Jiangmen, Guangdong, China (700 m overburden)',
         mediumZh: '2 万吨级液体闪烁体中心探测器',
@@ -126,6 +127,7 @@ export const researchTopicBenchmarks = {
       },
       {
         name: 'KATRIN / 0νββ 阵列',
+        nameEn: 'KATRIN / 0νββ Arrays',
         locationZh: '德国卡尔斯鲁厄 / 多座地下实验室（LEGEND·KamLAND-Zen）',
         locationEn: 'KIT Germany / underground 0νββ arrays (LEGEND, KamLAND-Zen)',
         mediumZh: '氚 β 衰变磁谱仪 / 富集同位素无中微子双 β 衰变探测器',
@@ -197,6 +199,7 @@ export const researchTopicBenchmarks = {
       },
       {
         name: 'CEPC（环形正负电子对撞机提案）',
+        nameEn: 'CEPC (Circular Electron Positron Collider)',
         locationZh: '中国拟建 100 km 周长正负电子对撞机',
         locationEn: 'Proposed 100 km circular e⁺e⁻ collider (China)',
         mediumZh: '洁净电弱/希格斯工厂探测器设计',
@@ -208,6 +211,7 @@ export const researchTopicBenchmarks = {
       },
       {
         name: 'FCC-ee（未来环形对撞机概念）',
+        nameEn: 'FCC-ee (Future Circular Collider)',
         locationZh: 'CERN 拟建 ~91 km 周长正负电子对撞机',
         locationEn: 'Proposed ~91 km circular e⁺e⁻ collider (CERN)',
         mediumZh: '超高亮度轻子对撞机多能点方案',
@@ -268,6 +272,7 @@ export const researchTopicBenchmarks = {
       },
       {
         name: '太极（Taiji）与天琴（TianQin）',
+        nameEn: 'Taiji & TianQin',
         locationZh: '中国空间引力波探测计划（日心 3×10⁶ km / 地心 1.7×10⁵ km）',
         locationEn: 'Chinese space GW missions (heliocentric / geocentric orbits)',
         mediumZh: '空间激光干涉仪网络（可与 LISA 联合交叉相关）',
@@ -279,6 +284,7 @@ export const researchTopicBenchmarks = {
       },
       {
         name: 'PTA 网络（NANOGrav / EPTA / CPTA / PPTA）',
+        nameEn: 'PTA Networks (NANOGrav / EPTA / CPTA / PPTA)',
         locationZh: '全球射电望远镜阵列（含中国天眼 FAST）',
         locationEn: 'Global radio telescope pulsar timing arrays (incl. FAST)',
         mediumZh: '毫秒脉冲星到达时间残差 Hellings–Downs 空间关联',

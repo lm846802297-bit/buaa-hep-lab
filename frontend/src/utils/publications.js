@@ -11,14 +11,20 @@ export function matchesAuthorFilter(paper, author = 'all') {
 }
 
 export function filterPublications(papers, { category = 'all', author = 'all', query = '', year = 'all', status = 'all', featuredOnly = false, sort = 'newest' } = {}) {
-  const term = query.trim().toLowerCase()
-  return papers.filter(paper =>
-    (category === 'all' || (paper.categories || [paper.category]).includes(category)) &&
-    matchesAuthorFilter(paper, author) &&
-    (year === 'all' || String(paper.year) === String(year)) &&
-    (status === 'all' || paper.status === status) &&
-    (!featuredOnly || Boolean(paper.featured)) &&
-    [
+  const tokens = String(query || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\barxiv:/g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+  return papers.filter(paper => {
+    if (category !== 'all' && !(paper.categories || [paper.category]).includes(category)) return false
+    if (!matchesAuthorFilter(paper, author)) return false
+    if (year !== 'all' && String(paper.year) !== String(year)) return false
+    if (status !== 'all' && paper.status !== status) return false
+    if (featuredOnly && !paper.featured) return false
+    if (!tokens.length) return true
+    const haystack = [
       paper.title,
       ...(paper.authors || []),
       paper.id,
@@ -29,8 +35,9 @@ export function filterPublications(papers, { category = 'all', author = 'all', q
       paper.summary,
       paper.summaryEn,
       ...(paper.tags || []),
-    ].filter(Boolean).join(' ').toLowerCase().includes(term)
-  ).sort((a, b) => {
+    ].filter(Boolean).join(' ').toLowerCase()
+    return tokens.every(tok => haystack.includes(tok))
+  }).sort((a, b) => {
     if (sort === 'title') {
       return String(a.title || '').localeCompare(String(b.title || ''))
     }
