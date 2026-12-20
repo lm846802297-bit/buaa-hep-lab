@@ -714,12 +714,11 @@ onBeforeUnmount(() => {
 <template>
   <svg v-if="isWorldlineActive" class="worldline-technical-backdrop" :class="{ 'is-shifting': isShifting, 'is-timeline-active': shiftTimelineActive }" :data-phase="shiftPhase" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <defs>
-      <pattern id="worldline-draft-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="var(--worldline-blue)" stroke-opacity=".24" stroke-width=".55"/><path d="M16 0V32M0 16H32" fill="none" stroke="var(--worldline-cyan)" stroke-opacity=".12" stroke-width=".35"/></pattern>
       <radialGradient id="worldline-backdrop-glow"><stop offset="0" stop-color="var(--worldline-cyan)" stop-opacity=".12"/><stop offset="1" stop-color="var(--worldline-cyan)" stop-opacity="0"/></radialGradient>
       <g id="worldline-gear-drawing" fill="none" stroke="currentColor"><circle r="112" stroke-width="1.2" stroke-dasharray="10 5"/><circle r="101" stroke-width=".65" stroke-dasharray="2 7"/><circle r="78"/><circle r="61" stroke-width=".6" stroke-dasharray="3 4"/><circle r="25" stroke-width="1.1"/><circle r="8"/><path d="M0-99V-27M0 27V99M-99 0H-27M27 0H99M-70-70L-19-19M19 19L70 70M70-70L19-19M-19 19L-70 70" stroke-width=".8"/><path d="M0-78L9-12L0 0L-9-12ZM78 0L12 9L0 0L12-9Z" stroke-width=".7"/><path d="M-5-116H5M-5 116H5M-116-5V5M116-5V5" stroke-width="3"/></g>
       <g id="worldline-drafting-reticle" fill="none" stroke="currentColor"><circle r="84" stroke-width=".8"/><circle r="68" stroke-width=".6" stroke-dasharray="2 5"/><circle r="36" stroke-width=".7"/><path d="M-112 0H112M0-112V112M-79-79L79 79M79-79L-79 79" stroke-width=".55"/><path d="M0-96L-5-84H5ZM96 0L84-5V5ZM0 96L-5 84H5ZM-96 0L-84-5V5Z" stroke-width=".8"/><circle r="4" stroke-width="1.2"/></g>
     </defs>
-    <rect width="1600" height="1000" fill="url(#worldline-draft-grid)"/><ellipse cx="1180" cy="350" rx="390" ry="300" fill="url(#worldline-backdrop-glow)"/>
+    <ellipse cx="1180" cy="350" rx="390" ry="300" fill="url(#worldline-backdrop-glow)"/>
     <g v-if="isShifting" class="worldline-backdrop-shift-wave" fill="none" stroke="currentColor" aria-hidden="true">
       <circle class="worldline-backdrop-shift-wave__ring worldline-backdrop-shift-wave__ring--outer" cx="800" cy="500" r="72" stroke-width="1.2" stroke-dasharray="3 9"/>
       <circle class="worldline-backdrop-shift-wave__ring worldline-backdrop-shift-wave__ring--inner" cx="800" cy="500" r="48" stroke-width="1.8"/>
