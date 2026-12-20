@@ -244,7 +244,7 @@ def build_rss_xml(publications: list[dict[str, Any]], origin: str = SITE_ORIGIN)
     )
 
 
-STATIC_SITEMAP_ROUTES = ["/", "/publications", "/people", "/events", "/tools", "/join"]
+STATIC_SITEMAP_ROUTES = ["/", "/publications", "/people", "/events", "/tools", "/guide", "/join"]
 
 
 def build_sitemap_xml(directions: list[dict[str, Any]], origin: str = SITE_ORIGIN, lastmod: str = "") -> str:

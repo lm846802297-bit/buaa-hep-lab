@@ -127,7 +127,10 @@ watch(locale, updateTitle)
       <h1>{{ t('joinPage.heading') }}</h1>
       <p class="hero-lead">{{ t('joinPage.intro') }}</p>
       <div class="hero-actions">
-        <router-link to="/publications" class="button primary">
+        <router-link to="/guide" class="button primary">
+          {{ t('nav.projectGuide') }} <span aria-hidden="true">↗</span>
+        </router-link>
+        <router-link to="/publications" class="button secondary">
           {{ t('peoplePage.browsePapers') }} ({{ publications.length }}) <span aria-hidden="true">↗</span>
         </router-link>
         <router-link to="/tools" class="button secondary">

@@ -89,6 +89,7 @@ try {
   const { default: PeopleView } = await server.ssrLoadModule('/src/views/PeopleView.vue')
   const { default: EventsView } = await server.ssrLoadModule('/src/views/EventsView.vue')
   const { default: ToolsView } = await server.ssrLoadModule('/src/views/ToolsView.vue')
+  const { default: ResearchProjectGuideView } = await server.ssrLoadModule('/src/views/ResearchProjectGuideView.vue')
   const { default: JoinUsView } = await server.ssrLoadModule('/src/views/JoinUsView.vue')
   const { lab, publications, directions, publicPeople, publicEvents, publicContentIndexCheckedAt } = await server.ssrLoadModule('/src/content/lab.js')
   const { hepEvents } = await server.ssrLoadModule('/src/content/hepEvents.js')
@@ -211,6 +212,29 @@ try {
     }),
   }, 'src/views/ToolsView.vue')
 
+  const guidePath = '/guide'
+  await renderPublicRoute(template, manifest, ResearchProjectGuideView, {}, {
+    path: guidePath,
+    title: `科研项目研究导航教学 | ${publicBrandIdentity.name}`,
+    description: '面向访客与研究生的端到端高能粒子物理唯象科研导航：暗物质探测、对撞机 LLP 与一阶相变引力波三条 6 阶段实战路线及离线计算沙盒。',
+    url: routeUrl(guidePath),
+    jsonld: routeJsonLd('WebPage', routeUrl(guidePath), `科研项目研究导航教学 | ${publicBrandIdentity.name}`, '高能粒子物理唯象科研项目端到端导航教学与离线计算沙盒。', {
+      mainEntity: {
+        '@type': 'HowTo',
+        name: 'Complete an End-to-End HEP Phenomenology Research Project',
+        description: 'Six-stage guided phenomenology workflow covering dark matter direct detection, collider long-lived particle searches, and cosmological first-order phase transition gravitational waves.',
+        step: [
+          { '@type': 'HowToStep', position: 1, name: 'Problem Scoping & Physics Hypothesis' },
+          { '@type': 'HowToStep', position: 2, name: 'Literature Survey & Experimental Baseline Audit' },
+          { '@type': 'HowToStep', position: 3, name: 'Model Construction & Consistency Checks' },
+          { '@type': 'HowToStep', position: 4, name: 'Offline Numerical Benchmark & Sandbox Verification' },
+          { '@type': 'HowToStep', position: 5, name: 'Uncertainty Budget & Reproducibility Audit' },
+          { '@type': 'HowToStep', position: 6, name: 'Synthesis, Publication Figures & Archival Deliverable' },
+        ],
+      },
+    }),
+  }, 'src/views/ResearchProjectGuideView.vue')
+
   const joinPath = '/join'
   await renderPublicRoute(template, manifest, JoinUsView, {}, {
     path: joinPath,
@@ -221,7 +245,7 @@ try {
   }, 'src/views/JoinUsView.vue')
 
   if (!isDemo) {
-    const publicPaths = ['/', '/publications', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events', '/tools', '/join']
+    const publicPaths = ['/', '/publications', ...directions.map(topic => `/research/${topic.id}`), '/people', '/events', '/tools', '/guide', '/join']
     const lastmod = publicContentIndexCheckedAt ? `\n    <lastmod>${escapeHtml(publicContentIndexCheckedAt)}</lastmod>` : ''
     const urls = publicPaths.map(path => `  <url>\n    <loc>${routeUrl(path)}</loc>${lastmod}\n  </url>`).join('\n')
     await writeFile(join(outputDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)

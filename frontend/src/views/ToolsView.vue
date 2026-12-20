@@ -798,7 +798,10 @@ watch(locale, updateTitle)
 
     <footer class="page-footer">
       <p>{{ t('toolsPage.footerPolicy') }}</p>
-      <router-link to="/" class="button secondary">{{ t('nav.backHomeShort') }}</router-link>
+      <div class="checklist-actions">
+        <router-link to="/guide" class="button primary">{{ t('nav.projectGuide') }} <span aria-hidden="true">↗</span></router-link>
+        <router-link to="/" class="button secondary">{{ t('nav.backHomeShort') }}</router-link>
+      </div>
     </footer>
   </main>
 </template>

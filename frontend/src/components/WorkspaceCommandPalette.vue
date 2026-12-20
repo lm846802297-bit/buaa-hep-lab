@@ -52,6 +52,7 @@ const commands = [
   { id: 'act-tutorial', group: '快捷操作', title: '重新打开系统新手引导', subtitle: '查看工作区模块操作指引', action: 'tutorial', keywords: 'tutorial guide help 新手 引导 帮助' },
   { id: 'nav-public', group: '公开门户', title: '返回引力之外公开官网首页', subtitle: '/ · 公开学术门户', to: '/', keywords: 'public home portal 官网 公开 门户' },
   { id: 'nav-public-tools', group: '公开门户', title: '打开公开物理工具与复现清单', subtitle: '/tools · 离线计算器、工具目录与 8 项核查清单', to: '/tools', keywords: 'tools calculator checklist 工具 清单 计算器' },
+  { id: 'nav-public-guide', group: '公开门户', title: '打开科研项目研究导航教学（6 阶段实战）', subtitle: '/guide · 暗物质 / 对撞机 LLP / 相变引力波端到端科研沙盒与报告导出', to: '/guide', keywords: 'guide research project tutorial sandbox workflow 科研 项目 导航 教学 沙盒' },
   { id: 'nav-public-pubs', group: '公开门户', title: '打开公开代表成果与 BibTeX/RIS 库', subtitle: '/publications · 29 篇核验论文与引用导出', to: '/publications', keywords: 'publications bibtex ris papers 论文 成果' },
 ]
 

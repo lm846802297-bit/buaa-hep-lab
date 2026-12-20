@@ -887,6 +887,7 @@ try {
     { path: '/research/dark', heading: '暗物质与暗扇区' },
     { path: '/people', heading: '团队与学术指导' },
     { path: '/events', heading: '学术活动' },
+    { path: '/guide', heading: '科研项目研究导航教学' },
   ]) {
     await staticPage.goto(base + route.path)
     check(await staticPage.getByRole('heading', { name: route.heading, exact: true }).isVisible(), `public route ${route.path} renders without JavaScript`)
@@ -928,8 +929,8 @@ try {
   }
   check(await privatePage.locator('meta[name="robots"]').getAttribute('content') === 'noindex,nofollow', 'learning deep routes remain noindex')
   const studyLinks = privatePage.getByRole('navigation', { name: '学习专题', exact: true }).getByRole('link')
-  check(await studyLinks.count() === 5, 'all five study topics are reachable')
-  await studyLinks.last().focus(); await privatePage.keyboard.press('Enter')
+  check(await studyLinks.count() === 7, 'all seven study topics are reachable')
+  await studyLinks.filter({ hasText: 'FeynCalc 与可复现计算' }).first().focus(); await privatePage.keyboard.press('Enter')
   const feyncalcHeading = privatePage.getByRole('heading', { name: 'FeynCalc 与可复现计算', exact: true })
   await expect(feyncalcHeading).toBeFocused(); checks.push('keyboard topic navigation moves focus to the new article')
   check(await privatePage.locator('.learning-code').textContent().then(t => t.includes('DiracTrace')), 'FeynCalc example is readable with execution limits stated')
@@ -956,7 +957,7 @@ try {
   await privatePage.goto(base + '/learning/missing-guide', { waitUntil: 'networkidle' })
   check(await privatePage.getByRole('heading', { name: '没有这个学习专题' }).isVisible(), 'unknown guide deep link shows recovery navigation')
   await privatePage.setViewportSize({ width: 390, height: 844 })
-  for (const topic of ['standard-model', 'bsm-consistency', 'eft']) {
+  for (const topic of ['standard-model', 'bsm-consistency', 'eft', 'dark-matter-freezeout', 'phase-transition-gw']) {
     await privatePage.goto(base + '/learning/' + topic, { waitUntil: 'networkidle' })
     await privatePage.locator('.study-formula math').first().waitFor({ state: 'attached' })
     check(await privatePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${topic} equations fit 390px`)
