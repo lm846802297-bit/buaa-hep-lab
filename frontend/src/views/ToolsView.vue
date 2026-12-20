@@ -239,10 +239,31 @@ function updateTitle() {
   })
 }
 
+const validCalcTabs = new Set(['units', 'gw', 'collider', 'arxiv'])
+
+function syncCalcTabUrl() {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return
+  const params = new URLSearchParams(window.location.search)
+  if (calcTab.value === 'units') params.delete('tab')
+  else params.set('tab', calcTab.value)
+  const qs = params.toString()
+  const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
+  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
+    window.history.replaceState(null, '', nextUrl)
+  }
+}
+
 onMounted(() => {
   loadChecklistState()
   updateTitle()
+  if (typeof window !== 'undefined') {
+    const tabParam = new URLSearchParams(window.location.search).get('tab')
+    if (tabParam && validCalcTabs.has(tabParam)) {
+      calcTab.value = tabParam
+    }
+  }
 })
+watch(calcTab, syncCalcTabUrl)
 watch(locale, updateTitle)
 </script>
 

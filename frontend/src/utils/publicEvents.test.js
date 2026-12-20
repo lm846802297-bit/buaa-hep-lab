@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPublicIcsCalendar, listPublicUpcomingEvents, listPublicArchivedEvents } from './publicEvents'
+import { buildPublicIcsCalendar, listPublicUpcomingEvents, listPublicArchivedEvents, hepEventCountdown } from './publicEvents'
 
 const now = new Date('2026-10-21T00:00:00.000Z')
 const event = (overrides = {}) => ({
@@ -73,5 +73,13 @@ describe('public event allowlist and calendar export', () => {
       event({ id: 'member-private', visibility: 'members', status: 'completed', start_at: '2026-10-10T10:00:00+08:00', end_at: '2026-10-10T11:00:00+08:00' }),
     ], now)
     expect(archive.map(item => item.id)).toEqual(['past-public'])
+  })
+})
+
+describe('hepEventCountdown status calculation', () => {
+  it('distinguishes ongoing, upcoming, and past community HEP events', () => {
+    expect(hepEventCountdown({ start: '2026-07-01', end: '2026-07-05' }, '2026-07-03')).toEqual({ state: 'ongoing', days: 0 })
+    expect(hepEventCountdown({ start: '2026-07-10', end: '2026-07-12' }, '2026-07-01')).toEqual({ state: 'upcoming', days: 9 })
+    expect(hepEventCountdown({ start: '2026-06-01', end: '2026-06-05' }, '2026-07-01')).toEqual({ state: 'past', days: 0 })
   })
 })

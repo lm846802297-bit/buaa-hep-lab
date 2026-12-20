@@ -121,6 +121,32 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       keywords: 'calculator unit converter natural units gev mev tev ev fm pb fb barn llp ctau decay width lifetime bibtex arxiv 换算 计算器 自然单位 衰变 寿命 截面',
     },
     {
+      id: 'page:gw-calculator',
+      group: 'page',
+      title: isEn ? 'FOPT Gravitational Wave Peak Frequency Calculator' : '一阶相变引力波峰频估算器（LISA / 太极 / 天琴 / PTA）',
+      subtitle: '/tools?tab=gw#hep-calculator',
+      snippet: isEn
+        ? 'Estimate sound-wave (f_sw) and turbulence (f_turb) GW peak frequencies from T*, β/H*, vw, and g* with detector band matching.'
+        : '基于 Caprini et al. LISA 基准公式，输入 T*、β/H*、vw、g* 估算声波与湍流引力波峰频并自动匹配探测频段。',
+      to: '/tools?tab=gw#hep-calculator',
+      external: false,
+      badge: 'GW',
+      keywords: 'gravitational wave fopt phase transition peak frequency lisa taiji tianqin decigo pta nanograv cpta ewpt caprini 引力波 相变 峰频 空间干涉仪 脉冲星',
+    },
+    {
+      id: 'page:collider-calculator',
+      group: 'page',
+      title: isEn ? 'Collider Event Yield & Asimov Significance (Z_A) Calculator' : '对撞机事例产额与 Asimov 显著性（Z_A）计算器',
+      subtitle: '/tools?tab=collider#hep-calculator',
+      snippet: isEn
+        ? 'Compute expected S/B yields and exact Cowan–Cranmer–Gross–Vitells Asimov discovery significance with background systematics.'
+        : '基于 Cowan–Cranmer–Gross–Vitells 精确计数统计公式，计算 LHC / HL-LHC / CEPC 信号本底产额与含系统误差显著性 Z_A。',
+      to: '/tools?tab=collider#hep-calculator',
+      external: false,
+      badge: 'Z_A',
+      keywords: 'collider significance asimov cowan lhc hl-lhc cepc fcc luminosity cross section systematic sigma discovery 对撞机 显著性 亮度 截面 系统误差 发现阈值',
+    },
+    {
       id: 'page:tools',
       group: 'page',
       title: isEn ? 'HEP Toolkits & Reproducibility Checklist' : '高能物理工具与可复现研究清单',

@@ -154,3 +154,17 @@ export function buildCuratedHepIcsCalendar(events, now = new Date()) {
   return lines.map(foldIcsLine).join('\r\n') + '\r\n'
 }
 
+
+export function hepEventCountdown(ev, todayIso) {
+  const start = String(ev?.start || '').slice(0, 10)
+  const end = String(ev?.end || start).slice(0, 10)
+  const ref = String(todayIso || new Date().toISOString().slice(0, 10)).slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(ref)) return null
+  if (end < ref) return { state: 'past', days: 0 }
+  if (start <= ref && end >= ref) return { state: 'ongoing', days: 0 }
+  const startMs = Date.parse(`${start}T00:00:00Z`)
+  const refMs = Date.parse(`${ref}T00:00:00Z`)
+  const days = Math.max(0, Math.round((startMs - refMs) / 86400000))
+  if (days === 0) return { state: 'today', days: 0 }
+  return { state: 'upcoming', days }
+}

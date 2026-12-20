@@ -91,6 +91,7 @@ try {
   const { default: ToolsView } = await server.ssrLoadModule('/src/views/ToolsView.vue')
   const { default: JoinUsView } = await server.ssrLoadModule('/src/views/JoinUsView.vue')
   const { lab, publications, directions, publicPeople, publicEvents, publicContentIndexCheckedAt } = await server.ssrLoadModule('/src/content/lab.js')
+  const { hepEvents } = await server.ssrLoadModule('/src/content/hepEvents.js')
   const { publicBrandIdentity } = await server.ssrLoadModule('/src/content/brandIdentity.js')
   const template = await readFile(`${outputDir}/index.html`, 'utf8')
   const manifest = JSON.parse(await readFile(`${outputDir}/.vite/manifest.json`, 'utf8'))
@@ -172,7 +173,17 @@ try {
     description: '经过确认的公开报告、研讨会与会议。内部组会排期与会议链接不会自动公开。',
     url: routeUrl(eventsPath),
     jsonld: routeJsonLd('CollectionPage', routeUrl(eventsPath), `公开学术活动 | ${publicBrandIdentity.name}`, '经过确认的公开报告、研讨会与会议。', {
-      mainEntity: publicEvents.filter(event => event.visibility === 'public').map(event => ({ '@type': 'Event', name: event.title, startDate: event.start_at, endDate: event.end_at, url: event.source_url })),
+      mainEntity: [
+        ...publicEvents.filter(event => event.visibility === 'public').map(event => ({ '@type': 'Event', name: event.title, startDate: event.start_at, endDate: event.end_at, url: event.source_url })),
+        ...hepEvents.map(ev => ({
+          '@type': 'Event',
+          name: ev.name,
+          startDate: ev.start,
+          ...(ev.end ? { endDate: ev.end } : {}),
+          ...(ev.city ? { location: { '@type': 'Place', name: ev.city } } : {}),
+          url: ev.url,
+        })),
+      ],
     }),
   }, 'src/views/EventsView.vue')
 
@@ -182,7 +193,21 @@ try {
     title: `工具与可复现研究清单 | ${publicBrandIdentity.name}`,
     description: '高能粒子物理唯象研究常用的公开数据库、计算框架与 8 项科研计算可复现检查清单。',
     url: routeUrl(toolsPath),
-    jsonld: routeJsonLd('CollectionPage', routeUrl(toolsPath), `工具与可复现研究清单 | ${publicBrandIdentity.name}`, '公开高能物理计算工具与可复现研究清单。'),
+    jsonld: routeJsonLd('CollectionPage', routeUrl(toolsPath), `工具与可复现研究清单 | ${publicBrandIdentity.name}`, '公开高能物理计算工具、离线物理计算器与可复现研究清单。', {
+      mainEntity: {
+        '@type': 'WebApplication',
+        name: 'BUAA HEP Offline Phenomenology Calculators',
+        applicationCategory: 'ScienceApplication',
+        operatingSystem: 'Any (Browser Offline)',
+        url: `${routeUrl(toolsPath)}#hep-calculator`,
+        featureList: [
+          'HEP Natural Units & LLP Decay Length Converter (CODATA/PDG)',
+          'First-Order Phase Transition Gravitational Wave Peak Frequency Estimator (Caprini et al.)',
+          'Collider Event Yield & Asimov Significance Calculator (Cowan-Cranmer-Gross-Vitells)',
+          'arXiv Identifier Parser & BibTeX Stub Generator',
+        ],
+      },
+    }),
   }, 'src/views/ToolsView.vue')
 
   const joinPath = '/join'
