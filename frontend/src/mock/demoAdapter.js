@@ -707,10 +707,22 @@ export async function demoAxiosAdapter(config) {
     }
 
     if (cleanUrl.startsWith('/api/resources/categories/') && method === 'delete') {
-      const catName = decodeURIComponent(cleanUrl.replace('/api/resources/categories/', ''))
+      const catName = decodeURIComponent(cleanUrl.replace('/api/resources/categories/', '')).trim()
+      const targetCat = categories.find(c => c.name === catName)
+      if (!targetCat) return respond({ detail: '分类不存在' }, 404)
+      if (targetCat.is_default) return respond({ detail: '系统内置分类不允许删除' }, 400)
+      let reassignedCount = 0
+      books = books.map(b => {
+        if (b.category === catName) {
+          reassignedCount += 1
+          return { ...b, category: '教材' }
+        }
+        return b
+      })
       categories = categories.filter(c => c.name !== catName)
+      setStored(STORAGE_KEYS.BOOKS, books)
       setStored(STORAGE_KEYS.RESOURCES_CATEGORIES, categories)
-      return respond({ success: true })
+      return respond({ success: true, message: '分类已删除', reassigned_count: reassignedCount, fallback_category: '教材' })
     }
 
     if (cleanUrl === '/api/resources/books') {

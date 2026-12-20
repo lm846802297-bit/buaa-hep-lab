@@ -35,11 +35,28 @@
         </div>
       </div>
 
-      <div v-if="!showConfig && activeSummaryTags.length" class="active-interest-bar">
-        <span class="active-interest-label">当前关注：</span>
-        <span v-for="tag in activeSummaryTags" :key="tag.key" :class="['interest-pill', tag.kind]">
-          {{ tag.label }}
-        </span>
+      <div v-if="!showConfig && activeSummaryTags.length" class="active-interest-bar" role="group" aria-label="按关注标签快速筛选推荐文献">
+        <span class="active-interest-label">当前关注（点击筛选）：</span>
+        <button
+          v-for="tag in activeSummaryTagsWithCounts"
+          :key="tag.key"
+          type="button"
+          :class="['interest-pill', 'interactive', tag.kind, { active: isTagFilterActive(tag), empty: items.length > 0 && tag.count === 0 }]"
+          :aria-pressed="isTagFilterActive(tag)"
+          :title="isTagFilterActive(tag) ? `点击取消按「${tag.label}」筛选` : `点击仅看命中「${tag.label}」的推荐论文`"
+          @click="toggleTagFilter(tag)"
+        >
+          <span>{{ tag.label }}</span>
+          <span v-if="items.length" class="pill-count">{{ tag.count }}</span>
+        </button>
+        <button
+          v-if="activeTagFilter"
+          type="button"
+          class="clear-tag-filter-btn"
+          @click="activeTagFilter = null"
+        >
+          查看全部标签
+        </button>
         <button
           v-if="dismissedCount > 0"
           type="button"
@@ -252,6 +269,19 @@
               最新发布
             </button>
           </div>
+          <div class="sort-pill-group recency-pill-group" role="group" aria-label="发布时间范围">
+            <button
+              v-for="opt in RECENCY_OPTIONS"
+              :key="opt.days"
+              type="button"
+              class="sort-pill"
+              :class="{ active: recencyDays === opt.days }"
+              :aria-pressed="recencyDays === opt.days"
+              @click="recencyDays = opt.days"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
           <label class="hide-in-feed-toggle">
             <input v-model="hideInFeed" type="checkbox" />
             <span>仅看组内未收录</span>
@@ -272,7 +302,7 @@
       <section v-if="!filteredItems.length" class="empty-state discovery-empty">
         <AppIcon name="search" :size="26" />
         <h2>当前筛选条件下暂无匹配论文</h2>
-        <p>共获取到 {{ items.length }} 篇推荐文献，可清空搜索词或取消“仅看组内未收录”。</p>
+        <p>共获取到 {{ items.length }} 篇推荐文献，可清空搜索词、放宽时间范围或取消标签/未收录筛选。</p>
         <button type="button" class="button small secondary" @click="resetResultFilters">重置列表筛选</button>
       </section>
 
@@ -309,12 +339,30 @@
         </p>
 
         <div v-if="paper.matched_directions?.length || paper.matched_keywords?.length" class="match-reason-row">
-          <span v-for="dir in paper.matched_directions" :key="`d-${dir}`" class="reason-chip direction">
+          <button
+            v-for="dir in paper.matched_directions"
+            :key="`d-${dir}`"
+            type="button"
+            class="reason-chip direction interactive"
+            :class="{ active: isTagFilterActive({ kind: 'direction', value: dir }) }"
+            :aria-pressed="isTagFilterActive({ kind: 'direction', value: dir })"
+            :title="`按「${dir}」筛选推荐结果`"
+            @click="toggleTagFilter({ key: `d-label-${dir}`, kind: 'direction', value: dir, label: dir })"
+          >
             {{ dir }}
-          </span>
-          <span v-for="kw in paper.matched_keywords" :key="`k-${kw}`" class="reason-chip keyword">
+          </button>
+          <button
+            v-for="kw in paper.matched_keywords"
+            :key="`k-${kw}`"
+            type="button"
+            class="reason-chip keyword interactive"
+            :class="{ active: isTagFilterActive({ kind: 'keyword', value: kw }) }"
+            :aria-pressed="isTagFilterActive({ kind: 'keyword', value: kw })"
+            :title="`按关键词「${kw}」筛选推荐结果`"
+            @click="toggleTagFilter({ key: `k-${kw}`, kind: 'keyword', value: kw, label: `#${kw}` })"
+          >
             #{{ kw }}
-          </span>
+          </button>
         </div>
 
         <p
@@ -380,7 +428,16 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { arxivApi } from '../api/client'
 import { notify } from '../composables/feedback'
 import { renderLatex } from '../utils/latex'
-import { ARXIV_COMMON_CATEGORIES, ARXIV_DIRECTION_PRESETS, DEFAULT_ARXIV_INTERESTS, buildArxivBibtex, buildArxivBibtexCollection } from '../utils/arxivDiscoveryPresets'
+import {
+  ARXIV_COMMON_CATEGORIES,
+  ARXIV_DIRECTION_PRESETS,
+  DEFAULT_ARXIV_INTERESTS,
+  buildArxivBibtex,
+  buildArxivBibtexCollection,
+  matchesDiscoveryTagFilter,
+  isWithinRecencyWindow,
+} from '../utils/arxivDiscoveryPresets'
+import { DEMO_FROZEN_TIME_MS } from '../utils/schedule'
 import AppIcon from './AppIcon.vue'
 import LoadingState from './LoadingState.vue'
 
@@ -434,9 +491,17 @@ const showConfig = ref(false)
 const keywordInput = ref('')
 const excludeInput = ref('')
 const expandedAbstracts = ref({})
+const RECENCY_OPTIONS = [
+  { days: 0, label: '全部时间' },
+  { days: 7, label: '近 7 天' },
+  { days: 30, label: '近 30 天' },
+]
+
 const resultSearch = ref('')
 const sortBy = ref('score')
+const recencyDays = ref(0)
 const hideInFeed = ref(false)
+const activeTagFilter = ref(null)
 const copiedBibtexId = ref('')
 let copiedBibtexTimer = null
 
@@ -475,15 +540,45 @@ function handleResetDefaultDirections() {
   configError.value = ''
 }
 
+function isTagFilterActive(tag) {
+  if (!activeTagFilter.value || !tag) return false
+  return activeTagFilter.value.kind === tag.kind
+    && String(activeTagFilter.value.value || '').toLowerCase() === String(tag.value || '').toLowerCase()
+}
+
+function toggleTagFilter(tag) {
+  if (!tag || !tag.kind || !tag.value) return
+  if (isTagFilterActive(tag)) {
+    activeTagFilter.value = null
+  } else {
+    activeTagFilter.value = { key: tag.key, kind: tag.kind, value: tag.value, label: tag.label }
+  }
+}
+
 function resetResultFilters() {
   resultSearch.value = ''
+  recencyDays.value = 0
   hideInFeed.value = false
+  activeTagFilter.value = null
 }
+
+const recencyReferenceMs = computed(() => {
+  if (source.value === 'demo') return DEMO_FROZEN_TIME_MS
+  const parsed = fetchedAt.value ? Date.parse(fetchedAt.value) : Number.NaN
+  return Number.isFinite(parsed) ? parsed : Date.now()
+})
 
 const filteredItems = computed(() => {
   const q = resultSearch.value.trim().toLowerCase()
+  const refMs = recencyReferenceMs.value
   const list = items.value.filter((paper) => {
     if (hideInFeed.value && paper.already_in_feed) return false
+    if (recencyDays.value > 0 && !isWithinRecencyWindow(paper.published_date, recencyDays.value, refMs)) {
+      return false
+    }
+    if (activeTagFilter.value && !matchesDiscoveryTagFilter(paper, activeTagFilter.value)) {
+      return false
+    }
     if (!q) return true
     const haystack = [
       paper.title,
@@ -566,15 +661,23 @@ const activeSummaryTags = computed(() => {
   const presetMap = new Map(presets.value.map((p) => [p.id, p]))
   for (const dirId of preferences.value.directions || []) {
     const p = presetMap.get(dirId)
-    if (p) tags.push({ key: `d-${dirId}`, label: p.label, kind: 'direction' })
+    if (p) tags.push({ key: `d-${dirId}`, label: p.label, value: p.label, kind: 'direction' })
   }
   for (const cat of (preferences.value.categories || []).slice(0, 5)) {
-    tags.push({ key: `c-${cat}`, label: cat, kind: 'category' })
+    tags.push({ key: `c-${cat}`, label: cat, value: cat, kind: 'category' })
   }
   for (const kw of (preferences.value.keywords || []).slice(0, 5)) {
-    tags.push({ key: `k-${kw}`, label: `#${kw}`, kind: 'keyword' })
+    tags.push({ key: `k-${kw}`, label: `#${kw}`, value: kw, kind: 'keyword' })
   }
   return tags
+})
+
+const activeSummaryTagsWithCounts = computed(() => {
+  const list = items.value
+  return activeSummaryTags.value.map((tag) => ({
+    ...tag,
+    count: list.reduce((acc, paper) => acc + (matchesDiscoveryTagFilter(paper, tag) ? 1 : 0), 0),
+  }))
 })
 
 const sourceLabel = computed(() => {
@@ -711,6 +814,7 @@ async function handleSaveInterests() {
       syncDraftFromPreferences(res.preferences)
     }
     showConfig.value = false
+    activeTagFilter.value = null
     notify('研究方向偏好已保存，正在为你生成最新 arXiv 推荐')
     await loadDiscovery(false)
   } catch (err) {
@@ -869,6 +973,52 @@ onBeforeUnmount(() => {
 
 .interest-pill.keyword {
   color: var(--muted);
+}
+
+.interest-pill.interactive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.interest-pill.interactive:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  transform: translateY(-1px);
+}
+
+.interest-pill.interactive.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.interest-pill.interactive.empty:not(.active) {
+  opacity: 0.62;
+}
+
+.pill-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.clear-tag-filter-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 6px;
+  text-decoration: underline;
+}
+
+.clear-tag-filter-btn:hover {
+  opacity: 0.85;
 }
 
 .reset-dismissed-btn {
@@ -1231,6 +1381,22 @@ onBeforeUnmount(() => {
   font-size: 11.5px;
   padding: 2px 8px;
   border-radius: 6px;
+}
+
+.reason-chip.interactive {
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.reason-chip.interactive:hover {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+}
+
+.reason-chip.interactive.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
 .reason-chip.direction {

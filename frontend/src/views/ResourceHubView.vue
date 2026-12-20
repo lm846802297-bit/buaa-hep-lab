@@ -913,7 +913,7 @@ const handleAddCategory = async () => {
 }
 
 const handleDeleteCategory = async (name) => {
-  if (await confirmAction(`确定删除自定义分类「${name}」？已添加的相关资料将保留。`, { title: '删除分类', confirmLabel: '删除', danger: true })) {
+  if (await confirmAction(`确定删除自定义分类「${name}」？该分类下的已有资料将保留并归入默认分类「教材」。`, { title: '删除分类', confirmLabel: '删除', danger: true })) {
     try {
       await resourceApi.deleteCategory(name)
       if (selectedCategory.value === name) {

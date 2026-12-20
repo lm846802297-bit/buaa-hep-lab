@@ -60,13 +60,18 @@ app.post('/categories', adminOnlyMiddleware, async (c) => {
 app.delete('/categories/:name', adminOnlyMiddleware, async (c) => {
   const decodedName = safeDecodeURIComponent(c.req.param('name'));
   if (decodedName === null || !decodedName.trim()) return c.json({ detail: '无效的分类名称' }, 400);
-  const name = decodedName;
+  const name = decodedName.trim();
   const cat = await c.env.DB.prepare('SELECT * FROM resource_categories WHERE name = ?').bind(name).first<any>();
   if (!cat) return c.json({ detail: '分类不存在' }, 404);
   if (cat.is_default) return c.json({ detail: '系统内置分类不允许删除' }, 400);
 
-  await c.env.DB.prepare('DELETE FROM resource_categories WHERE name = ?').bind(name).run();
-  return c.json({ message: '分类已删除' });
+  await ensureResourceUpdatedAtColumn(c.env.DB);
+  const batchRes = await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE resource_books SET category = '教材', updated_at = datetime('now') WHERE category = ?").bind(name),
+    c.env.DB.prepare('DELETE FROM resource_categories WHERE name = ?').bind(name),
+  ]);
+  const reassignedCount = Number((batchRes?.[0] as any)?.meta?.changes || 0);
+  return c.json({ message: '分类已删除', reassigned_count: reassignedCount, fallback_category: '教材' });
 });
 
 app.get('/books', async (c) => {

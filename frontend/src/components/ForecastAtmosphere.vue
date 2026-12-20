@@ -2,11 +2,6 @@
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { currentThemeStyle, currentBgType, currentBgDim, isBgVideoPaused } from '../composables/themeRuntime'
-import {
-  getOrLoadRawOrbitVideoUrl,
-  getImmediateRawOrbitVideoUrl,
-  preloadRawOrbitVideo
-} from '../utils/rawOrbitBackground'
 
 const route = useRoute()
 const containerRef = ref(null)
@@ -15,7 +10,7 @@ const localVideoRef = ref(null)
 const isLogin = computed(() => route.path === '/login')
 const localMedia = ref(null)
 const frozenBackgroundFrame = ref(null)
-const rawOrbitUrl = ref(getImmediateRawOrbitVideoUrl())
+const rawOrbitUrl = ref('')
 const isOrbitPlaying = ref(false)
 
 const basePrefix = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'
@@ -25,10 +20,6 @@ const orbitFallbackPosterSrc = `${formattedBase}assets/forecast/earth-orbit-post
 // 1. Galaxy WebGL Engine（按需懒加载 GLSL 着色器与 OGL，默认静态云端/深空轨道背景零首屏开销）
 let galaxyController = null
 let galaxyInitToken = 0
-
-watch(() => route.path, (newPath) => {
-  galaxyController?.setRoutePath?.(newPath)
-}, { immediate: true })
 
 async function initGalaxy() {
   destroyGalaxy()
@@ -58,89 +49,34 @@ function destroyGalaxy() {
 }
 
 // ==========================================
-// 2. Vanta Fog Engine (Three.js / Vanta)
+// 2. Vanta Fog Engine（按需懒加载 Three.js / Vanta 雾效引擎）
 // ==========================================
-let vantaEffect = null
+let vantaController = null
+let vantaInitToken = 0
 
 async function initVantaFog() {
-  const THREE = await import('three')
-  const { default: FOG } = await import('vanta/dist/vanta.fog.min')
-  if (!containerRef.value || currentBgType.value !== 'vanta-fog') return
   destroyVantaFog()
-
-  const customThree = {
-    ...THREE,
-    WebGLRenderer: class extends THREE.WebGLRenderer {
-      constructor(params = {}) {
-        super({ ...params, preserveDrawingBuffer: true })
-        try {
-          this.setClearColor(0x081f28, 1.0)
-        } catch (e) {}
-      }
-    }
+  const token = ++vantaInitToken
+  const { createVantaFogBackground } = await import('../utils/vantaFogEngine')
+  if (token !== vantaInitToken || !containerRef.value || currentBgType.value !== 'vanta-fog') return
+  const controller = await createVantaFogBackground(containerRef.value, {
+    isLogin: route.path === '/login',
+    isStillActive: () => token === vantaInitToken && Boolean(containerRef.value) && currentBgType.value === 'vanta-fog',
+  })
+  if (!controller) return
+  if (token !== vantaInitToken || currentBgType.value !== 'vanta-fog') {
+    controller.destroy()
+    return
   }
-
-  if (typeof window !== 'undefined') {
-    window.THREE = customThree
-  }
-
-  const markVantaRendered = () => {
-    if (containerRef.value) {
-      const cvs = containerRef.value.querySelector('canvas')
-      if (cvs && !cvs.classList.contains('is-rendered')) {
-        cvs.classList.add('is-rendered')
-      }
-    }
-  }
-
-  const fogFn = typeof FOG === 'function' ? FOG : (FOG?.default?.default || FOG?.default || window.VANTA?.FOG)
-  if (fogFn && containerRef.value) {
-    try {
-      vantaEffect = fogFn({
-        el: containerRef.value,
-        THREE: customThree,
-        mouseControls: true,
-        touchControls: true,
-        gyroControls: false,
-        minHeight: 200.0,
-        minWidth: 200.0,
-        scale: 2.0,
-        scaleMobile: 4.0,
-        backgroundAlpha: 1.0,
-        backgroundColor: 0x081f28,
-        highlightColor: 0xc5e6df, // 团组标志性浅青高光 (#c5e6df)
-        midtoneColor: 0x164e63,   // 宇宙星云深青 (#164e63)
-        lowlightColor: 0x071e27,  // 团组深邃暗青底色 (#071e27)
-        baseColor: 0x05161c,      // 极夜黑蓝底色 (#05161c)
-        blurFactor: 0.55,
-        speed: route.path === '/login' ? 2.0 : 0.4,
-        zoom: 1.0,
-        forceAnimate: true,
-        onUpdate: markVantaRendered
-      })
-      // 立即触发首帧渲染并点亮，彻底消除首屏暗色空档
-      if (vantaEffect?.renderer && vantaEffect?.scene && vantaEffect?.camera) {
-        try {
-          vantaEffect.renderer.render(vantaEffect.scene, vantaEffect.camera)
-        } catch (e) {}
-      }
-      markVantaRendered()
-    } catch (err) {
-      console.warn('Vanta Fog initialization failed:', err)
-    }
-  }
+  vantaController = controller
 }
 
 function destroyVantaFog() {
-  if (vantaEffect && typeof vantaEffect.destroy === 'function') {
-    try {
-      vantaEffect.destroy()
-    } catch (e) {
-      console.warn('Vanta Fog destroy warning:', e)
-    }
-    vantaEffect = null
-  }
-  if (containerRef.value) {
+  vantaInitToken += 1
+  if (vantaController) {
+    vantaController.destroy()
+    vantaController = null
+  } else if (containerRef.value && currentBgType.value !== 'galaxy') {
     containerRef.value.innerHTML = ''
   }
 }
@@ -157,8 +93,7 @@ function freezeDynamicBackground() {
   if (type === 'galaxy') {
     galaxyController?.pause?.()
   } else if (type === 'vanta-fog') {
-    if (typeof vantaEffect?.setOptions === 'function') vantaEffect.setOptions({ speed: 0 })
-    else vantaEffect?.pause?.()
+    vantaController?.pause?.()
   }
 }
 
@@ -168,11 +103,7 @@ function resumeDynamicBackground() {
   if (type === 'galaxy') {
     galaxyController?.resume?.()
   } else if (type === 'vanta-fog') {
-    if (typeof vantaEffect?.setOptions === 'function') {
-      vantaEffect.setOptions({ speed: route.path === '/login' ? 2.0 : 0.4 })
-    } else {
-      vantaEffect?.play?.()
-    }
+    vantaController?.resume?.(route.path === '/login')
   }
 }
 
@@ -297,15 +228,25 @@ function resetUserActivity() {
 
 const USER_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll']
 
+let orbitLoadToken = 0
+
 async function loadRawOrbit() {
+  const token = ++orbitLoadToken
   try {
+    const { getImmediateRawOrbitVideoUrl, getOrLoadRawOrbitVideoUrl } = await import('../utils/rawOrbitBackground')
+    if (token !== orbitLoadToken || currentBgType.value !== 'earth-orbit') return
+    const immediate = getImmediateRawOrbitVideoUrl()
+    if (immediate && rawOrbitUrl.value !== immediate) {
+      rawOrbitUrl.value = immediate
+    }
     const url = await getOrLoadRawOrbitVideoUrl()
+    if (token !== orbitLoadToken || currentBgType.value !== 'earth-orbit') return
     if (url && rawOrbitUrl.value !== url) {
       rawOrbitUrl.value = url
     }
   } catch (e) {
     console.warn('Failed to load raw orbit video:', e)
-    if (!rawOrbitUrl.value) {
+    if (token === orbitLoadToken && !rawOrbitUrl.value) {
       rawOrbitUrl.value = '/api/video/earth-orbit'
     }
   }
@@ -327,6 +268,7 @@ function startAtmosphere(bgType) {
     }
     loadRawOrbit()
   } else {
+    orbitLoadToken += 1
     if (defaultVideoRef.value) {
       defaultVideoRef.value.pause()
     }
@@ -358,6 +300,7 @@ function startAtmosphere(bgType) {
 }
 
 function stopAtmosphere() {
+  orbitLoadToken += 1
   destroyGalaxy()
   destroyVantaFog()
   if (defaultVideoRef.value) {
@@ -394,15 +337,11 @@ watch(isBgVideoPaused, (paused) => {
 
 watch(() => route.path, (newPath) => {
   if (currentBgType.value === 'vanta-fog') {
-    if (vantaEffect && typeof vantaEffect.setOptions === 'function') {
-      vantaEffect.setOptions({
-        speed: newPath === '/login' ? 2.0 : 0.4
-      })
-    }
+    vantaController?.setRoutePath?.(newPath)
   } else if (currentBgType.value === 'galaxy') {
-    updateSpeedTargets(newPath)
+    galaxyController?.setRoutePath?.(newPath)
   }
-})
+}, { immediate: true })
 
 function onMediaLoaded() {
   if (typeof window !== 'undefined') {
