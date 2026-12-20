@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import PersonalAgenda from '../components/PersonalAgenda.vue'
@@ -17,7 +17,7 @@ import { LiquidGlass } from '../libs/liquidglass'
 import { useWeekDrag } from '../composables/useWeekDrag'
 import { currentBgType, currentColorScheme, currentGlassStyle } from '../composables/useThemeStyle'
 import HomeWidgetRenderer from '../components/widgets/HomeWidgetRenderer.vue'
-import HomeWidgetAddDrawer from '../components/HomeWidgetAddDrawer.vue'
+const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/HomeWidgetAddDrawer.vue'))
 import { useHomeGridEngine } from '../composables/useHomeGridEngine'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { isDemoMode } from '../mock/isDemo'
@@ -1573,6 +1573,7 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
 
     <!-- 添加小组件抽屉 -->
     <HomeWidgetAddDrawer
+      v-if="showAddDrawer"
       :open="showAddDrawer"
       :initial-widget-id="drawerInitialWidgetId"
       :initial-size="drawerInitialSize"
