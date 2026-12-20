@@ -2,7 +2,7 @@
 import { paperLabel, paperSource, paperRead, paperReadLabel, getPresentationArxivList, extractAllArxivIds } from '../utils/papers'
 import { renderLatex, hasLatex } from '../utils/latex'
 import { refreshArxivUnread } from '../utils/arxivUnread'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { gsap } from 'gsap'
 import { Flip } from 'gsap/Flip'
@@ -10,15 +10,15 @@ import { Draggable } from 'gsap/Draggable'
 import { seminarApi, arxivApi, talkApi, authApi, mailboxApi, scheduleImportApi } from '../api/client'
 import { buildSeminarNoticeBody, parseExternalEmails, formatSeminarDateTime, formatNoticeBodyToHtml } from '../utils/smtpNotice'
 import ScheduleOverview from '../components/ScheduleOverview.vue'
-import ConferenceList from '../components/ConferenceList.vue'
+const ConferenceList = defineAsyncComponent(() => import('../components/ConferenceList.vue'))
 import TalkManager from '../components/TalkManager.vue'
 import FileField from '../components/FileField.vue'
 import WaveInput from '../components/WaveInput.vue'
 import AttachmentLink from '../components/AttachmentLink.vue'
 import BaseDialog from '../components/BaseDialog.vue'
-import ScheduleImportDialog from '../components/ScheduleImportDialog.vue'
-import SmartPasteImportModal from '../components/SmartPasteImportModal.vue'
-import PendingImportsModal from '../components/PendingImportsModal.vue'
+const ScheduleImportDialog = defineAsyncComponent(() => import('../components/ScheduleImportDialog.vue'))
+const SmartPasteImportModal = defineAsyncComponent(() => import('../components/SmartPasteImportModal.vue'))
+const PendingImportsModal = defineAsyncComponent(() => import('../components/PendingImportsModal.vue'))
 import SeminarReminders from '../components/SeminarReminders.vue'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingState from '../components/LoadingState.vue'
@@ -1352,8 +1352,9 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       </template>
     </BaseDialog>
 
-    <ScheduleImportDialog :open="showImport" :members="members" @close="showImport = false" @saved="scheduleChanged(); notify('排期已导入')" />
+    <ScheduleImportDialog v-if="showImport" :open="showImport" :members="members" @close="showImport = false" @saved="scheduleChanged(); notify('排期已导入')" />
     <SmartPasteImportModal
+      v-if="showSmartPasteModal"
       :open="showSmartPasteModal"
       :current-user="currentUser"
       @close="showSmartPasteModal = false"
@@ -1361,6 +1362,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       @saved-to-pending="handleSmartPastePending"
     />
     <PendingImportsModal
+      v-if="showPendingImportsModal"
       :open="showPendingImportsModal"
       :current-user="currentUser"
       @close="showPendingImportsModal = false"
