@@ -396,7 +396,7 @@ function getTypeName(type) {
           <span class="muted">
             组内成员提交的无 AI 初始草稿将汇聚于此，管理员或任意配置了 AI 的组员可一键协助 AI 深度解析并审核入库。
           </span>
-          <button class="button small ghost" :disabled="loading" @click="fetchList">
+          <button type="button" class="button small ghost" :disabled="loading" @click="fetchList">
             <AppIcon name="refresh" :size="14" />刷新列表
           </button>
         </div>

@@ -42,7 +42,7 @@ onBeforeUnmount(() => { alive = false; clearInterval(timer); document.removeEven
 </script>
 <template>
   <section class="personal-agenda" aria-label="我的汇报安排">
-    <p v-if="error" class="error-banner" role="status">{{ error }} <button class="button small secondary" @click="load">重试</button></p>
+    <p v-if="error" class="error-banner" role="status">{{ error }} <button type="button" class="button small secondary" @click="load">重试</button></p>
     <p v-else-if="!data" class="agenda-summary" role="status">正在读取个人汇报安排…</p>
     <p v-else-if="!scheduledRoles.length" class="glass-card agenda-card agenda-summary liquid-glass-card" role="status">我的汇报：暂无主讲或 arXiv 分享安排</p>
     <div v-else class="agenda-grid" :class="{ 'single-role': scheduledRoles.length === 1 }">

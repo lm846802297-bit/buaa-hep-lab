@@ -370,7 +370,7 @@ app.delete('/:id', async (c) => {
 app.post('/scrape-url', async (c) => {
   let body: any = {};
   try {
-    body = await c.req.json();
+    body = await c.req.json().catch(() => ({}));
   } catch {
     return c.json({ detail: '请求体格式错误' }, 400);
   }

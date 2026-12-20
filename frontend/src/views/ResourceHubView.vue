@@ -18,7 +18,7 @@
     <!-- 分类与检索栏 -->
     <section class="category-bar">
       <div class="category-buttons">
-        <button 
+        <button type="button" 
           :class="{ active: selectedCategory === '全部' }" 
           @click="selectedCategory = '全部'; loadBooks()"
         >
@@ -29,13 +29,13 @@
           :key="cat.name" 
           class="category-tag-wrapper"
         >
-          <button 
+          <button type="button" 
             :class="{ active: selectedCategory === cat.name }" 
             @click="selectedCategory = cat.name; loadBooks()"
           >
             {{ cat.name }}
           </button>
-          <button 
+          <button type="button" 
             v-if="currentUser?.role === 'admin' && !cat.is_default" 
             class="category-del-btn" 
             title="删除分类" 
@@ -46,7 +46,7 @@
         </div>
 
         <!-- 管理员添加分类按钮 -->
-        <button 
+        <button type="button" 
           v-if="currentUser?.role === 'admin'" 
           class="category-add-trigger" 
           title="新增分类" 
@@ -1839,5 +1839,34 @@ button.resource-jump-link {
 .mighty-moose-btn:active .mighty-moose-icon {
   background-color: var(--accent);
   color: var(--accent-ink);
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .resource-toolbar,
+  .resource-actions,
+  .modal-backdrop,
+  button {
+    display: none !important;
+  }
 }
 </style>

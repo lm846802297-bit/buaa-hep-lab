@@ -604,8 +604,8 @@ defineExpose({ open, select })
         <textarea v-model="mailText" :disabled="!!mailFile" rows="10" placeholder="报告题目：…&#10;报告时间：2026年9月8日 14:30&#10;报告人：…&#10;地点：…" />
       </label>
       <div class="form-actions">
-        <button class="button ghost" :disabled="busy" @click="parsed = true">手动填写</button>
-        <button class="button primary" :disabled="busy || (!mailText.trim() && !mailFile)" @click="parse">
+        <button type="button" class="button ghost" :disabled="busy" @click="parsed = true">手动填写</button>
+        <button type="button" class="button primary" :disabled="busy || (!mailText.trim() && !mailFile)" @click="parse">
           {{ busy ? '正在解析…' : '解析邮件' }}
         </button>
       </div>
@@ -1064,8 +1064,8 @@ defineExpose({ open, select })
         </div>
       </div>
       <div v-if="canEdit || canDelete" class="form-actions">
-        <button v-if="canEdit" class="button secondary" @click="edit">编辑{{ selected.event_type === 'conference' ? '会议' : '报告' }}</button>
-        <button v-if="canDelete" class="button danger" @click="remove">删除{{ selected.event_type === 'conference' ? '会议' : '报告' }}</button>
+        <button type="button" v-if="canEdit" class="button secondary" @click="edit">编辑{{ selected.event_type === 'conference' ? '会议' : '报告' }}</button>
+        <button type="button" v-if="canDelete" class="button danger" @click="remove">删除{{ selected.event_type === 'conference' ? '会议' : '报告' }}</button>
       </div>
     </template>
   </BaseDialog>

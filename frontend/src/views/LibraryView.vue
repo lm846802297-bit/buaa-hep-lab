@@ -127,8 +127,8 @@ watch(() => route.query.q, (newQ) => {
         <span>检索</span>
       </button>
     </form>
-    <SlidingSegmented class="segmented"><button :class="{ active: source === 'all' }" @click="source = 'all'">全部文献</button><button :class="{ active: source === 'recommendation' }" @click="source = 'recommendation'">来自推荐</button><button :class="{ active: source === 'direct' }" @click="source = 'direct'">定向收录</button><button :class="{ active: source === 'seminar' }" @click="source = 'seminar'">来自组会</button></SlidingSegmented>
-    <LoadingState v-if="loading" message="正在检索文献库" /><div v-else-if="error" class="error-banner">{{ error }}<button class="button secondary" @click="load">重试</button></div>
+    <SlidingSegmented class="segmented"><button type="button" :class="{ active: source === 'all' }" @click="source = 'all'">全部文献</button><button type="button" :class="{ active: source === 'recommendation' }" @click="source = 'recommendation'">来自推荐</button><button type="button" :class="{ active: source === 'direct' }" @click="source = 'direct'">定向收录</button><button type="button" :class="{ active: source === 'seminar' }" @click="source = 'seminar'">来自组会</button></SlidingSegmented>
+    <LoadingState v-if="loading" message="正在检索文献库" /><div v-else-if="error" class="error-banner">{{ error }}<button type="button" class="button secondary" @click="load">重试</button></div>
     <template v-else><p class="muted">共 {{ papers.length }} 篇 · 同一 arXiv 文献自动合并版本</p><div v-if="!papers.length" class="library-empty">没有匹配的文献。试试其他关键词，或在推荐和组会中添加文献。</div>
     <article
       v-for="paper in papers"
@@ -216,7 +216,7 @@ watch(() => route.query.q, (newQ) => {
         >
           查看组会
         </button>
-        <button v-if="paper.metadata_status === 'pending'" class="button small ghost" :disabled="refreshing !== null" @click="refresh(paper)">{{ refreshing === paper.id ? '正在抓取…' : '补全文献信息' }}</button>
+        <button type="button" v-if="paper.metadata_status === 'pending'" class="button small ghost" :disabled="refreshing !== null" @click="refresh(paper)">{{ refreshing === paper.id ? '正在抓取…' : '补全文献信息' }}</button>
         <SmartEmuDelete v-if="currentUser?.role === 'admin'" size="small" :disabled="deleting === paper.id" title="从文献库删除" text="删除" @click="deletePaper(paper)" />
       </div>
     </article></template>
@@ -386,5 +386,34 @@ watch(() => route.query.q, (newQ) => {
   font-size: 12px;
   color: var(--muted);
   font-style: normal;
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .library-toolbar,
+  .filter-controls,
+  .modal-backdrop,
+  button {
+    display: none !important;
+  }
 }
 </style>

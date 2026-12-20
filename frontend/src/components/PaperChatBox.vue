@@ -205,7 +205,7 @@ function formatTime(isoStr) {
               <div class="chat-author-line">
                 <span class="chat-author-name">{{ c.user?.real_name || c.user?.name || '组员' }}</span>
                 <time class="chat-time">{{ formatTime(c.created_at) }}</time>
-                <button 
+                <button type="button" 
                   v-if="currentUser?.role === 'admin'" 
                   class="chat-del-btn" 
                   title="删除此留言" 
@@ -222,7 +222,7 @@ function formatTime(isoStr) {
           <template v-else>
             <div class="chat-bubble-content is-me">
               <div class="chat-author-line is-me">
-                <button 
+                <button type="button" 
                   class="chat-del-btn" 
                   title="删除我的留言" 
                   @click.stop="handleDeleteComment(c)"

@@ -387,7 +387,7 @@ function doExportCalendar() {
       :disable-auto-reset="disableAutoReset"
       @select-seminar="$emit('select-seminar', $event)" 
     />
-    <button class="button ghost history-toggle" @click="history = !history">{{ history ? '收起全部排期' : `查看${selectedSemester === 'all' ? '全部' : '本学期'} ${ordered.length} 场组会` }}<AppIcon :name="history ? 'close' : 'right'" /></button>
+    <button type="button" class="button ghost history-toggle" @click="history = !history">{{ history ? '收起全部排期' : `查看${selectedSemester === 'all' ? '全部' : '本学期'} ${ordered.length} 场组会` }}<AppIcon :name="history ? 'close' : 'right'" /></button>
     <div v-if="history" class="history-list">
       <div v-if="canManage" class="history-admin-tip">
         <AppIcon name="drag" :size="14" />
@@ -431,11 +431,11 @@ function doExportCalendar() {
       </div>
       <div class="week-nav">
         <div class="week-nav-arrows">
-          <button class="button small secondary" aria-label="上一周" @click="weekDrag.slidePrev()"><AppIcon name="left" />上周</button>
-          <button class="button small ghost" @click="goToThisWeek">本周</button>
-          <button class="button small secondary" aria-label="下一周" @click="weekDrag.slideNext()">下周<AppIcon name="right" /></button>
+          <button type="button" class="button small secondary" aria-label="上一周" @click="weekDrag.slidePrev()"><AppIcon name="left" />上周</button>
+          <button type="button" class="button small ghost" @click="goToThisWeek">本周</button>
+          <button type="button" class="button small secondary" aria-label="下一周" @click="weekDrag.slideNext()">下周<AppIcon name="right" /></button>
         </div>
-        <button class="button small ghost export-week-btn" title="导出本周日程到 macOS 系统日历 / iOS / Outlook" @click="openExportDialog">
+        <button type="button" class="button small ghost export-week-btn" title="导出本周日程到 macOS 系统日历 / iOS / Outlook" @click="openExportDialog">
           <AppIcon name="calendar" :size="14" />
           <span>导出到日历</span>
         </button>

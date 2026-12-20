@@ -92,9 +92,9 @@
         </div>
       </div>
     </SpotlightCard>
-    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ visibleFeed.length }} 篇</span></section>
+    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ visibleFeed.length }} 篇</span></section>
     <LoadingState v-if="loading" message="正在更新文献流" />
-    <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button class="button button-quiet" @click="loadFeed">重试</button></section>
+    <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button type="button" class="button button-quiet" @click="loadFeed">重试</button></section>
     <section v-else-if="!visibleFeed.length" class="empty-state"><AppIcon name="file-text" :size="28" /><h2>这里还没有文献</h2><p>从上方录入一篇值得组内讨论的论文。</p></section>
     <section v-else class="paper-list">
       <article v-for="paper in visibleFeed" :key="paper.id" :id="'paper-' + paper.id" class="paper-row" :class="{ featured: paper.is_pinned, 'seminar-today': paper.is_seminar_today, 'is-target-highlighted': highlightedPaperId === paper.id }">
@@ -305,13 +305,13 @@
               v-html="renderLatex(isChineseView(paper) ? getPaperTranslation(paper).abstract : paper.abstract)"
             ></p>
           </Transition>
-          <button class="text-action" @click="toggleAbstract(paper.id)">{{ expandedAbstracts[paper.id] ? '收起摘要' : '展开摘要' }}</button>
+          <button type="button" class="text-action" @click="toggleAbstract(paper.id)">{{ expandedAbstracts[paper.id] ? '收起摘要' : '展开摘要' }}</button>
         </div>
         <div class="paper-side-rail">
           <div class="paper-actions">
             <FavoriteButton kind="paper" :target="paper.arxiv_id" />
             <PopularPumaLikeButton :liked="paper.is_liked_by_me" :count="paper.like_count || 0" @toggle="handleToggleLike(paper)" />
-            <button v-if="scope === 'sent' && currentUser?.id === (paper.recommender?.id || paper.recommended_by_id)" class="button small secondary visibility-edit" @click="editVisibility(paper)">编辑推荐</button>
+            <button type="button" v-if="scope === 'sent' && currentUser?.id === (paper.recommender?.id || paper.recommended_by_id)" class="button small secondary visibility-edit" @click="editVisibility(paper)">编辑推荐</button>
             <MightyWarthogBookmark :checked="paper.is_read_by_me" @toggle="handleToggleRead(paper)" />
             <SmartEmuDelete v-if="canDelete(paper)" size="small" title="删除推荐" text="删除" @click="handleDelete(paper)" />
           </div>
@@ -2542,5 +2542,34 @@ function handleRecommendBodyClick(paper, event) {
 
 .zotero-tags-input:focus {
   border-color: var(--accent);
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .arxiv-toolbar,
+  .paper-actions,
+  .modal-backdrop,
+  button {
+    display: none !important;
+  }
 }
 </style>
