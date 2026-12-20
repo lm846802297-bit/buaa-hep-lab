@@ -6,7 +6,7 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { directionTranslationsEn, resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
-import { citationText, singlePublicationBibtex } from '../utils/publications'
+import { citationText, publicationBibtex, publicationRis, singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
@@ -255,6 +255,37 @@ async function copyPaperBibtex(paper) {
   } catch {
     copiedId.value = ''
   }
+}
+
+function downloadTopicFile(content, filename, mimeType) {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !content) return
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+function downloadTopicBibtex() {
+  if (!topicAllPapers.value.length || !topicCategoryId.value) return
+  downloadTopicFile(
+    publicationBibtex(topicAllPapers.value),
+    `buaa-hep-${topicCategoryId.value}-papers.bib`,
+    'text/plain;charset=utf-8',
+  )
+}
+
+function downloadTopicRis() {
+  if (!topicAllPapers.value.length || !topicCategoryId.value) return
+  downloadTopicFile(
+    publicationRis(topicAllPapers.value),
+    `buaa-hep-${topicCategoryId.value}-papers.ris`,
+    'application/x-research-info-systems;charset=utf-8',
+  )
 }
 function onTopicKeydown(event) {
   if (event.key === 'Escape' && isTopicNavOpen.value) {
@@ -601,11 +632,29 @@ onBeforeUnmount(() => {
         <h2 id="topic-papers">{{ sectionHeading('topic-papers') }}</h2>
         <div class="topic-papers-head">
           <p class="section-intro">{{ sectionCopy.papersIntro }}</p>
-          <router-link v-if="topic" class="topic-archive-link" :to="`/publications?category=${topicCategoryId}`">
-            {{ isEn
-              ? `Browse all ${topicAllPapers.length} papers in Archive →`
-              : `查看本方向全部 ${topicAllPapers.length} 篇论文 →` }}
-          </router-link>
+          <div v-if="topic" class="topic-papers-actions">
+            <button
+              type="button"
+              class="topic-export-btn"
+              :disabled="!topicAllPapers.length"
+              @click="downloadTopicBibtex"
+            >
+              {{ t('topicPage.exportTopicBibtex') }} <span aria-hidden="true">↓</span>
+            </button>
+            <button
+              type="button"
+              class="topic-export-btn"
+              :disabled="!topicAllPapers.length"
+              @click="downloadTopicRis"
+            >
+              {{ t('topicPage.exportTopicRis') }} <span aria-hidden="true">↓</span>
+            </button>
+            <router-link class="topic-archive-link" :to="`/publications?category=${topicCategoryId}`">
+              {{ isEn
+                ? `Browse all ${topicAllPapers.length} papers in Archive →`
+                : `查看本方向全部 ${topicAllPapers.length} 篇论文 →` }}
+            </router-link>
+          </div>
         </div>
         <div class="topic-publications">
           <ul>
@@ -934,9 +983,29 @@ onBeforeUnmount(() => {
   .breadcrumb, .topic-local-nav, .topic-nav-toggle, .topic-toc-drawer, .copy-topic-link-btn, .topic-pager, .paper-actions button, .page-footer { display:none !important; }
   .topic-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .topic-layout { display:block !important; }
+  .topic-papers-actions, .citation-copy-btn, .bibtex-copy-btn { display:none !important; }
   section, article, aside { break-inside:avoid; background:#fff !important; border-color:#ccc !important; }
 }
-.topic-papers-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px 18px; }
+.topic-papers-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 18px; }
+.topic-papers-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.topic-export-btn {
+  padding:5px 11px;
+  border:1px solid var(--line, rgba(41, 65, 93, 0.24));
+  border-radius:999px;
+  background:var(--surface, #ffffff);
+  color:var(--soft, #344354);
+  font-size:12.5px;
+  font-weight:500;
+  cursor:pointer;
+  transition:border-color .16s ease, color .16s ease, background-color .16s ease;
+}
+.topic-export-btn:hover:not(:disabled) {
+  border-color:var(--accent, #254e7a);
+  color:var(--accent, #254e7a);
+  background:var(--raised, rgba(37, 78, 122, 0.08));
+}
+.topic-export-btn:disabled { opacity:.5; cursor:not-allowed; }
+.topic-export-btn:focus-visible { outline:2px solid var(--accent, #254e7a); outline-offset:2px; }
 .topic-archive-link { color:var(--accent); font-size:13px; font-weight:500; text-decoration:none; white-space:nowrap; }
 .topic-archive-link:hover { text-decoration:underline; }
 

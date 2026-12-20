@@ -95,7 +95,7 @@ onBeforeUnmount(() => { openGeneration++; animation?.kill(); closeDialog(dialog.
       <section ref="frame" class="dialog-frame" :style="frameStyle">
         <header class="dialog-heading">
           <h2 :id="titleId" v-html="titleHtml"></h2>
-          <button class="icon-button" aria-label="关闭" :disabled="busy" @click="close">
+          <button type="button" class="icon-button" aria-label="关闭" :disabled="busy" @click="close">
             <AppIcon name="close" />
           </button>
         </header>
@@ -111,5 +111,16 @@ onBeforeUnmount(() => { openGeneration++; animation?.kill(); closeDialog(dialog.
 dialog:not([open]),
 .app-dialog:not([open]) {
   display: none !important;
+}
+
+.app-dialog .icon-button:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media print {
+  .app-dialog {
+    display: none !important;
+  }
 }
 </style>

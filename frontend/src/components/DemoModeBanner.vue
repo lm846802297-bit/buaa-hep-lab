@@ -51,15 +51,16 @@ function handleToggleRole() {
 <template>
   <div v-if="isDemo && !isExcludedRoute" class="demo-banner-container">
     <!-- 折叠状态小胶囊 -->
-    <div
+    <button
       v-if="isCollapsed"
+      type="button"
       class="demo-pill-collapsed"
       @click="isCollapsed = false"
       title="展开 LabOrbit 在线演示面板"
     >
       <span class="pulse-dot"></span>
       <span class="font-semibold text-xs tracking-wide text-indigo-200">✨ Live Demo</span>
-    </div>
+    </button>
 
     <!-- 展开状态控制条 -->
     <div v-else class="demo-panel">
@@ -69,6 +70,7 @@ function handleToggleRole() {
           <span class="font-bold text-xs tracking-wider text-indigo-300 uppercase">LabOrbit Live Demo</span>
         </div>
         <button
+          type="button"
           class="collapse-btn"
           @click="isCollapsed = true"
           title="最小化演示浮窗"
@@ -89,6 +91,7 @@ function handleToggleRole() {
 
         <div class="actions-group">
           <button
+            type="button"
             class="action-btn action-tour"
             @click="handleStartTutorial"
             title="启动全站新手引导体验流程"
@@ -100,6 +103,7 @@ function handleToggleRole() {
           </button>
 
           <button
+            type="button"
             class="action-btn action-switch"
             @click="handleToggleRole"
             title="切换管理员/普通成员视角体验不同功能与向导"
@@ -114,6 +118,7 @@ function handleToggleRole() {
           </button>
 
           <button
+            type="button"
             class="action-btn action-reset"
             @click="handleReset"
             title="清空本地修改，恢复干净的出厂科研数据"
@@ -317,6 +322,27 @@ function handleToggleRole() {
   }
   .demo-panel {
     width: 260px;
+  }
+}
+
+.demo-banner-container button:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-banner-container,
+  .demo-pill-collapsed,
+  .action-btn,
+  .pulse-dot {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .demo-banner-container {
+    display: none !important;
   }
 }
 </style>
