@@ -472,7 +472,7 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
         </div>
       </section>
 
-      <section class="topic-section topic-publications" aria-labelledby="topic-papers">
+      <section class="topic-section topic-papers-section" aria-labelledby="topic-papers">
         <p class="eyebrow">11 / SELECTED PAPERS</p>
         <h2 id="topic-papers">{{ topicSectionTitles['topic-papers'] || '相关代表论文' }}</h2>
         <div class="topic-papers-head">
@@ -483,24 +483,26 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
               : `查看本方向全部 ${topicAllPapers.length} 篇论文 →` }}
           </router-link>
         </div>
-        <ul>
-          <li v-for="paper in relatedPapers" :key="paper.id">
-            <div>
-              <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} ↗</a>
-              <p>{{ paper.authors.join(', ') }}</p>
-              <p v-if="isEn ? paper.summaryEn : paper.summary" class="topic-paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
-              <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.status === 'published' ? (paper.journal || sectionCopy.publishedLabel) : sectionCopy.preprintLabel }}</small>
-            </div>
-            <div class="topic-paper-links">
-              <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
-              <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
-              <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
-              <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
-                {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
-              </button>
-            </div>
-          </li>
-        </ul>
+        <div class="topic-publications">
+          <ul>
+            <li v-for="paper in relatedPapers" :key="paper.id">
+              <div>
+                <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} ↗</a>
+                <p>{{ paper.authors.join(', ') }}</p>
+                <p v-if="isEn ? paper.summaryEn : paper.summary" class="topic-paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
+                <small>arXiv:{{ paper.id }} · {{ paper.year }} · {{ paper.status === 'published' ? (paper.journal || sectionCopy.publishedLabel) : sectionCopy.preprintLabel }}</small>
+              </div>
+              <div class="topic-paper-links">
+                <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+                <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+                <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
+                <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
+                  {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
         <details v-if="additionalTopicPapers.length" class="topic-more-papers">
           <summary>
             {{ isEn
@@ -764,8 +766,22 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
   color: var(--accent);
 }
 .topic-more-list {
-  margin-top: 12px;
-  padding-top: 10px;
+  list-style: none;
+  padding: 10px 0 0;
+  margin: 12px 0 0;
   border-top: 1px solid var(--line);
 }
+.topic-more-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.topic-more-list li:last-child { border-bottom: none; }
+.topic-more-list li > div { min-width: 0; }
+.topic-more-list li a { color: var(--accent); line-height: 1.7; overflow-wrap: anywhere; }
+.topic-more-list li small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+.topic-more-list li .doi-link { flex-shrink: 0; font-size: 13px; }
 </style>
