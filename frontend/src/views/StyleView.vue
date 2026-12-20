@@ -290,7 +290,8 @@ const {
   currentFontInfo,
   fontConfig,
   isFontLoading,
-  clearCustomFont
+  clearCustomFont,
+  initCustomFont
 } = useCustomFont()
 
 const currentFontMode = ref(getFontMode())
@@ -419,6 +420,7 @@ function onResetHomeLayout() {
 }
 
 onMounted(() => {
+  initCustomFont()
   loadLocalBgInfo()
   loadLocalFontInfo()
 })

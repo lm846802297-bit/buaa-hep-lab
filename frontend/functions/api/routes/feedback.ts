@@ -7,6 +7,37 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
 
+async function attachRepliesToIssues(db: D1Database, issues: any[]) {
+  if (!issues || issues.length === 0) return [];
+  const issueIds = issues
+    .map((item) => parsePositiveIntId(item?.id))
+    .filter((id): id is number => id !== null);
+  const repliesByFeedbackId = new Map<number, any[]>();
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < issueIds.length; i += CHUNK_SIZE) {
+    const chunk = issueIds.slice(i, i + CHUNK_SIZE);
+    const placeholders = chunk.map(() => '?').join(',');
+    const { results: replyRows } = await db.prepare(
+      `SELECT r.*, a.name as admin_name FROM feedback_replies r
+       JOIN users a ON a.id = r.admin_id
+       WHERE r.feedback_id IN (${placeholders}) ORDER BY r.id ASC`
+    ).bind(...chunk).all();
+    for (const row of (replyRows || []) as any[]) {
+      const fid = Number(row.feedback_id);
+      const bucket = repliesByFeedbackId.get(fid);
+      if (bucket) {
+        bucket.push(row);
+      } else {
+        repliesByFeedbackId.set(fid, [row]);
+      }
+    }
+  }
+  return issues.map((issue) => ({
+    ...issue,
+    replies: repliesByFeedbackId.get(Number(issue.id)) || []
+  }));
+}
+
 app.post('', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => ({}));
@@ -42,17 +73,7 @@ app.get('', adminOnlyMiddleware, async (c) => {
      ORDER BY f.resolved ASC, f.id DESC`
   ).all();
 
-  const list = [];
-  for (const f of (issues || [])) {
-    const { results: replies } = await c.env.DB.prepare(
-      `SELECT r.*, a.name as admin_name FROM feedback_replies r
-       JOIN users a ON a.id = r.admin_id
-       WHERE r.feedback_id = ? ORDER BY r.id ASC`
-    ).bind(f.id).all();
-    list.push({ ...f, replies: replies || [] });
-  }
-
-  return c.json(list);
+  return c.json(await attachRepliesToIssues(c.env.DB, issues || []));
 });
 
 app.get('/mine', async (c) => {
@@ -61,17 +82,7 @@ app.get('/mine', async (c) => {
     'SELECT * FROM issue_feedback WHERE user_id = ? ORDER BY id DESC'
   ).bind(user.id).all();
 
-  const list = [];
-  for (const f of (issues || [])) {
-    const { results: replies } = await c.env.DB.prepare(
-      `SELECT r.*, a.name as admin_name FROM feedback_replies r
-       JOIN users a ON a.id = r.admin_id
-       WHERE r.feedback_id = ? ORDER BY r.id ASC`
-    ).bind(f.id).all();
-    list.push({ ...f, replies: replies || [] });
-  }
-
-  return c.json(list);
+  return c.json(await attachRepliesToIssues(c.env.DB, issues || []));
 });
 
 app.get('/unread', async (c) => {
@@ -135,6 +146,9 @@ app.patch('/:id', adminOnlyMiddleware, async (c) => {
   if (!id) return c.json({ detail: '无效的反馈 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const resolved = body.resolved ? 1 : 0;
+
+  const existing = await c.env.DB.prepare('SELECT id FROM issue_feedback WHERE id = ?').bind(id).first();
+  if (!existing) return c.json({ detail: '未找到对应的反馈记录' }, 404);
 
   await c.env.DB.prepare('UPDATE issue_feedback SET resolved = ? WHERE id = ?').bind(resolved, id).run();
   return c.json({ message: '状态已更新', resolved: Boolean(resolved) });

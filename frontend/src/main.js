@@ -3,11 +3,14 @@ import App from './App.vue'
 import router from './router'
 import './index.css'
 
-import { applyThemeToDOM, currentColorScheme, currentBgType } from './composables/useThemeStyle'
-import { initCustomFont } from './composables/useCustomFont'
+import { applyThemeToDOM, currentColorScheme, currentBgType } from './composables/themeRuntime'
 
 applyThemeToDOM(currentColorScheme.value, currentBgType.value)
-initCustomFont()
+try {
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('labhub_custom_font_active') === 'true') {
+    import('./composables/useCustomFont').then(({ initCustomFont }) => initCustomFont())
+  }
+} catch {}
 
 const app = createApp(App)
 app.use(router)
