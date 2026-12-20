@@ -8,7 +8,7 @@ describe('publicSearch academic corpus and ranking', () => {
     const corpus = buildPublicSearchCorpus('zh')
     const publicFacultyCount = publicPeople.filter(p => p.visibility === 'public').length
     const portalPageCount = corpus.filter(item => item.group === 'page').length
-    expect(portalPageCount).toBe(2)
+    expect(portalPageCount).toBe(3)
     const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + portalPageCount
     expect(corpus).toHaveLength(expectedTotal)
   })

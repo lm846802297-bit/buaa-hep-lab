@@ -276,7 +276,7 @@ watch(locale, updateTitle)
       </div>
     </section>
 
-    <section class="hep-calc-section" :aria-label="t('toolsPage.calcHeading')">
+    <section id="hep-calculator" class="hep-calc-section" :aria-label="t('toolsPage.calcHeading')">
       <div class="section-head">
         <div>
           <p class="eyebrow">{{ t('toolsPage.calcEyebrow') }}</p>
@@ -751,7 +751,7 @@ watch(locale, updateTitle)
 
 .calc-tabs button {
   padding: 8px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
   border-radius: 999px;
   background: transparent;
   color: var(--text);
@@ -776,9 +776,9 @@ watch(locale, updateTitle)
 .calc-card,
 .arxiv-card {
   padding: 18px 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 96%, var(--text) 4%);
+  background: var(--surface);
 }
 
 .calc-card h3,
@@ -798,7 +798,7 @@ watch(locale, updateTitle)
 .calc-input-row select,
 .arxiv-input {
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
   border-radius: 8px;
   background: var(--bg);
   color: var(--text);
@@ -809,13 +809,13 @@ watch(locale, updateTitle)
 .calc-input-row input {
   flex: 1;
   min-width: 0;
-  font-family: var(--mono);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 .arxiv-input {
   width: 100%;
   margin-bottom: 14px;
-  font-family: var(--mono);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 .calc-presets {
@@ -833,7 +833,7 @@ watch(locale, updateTitle)
 
 .preset-pill {
   padding: 3px 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -858,7 +858,7 @@ watch(locale, updateTitle)
   align-items: baseline;
   gap: 12px;
   padding: 5px 0;
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--line, rgba(41, 65, 93, 0.24));
   font-size: 13px;
 }
 
@@ -868,7 +868,7 @@ watch(locale, updateTitle)
 
 .calc-results dd {
   margin: 0;
-  font-family: var(--mono);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-weight: 600;
   color: var(--text);
 }
@@ -883,10 +883,10 @@ watch(locale, updateTitle)
 .arxiv-bib {
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
   border-radius: 8px;
   background: var(--bg);
-  font-family: var(--mono);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 12.5px;
   overflow-x: auto;
 }
@@ -894,13 +894,13 @@ watch(locale, updateTitle)
 .calc-error {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #b84a39;
+  color: var(--danger, #c45141);
 }
 
 .calc-note {
   margin: 12px 0 0;
   font-size: 12.5px;
-  font-family: var(--mono);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   color: var(--muted);
 }
 

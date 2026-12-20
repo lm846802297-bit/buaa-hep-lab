@@ -38,14 +38,14 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       group: 'publication',
       title: paper.title,
       subtitle: `${paper.authors.join(', ')} · arXiv:${paper.id}`,
-      snippet: paper.journal || (isEn ? 'Preprint' : paper.summary),
+      snippet: isEn ? (paper.summaryEn || paper.journal || 'Preprint') : (paper.summary || paper.journal || '预印本'),
       to: `/publications?q=${encodeURIComponent(paper.id)}`,
       externalUrl: paper.source_url,
       external: false,
       badge: paper.year,
       keywords: [
         paper.id, paper.title, paper.citation_title, paper.year,
-        paper.journal, paper.doi, paper.summary, paper.tag,
+        paper.journal, paper.doi, paper.summary, paper.summaryEn, paper.inspire_url, paper.tag,
         ...(paper.authors || []), ...(paper.tags || []), ...(paper.categories || []),
       ].filter(Boolean).join(' '),
     })
@@ -64,6 +64,7 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       badge: isEn ? (en.groupRole || person.groupRole) : person.groupRole,
       keywords: [
         person.name, person.english, person.institution, person.title, person.field, person.intro,
+        person.orcid, person.inspire_url,
         ...(person.topics || []),
         en.institution, en.title, en.field, en.intro, ...(en.topics || []),
       ].filter(Boolean).join(' '),
@@ -107,13 +108,26 @@ export function buildPublicSearchCorpus(locale = 'zh') {
 
   items.push(
     {
+      id: 'page:hep-calculator',
+      group: 'page',
+      title: isEn ? 'HEP Natural Units, LLP cτ & arXiv BibTeX Calculator' : '高能物理自然单位、LLP 衰变长度与 arXiv BibTeX 计算器',
+      subtitle: '/tools#hep-calculator',
+      snippet: isEn
+        ? 'Offline CODATA/PDG converter for energy/length/temperature, decay width Γ → τ & cτ, cross-sections, and arXiv BibTeX stubs.'
+        : '内置 CODATA/PDG 常数的离线换算器：能标/波长/温度、衰变宽度 Γ → 寿命 τ 与 cτ、散射截面与 arXiv BibTeX 速查。',
+      to: '/tools#hep-calculator',
+      external: false,
+      badge: 'CALC',
+      keywords: 'calculator unit converter natural units gev mev tev ev fm pb fb barn llp ctau decay width lifetime bibtex arxiv 换算 计算器 自然单位 衰变 寿命 截面',
+    },
+    {
       id: 'page:tools',
       group: 'page',
       title: isEn ? 'HEP Toolkits & Reproducibility Checklist' : '高能物理工具与可复现研究清单',
       subtitle: '/tools',
       snippet: isEn
-        ? 'Curated HEP databases, simulation frameworks, and an 8-item reproducibility checklist.'
-        : '高能物理常用数据库、计算框架与 8 项科研计算可复现检查清单。',
+        ? 'Curated HEP databases, simulation frameworks, offline calculator, and an 8-item reproducibility checklist.'
+        : '高能物理常用数据库、计算框架、离线物理计算器与 8 项科研计算可复现检查清单。',
       to: '/tools',
       external: false,
       badge: 'TOOLS',
