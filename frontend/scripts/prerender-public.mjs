@@ -60,7 +60,18 @@ async function renderPublicRoute(template, manifest, Component, props, meta, css
   const app = createSSRApp(Component, props || {})
   app.component('router-link', {
     props: ['to'],
-    setup: (linkProps, { slots }) => () => h('a', { href: `${base.replace(/\/$/, '')}${linkProps.to}` }, slots.default?.()),
+    setup: (linkProps, { slots }) => () => {
+      let target = ''
+      if (typeof linkProps.to === 'string') {
+        target = linkProps.to
+      } else if (linkProps.to && typeof linkProps.to === 'object') {
+        const path = linkProps.to.path || '/'
+        const params = linkProps.to.query ? new URLSearchParams(linkProps.to.query).toString() : ''
+        const hash = linkProps.to.hash || ''
+        target = `${path}${params ? `?${params}` : ''}${hash}`
+      }
+      return h('a', { href: `${base.replace(/\/$/, '')}${target}` }, slots.default?.())
+    },
   })
   const pageContent = await renderToString(app)
   // The runtime App shell is not rendered here. Unlike the other static
@@ -206,6 +217,8 @@ try {
           'Two-Body Decay Kinematics & Elastic/Inelastic Dark Matter Nuclear Recoil Calculator (Xe/Ar/Ge/Si)',
           'First-Order Phase Transition Gravitational Wave Peak Frequency Estimator (Caprini et al.)',
           'Collider Event Yield & Asimov Significance Calculator (Cowan-Cranmer-Gross-Vitells)',
+          'CEvNS Nuclear Recoil & Light Vector Z-prime Mediator Calculator (Helm Form Factor)',
+          'Axion & Ultralight Dark Matter Coherence and Sikivie Haloscope Power Calculator',
           'arXiv Identifier Parser & BibTeX Stub Generator',
         ],
       },

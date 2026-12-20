@@ -35,11 +35,7 @@ const topic = computed(() => {
 const relatedPapers = computed(() => rawTopic.value
   ? rawTopic.value.references.map(id => publications.find(paper => paper.id === id)).filter(Boolean)
   : [])
-const topicCategoryId = computed(() => {
-  const id = rawTopic.value?.id
-  if (!id) return ''
-  return id === 'precision' ? 'quantum' : id
-})
+const topicCategoryId = computed(() => rawTopic.value?.id || '')
 const topicAllPapers = computed(() => {
   const cat = topicCategoryId.value
   if (!cat) return []
@@ -451,10 +447,10 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
               : '进入对应方向的六阶段科研项目导航（含任务清单、离线验证与研究档案导出），或在物理工具箱中实时绘制曲线并导出 Python 复现脚本。' }}</p>
           </div>
           <div class="practice-actions">
-            <router-link :to="{ path: '/guide', query: { track: topicBenchmark.guideTrackId } }" class="button primary">
+            <router-link :to="`/guide?track=${topicBenchmark.guideTrackId}`" class="button primary">
               {{ isEn ? 'Launch Matching Project Track →' : '启动对应科研实战路线 →' }}
             </router-link>
-            <router-link :to="{ path: '/tools', query: { tab: topicBenchmark.toolsTab } }" class="button secondary">
+            <router-link :to="`/tools?tab=${topicBenchmark.toolsTab}#hep-calculator`" class="button secondary">
               {{ isEn ? 'Open Calculator & Live Plot ↗' : '打开对应计算器与曲线 ↗' }}
             </router-link>
           </div>
