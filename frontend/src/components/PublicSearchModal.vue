@@ -1,17 +1,12 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { routerKey } from 'vue-router'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { searchPublicCorpus } from '../utils/publicSearch'
 import { trapDialogTabKey } from '../utils/focusTrap'
 
 const { locale, t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
-let router = null
-try {
-  router = useRouter()
-} catch {
-  router = null
-}
+const router = inject(routerKey, null)
 
 const query = ref('')
 const activeIndex = ref(0)
@@ -59,12 +54,6 @@ function selectResult(item) {
 }
 
 function onGlobalKeydown(event) {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault()
-    if (searchModalOpen.value) closePublicSearch()
-    else openPublicSearch()
-    return
-  }
   if (!searchModalOpen.value) return
   if (event.key === 'Tab') {
     trapDialogTabKey(event, dialogEl.value)
