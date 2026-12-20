@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { isDemoMode, switchDemoRole } from '../mock/isDemo'
-import { useTutorial } from '../composables/useTutorial'
+import { useTutorialState } from '../composables/tutorialState'
 import { confirmAction } from '../composables/feedback'
 
 const route = useRoute()
@@ -11,7 +11,7 @@ const isExcludedRoute = computed(() => ['/setup', '/login', '/quick-share'].incl
 const isCollapsed = ref(false)
 const currentUser = ref(null)
 
-const { openTutorial, showTutorial } = useTutorial()
+const { openTutorial, showTutorial } = useTutorialState()
 
 function refreshCurrentUser() {
   try {

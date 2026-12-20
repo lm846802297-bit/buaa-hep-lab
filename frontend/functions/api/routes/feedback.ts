@@ -24,16 +24,22 @@ async function attachRepliesToIssues(db: D1Database, issues: any[]) {
     ).bind(...chunk).all();
     for (const row of (replyRows || []) as any[]) {
       const fid = Number(row.feedback_id);
+      const formattedReply = {
+        ...row,
+        author: row.author || row.admin_name || '管理员',
+      };
       const bucket = repliesByFeedbackId.get(fid);
       if (bucket) {
-        bucket.push(row);
+        bucket.push(formattedReply);
       } else {
-        repliesByFeedbackId.set(fid, [row]);
+        repliesByFeedbackId.set(fid, [formattedReply]);
       }
     }
   }
   return issues.map((issue) => ({
     ...issue,
+    author: issue.author || issue.user_name || '',
+    resolved: Boolean(issue.resolved),
     replies: repliesByFeedbackId.get(Number(issue.id)) || []
   }));
 }
@@ -61,8 +67,8 @@ app.post('', async (c) => {
      VALUES (?, ?, ?, ?, 0, datetime('now'))`
   ).bind(user.id, title, content, page).run();
 
-  const created = await c.env.DB.prepare('SELECT * FROM issue_feedback WHERE id = ?').bind(res.meta.last_row_id).first();
-  return c.json(created);
+  const created = await c.env.DB.prepare('SELECT * FROM issue_feedback WHERE id = ?').bind(res.meta.last_row_id).first<any>();
+  return c.json(created ? { ...created, author: user.real_name || user.name || '', resolved: Boolean(created.resolved), replies: [] } : null);
 });
 
 app.get('', adminOnlyMiddleware, async (c) => {
@@ -79,7 +85,10 @@ app.get('', adminOnlyMiddleware, async (c) => {
 app.get('/mine', async (c) => {
   const user = c.get('user');
   const { results: issues } = await c.env.DB.prepare(
-    'SELECT * FROM issue_feedback WHERE user_id = ? ORDER BY id DESC'
+    `SELECT f.*, u.name as user_name, u.email as user_email
+     FROM issue_feedback f
+     JOIN users u ON u.id = f.user_id
+     WHERE f.user_id = ? ORDER BY f.id DESC`
   ).bind(user.id).all();
 
   return c.json(await attachRepliesToIssues(c.env.DB, issues || []));
@@ -104,23 +113,39 @@ app.post('/:id/replies', adminOnlyMiddleware, async (c) => {
   if (body.content !== undefined && body.content !== null && typeof body.content !== 'string') {
     return c.json({ detail: '回复内容必须为字符串' }, 400);
   }
+  if (body.resolved !== undefined && typeof body.resolved !== 'boolean') {
+    return c.json({ detail: 'resolved 字段必须为布尔值' }, 400);
+  }
   const content = (body.content || '').trim();
 
   if (!content) return c.json({ detail: '回复内容不能为空' }, 400);
   const parent = await c.env.DB.prepare('SELECT id FROM issue_feedback WHERE id = ?').bind(feedbackId).first();
   if (!parent) return c.json({ detail: '未找到对应的反馈记录' }, 404);
 
-  const res = await c.env.DB.prepare(
+  const insertReplyStmt = c.env.DB.prepare(
     `INSERT INTO feedback_replies (feedback_id, admin_id, content, created_at)
      VALUES (?, ?, ?, datetime('now'))`
-  ).bind(feedbackId, admin.id, content).run();
+  ).bind(feedbackId, admin.id, content);
+
+  let lastRowId: number | undefined;
+  if (typeof body.resolved === 'boolean') {
+    const [insertRes] = await c.env.DB.batch([
+      insertReplyStmt,
+      c.env.DB.prepare('UPDATE issue_feedback SET resolved = ? WHERE id = ?')
+        .bind(body.resolved ? 1 : 0, feedbackId),
+    ]);
+    lastRowId = insertRes?.meta?.last_row_id;
+  } else {
+    const res = await insertReplyStmt.run();
+    lastRowId = res.meta.last_row_id;
+  }
 
   const created = await c.env.DB.prepare(
     `SELECT r.*, a.name as admin_name FROM feedback_replies r
      JOIN users a ON a.id = r.admin_id WHERE r.id = ?`
-  ).bind(res.meta.last_row_id).first();
+  ).bind(lastRowId).first<any>();
 
-  return c.json(created);
+  return c.json(created ? { ...created, author: created.admin_name || admin.name || '管理员' } : null);
 });
 
 app.put('/replies/:id/read', async (c) => {
@@ -145,6 +170,9 @@ app.patch('/:id', adminOnlyMiddleware, async (c) => {
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的反馈 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  if (typeof body.resolved !== 'boolean') {
+    return c.json({ detail: 'resolved 字段必须为布尔值' }, 400);
+  }
   const resolved = body.resolved ? 1 : 0;
 
   const existing = await c.env.DB.prepare('SELECT id FROM issue_feedback WHERE id = ?').bind(id).first();

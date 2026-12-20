@@ -10,12 +10,12 @@ import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
 const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/ZoteroCollectionTree.vue'))
 import { notify, confirmAction } from '../composables/feedback'
 import { useAdminMode, applyViewMode } from '../composables/useAdminMode'
-import { useTutorial } from '../composables/useTutorial'
+import { useTutorialState } from '../composables/tutorialState'
 
 const user = ref(null), loading = ref(true), error = ref(''), busy = ref(false), members = ref([]), permissionBusy = ref(false)
 
 const { currentMode: adminViewMode, isAdminMode, isUserMode, setAdminMode: saveAdminMode } = useAdminMode()
-const { openTutorial } = useTutorial()
+const { openTutorial } = useTutorialState()
 
 function handleLaunchTutorial() {
   const currentRole = user.value?.role || 'member'

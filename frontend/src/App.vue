@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, defineAsyncComponent } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
+import { useTutorialState } from './composables/tutorialState'
 const Navbar = defineAsyncComponent(() => import('./components/Navbar.vue'))
 const MobileHeader = defineAsyncComponent(() => import('./components/MobileHeader.vue'))
 const MobileNavBar = defineAsyncComponent(() => import('./components/MobileNavBar.vue'))
@@ -43,19 +44,7 @@ const isExcludedRoute = computed(() => isPublic.value || ['/setup', '/login', '/
 
 const isPinned = ref(localStorage.getItem('sidebar_pinned') === 'true')
 
-const tutorialStore = shallowRef(null)
-let tutorialModulePromise = null
-async function ensureTutorialStore() {
-  if (tutorialStore.value) return tutorialStore.value
-  if (!tutorialModulePromise) {
-    tutorialModulePromise = import('./composables/useTutorial').then(mod => {
-      tutorialStore.value = mod.useTutorial()
-      return tutorialStore.value
-    })
-  }
-  return tutorialModulePromise
-}
-const showTutorial = computed(() => Boolean(tutorialStore.value?.showTutorial?.value))
+const { showTutorial, openTutorial, closeTutorial } = useTutorialState()
 let checkedTutorialToken = null
 let tutorialCheckToken = null
 let tutorialCheckPromise = null
@@ -111,8 +100,7 @@ async function checkTutorialEligibility() {
         return
       }
 
-      const tutorial = await ensureTutorialStore()
-      tutorial.openTutorial({ role: user.role, mandatory: true })
+      openTutorial({ role: user.role, mandatory: true })
     } catch {}
   })()
 
@@ -131,9 +119,8 @@ async function checkTutorialEligibility() {
 watch(() => route.path, (to, from) => {
   isPinned.value = localStorage.getItem('sidebar_pinned') === 'true'
   if (isPublic.value || to === '/setup' || to === '/login' || to === '/quick-share') {
-    tutorialStore.value?.closeTutorial()
+    closeTutorial()
   } else {
-    void ensureTutorialStore()
     checkTutorialEligibility()
   }
 }, { immediate: true })

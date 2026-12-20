@@ -19,11 +19,11 @@ import {
 import { isAiGeneratingGlobally } from '../composables/useAiAssistantState'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { confirmAction } from '../composables/feedback'
-import { useTutorial } from '../composables/useTutorial'
+import { useTutorialState } from '../composables/tutorialState'
 
 const { siteConfig } = useSiteConfig()
 const publicHomeUrl = import.meta.env.BASE_URL
-const { showTutorial, currentSubStep } = useTutorial()
+const { showTutorial, currentSubStep } = useTutorialState()
 
 const props = defineProps({
   pinned: { type: Boolean, default: false }

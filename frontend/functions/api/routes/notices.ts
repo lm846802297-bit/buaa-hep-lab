@@ -628,8 +628,11 @@ app.delete('/:id', async (c) => {
     return c.json({ detail: '您无权删除此通知' }, 403);
   }
 
-  await c.env.DB.prepare('DELETE FROM notices WHERE id = ?').bind(id).run();
-  await c.env.DB.prepare('DELETE FROM notice_ratings WHERE notice_id = ?').bind(id).run().catch(() => {});
+  await ensureNoticeRatingsTable(c.env.DB);
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM notice_ratings WHERE notice_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM notices WHERE id = ?').bind(id),
+  ]);
   return c.json({ success: true, message: '通知已删除' });
 });
 

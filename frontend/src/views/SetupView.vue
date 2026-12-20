@@ -3,13 +3,13 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { systemApi } from '../api/client'
 import { useSiteConfig } from '../composables/useSiteConfig'
-import { useTutorial } from '../composables/useTutorial'
+import { useTutorialState } from '../composables/tutorialState'
 import AppIcon from '../components/AppIcon.vue'
 import { lab } from '../content/labProfile'
 
 const router = useRouter()
 const { siteConfig, updateLocalConfig } = useSiteConfig()
-const { closeTutorial } = useTutorial()
+const { closeTutorial } = useTutorialState()
 
 // 首次部署向导界面严禁显示新手教程
 closeTutorial()

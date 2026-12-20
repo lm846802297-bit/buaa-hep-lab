@@ -1,14 +1,14 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
-import { useTutorial } from '../composables/useTutorial'
+import { useTutorialState } from '../composables/tutorialState'
 import { trapDialogTabKey } from '../utils/focusTrap'
 
 const emit = defineEmits(['toggle-pin'])
 
 const router = inject(routerKey, null)
 
-const { openTutorial } = useTutorial()
+const { openTutorial } = useTutorialState()
 const isOpen = ref(false)
 const query = ref('')
 const activeIndex = ref(0)
