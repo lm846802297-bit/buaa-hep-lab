@@ -75,7 +75,7 @@ describe('P1/P2/P3 site audit upgrades', () => {
     expect(focused).toEqual(['last'])
   })
 
-  it('provides concise English summaries for all 29 verified publications and renders PDF links', () => {
+  it('provides concise English summaries for all 108 verified publications and renders PDF links', () => {
     const pubView = readFileSync(resolve(__dirname, '../views/PublicationsView.vue'), 'utf-8')
     const homeView = readFileSync(resolve(__dirname, '../views/PublicHomeView.vue'), 'utf-8')
     expect(publications.every(p => typeof p.summaryEn === 'string' && p.summaryEn.trim().length >= 30)).toBe(true)

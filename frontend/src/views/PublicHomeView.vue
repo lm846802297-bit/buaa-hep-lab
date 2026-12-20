@@ -4,7 +4,7 @@ import { useThemeStyle } from '../composables/useThemeStyle'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/PublicHomeHero.vue'
-import { lab, advisorProfile, collaborators, directions, publications, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/lab'
+import { lab, advisorProfile, collaborators, directions, publications, featuredPublications, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/lab'
 import {
   directionTranslationsEn,
   peopleTranslationsEn,
@@ -27,11 +27,11 @@ const query = ref('')
 const selectedYear = ref('all')
 const sortOrder = ref('newest')
 const copyMessage = ref('')
-const years = [...new Set(publications.map(p => p.year))].sort((a, b) => Number(b) - Number(a))
+const years = [...new Set(featuredPublications.map(p => p.year))].sort((a, b) => Number(b) - Number(a))
 const reviewNow = ref(new Date())
 const publicationReviews = computed(() => Object.fromEntries(publications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value, undefined, locale.value)])))
 const resourceReview = computed(() => publicationReviewStatus(publicResourceCheckedAt, reviewNow.value, undefined, locale.value))
-const visiblePapers = computed(() => filterPublications(publications, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
+const visiblePapers = computed(() => filterPublications(featuredPublications, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
 
 const localizedDirections = computed(() => directions.map(d => {
   if (!isEn.value) return d
@@ -207,18 +207,18 @@ function downloadBibtex() {
       <div class="section-top">
         <div><span class="eyebrow">03 / SELECTED PUBLICATIONS</span><h2 id="publications-title">{{ t('home.publicationsTitle') }}</h2></div>
         <div class="publications-header-actions">
-          <router-link to="/publications" class="button primary">{{ t('home.publicationsFullLink') }} <span aria-hidden="true">→</span></router-link>
+          <router-link to="/publications" class="button primary">{{ t('home.publicationsFullLink') }} ({{ publications.length }}) <span aria-hidden="true">→</span></router-link>
           <button class="button secondary" :disabled="!visiblePapers.length" @click="downloadBibtex">{{ t('home.exportBibtex') }} <span aria-hidden="true">↓</span></button>
           <a href="/rss.xml" class="button ghost" target="_blank" rel="noopener noreferrer">{{ t('home.rssFeed') }} <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <p class="section-description">{{ t('home.publicationsDesc') }}</p>
       <div class="publication-controls"><div class="segmented" :aria-label="t('publicationsPage.categoryAria')"><button v-for="item in localizedCategories" :key="item.id" :aria-pressed="filter === item.id" :class="{ selected: filter === item.id }" @click="filter = item.id">{{ item.label }}</button></div><label class="paper-search"><span class="sr-only">{{ t('home.searchSrLabel') }}</span><input v-model="query" type="search" :placeholder="t('home.searchPlaceholder')"/></label></div>
-      <div class="publication-options"><label>{{ t('home.yearLabel') }} <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')"><option value="all">{{ t('home.allYears') }}</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>{{ t('home.sortLabel') }} <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')"><option value="newest">{{ t('home.sortNewest') }}</option><option value="oldest">{{ t('home.sortOldest') }}</option></select></label><p role="status">{{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ publications.length }} {{ t('home.showingUnit') }}</p></div>
+      <div class="publication-options"><label>{{ t('home.yearLabel') }} <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')"><option value="all">{{ t('home.allYears') }}</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>{{ t('home.sortLabel') }} <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')"><option value="newest">{{ t('home.sortNewest') }}</option><option value="oldest">{{ t('home.sortOldest') }}</option></select></label><p role="status">{{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ featuredPublications.length }} {{ t('home.showingUnit') }} · <router-link to="/publications" class="archive-inline-link">{{ isEn ? `All ${publications.length} papers` : `全部 ${publications.length} 篇论文` }} →</router-link></p></div>
       <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
       <div class="paper-list">
         <article v-for="paper in visiblePapers" :key="paper.id" class="public-paper">
-          <div class="paper-year">{{ paper.year }}<small>hep-ph</small></div>
+          <div class="paper-year">{{ paper.year }}<small>{{ paper.primary_class || 'hep-ph' }}</small></div>
           <div class="paper-content"><div class="paper-heading"><span class="paper-tag">{{ paperTagLabel(paper) }}</span><span class="paper-status">{{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}</span></div>
             <h3><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a></h3>
             <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
@@ -252,7 +252,7 @@ function downloadBibtex() {
           <p>{{ localizedAdvisor.intro }}</p>
           <p class="partner-topics">{{ t('home.topicsPrefix') }}{{ localizedAdvisor.topics.join(isEn ? ', ' : '、') }}</p>
           <a :href="localizedAdvisor.source" target="_blank" rel="noopener noreferrer">{{ t('home.buaaHomepage') }} ↗</a>
-          <router-link to="/publications">{{ t('home.viewSelectedPapers') }} →</router-link>
+          <router-link to="/publications?author=xpwang">{{ t('home.viewSelectedPapers') }} →</router-link>
         </div>
         <div v-for="person in localizedCollaborators" :key="person.source" class="academic-partner" role="group" :aria-label="`${person.groupRole}：${person.name}`">
           <span>{{ person.groupRole }}</span>
@@ -262,6 +262,7 @@ function downloadBibtex() {
           <p class="partner-topics">{{ t('home.topicsPrefix') }}{{ person.topics.join(isEn ? ', ' : '、') }}</p>
           <p v-for="highlight in person.highlights" :key="highlight">{{ highlight }}</p>
           <a :href="person.source" target="_blank" rel="noopener noreferrer">{{ t('home.pkuHomepage') }} ↗</a>
+          <router-link to="/publications?author=jialiu">{{ t('home.viewSelectedPapers') }} →</router-link>
         </div>
         <div><span>{{ t('home.researchFieldLabel') }}</span><strong>{{ isEn ? t('brand.field') : lab.field }}</strong></div>
         <p>{{ t('home.moreMembersNote') }}</p>
@@ -984,6 +985,8 @@ h1.hero-title span { color:var(--accent); }
   .hero-visual-controls button { min-height: 28px; padding: 5px 7px; font-size: 9px; }
   .lab-public.hero-visual-terminal .collision-figure figcaption { bottom: 10px; }
 }
+.archive-inline-link { color: var(--accent); font-weight: 500; text-decoration: none; }
+.archive-inline-link:hover { text-decoration: underline; }
 .publications-header-actions {
   display: flex;
   flex-wrap: wrap;

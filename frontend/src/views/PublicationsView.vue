@@ -9,6 +9,7 @@ import { usePublicLocale } from '../composables/usePublicLocale'
 import {
   citationText,
   filterPublications,
+  matchesAuthorFilter,
   publicationBibtex,
   publicationRis,
   singlePublicationBibtex,
@@ -19,6 +20,7 @@ import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 const { isEn, locale, t } = usePublicLocale()
 
 const filter = ref('all')
+const authorFilter = ref('all')
 const statusFilter = ref('all')
 const query = ref('')
 const selectedYear = ref('all')
@@ -45,6 +47,26 @@ const categoryTabs = computed(() => [
   })),
 ])
 
+const authorCounts = {
+  all: publications.length,
+  xpwang: publications.filter(paper => matchesAuthorFilter(paper, 'xpwang')).length,
+  jialiu: publications.filter(paper => matchesAuthorFilter(paper, 'jialiu')).length,
+  both: publications.filter(paper => matchesAuthorFilter(paper, 'both')).length,
+}
+
+const authorTabs = computed(() => [
+  { id: 'all', label: `${t('publicationsPage.authorAll')} (${authorCounts.all})` },
+  { id: 'xpwang', label: `${t('publicationsPage.authorXpWang')} (${authorCounts.xpwang})` },
+  { id: 'jialiu', label: `${t('publicationsPage.authorJiaLiu')} (${authorCounts.jialiu})` },
+  { id: 'both', label: `${t('publicationsPage.authorCoauthored')} (${authorCounts.both})` },
+])
+
+const authorScopedPapers = computed(() => (
+  authorFilter.value === 'all'
+    ? publications
+    : publications.filter(paper => matchesAuthorFilter(paper, authorFilter.value))
+))
+
 const statusTabs = computed(() => [
   { id: 'all', label: t('home.allStatuses') },
   { id: 'published', label: t('home.statusPublished') },
@@ -57,6 +79,7 @@ const publicationReviews = computed(() => Object.fromEntries(
 
 const visiblePapers = computed(() => filterPublications(publications, {
   category: filter.value,
+  author: authorFilter.value,
   query: query.value,
   year: selectedYear.value,
   sort: sortOrder.value,
@@ -119,6 +142,7 @@ async function copyFilteredBibtex() {
 
 function resetFilters() {
   filter.value = 'all'
+  authorFilter.value = 'all'
   statusFilter.value = 'all'
   query.value = ''
   selectedYear.value = 'all'
@@ -137,6 +161,7 @@ function updateTitle() {
 }
 
 const validCategoryIds = new Set(['all', ...publicationCategories.map(item => item.id)])
+const validAuthorValues = new Set(['all', 'xpwang', 'jialiu', 'both'])
 const validYearValues = new Set(['all', ...years.map(y => String(y))])
 const validStatusValues = new Set(['all', 'published', 'preprint'])
 const validSortValues = new Set(['newest', 'oldest', 'title'])
@@ -145,6 +170,7 @@ function syncPublicationsUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
   const params = new URLSearchParams()
   if (filter.value !== 'all') params.set('category', filter.value)
+  if (authorFilter.value !== 'all') params.set('author', authorFilter.value)
   if (selectedYear.value !== 'all') params.set('year', String(selectedYear.value))
   if (statusFilter.value !== 'all') params.set('status', statusFilter.value)
   if (sortOrder.value !== 'newest') params.set('sort', sortOrder.value)
@@ -172,18 +198,20 @@ onMounted(() => {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search)
     const catParam = params.get('category')
+    const authorParam = params.get('author')
     const yearParam = params.get('year')
     const statusParam = params.get('status')
     const sortParam = params.get('sort')
     const qParam = params.get('q')
     if (catParam && validCategoryIds.has(catParam)) filter.value = catParam
+    if (authorParam && validAuthorValues.has(authorParam)) authorFilter.value = authorParam
     if (yearParam && validYearValues.has(yearParam)) selectedYear.value = yearParam
     if (statusParam && validStatusValues.has(statusParam)) statusFilter.value = statusParam
     if (sortParam && validSortValues.has(sortParam)) sortOrder.value = sortParam
     if (qParam) query.value = qParam
   }
 })
-watch([filter, selectedYear, statusFilter, sortOrder, query], syncPublicationsUrl)
+watch([filter, authorFilter, selectedYear, statusFilter, sortOrder, query], syncPublicationsUrl)
 watch(locale, updateTitle)
 </script>
 
@@ -261,7 +289,7 @@ watch(locale, updateTitle)
     </header>
 
     <PublicationStatsCharts
-      :publications="publications"
+      :publications="authorScopedPapers"
       :categories="publicationCategories"
       :selected-year="selectedYear"
       :selected-category="filter"
@@ -278,6 +306,19 @@ watch(locale, updateTitle)
           :aria-pressed="filter === item.id"
           :class="{ selected: filter === item.id }"
           @click="filter = item.id"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <div class="author-pills" role="group" :aria-label="t('publicationsPage.authorAria')">
+        <button
+          v-for="item in authorTabs"
+          :key="item.id"
+          type="button"
+          :aria-pressed="authorFilter === item.id"
+          :class="{ selected: authorFilter === item.id }"
+          @click="authorFilter = item.id"
         >
           {{ item.label }}
         </button>
@@ -335,13 +376,16 @@ watch(locale, updateTitle)
       <article v-for="paper in visiblePapers" :key="paper.id" class="public-paper">
         <div class="paper-year">
           {{ paper.year }}
-          <small>hep-ph</small>
+          <small>{{ paper.primary_class || 'hep-ph' }}</small>
         </div>
         <div class="paper-content">
           <div class="paper-heading">
             <span class="paper-tag">{{ categoryTagLabel(paper) }}</span>
             <span class="paper-status">
               {{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}
+            </span>
+            <span v-if="paper.featured" class="paper-featured-badge">
+              {{ t('publicationsPage.featuredBadge') }}
             </span>
           </div>
           <h2>
@@ -536,6 +580,40 @@ watch(locale, updateTitle)
   padding: 10px 14px;
   color: var(--text);
   font-size: 13px;
+}
+
+.author-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.author-pills button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  min-height: 36px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.author-pills button.selected {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 500;
+}
+
+.paper-featured-badge {
+  font-size: 11px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  padding: 2px 9px;
+  border-radius: 999px;
 }
 
 .status-pills {
