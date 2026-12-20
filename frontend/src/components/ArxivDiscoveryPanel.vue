@@ -257,6 +257,15 @@
             <span>仅看组内未收录</span>
           </label>
           <span class="discovery-result-count">显示 {{ filteredItems.length }} / {{ items.length }} 篇</span>
+          <button
+            v-if="filteredItems.length"
+            type="button"
+            class="button small secondary export-bib-btn"
+            title="导出当前筛选出的所有推荐论文为 .bib 文件"
+            @click="handleExportAllBibtex"
+          >
+            导出 .bib
+          </button>
         </div>
       </div>
 
@@ -344,6 +353,14 @@
             <button type="button" class="button small secondary" @click="handleCopyBibtex(paper)">
               {{ copiedBibtexId === paper.arxiv_id ? '已复制 BibTeX' : '复制 BibTeX' }}
             </button>
+            <button
+              type="button"
+              class="button small secondary"
+              :class="{ 'is-zotero-pushed': isZoteroPushed(paper) }"
+              @click="$emit('push-zotero', paper)"
+            >
+              {{ isZoteroPushed(paper) ? '已存 Zotero' : '存入 Zotero' }}
+            </button>
             <button type="button" class="button small secondary" @click="$emit('discuss-paper', paper)">
               AI 伴读
             </button>
@@ -363,11 +380,23 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { arxivApi } from '../api/client'
 import { notify } from '../composables/feedback'
 import { renderLatex } from '../utils/latex'
-import { ARXIV_COMMON_CATEGORIES, ARXIV_DIRECTION_PRESETS, DEFAULT_ARXIV_INTERESTS, buildArxivBibtex } from '../utils/arxivDiscoveryPresets'
+import { ARXIV_COMMON_CATEGORIES, ARXIV_DIRECTION_PRESETS, DEFAULT_ARXIV_INTERESTS, buildArxivBibtex, buildArxivBibtexCollection } from '../utils/arxivDiscoveryPresets'
 import AppIcon from './AppIcon.vue'
 import LoadingState from './LoadingState.vue'
 
-defineEmits(['share-paper', 'discuss-paper'])
+const props = defineProps({
+  pushedZoteroKeys: {
+    type: Object,
+    default: () => new Set(),
+  },
+})
+
+defineEmits(['share-paper', 'discuss-paper', 'push-zotero'])
+
+function isZoteroPushed(paper) {
+  if (!paper || !props.pushedZoteroKeys || typeof props.pushedZoteroKeys.has !== 'function') return false
+  return props.pushedZoteroKeys.has(String(paper.arxiv_id || paper.doi || paper.id || ''))
+}
 
 const presets = ref([...ARXIV_DIRECTION_PRESETS])
 const commonCategories = ref([...ARXIV_COMMON_CATEGORIES])
@@ -504,6 +533,27 @@ async function handleCopyBibtex(paper) {
     notify(`已复制 arXiv:${paper.arxiv_id} 的 BibTeX 引用`)
   } catch {
     notify('复制 BibTeX 失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+function handleExportAllBibtex() {
+  const list = filteredItems.value
+  if (!list.length) return
+  const content = buildArxivBibtexCollection(list)
+  if (!content) return
+  const dateTag = new Date().toISOString().slice(0, 10)
+  const blob = new Blob([content], { type: 'application/x-bibtex;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  try {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `arxiv-recommendations-${dateTag}.bib`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    notify(`已导出 ${list.length} 篇推荐论文的 BibTeX 文件`)
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 }
 
@@ -1344,5 +1394,14 @@ onBeforeUnmount(() => {
   font-size: 0.8rem;
   opacity: 0.72;
   white-space: nowrap;
+}
+
+.export-bib-btn {
+  white-space: nowrap;
+}
+
+.is-zotero-pushed {
+  border-color: var(--accent, #2563eb);
+  color: var(--accent, #2563eb);
 }
 </style>

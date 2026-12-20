@@ -19,6 +19,25 @@ function normalizeSpeaker(s: string): string {
 }
 
 const talksColumnsEnsuredDbs = new WeakSet<D1Database>();
+const ensuredTalkScheduleInterestsDbs = new WeakSet<D1Database>();
+
+async function ensureTalkScheduleInterestsTable(db: D1Database): Promise<void> {
+  if (ensuredTalkScheduleInterestsDbs.has(db)) return;
+  try {
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS schedule_interests (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        item_type VARCHAR(20) NOT NULL,
+        item_id INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, item_type, item_id)
+      )
+    `).run();
+    ensuredTalkScheduleInterestsDbs.add(db);
+  } catch {
+    // Ignore concurrent table creation
+  }
+}
 async function ensureTalksColumns(db: D1Database) {
   if (talksColumnsEnsuredDbs.has(db)) return;
   const cols = [
@@ -425,8 +444,11 @@ app.delete('/:id', async (c) => {
     return c.json({ detail: '仅创建人、管理员或具备组会管理权限的成员可以删除报告' }, 403);
   }
 
-  await c.env.DB.prepare('DELETE FROM observatory_talks WHERE id = ?').bind(id).run();
-  await c.env.DB.prepare("DELETE FROM schedule_interests WHERE item_type IN ('talk', 'conference') AND item_id = ?").bind(id).run().catch(() => {});
+  await ensureTalkScheduleInterestsTable(c.env.DB);
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM schedule_interests WHERE item_type IN ('talk', 'conference') AND item_id = ?").bind(id),
+    c.env.DB.prepare('DELETE FROM observatory_talks WHERE id = ?').bind(id),
+  ]);
   return c.json({ message: '报告已删除' });
 });
 

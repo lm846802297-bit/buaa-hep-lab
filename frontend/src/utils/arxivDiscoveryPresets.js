@@ -329,3 +329,10 @@ export function buildArxivBibtex(paper) {
     `}`,
   ].join('\n')
 }
+
+export function buildArxivBibtexCollection(papers) {
+  if (!Array.isArray(papers) || !papers.length) return ''
+  const entries = papers.filter((p) => p && (p.arxiv_id || p.title)).map((p) => buildArxivBibtex(p))
+  if (!entries.length) return ''
+  return `% Exported from LabOrbit Personalized arXiv Recommendations (${entries.length} entries)\n\n${entries.join('\n\n')}\n`
+}

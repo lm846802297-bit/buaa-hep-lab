@@ -93,7 +93,7 @@
       </div>
     </SpotlightCard>
     <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></section>
-    <ArxivDiscoveryPanel v-if="scope === 'discover'" @share-paper="handlePrefillFromDiscovery" @discuss-paper="handleDiscussPaper" />
+    <ArxivDiscoveryPanel v-if="scope === 'discover'" :pushed-zotero-keys="zoteroPushedKeys" @share-paper="handlePrefillFromDiscovery" @discuss-paper="handleDiscussPaper" @push-zotero="openZoteroPushModal" />
     <LoadingState v-else-if="loading" message="正在更新文献流" />
     <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button type="button" class="button button-quiet" @click="loadFeed">重试</button></section>
     <section v-else-if="!visibleFeed.length" class="empty-state"><AppIcon name="file-text" :size="28" /><h2>这里还没有文献</h2><p>从上方录入一篇值得组内讨论的论文。</p></section>
@@ -915,8 +915,10 @@ const isLoadingZoteroModal = ref(false)
 const zoteroPushSuccess = ref(false)
 const zoteroPushError = ref('')
 const zoteroPushedKeys = ref(new Set())
+let zoteroModalRequestId = 0
 
 async function openZoteroPushModal(paper) {
+  const reqId = ++zoteroModalRequestId
   zoteroModalPaper.value = paper
   zoteroPushSuccess.value = false
   zoteroPushError.value = ''
@@ -931,27 +933,38 @@ async function openZoteroPushModal(paper) {
 
   try {
     const config = await zoteroApi.getConfig()
+    if (reqId !== zoteroModalRequestId) return
     zoteroModalConfig.value = config || { configured: false }
     zoteroSelectedCollection.value = config?.default_collection || ''
     if (config?.configured) {
       try {
         const collections = await zoteroApi.getCollections()
+        if (reqId !== zoteroModalRequestId) return
         zoteroModalCollections.value = Array.isArray(collections) ? collections : []
       } catch (colErr) {
+        if (reqId !== zoteroModalRequestId) return
         console.warn('获取 Zotero 目录失败:', colErr)
         zoteroModalCollections.value = []
       }
+    } else {
+      zoteroModalCollections.value = []
     }
   } catch (err) {
+    if (reqId !== zoteroModalRequestId) return
     console.error('获取 Zotero 配置失败:', err)
     zoteroModalConfig.value = { configured: false }
+    zoteroModalCollections.value = []
   } finally {
-    isLoadingZoteroModal.value = false
+    if (reqId === zoteroModalRequestId) {
+      isLoadingZoteroModal.value = false
+    }
   }
 }
 
 function closeZoteroModal() {
   if (isPushingZotero.value) return
+  zoteroModalRequestId += 1
+  isLoadingZoteroModal.value = false
   zoteroModalOpen.value = false
   zoteroModalPaper.value = null
   zoteroPushSuccess.value = false
@@ -996,6 +1009,7 @@ async function handlePushToZotero() {
       published_date: paper.published_date || paper.published,
       journal: paper.journal,
       doi: paper.doi,
+      source_url: paper.source_url,
       collection_key: zoteroSelectedCollection.value || undefined,
       include_pdf: zoteroIncludePdf.value,
       include_translation: zoteroIncludeTranslation.value,
