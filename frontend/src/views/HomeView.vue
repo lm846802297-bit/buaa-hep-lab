@@ -2,10 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
-import PersonalAgenda from '../components/PersonalAgenda.vue'
-import SeminarReminders from '../components/SeminarReminders.vue'
 import SilentLizardButton from '../components/SilentLizardButton.vue'
-import NoticeMarquee from '../components/NoticeMarquee.vue'
 
 import { arxivApi, libraryApi, mailboxApi, resourceApi, seminarApi, talkApi } from '../api/client'
 import { refreshArxivUnread, getCachedArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
@@ -17,6 +14,9 @@ import { useWeekDrag } from '../composables/useWeekDrag'
 import { currentBgType, currentColorScheme, currentGlassStyle } from '../composables/themeRuntime'
 const HomeWidgetRenderer = defineAsyncComponent(() => import('../components/widgets/HomeWidgetRenderer.vue'))
 const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/HomeWidgetAddDrawer.vue'))
+const PersonalAgenda = defineAsyncComponent(() => import('../components/PersonalAgenda.vue'))
+const SeminarReminders = defineAsyncComponent(() => import('../components/SeminarReminders.vue'))
+const NoticeMarquee = defineAsyncComponent(() => import('../components/NoticeMarquee.vue'))
 import { useHomeGridEngine } from '../composables/useHomeGridEngine'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { isDemoMode } from '../mock/isDemo'

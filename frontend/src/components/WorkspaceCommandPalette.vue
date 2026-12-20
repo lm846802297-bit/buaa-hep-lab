@@ -21,6 +21,7 @@ const commands = [
   { id: 'nav-hub', group: '工作区模块', title: '工作台总览', subtitle: '/hub · 今日概览与日程摘要', to: '/hub', keywords: 'hub home workbench 工作台 首页' },
   { id: 'nav-notices', group: '工作区模块', title: '重要通知中心', subtitle: '/notices · 院系与课题组公告', to: '/notices', keywords: 'notices announcements 通知 公告' },
   { id: 'nav-arxiv', group: '工作区模块', title: 'arXiv 文献推荐流', subtitle: '/arxiv · 每日 hep-ph 预印本与讨论', to: '/arxiv', keywords: 'arxiv feed papers 文献 推荐 预印本' },
+  { id: 'nav-arxiv-discover', group: '工作区模块', title: '个性化 arXiv 文献推荐', subtitle: '/arxiv?scope=discover · 按研究方向智能匹配最新预印本', to: '/arxiv?scope=discover', keywords: 'arxiv discover recommend interest 个性化 推荐 方向 订阅 文献' },
   { id: 'nav-seminars', group: '工作区模块', title: '学术日程与组会', subtitle: '/seminars · 组会排期与报告记录', to: '/seminars', keywords: 'seminars schedule 组会 报告 日程' },
   { id: 'nav-mailbox', group: '工作区模块', title: '学术邮箱与会议抓取', subtitle: '/mailbox · 邮件解析与日程同步', to: '/mailbox', keywords: 'mailbox email 邮箱 邮件' },
   { id: 'nav-library', group: '工作区模块', title: '课题组文献库', subtitle: '/library · 已保存文献与批注', to: '/library', keywords: 'library papers 文献库 论文' },
