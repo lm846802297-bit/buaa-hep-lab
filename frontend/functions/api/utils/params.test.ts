@@ -7,6 +7,7 @@ import {
   safeDecodeURIComponent,
   escapeHtml,
   parseHttpByteRange,
+  sanitizeAttachmentJson,
   sanitizeSafeUrl,
   validatePublicMailHost,
 } from './params';
@@ -147,5 +148,26 @@ describe('API route parameter validation helpers', () => {
     expect(sanitizeSafeUrl(12345)).toBeNull();
     expect(sanitizeSafeUrl({ url: 'https://example.org' })).toBeNull();
     expect(sanitizeSafeUrl('https://example.org/' + 'a'.repeat(2100))).toBeNull();
+  });
+});
+
+describe('sanitizeAttachmentJson', () => {
+  it('accepts empty inputs, safe URL arrays, and safe attachment objects', () => {
+    expect(sanitizeAttachmentJson(undefined)).toBe('[]');
+    expect(sanitizeAttachmentJson('')).toBe('[]');
+    expect(sanitizeAttachmentJson(['https://example.com/a.png', '/api/files/123'])).toBe(
+      JSON.stringify(['https://example.com/a.png', '/api/files/123'])
+    );
+    expect(
+      sanitizeAttachmentJson(JSON.stringify([{ name: 'notice.pdf', url: '/api/files/abc' }]))
+    ).toBe(JSON.stringify([{ name: 'notice.pdf', url: '/api/files/abc' }]));
+  });
+
+  it('rejects malformed JSON, non-arrays, and unsafe URL schemes', () => {
+    expect(sanitizeAttachmentJson('{bad json')).toBeNull();
+    expect(sanitizeAttachmentJson({ url: 'https://example.com' })).toBeNull();
+    expect(sanitizeAttachmentJson(['javascript:alert(1)'])).toBeNull();
+    expect(sanitizeAttachmentJson([{ name: 'xss', url: 'javascript:alert(1)' }])).toBeNull();
+    expect(sanitizeAttachmentJson([{ name: 'html', url: 'data:text/html,<svg/onload=alert(1)>' }])).toBeNull();
   });
 });

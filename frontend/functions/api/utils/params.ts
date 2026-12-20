@@ -205,3 +205,50 @@ export function sanitizeSafeUrl(
     return null;
   }
 }
+
+/**
+ * Validate and serialize an attachment or image-URL list (JSON string or array).
+ * Accepts empty/nullish inputs as '[]'. Supports arrays of URL strings or objects
+ * carrying a `url` field, validating every non-empty URL with `sanitizeSafeUrl`.
+ * Returns null if JSON is malformed, not an array, exceeds maxItems, or contains
+ * any unsafe URL scheme (e.g. javascript:, data:text/html).
+ */
+export function sanitizeAttachmentJson(
+  raw: unknown,
+  options: { maxItems?: number } = {}
+): string | null {
+  if (raw === null || raw === undefined || raw === '') return '[]';
+  const maxItems = options.maxItems ?? 50;
+  let parsed: unknown = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return '[]';
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed) || parsed.length > maxItems) return null;
+
+  const cleaned: unknown[] = [];
+  for (const item of parsed) {
+    if (typeof item === 'string') {
+      const safe = sanitizeSafeUrl(item);
+      if (safe === null) return null;
+      if (safe) cleaned.push(safe);
+    } else if (item && typeof item === 'object' && !Array.isArray(item)) {
+      const rec = item as Record<string, unknown>;
+      if ('url' in rec && rec.url !== undefined && rec.url !== null && rec.url !== '') {
+        const safe = sanitizeSafeUrl(rec.url);
+        if (safe === null) return null;
+        cleaned.push({ ...rec, url: safe });
+      } else {
+        cleaned.push(rec);
+      }
+    } else {
+      return null;
+    }
+  }
+  return JSON.stringify(cleaned);
+}

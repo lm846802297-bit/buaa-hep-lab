@@ -12,7 +12,7 @@ import FileField from '../components/FileField.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import { notify, confirmAction } from '../composables/feedback'
 import { isTalkEmail, isConferenceEmail, isNoticeEmail, detectScheduleType, parseTalkMetadataLocally, parseConferenceMetadataLocally, pickChinesePartIfDual, applyInstitutionLocationPrefix } from '../utils/talkEmail'
-import { isAiAssistantReady, extractScheduleFromEmailWithAi, extractConferenceFromEmailWithAi, loadAiConfig, isModelVisionCapable } from '../services/aiService'
+import { isAiAssistantReady, loadAiConfig, isModelVisionCapable } from '../services/aiConfigState'
 
 import { buildEmailHtmlDocument } from '../utils/emailHtml'
 
@@ -1237,6 +1237,7 @@ async function handleAiRecognizeSchedule() {
       const pdfDoc = candidateDocs.find(d => d.content_type?.includes('pdf') || /\.pdf$/i.test(d.filename || ''))
       const pdfForAi = confForm.value.handbook_url || pdfDoc?.url || ''
 
+      const { extractConferenceFromEmailWithAi } = await import('../services/aiService')
       const extracted = await extractConferenceFromEmailWithAi(currentScheduleEmail.value, {
         posterImageUrl: posterForAi,
         pdfAttachmentUrl: pdfForAi
@@ -1285,6 +1286,7 @@ async function handleAiRecognizeSchedule() {
     }
 
     const posterForAi = scheduleForm.value.poster_url || emailPosterCandidate.value || ''
+    const { extractScheduleFromEmailWithAi } = await import('../services/aiService')
     const extracted = await extractScheduleFromEmailWithAi(currentScheduleEmail.value, {
       posterImageUrl: posterForAi
     })

@@ -216,6 +216,18 @@ async function copyCurrentAlphaxivUrl() {
     })
 }
 
+function openAlphaxivCompanionWindow(url = embeddedAlphaxivUrl.value || ALPHAXIV_WEB_URL) {
+  if (typeof window === 'undefined') return
+  const availW = window.screen?.availWidth || 1440
+  const availH = window.screen?.availHeight || 900
+  const width = Math.min(1220, Math.max(760, Math.round(availW * 0.72)))
+  const height = Math.min(920, Math.max(660, availH - 72))
+  const left = Math.max(0, Math.round((availW - width) / 2))
+  const top = 36
+  window.open(url, '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top},noopener,noreferrer`)
+  setStatus('已在独立窗口打开 alphaXiv（支持正常登录与持久会话）。')
+}
+
 function openChatGptCompanionWindow(url = CHATGPT_WEB_URL) {
   if (typeof window === 'undefined') return
   const width = Math.min(580, Math.max(420, Math.round((window.screen?.availWidth || 1440) * 0.38)))
@@ -395,6 +407,15 @@ onMounted(() => {
           <AppIcon name="refresh" :size="14" />
           <span class="action-label">刷新</span>
         </button>
+        <button
+          type="button"
+          class="button small secondary icon-action-btn"
+          title="浏览器禁止跨站 iframe 承载 OAuth 登录；点击在顶层独立窗口打开 alphaXiv 以正常登录和使用"
+          @click="openAlphaxivCompanionWindow()"
+        >
+          <AppIcon name="user" :size="14" />
+          <span class="action-label">登录 / 独立窗</span>
+        </button>
         <a
           :href="embeddedAlphaxivUrl"
           target="_blank"
@@ -472,7 +493,7 @@ onMounted(() => {
       </div>
       <div class="embed-statusbar">
         <span class="embed-hint">
-          alphaXiv 直接在工作台内使用（若跨站登录受限请点「新标签」）；ChatGPT 因 OpenAI 限制页内嵌入，点右上角「ChatGPT 伴随小窗」并排使用。
+          alphaXiv 页内支持免登录速览；因浏览器安全策略禁止跨站 iframe 承载 OAuth 登录，如需登录或互动请点「登录 / 独立窗」或「新标签」（若页内已跳转被拦截，点「刷新」即可恢复）。ChatGPT 点右上角「ChatGPT 伴随小窗」并排使用。
         </span>
         <span class="status-live" aria-live="polite">{{ statusMessage }}</span>
       </div>

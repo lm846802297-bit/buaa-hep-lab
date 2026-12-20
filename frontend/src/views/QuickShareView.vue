@@ -1,5 +1,5 @@
 <script setup>
-import { paperLabel, paperSource, paperRead, paperReadLabel } from '../utils/papers'
+import { paperLabel } from '../utils/papers'
 import { renderLatex } from '../utils/latex'
 import { renderMarkdown } from '../utils/markdown'
 import { computed, onMounted, ref } from 'vue'

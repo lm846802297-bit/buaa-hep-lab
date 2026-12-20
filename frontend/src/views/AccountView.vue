@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { authApi, accountApi, zoteroApi } from '../api/client'
 import UserAvatar from '../components/UserAvatar.vue'
 import { getMemberPresence, presenceNow } from '../composables/usePresence'

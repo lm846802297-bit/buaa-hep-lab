@@ -1222,6 +1222,7 @@ app.delete('/:id', seminarManagerMiddleware, async (c) => {
     }
   }
 
+  await c.env.DB.prepare("DELETE FROM schedule_interests WHERE item_type = 'seminar' AND item_id = ?").bind(id).run().catch(() => {});
   await c.env.DB.prepare('DELETE FROM seminar_presentations WHERE seminar_id = ?').bind(id).run();
   await c.env.DB.prepare('DELETE FROM seminar_schedules WHERE id = ?').bind(id).run();
 
@@ -1237,6 +1238,9 @@ app.put('/:id/topic', async (c) => {
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  if (body.topic !== undefined && body.topic !== null && typeof body.topic !== 'string') {
+    return c.json({ detail: '汇报主题必须为字符串' }, 400);
+  }
   const topic = (body.topic || '').trim();
 
   if (!topic) {
@@ -1266,6 +1270,12 @@ app.put('/:id/abstract', async (c) => {
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  if (
+    (body.abstract !== undefined && body.abstract !== null && typeof body.abstract !== 'string') ||
+    (body.topic !== undefined && body.topic !== null && typeof body.topic !== 'string')
+  ) {
+    return c.json({ detail: '摘要与主题字段必须为字符串' }, 400);
+  }
   const abstract = (body.abstract || '').trim();
   const topic = body.topic !== undefined ? (body.topic || '').trim() : undefined;
 
@@ -1294,6 +1304,9 @@ app.put('/:id/abstract', async (c) => {
 
 app.post('/batch-location', seminarManagerMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
+  if (body.location !== undefined && body.location !== null && typeof body.location !== 'string') {
+    return c.json({ detail: '会议地点必须为字符串' }, 400);
+  }
   const location = (body.location || '').trim();
   const scope = body.scope || 'upcoming';
 
