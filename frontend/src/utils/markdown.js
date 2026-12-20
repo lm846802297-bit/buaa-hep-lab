@@ -1,5 +1,6 @@
 import { Marked } from 'marked'
 import katex from 'katex'
+import 'katex/dist/katex.min.css'
 import { escapeHtml, LATEX_MACROS, normalizeTexAccents, preprocessAstroTex, replaceBareSymbols, renderTexTextFormatting } from './latex.js'
 
 /**

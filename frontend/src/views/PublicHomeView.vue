@@ -211,11 +211,11 @@ function downloadBibtex() {
           <div class="paper-content"><div class="paper-heading"><span class="paper-tag">{{ paperTagLabel(paper) }}</span><span class="paper-status">{{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}</span></div>
             <h3><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a></h3>
             <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
-            <p v-if="!isEn && paper.summary" class="paper-summary">{{ paper.summary }}</p>
+            <p v-if="isEn ? paper.summaryEn : paper.summary" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
             <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
             <a v-if="paper.doi" :href="`https://doi.org/${paper.doi}`" target="_blank" rel="noopener noreferrer" class="paper-doi">DOI: {{ paper.doi }}</a>
             <p class="paper-verification" :class="{ 'is-stale': publicationReviews[paper.id].status !== 'current' }">arXiv:{{ paper.id }} · {{ publicationReviews[paper.id].label }}</p>
-            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><button type="button" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ t('home.copyCitation') }}</button><button type="button" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ t('home.copyBibtex') }}</button></div>
+            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><button type="button" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ t('home.copyCitation') }}</button><button type="button" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ t('home.copyBibtex') }}</button></div>
           </div>
         </article>
         <div v-if="!visiblePapers.length" class="paper-empty">{{ t('home.noPapers') }}<button class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button></div>

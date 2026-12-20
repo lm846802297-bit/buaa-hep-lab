@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -71,5 +73,26 @@ describe('P1/P2/P3 site audit upgrades', () => {
     expect(trapDialogTabKey(ev, container)).toBe(true)
     expect(prevented).toBe(true)
     expect(focused).toEqual(['last'])
+  })
+
+  it('provides concise English summaries for all 29 verified publications and renders PDF links', () => {
+    const pubView = readFileSync(resolve(__dirname, '../views/PublicationsView.vue'), 'utf-8')
+    const homeView = readFileSync(resolve(__dirname, '../views/PublicHomeView.vue'), 'utf-8')
+    expect(publications.every(p => typeof p.summaryEn === 'string' && p.summaryEn.trim().length >= 30)).toBe(true)
+    expect(pubView).toContain('https://arxiv.org/pdf/${paper.id}')
+    expect(homeView).toContain('https://arxiv.org/pdf/${paper.id}')
+    expect(pubView).toContain('copyFilteredBibtex')
+  })
+
+  it('decouples KaTeX CSS from main.js and traps keyboard focus in HepUtilityDrawer', () => {
+    const mainJs = readFileSync(resolve(__dirname, '../main.js'), 'utf-8')
+    const latexJs = readFileSync(resolve(__dirname, './latex.js'), 'utf-8')
+    const markdownJs = readFileSync(resolve(__dirname, './markdown.js'), 'utf-8')
+    const drawerVue = readFileSync(resolve(__dirname, '../components/HepUtilityDrawer.vue'), 'utf-8')
+    expect(mainJs).not.toContain('katex/dist/katex.min.css')
+    expect(latexJs).toContain('katex/dist/katex.min.css')
+    expect(markdownJs).toContain('katex/dist/katex.min.css')
+    expect(drawerVue).toContain('trapDialogTabKey')
+    expect(drawerVue).toContain('getFocusableElements')
   })
 })

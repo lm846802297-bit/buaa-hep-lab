@@ -4,6 +4,13 @@ import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+import {
+  convertCrossSection,
+  convertDecayWidth,
+  convertEnergyScale,
+  formatSci,
+  parseArxivInput,
+} from '../utils/hepUnits'
 
 const CHECKLIST_STORAGE_KEY = 'buaa_hep_repro_checklist_v1'
 const enTopicResources = shallowRef(null)
@@ -36,6 +43,48 @@ const categoryFilter = ref('all')
 const query = ref('')
 const copiedChecklist = ref(false)
 const checkedIndices = ref([])
+
+// Interactive HEP Natural Units & arXiv Quick Lookup state
+const calcTab = ref('units')
+const energyValue = ref('125.1')
+const energyUnit = ref('GeV')
+const energyResult = computed(() => convertEnergyScale(energyValue.value, energyUnit.value))
+
+const widthValue = ref('1e-14')
+const widthUnit = ref('GeV')
+const widthResult = computed(() => convertDecayWidth(widthValue.value, widthUnit.value))
+
+const xsecValue = ref('1')
+const xsecUnit = ref('pb')
+const xsecResult = computed(() => convertCrossSection(xsecValue.value, xsecUnit.value))
+
+const arxivInput = ref('2611.35653')
+const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
+const copiedArxivBib = ref(false)
+
+const energyPresets = [
+  { label: 'Higgs (125.1 GeV)', value: '125.1', unit: 'GeV' },
+  { label: 'Z (91.19 GeV)', value: '91.1876', unit: 'GeV' },
+  { label: 'Top (172.7 GeV)', value: '172.69', unit: 'GeV' },
+  { label: '10 MeV Axion', value: '10', unit: 'MeV' },
+]
+
+const widthPresets = [
+  { label: 'LLP (10⁻¹⁴ GeV)', value: '1e-14', unit: 'GeV' },
+  { label: 'Γ_H (4.07 MeV)', value: '4.07', unit: 'MeV' },
+  { label: 'Γ_Z (2.495 GeV)', value: '2.4955', unit: 'GeV' },
+]
+
+async function copyArxivBibtexStub() {
+  if (!parsedArxiv.value) return
+  try {
+    await navigator.clipboard.writeText(parsedArxiv.value.bibtexStub)
+    copiedArxivBib.value = true
+    setTimeout(() => { copiedArxivBib.value = false }, 2200)
+  } catch {
+    copiedArxivBib.value = false
+  }
+}
 
 function loadChecklistState() {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
@@ -227,10 +276,154 @@ watch(locale, updateTitle)
       </div>
     </section>
 
+    <section class="hep-calc-section" :aria-label="t('toolsPage.calcHeading')">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">{{ t('toolsPage.calcEyebrow') }}</p>
+          <h2>{{ t('toolsPage.calcHeading') }}</h2>
+          <p class="section-intro">{{ t('toolsPage.calcIntro') }}</p>
+        </div>
+        <div class="calc-tabs" role="tablist" :aria-label="t('toolsPage.calcHeading')">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="calcTab === 'units'"
+            :class="{ selected: calcTab === 'units' }"
+            @click="calcTab = 'units'"
+          >
+            {{ t('toolsPage.calcTabUnits') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="calcTab === 'arxiv'"
+            :class="{ selected: calcTab === 'arxiv' }"
+            @click="calcTab = 'arxiv'"
+          >
+            {{ t('toolsPage.calcTabArxiv') }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="calcTab === 'units'" class="calc-grid">
+        <article class="calc-card">
+          <h3>{{ t('toolsPage.calcEnergyHeading') }}</h3>
+          <div class="calc-input-row">
+            <input v-model="energyValue" type="text" inputmode="decimal" :aria-label="t('toolsPage.calcEnergyHeading')" />
+            <select v-model="energyUnit" aria-label="Energy unit">
+              <option value="eV">eV</option>
+              <option value="keV">keV</option>
+              <option value="MeV">MeV</option>
+              <option value="GeV">GeV</option>
+              <option value="TeV">TeV</option>
+            </select>
+          </div>
+          <div class="calc-presets">
+            <span class="preset-label">{{ t('toolsPage.calcPresetsLabel') }}</span>
+            <button
+              v-for="p in energyPresets"
+              :key="p.label"
+              type="button"
+              class="preset-pill"
+              @click="energyValue = p.value; energyUnit = p.unit"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <dl v-if="energyResult" class="calc-results">
+            <div><dt>GeV</dt><dd>{{ formatSci(energyResult.GeV) }}</dd></div>
+            <div><dt>fm⁻¹</dt><dd>{{ formatSci(energyResult.invFm) }}</dd></div>
+            <div><dt>λ = ℏc/E (fm)</dt><dd>{{ formatSci(energyResult.wavelengthFm) }}</dd></div>
+            <div><dt>T = E/kB (K)</dt><dd>{{ formatSci(energyResult.tempK) }}</dd></div>
+            <div><dt>ν = E/ℏ (s⁻¹)</dt><dd>{{ formatSci(energyResult.freqPerSec) }}</dd></div>
+          </dl>
+          <p v-else class="calc-error">{{ t('toolsPage.calcInvalidNumber') }}</p>
+        </article>
+
+        <article class="calc-card">
+          <h3>{{ t('toolsPage.calcWidthHeading') }}</h3>
+          <div class="calc-input-row">
+            <input v-model="widthValue" type="text" inputmode="decimal" :aria-label="t('toolsPage.calcWidthHeading')" />
+            <select v-model="widthUnit" aria-label="Decay width unit">
+              <option value="eV">eV</option>
+              <option value="keV">keV</option>
+              <option value="MeV">MeV</option>
+              <option value="GeV">GeV</option>
+            </select>
+          </div>
+          <div class="calc-presets">
+            <span class="preset-label">{{ t('toolsPage.calcPresetsLabel') }}</span>
+            <button
+              v-for="p in widthPresets"
+              :key="p.label"
+              type="button"
+              class="preset-pill"
+              @click="widthValue = p.value; widthUnit = p.unit"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <dl v-if="widthResult" class="calc-results">
+            <div><dt>τ (s)</dt><dd>{{ formatSci(widthResult.lifetimeSec) }}</dd></div>
+            <div><dt>cτ (m)</dt><dd>{{ formatSci(widthResult.ctauM) }}</dd></div>
+            <div><dt>cτ (mm)</dt><dd>{{ formatSci(widthResult.ctauMm) }}</dd></div>
+            <div><dt>cτ (fm)</dt><dd>{{ formatSci(widthResult.ctauFm) }}</dd></div>
+          </dl>
+          <p v-else class="calc-error">{{ t('toolsPage.calcInvalidNumber') }}</p>
+        </article>
+
+        <article class="calc-card">
+          <h3>{{ t('toolsPage.calcXsecHeading') }}</h3>
+          <div class="calc-input-row">
+            <input v-model="xsecValue" type="text" inputmode="decimal" :aria-label="t('toolsPage.calcXsecHeading')" />
+            <select v-model="xsecUnit" aria-label="Cross section unit">
+              <option value="pb">pb</option>
+              <option value="fb">fb</option>
+              <option value="mb">mb</option>
+              <option value="GeV^-2">GeV⁻²</option>
+              <option value="cm^2">cm²</option>
+            </select>
+          </div>
+          <dl v-if="xsecResult" class="calc-results">
+            <div><dt>pb</dt><dd>{{ formatSci(xsecResult.pb) }}</dd></div>
+            <div><dt>fb</dt><dd>{{ formatSci(xsecResult.fb) }}</dd></div>
+            <div><dt>GeV⁻²</dt><dd>{{ formatSci(xsecResult.gevInv2) }}</dd></div>
+            <div><dt>cm²</dt><dd>{{ formatSci(xsecResult.cm2) }}</dd></div>
+          </dl>
+          <p v-else class="calc-error">{{ t('toolsPage.calcInvalidNumber') }}</p>
+        </article>
+      </div>
+
+      <div v-else class="arxiv-card">
+        <h3>{{ t('toolsPage.calcArxivHeading') }}</h3>
+        <input
+          v-model="arxivInput"
+          type="search"
+          class="arxiv-input"
+          :placeholder="t('toolsPage.calcArxivPlaceholder')"
+          :aria-label="t('toolsPage.calcArxivHeading')"
+        />
+        <div v-if="parsedArxiv" class="arxiv-result">
+          <div class="arxiv-links">
+            <a :href="parsedArxiv.absUrl" target="_blank" rel="noopener noreferrer" class="button secondary">arXiv:{{ parsedArxiv.id }} ↗</a>
+            <a :href="parsedArxiv.pdfUrl" target="_blank" rel="noopener noreferrer" class="button secondary">PDF ↗</a>
+            <a :href="parsedArxiv.inspireSearchUrl" target="_blank" rel="noopener noreferrer" class="button secondary">INSPIRE-HEP ↗</a>
+            <button type="button" class="button primary" @click="copyArxivBibtexStub">
+              {{ copiedArxivBib ? t('toolsPage.calcCopiedBib') : t('toolsPage.calcCopyBib') }}
+            </button>
+          </div>
+          <pre class="arxiv-bib"><code>{{ parsedArxiv.bibtexStub }}</code></pre>
+        </div>
+        <p v-else class="calc-error">{{ t('toolsPage.calcInvalidArxiv') }}</p>
+      </div>
+
+      <p class="calc-note">{{ t('toolsPage.calcConstantsNote') }}</p>
+    </section>
+
     <section class="checklist-section" :aria-label="t('toolsPage.checklistHeading')">
       <div class="section-head">
         <div>
-          <p class="eyebrow">02 / REPRODUCIBILITY STANDARD</p>
+          <p class="eyebrow">03 / REPRODUCIBILITY STANDARD</p>
           <h2>{{ t('toolsPage.checklistHeading') }}</h2>
           <p class="section-intro">{{ t('toolsPage.checklistIntro') }}</p>
         </div>
@@ -546,6 +739,171 @@ watch(locale, updateTitle)
 .checklist-checkbox { margin-top:3px; width:16px; height:16px; accent-color:var(--accent); flex:0 0 auto; cursor:pointer; }
 .checklist-item.is-checked { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--surface, transparent)); }
 .checklist-item.is-checked .check-text { text-decoration:line-through; opacity:0.78; }
+.hep-calc-section {
+  margin-bottom: 42px;
+}
+
+.calc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.calc-tabs button {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.calc-tabs button.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.calc-card,
+.arxiv-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 96%, var(--text) 4%);
+}
+
+.calc-card h3,
+.arxiv-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.calc-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.calc-input-row input,
+.calc-input-row select,
+.arxiv-input {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.calc-input-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+.arxiv-input {
+  width: 100%;
+  margin-bottom: 14px;
+  font-family: var(--mono);
+}
+
+.calc-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.preset-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.preset-pill {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preset-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.calc-results {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.calc-results div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.calc-results dt {
+  color: var(--muted);
+}
+
+.calc-results dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.arxiv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.arxiv-bib {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+
+.calc-error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #b84a39;
+}
+
+.calc-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
 @media print {
   .breadcrumb, .tools-controls, .checklist-actions, .checklist-hint, .page-footer { display:none !important; }
   .tools-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
