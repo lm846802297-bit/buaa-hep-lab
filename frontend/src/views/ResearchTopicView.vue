@@ -10,6 +10,7 @@ import { publicationReviewStatus } from '../utils/publicationReview'
 import { singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
+import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const enTopicBundle = shallowRef(null)
@@ -60,7 +61,24 @@ const topicResources = computed(() => {
     })
     .filter(Boolean)
 })
-const topicNavigation = computed(() => topicDetail.value?.navigation || [])
+const topicBenchmark = computed(() => (rawTopic.value ? researchTopicBenchmarks[rawTopic.value.id] || null : null))
+const topicNavigation = computed(() => {
+  const base = topicDetail.value?.navigation || []
+  if (!topicBenchmark.value) return base
+  const expItem = {
+    target: 'topic-experiments',
+    label: isEn.value ? 'Facilities' : '实验装置对比',
+    heading: isEn.value ? 'Experimental Facilities & Benchmark Scope' : '主要实验装置与探测基准对比',
+  }
+  const glossaryItem = {
+    target: 'topic-glossary',
+    label: isEn.value ? 'Glossary' : '核心术语表',
+    heading: isEn.value ? 'Bilingual Key Terms & Symbols' : '核心物理术语与符号速查',
+  }
+  const obsIdx = base.findIndex(item => item.target === 'topic-observables')
+  if (obsIdx === -1) return [...base, expItem, glossaryItem]
+  return [...base.slice(0, obsIdx + 1), expItem, glossaryItem, ...base.slice(obsIdx + 1)]
+})
 const copiedId = ref('')
 
 const topicVisuals = {
@@ -332,6 +350,53 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
         <p class="topic-caveat">{{ topic.detail }}</p>
       </section>
 
+      <section v-if="topicBenchmark" class="topic-section topic-experiments-section" aria-labelledby="topic-experiments">
+        <p class="eyebrow">06A / EXPERIMENTAL BENCHMARKS</p>
+        <h2 id="topic-experiments">{{ topicSectionTitles['topic-experiments'] || (isEn ? 'Experimental Facilities & Benchmark Scope' : '主要实验装置与探测基准对比') }}</h2>
+        <p class="section-intro">
+          {{ isEn
+            ? 'Architectural and physics-channel comparison across major experimental facilities in this area. Always check exact numerical exclusion bounds against HEPData or PDG releases.'
+            : '以下列出该研究方向代表性国际/国内实验装置的选址、探测介质、核心物理通道与灵敏能区；具体排除限数值请以合作组论文、HEPData 与 PDG 最新正式发布为准。' }}
+        </p>
+        <div class="topic-table-scroll">
+          <table class="topic-benchmark-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ isEn ? 'Facility' : '实验装置' }}</th>
+                <th scope="col">{{ isEn ? 'Location / Platform' : '地点 / 平台' }}</th>
+                <th scope="col">{{ isEn ? 'Detector Medium' : '核心探测介质' }}</th>
+                <th scope="col">{{ isEn ? 'Primary Channels' : '主要物理通道' }}</th>
+                <th scope="col">{{ isEn ? 'Target Regime' : '灵敏能区 / 频段' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="exp in topicBenchmark.experiments" :key="exp.name">
+                <th scope="row">{{ exp.name }}</th>
+                <td>{{ isEn ? exp.locationEn : exp.locationZh }}</td>
+                <td>{{ isEn ? exp.mediumEn : exp.mediumZh }}</td>
+                <td>{{ isEn ? exp.channelEn : exp.channelZh }}</td>
+                <td>{{ isEn ? exp.regimeEn : exp.regimeZh }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section v-if="topicBenchmark" class="topic-section topic-glossary-section" aria-labelledby="topic-glossary">
+        <p class="eyebrow">06B / KEY TERMS &amp; SYMBOLS</p>
+        <h2 id="topic-glossary">{{ topicSectionTitles['topic-glossary'] || (isEn ? 'Bilingual Key Terms & Symbols' : '核心物理术语与符号速查') }}</h2>
+        <div class="topic-glossary-grid">
+          <article v-for="entry in topicBenchmark.glossary" :key="entry.termEn" class="topic-glossary-card">
+            <div class="glossary-head">
+              <h3>{{ isEn ? entry.termEn : entry.termZh }}</h3>
+              <span class="glossary-sub">{{ isEn ? entry.termZh : entry.termEn }}</span>
+            </div>
+            <code class="glossary-symbol">{{ entry.symbol }}</code>
+            <p>{{ isEn ? entry.defEn : entry.defZh }}</p>
+          </article>
+        </div>
+      </section>
+
       <section v-if="topicDetail" class="topic-section" aria-labelledby="topic-interpretation">
         <p class="eyebrow">07 / HOW TO READ THE RESULTS</p>
         <h2 id="topic-interpretation">{{ topicSectionTitles['topic-interpretation'] || '结果应该如何判读' }}</h2>
@@ -360,6 +425,23 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
           <article v-for="(item, index) in topicDeepGuide.researchQuestions" :key="item.title" class="research-question-card">
             <span class="question-index">{{ String(index + 1).padStart(2, '0') }}</span><h3>{{ item.title }}</h3><p>{{ item.detail }}</p>
           </article>
+        </div>
+        <div v-if="topicBenchmark" class="topic-practice-banner">
+          <div>
+            <span class="practice-eyebrow">{{ isEn ? 'HANDS-ON CONTINUATION' : '从导读进入实战演练' }}</span>
+            <h3>{{ isEn ? 'Run interactive calculations or follow the 6-stage project workflow' : '立即在交互物理沙盒中验证公式，或启动六阶段科研实战路线' }}</h3>
+            <p>{{ isEn
+              ? 'Open the matching Research Project Navigator track with checklists and Markdown dossier export, or launch the offline calculator with live SVG plots and Python script export.'
+              : '进入对应方向的六阶段科研项目导航（含任务清单、离线验证与研究档案导出），或在物理工具箱中实时绘制曲线并导出 Python 复现脚本。' }}</p>
+          </div>
+          <div class="practice-actions">
+            <router-link :to="{ path: '/guide', query: { track: topicBenchmark.guideTrackId } }" class="button primary">
+              {{ isEn ? 'Launch Matching Project Track →' : '启动对应科研实战路线 →' }}
+            </router-link>
+            <router-link :to="{ path: '/tools', query: { tab: topicBenchmark.toolsTab } }" class="button secondary">
+              {{ isEn ? 'Open Calculator & Live Plot ↗' : '打开对应计算器与曲线 ↗' }}
+            </router-link>
+          </div>
         </div>
       </section>
 
@@ -543,6 +625,27 @@ onBeforeUnmount(() => topicSectionObserver?.disconnect())
 .topic-publications li p { margin-top:8px; color:var(--soft); font-size:13px; line-height:1.8; }
 .topic-publications li small { display:block; margin-top:6px; color:var(--muted); font-size:12px; }
 .topic-publications li .doi-link { flex-shrink:0; font-size:13px; }
+.topic-table-scroll { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:20px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.topic-benchmark-table { width:100%; min-width:620px; border-collapse:collapse; font-size:13px; text-align:left; }
+.topic-benchmark-table th, .topic-benchmark-table td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.65; }
+.topic-benchmark-table thead th { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); background:var(--raised); font-weight:600; }
+.topic-benchmark-table tbody th { font-weight:600; color:var(--text); white-space:nowrap; }
+.topic-benchmark-table tbody td { color:var(--soft); }
+.topic-benchmark-table tbody tr:last-child th, .topic-benchmark-table tbody tr:last-child td { border-bottom:0; }
+.topic-glossary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:20px; }
+.topic-glossary-card { min-width:0; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--surface); display:flex; flex-direction:column; gap:10px; }
+.glossary-head { display:flex; flex-direction:column; gap:3px; }
+.glossary-head h3 { margin:0; font-size:17px; font-weight:500; line-height:1.4; color:var(--text); }
+.glossary-sub { font-size:11px; color:var(--muted); }
+.glossary-symbol { display:inline-block; align-self:flex-start; max-width:100%; overflow-wrap:anywhere; padding:4px 9px; border-radius:8px; background:var(--raised); border:1px solid var(--line); color:var(--accent); font-size:12px; }
+.topic-glossary-card p { margin:0; font-size:13px; line-height:1.8; color:var(--soft); }
+.topic-practice-banner { margin-top:24px; padding:22px 24px; border:1px solid color-mix(in srgb, var(--accent) 42%, var(--line)); border-radius:16px; background:var(--raised); display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; }
+.topic-practice-banner > div:first-child { flex:1 1 320px; min-width:0; }
+.practice-eyebrow { display:block; font-size:10px; letter-spacing:.14em; color:var(--accent); margin-bottom:6px; }
+.topic-practice-banner h3 { margin:0 0 8px; font-size:18px; font-weight:500; line-height:1.45; }
+.topic-practice-banner p { margin:0; font-size:13px; line-height:1.8; color:var(--soft); }
+.practice-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+@media (max-width: 760px) { .topic-glossary-grid { grid-template-columns:1fr; } .topic-practice-banner { padding:18px; } }
 .topic-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; padding-top:28px; }
 .topic-footer p { max-width:640px; color:var(--muted); font-size:13px; line-height:1.8; }
 .topic-not-found { padding:64px 0; }

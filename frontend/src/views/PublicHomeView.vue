@@ -189,6 +189,17 @@ function downloadBibtex() {
           <a :href="'/research/' + direction.id" class="button primary research-guide-open">{{ t('home.openGuide') }} <span aria-hidden="true">↗</span></a>
         </article>
       </div>
+      <div class="project-guide-callout">
+        <div class="project-guide-callout-copy">
+          <span class="project-guide-callout-eyebrow">{{ t('home.projectGuideCalloutEyebrow') }}</span>
+          <h3>{{ t('home.projectGuideCalloutTitle') }}</h3>
+          <p>{{ t('home.projectGuideCalloutDesc') }}</p>
+        </div>
+        <div class="project-guide-callout-actions">
+          <router-link to="/guide" class="button primary">{{ t('home.projectGuideCalloutPrimary') }} <span aria-hidden="true">→</span></router-link>
+          <router-link to="/tools" class="button secondary">{{ t('home.projectGuideCalloutTools') }} <span aria-hidden="true">↗</span></router-link>
+        </div>
+      </div>
       <p class="research-guides-note">{{ t('home.guidesNote') }}</p>
     </section>
 
@@ -288,6 +299,12 @@ function downloadBibtex() {
 .research-guide-tags { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 22px; }
 .research-guide-tags span { padding:4px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:10px; }
 .research-guide-open { display:flex; justify-content:space-between; width:100%; min-height:46px; margin-top:auto; }
+.project-guide-callout { margin-top:22px; padding:24px 26px; border:1px solid color-mix(in srgb, var(--accent) 42%, var(--line)); border-radius:16px; background:var(--raised); display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; }
+.project-guide-callout-copy { flex:1 1 360px; min-width:0; }
+.project-guide-callout-eyebrow { display:block; color:var(--accent); font-size:10px; letter-spacing:.14em; margin-bottom:8px; }
+.project-guide-callout-copy h3 { margin:0 0 8px; font-family:var(--serif); font-size:clamp(19px,2vw,23px); font-weight:400; line-height:1.45; }
+.project-guide-callout-copy p { margin:0; color:var(--soft); font-size:13px; line-height:1.85; max-width:68ch; }
+.project-guide-callout-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; flex-shrink:0; }
 .research-guides-note { margin-top:18px; color:var(--muted); font-size:12px; line-height:1.8; }
 .research-evidence { position:relative; margin-top:26px; padding-top:20px; border-top:1px solid var(--line); }
 .research-evidence h4 { font-size:14px; font-weight:500; color:var(--soft); }
