@@ -169,4 +169,29 @@ describe('public research topic pages', () => {
     expect(html).toContain(`返回${publicBrandIdentity.name}首页`)
     expect(html).not.toContain('相关代表论文')
   })
+
+  it('maps precision and all topics to verified archive counts and tool calculator links without SSR object hrefs', async () => {
+    const expectedTabs = {
+      dark: 'kinematics',
+      neutrino: 'cevns',
+      collider: 'collider',
+      phase: 'gw',
+      precision: 'axion',
+    }
+    for (const [topicId, tab] of Object.entries(expectedTabs)) {
+      const app = createSSRApp(ResearchTopicView, { topic: topicId })
+      app.component('router-link', {
+        props: ['to'],
+        setup: (props, { slots }) => () => h('a', { href: props.to }, slots.default?.()),
+      })
+      const html = await renderToString(app)
+      expect(html).not.toContain('[object Object]')
+      expect(html).toContain(`/publications?category=${topicId}`)
+      expect(html).toContain(`/tools?tab=${tab}#hep-calculator`)
+      expect(html).toContain('topic-more-papers')
+      if (topicId === 'precision') {
+        expect(html).toContain('查看本方向全部 36 篇论文')
+      }
+    }
+  })
 })
