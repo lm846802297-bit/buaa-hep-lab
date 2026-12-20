@@ -98,10 +98,20 @@ function categoryTagLabel(paper) {
   return publicationCategoryLabelsEn[paper.category] || paper.tag
 }
 
+const copiedActionKey = ref('')
+let copiedActionTimer = null
+
+function markCopiedAction(key) {
+  copiedActionKey.value = key
+  if (copiedActionTimer) clearTimeout(copiedActionTimer)
+  copiedActionTimer = setTimeout(() => { copiedActionKey.value = '' }, 2200)
+}
+
 async function copyCitation(paper) {
   try {
     await navigator.clipboard.writeText(citationText(paper, locale.value))
     copyMessage.value = `${t('home.copiedCitation')}${paper.id}`
+    markCopiedAction(`${paper.id}:citation`)
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
@@ -111,6 +121,7 @@ async function copyBibtex(paper) {
   try {
     await navigator.clipboard.writeText(singlePublicationBibtex(paper))
     copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
+    markCopiedAction(`${paper.id}:bibtex`)
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
@@ -311,6 +322,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (copiedActionTimer) clearTimeout(copiedActionTimer)
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', handlePopState)
   }
@@ -337,7 +349,7 @@ watch(locale, updateTitle)
 
     <header class="page-hero">
       <p class="eyebrow">{{ t('publicationsPage.eyebrow') }}</p>
-      <h1>{{ t('publicationsPage.heading') }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ t('publicationsPage.heading') }}</h1>
       <p class="hero-lead">{{ t('publicationsPage.intro') }}</p>
 
       <div class="pub-stats" role="list">
@@ -579,8 +591,8 @@ watch(locale, updateTitle)
             <a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a>
             <a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a>
             <a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a>
-            <button type="button" @click="copyCitation(paper)">{{ t('home.copyCitation') }}</button>
-            <button type="button" @click="copyBibtex(paper)">{{ t('home.copyBibtex') }}</button>
+            <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:citation` }" @click="copyCitation(paper)">{{ copiedActionKey === `${paper.id}:citation` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('home.copyCitation') }}</button>
+            <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:bibtex` }" @click="copyBibtex(paper)">{{ copiedActionKey === `${paper.id}:bibtex` ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}</button>
           </div>
         </div>
       </article>
@@ -1075,5 +1087,20 @@ watch(locale, updateTitle)
 
 .paper-list.is-compact .paper-actions {
   margin-top: 6px;
+}
+.paper-actions button.is-copied {
+  border-color: var(--accent, #254e7a);
+  color: var(--accent, #254e7a);
+  background: var(--raised, rgba(37, 78, 122, 0.08));
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .publications-page *,
+  .publications-page *::before,
+  .publications-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 </style>

@@ -459,7 +459,7 @@ watch(locale, updateHead)
 
     <header class="page-hero">
       <p class="eyebrow">{{ t('guidePage.eyebrow') }}</p>
-      <h1>{{ t('guidePage.heading') }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ t('guidePage.heading') }}</h1>
       <p class="hero-lead">{{ t('guidePage.intro') }}</p>
       <div class="hero-badges">
         <span>{{ t('guidePage.badgeOffline') }}</span>

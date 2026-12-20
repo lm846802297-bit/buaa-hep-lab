@@ -2,7 +2,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { usePublicLocale } from '../composables/usePublicLocale'
-import { searchPublicCorpus, splitSearchHighlights } from '../utils/publicSearch'
+import { countPublicSearchByGroups, searchPublicCorpus, splitSearchHighlights } from '../utils/publicSearch'
 import { trapDialogTabKey } from '../utils/focusTrap'
 
 const { locale, t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
@@ -15,15 +15,19 @@ const inputEl = ref(null)
 const dialogEl = ref(null)
 let previouslyFocused = null
 
+const scopeCounts = computed(() => countPublicSearchByGroups(query.value, { locale: locale.value }))
+
 const searchScopes = computed(() => {
   const en = locale.value === 'en'
+  const byGroup = scopeCounts.value.byGroup
+  const sumGroups = groups => groups.reduce((acc, g) => acc + (byGroup[g] || 0), 0)
   return [
-    { id: 'all', label: en ? 'All' : '全部', groups: null },
-    { id: 'publication', label: en ? 'Papers' : '论文', groups: ['publication'] },
-    { id: 'direction', label: en ? 'Topics & Guides' : '方向与路线', groups: ['direction', 'guide', 'page'] },
-    { id: 'event', label: en ? 'Events' : '学术活动', groups: ['event'] },
-    { id: 'facility', label: en ? 'Facilities & Terms' : '装置与术语', groups: ['facility', 'glossary'] },
-    { id: 'resource', label: en ? 'Tools & People' : '工具与成员', groups: ['resource', 'person'] },
+    { id: 'all', label: en ? 'All' : '全部', groups: null, count: scopeCounts.value.total },
+    { id: 'publication', label: en ? 'Papers' : '论文', groups: ['publication'], count: sumGroups(['publication']) },
+    { id: 'direction', label: en ? 'Topics & Guides' : '方向与路线', groups: ['direction', 'guide', 'page'], count: sumGroups(['direction', 'guide', 'page']) },
+    { id: 'event', label: en ? 'Events' : '学术活动', groups: ['event'], count: sumGroups(['event']) },
+    { id: 'facility', label: en ? 'Facilities & Terms' : '装置与术语', groups: ['facility', 'glossary'], count: sumGroups(['facility', 'glossary']) },
+    { id: 'resource', label: en ? 'Tools & People' : '工具与成员', groups: ['resource', 'person'], count: sumGroups(['resource', 'person']) },
   ]
 })
 
@@ -47,10 +51,34 @@ function applyQuickQuery(term) {
   inputEl.value?.focus()
 }
 
-function selectScope(scopeId) {
+function selectScope(scopeId, focusInput = true) {
   selectedScope.value = scopeId
   activeIndex.value = 0
+  if (focusInput) inputEl.value?.focus()
+}
+
+function clearQuery() {
+  query.value = ''
+  activeIndex.value = 0
   inputEl.value?.focus()
+}
+
+function onScopeTabKeydown(event, idx) {
+  const scopes = searchScopes.value
+  const map = {
+    ArrowRight: (idx + 1) % scopes.length,
+    ArrowLeft: (idx + scopes.length - 1) % scopes.length,
+    Home: 0,
+    End: scopes.length - 1,
+  }
+  const nextIdx = map[event.key]
+  if (nextIdx === undefined) return
+  event.preventDefault()
+  selectScope(scopes[nextIdx].id, false)
+  nextTick(() => {
+    const tabs = dialogEl.value?.querySelectorAll('.search-scope-tab')
+    tabs?.[nextIdx]?.focus?.()
+  })
 }
 
 watch(searchModalOpen, async open => {
@@ -118,8 +146,13 @@ function onGlobalKeydown(event) {
     event.preventDefault()
     if (results.value.length) activeIndex.value = (activeIndex.value - 1 + results.value.length) % results.value.length
   } else if (event.key === 'Enter' && results.value[activeIndex.value]) {
-    event.preventDefault()
-    selectResult(results.value[activeIndex.value])
+    const target = event.target
+    const isInput = target === inputEl.value
+    const isResultItem = Boolean(target?.classList?.contains('public-search-item'))
+    if (isInput || isResultItem) {
+      event.preventDefault()
+      selectResult(results.value[activeIndex.value])
+    }
   }
 }
 
@@ -151,10 +184,24 @@ onBeforeUnmount(() => {
             ref="inputEl"
             v-model="query"
             type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            :aria-expanded="results.length > 0"
+            aria-controls="public-search-listbox"
+            :aria-activedescendant="results.length ? `public-search-option-${activeIndex}` : undefined"
             class="public-search-input"
             :placeholder="t('searchModal.placeholder')"
             :aria-label="t('searchModal.placeholder')"
           />
+          <button
+            v-if="query.trim()"
+            type="button"
+            class="search-clear-btn"
+            :aria-label="locale === 'en' ? 'Clear search query' : '清空检索词'"
+            @click="clearQuery"
+          >
+            {{ locale === 'en' ? 'Clear' : '清空' }}
+          </button>
           <button
             type="button"
             class="public-search-close"
@@ -171,16 +218,19 @@ onBeforeUnmount(() => {
           :aria-label="locale === 'en' ? 'Filter search by category' : '按类别筛选全站检索'"
         >
           <button
-            v-for="scope in searchScopes"
+            v-for="(scope, sIdx) in searchScopes"
             :key="scope.id"
             type="button"
             role="tab"
             class="search-scope-tab"
-            :class="{ 'is-selected': selectedScope === scope.id }"
+            :class="{ 'is-selected': selectedScope === scope.id, 'is-zero': query.trim() && scope.count === 0 }"
             :aria-selected="selectedScope === scope.id"
+            :tabindex="selectedScope === scope.id ? 0 : -1"
             @click="selectScope(scope.id)"
+            @keydown="onScopeTabKeydown($event, sIdx)"
           >
-            {{ scope.label }}
+            <span>{{ scope.label }}</span>
+            <span v-if="query.trim()" class="scope-count">{{ scope.count }}</span>
           </button>
         </div>
 
@@ -199,9 +249,10 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
-          <ul v-if="results.length" class="public-search-list" role="listbox">
+          <ul v-if="results.length" id="public-search-listbox" class="public-search-list" role="listbox">
             <li
               v-for="(item, idx) in results"
+              :id="`public-search-option-${idx}`"
               :key="item.id"
               role="option"
               :aria-selected="idx === activeIndex"
@@ -477,5 +528,52 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+}
+.search-clear-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.22));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #5d6874);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.search-clear-btn:hover {
+  color: var(--text, #202b38);
+  border-color: var(--accent, #254e7a);
+}
+
+.scope-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #254e7a) 12%, transparent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-scope-tab.is-selected .scope-count {
+  background: color-mix(in srgb, var(--accent, #254e7a) 22%, transparent);
+  color: var(--accent, #254e7a);
+}
+
+.search-scope-tab.is-zero {
+  opacity: 0.56;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-search-dialog,
+  .public-search-item,
+  .search-scope-tab,
+  .search-quick-chip {
+    transition: none !important;
+  }
 }
 </style>

@@ -525,7 +525,7 @@ watch(locale, updateTitle)
 
     <header class="page-hero">
       <p class="eyebrow">{{ t('toolsPage.eyebrow') }}</p>
-      <h1>{{ t('toolsPage.heading') }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ t('toolsPage.heading') }}</h1>
       <p class="hero-lead">{{ t('toolsPage.intro') }}</p>
       <p class="checked-note">{{ t('toolsPage.checkedPrefix') }}{{ publicContentIndexCheckedAt }} · {{ t('toolsPage.disclaimer') }}</p>
     </header>
@@ -1731,5 +1731,14 @@ watch(locale, updateTitle)
   .breadcrumb, .tools-controls, .checklist-actions, .checklist-hint, .page-footer { display:none !important; }
   .tools-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .tool-card, .checklist-item { break-inside:avoid; background:#fff; border-color:#ccc; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools-page *,
+  .tools-page *::before,
+  .tools-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 </style>

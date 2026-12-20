@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, nextTick, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, nextTick, watch } from 'vue'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/PublicHomeHero.vue'
@@ -74,10 +74,20 @@ function resourceDesc(resource) {
   return resourceDescriptionsEn[resource.id] || resource.description
 }
 
+const copiedActionKey = ref('')
+let copiedActionTimer = null
+
+function markCopiedAction(key) {
+  copiedActionKey.value = key
+  if (copiedActionTimer) clearTimeout(copiedActionTimer)
+  copiedActionTimer = setTimeout(() => { copiedActionKey.value = '' }, 2200)
+}
+
 async function copyCitation(paper) {
   try {
     await navigator.clipboard.writeText(citationText(paper, locale.value))
     copyMessage.value = `${t('home.copiedCitation')}${paper.id}`
+    markCopiedAction(`${paper.id}:citation`)
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
@@ -87,10 +97,15 @@ async function copyBibtex(paper) {
   try {
     await navigator.clipboard.writeText(singlePublicationBibtex(paper))
     copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
+    markCopiedAction(`${paper.id}:bibtex`)
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
 }
+
+onBeforeUnmount(() => {
+  if (copiedActionTimer) clearTimeout(copiedActionTimer)
+})
 
 function showRelatedPapers(event, id) {
   // Native fragment navigation handles history and focus, even without JavaScript.
@@ -152,7 +167,7 @@ function downloadBibtex() {
       <div class="section-top"><div><span class="eyebrow">01 / RESEARCH</span><h2>{{ t('home.researchTitle') }}</h2></div><p>{{ t('home.researchLeadLine1') }}<br>{{ t('home.researchLeadLine2') }}</p></div>
       <div class="research-layout">
         <div class="research-tabs" role="tablist" :aria-label="t('nav.research')" aria-orientation="vertical">
-          <button v-for="(d, i) in localizedDirections" :id="`research-tab-${i}`" :key="d.id" role="tab" :aria-selected="i === currentDirection" aria-controls="research-detail" :tabindex="i === currentDirection ? 0 : -1" :class="{ active: i === currentDirection }" @click="currentDirection = i" @keydown="moveResearchTab($event, i)"><span>{{ d.number }}</span><strong>{{ d.title }}</strong><span aria-hidden="true">↗</span></button>
+          <button v-for="(d, i) in localizedDirections" :id="`research-tab-${i}`" :key="d.id" type="button" role="tab" :aria-selected="i === currentDirection" aria-controls="research-detail" :tabindex="i === currentDirection ? 0 : -1" :class="{ active: i === currentDirection }" @click="currentDirection = i" @keydown="moveResearchTab($event, i)"><span>{{ d.number }}</span><strong>{{ d.title }}</strong><span aria-hidden="true">↗</span></button>
         </div>
         <article id="research-detail" class="research-detail" role="tabpanel" :aria-labelledby="`research-tab-${currentDirection}`" tabindex="0">
           <span class="research-symbol" aria-hidden="true">{{ activeDirection.symbol }}</span><span class="eyebrow">{{ activeDirection.en }}</span><h3>{{ activeDirection.title }}</h3><p>{{ activeDirection.text }}</p>
@@ -206,12 +221,12 @@ function downloadBibtex() {
         <div><span class="eyebrow">03 / SELECTED PUBLICATIONS</span><h2 id="publications-title">{{ t('home.publicationsTitle') }}</h2></div>
         <div class="publications-header-actions">
           <router-link to="/publications" class="button primary">{{ t('home.publicationsFullLink') }} ({{ publications.length }}) <span aria-hidden="true">→</span></router-link>
-          <button class="button secondary" :disabled="!visiblePapers.length" @click="downloadBibtex">{{ t('home.exportBibtex') }} <span aria-hidden="true">↓</span></button>
+          <button type="button" class="button secondary" :disabled="!visiblePapers.length" @click="downloadBibtex">{{ t('home.exportBibtex') }} <span aria-hidden="true">↓</span></button>
           <a href="/rss.xml" class="button ghost" target="_blank" rel="noopener noreferrer">{{ t('home.rssFeed') }} <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <p class="section-description">{{ t('home.publicationsDesc') }}</p>
-      <div class="publication-controls"><div class="segmented" :aria-label="t('publicationsPage.categoryAria')"><button v-for="item in localizedCategories" :key="item.id" :aria-pressed="filter === item.id" :class="{ selected: filter === item.id }" @click="filter = item.id">{{ item.label }}</button></div><label class="paper-search"><span class="sr-only">{{ t('home.searchSrLabel') }}</span><input v-model="query" type="search" :placeholder="t('home.searchPlaceholder')"/></label></div>
+      <div class="publication-controls"><div class="segmented" :aria-label="t('publicationsPage.categoryAria')"><button v-for="item in localizedCategories" :key="item.id" type="button" :aria-pressed="filter === item.id" :class="{ selected: filter === item.id }" @click="filter = item.id">{{ item.label }}</button></div><label class="paper-search"><span class="sr-only">{{ t('home.searchSrLabel') }}</span><input v-model="query" type="search" :placeholder="t('home.searchPlaceholder')"/></label></div>
       <div class="publication-options"><label>{{ t('home.yearLabel') }} <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')"><option value="all">{{ t('home.allYears') }}</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>{{ t('home.sortLabel') }} <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')"><option value="newest">{{ t('home.sortNewest') }}</option><option value="oldest">{{ t('home.sortOldest') }}</option></select></label><p role="status">{{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ featuredPublications.length }} {{ t('home.showingUnit') }} · <router-link to="/publications" class="archive-inline-link">{{ isEn ? `All ${publications.length} papers` : `全部 ${publications.length} 篇论文` }} →</router-link></p></div>
       <p v-if="copyMessage" class="citation-status" role="status">{{ copyMessage }}</p>
       <div class="paper-list">
@@ -224,10 +239,10 @@ function downloadBibtex() {
             <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
             <a v-if="paper.doi" :href="`https://doi.org/${paper.doi}`" target="_blank" rel="noopener noreferrer" class="paper-doi">DOI: {{ paper.doi }}</a>
             <p class="paper-verification" :class="{ 'is-stale': publicationReviews[paper.id].status !== 'current' }">arXiv:{{ paper.id }} · {{ publicationReviews[paper.id].label }}</p>
-            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><button type="button" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ t('home.copyCitation') }}</button><button type="button" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ t('home.copyBibtex') }}</button></div>
+            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:citation` }" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ copiedActionKey === `${paper.id}:citation` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('home.copyCitation') }}</button><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:bibtex` }" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ copiedActionKey === `${paper.id}:bibtex` ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}</button></div>
           </div>
         </article>
-        <div v-if="!visiblePapers.length" class="paper-empty">{{ t('home.noPapers') }}<button class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button></div>
+        <div v-if="!visiblePapers.length" class="paper-empty">{{ t('home.noPapers') }}<button type="button" class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button></div>
       </div>
     </section>
 
@@ -268,7 +283,7 @@ function downloadBibtex() {
     </section>
 
     <section v-if="hubEnabled || hubExternalUrl" id="collaboration" class="public-section collaboration-section"><div><span class="eyebrow">RESEARCH, TOGETHER</span><h2>{{ t('home.collabTitle') }}</h2><p>{{ t('home.collabDesc') }}</p><router-link v-if="hubEnabled" to="/hub" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></router-link><a v-else-if="hubExternalUrl" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></a></div><div class="hub-module-list"><span><i>01</i> {{ t('home.collabModule1') }} <small>SEMINARS</small></span><span><i>02</i> {{ t('home.collabModule2') }} <small>LITERATURE</small></span><span><i>03</i> {{ t('home.collabModule3') }} <small>RESOURCES</small></span><p>{{ t('home.collabNote') }}</p></div></section>
-    <footer class="public-footer"><span>{{ isEn ? t('brand.name') : lab.shortName }}<small>{{ isEn ? t('brand.labName') : lab.name }}<template v-if="lab.provisional">（{{ t('brand.provisional') }}）</template></small></span><span>{{ t('home.footerAffiliation') }} · <router-link to="/publications">{{ t('nav.publicationsFull') }}</router-link> · <router-link to="/tools">{{ t('nav.tools') }}</router-link> · <router-link to="/guide">{{ t('nav.projectGuide') }}</router-link> · <router-link to="/join">{{ t('nav.join') }}</router-link> · <a href="/rss.xml" target="_blank" rel="noopener noreferrer">RSS</a></span><a href="#top">{{ t('nav.top') }} ↑</a></footer>
+    <footer class="public-footer"><span>{{ isEn ? t('brand.name') : lab.shortName }}<small>{{ isEn ? t('brand.labName') : lab.name }}<template v-if="lab.provisional">（{{ t('brand.provisional') }}）</template></small></span><span>{{ t('home.footerAffiliation') }} · <router-link to="/publications">{{ t('nav.publicationsFull') }}</router-link> · <router-link to="/people">{{ t('nav.people') }}</router-link> · <router-link to="/events">{{ t('nav.events') }}</router-link> · <router-link to="/tools">{{ t('nav.tools') }}</router-link> · <router-link to="/guide">{{ t('nav.projectGuide') }}</router-link> · <router-link to="/join">{{ t('nav.join') }}</router-link> · <a href="/rss.xml" target="_blank" rel="noopener noreferrer">RSS</a> · <a href="/buaa-hep-events.ics" download="buaa-hep-events.ics">ICS</a></span><a href="#top">{{ t('nav.top') }} ↑</a></footer>
   </div>
 </template>
 
@@ -1007,5 +1022,11 @@ h1.hero-title span { color:var(--accent); }
   .physics-resource-card {
     break-inside: avoid;
   }
+}
+.paper-actions button.is-copied {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--raised);
+  font-weight: 600;
 }
 </style>

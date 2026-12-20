@@ -392,3 +392,24 @@ export function searchPublicCorpus(query, { locale = 'zh', limit = 18, groups = 
   scored.sort((a, b) => b.score - a.score)
   return scored.slice(0, limit).map(entry => entry.item)
 }
+export function countPublicSearchByGroups(query, { locale = 'zh' } = {}) {
+  const trimmed = normalizeQuery(query)
+  const prepared = getPreparedIndex(locale)
+  const byGroup = {}
+  if (!trimmed) {
+    for (const entry of prepared) {
+      const g = entry.item.group
+      byGroup[g] = (byGroup[g] || 0) + 1
+    }
+    return { total: prepared.length, byGroup }
+  }
+  const tokens = trimmed.split(/\s+/).filter(Boolean)
+  let total = 0
+  for (const entry of prepared) {
+    if (!tokens.every(token => entry.haystack.includes(token))) continue
+    const g = entry.item.group
+    byGroup[g] = (byGroup[g] || 0) + 1
+    total += 1
+  }
+  return { total, byGroup }
+}

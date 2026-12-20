@@ -6,7 +6,7 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { directionTranslationsEn, resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
-import { singlePublicationBibtex } from '../utils/publications'
+import { citationText, singlePublicationBibtex } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
@@ -231,7 +231,21 @@ async function copyTopicLink() {
   }
 }
 
+const copiedCitationId = ref('')
 let copiedResetTimer = null
+let copiedCitationTimer = null
+
+async function copyPaperCitation(paper) {
+  try {
+    await navigator.clipboard.writeText(citationText(paper, locale.value))
+    copiedCitationId.value = paper.id
+    if (copiedCitationTimer) clearTimeout(copiedCitationTimer)
+    copiedCitationTimer = setTimeout(() => { copiedCitationId.value = '' }, 2200)
+  } catch {
+    copiedCitationId.value = ''
+  }
+}
+
 async function copyPaperBibtex(paper) {
   try {
     await navigator.clipboard.writeText(singlePublicationBibtex(paper))
@@ -289,6 +303,7 @@ onBeforeUnmount(() => {
   topicSectionObserver?.disconnect()
   if (copiedResetTimer) clearTimeout(copiedResetTimer)
   if (copiedTopicLinkTimer) clearTimeout(copiedTopicLinkTimer)
+  if (copiedCitationTimer) clearTimeout(copiedCitationTimer)
   if (typeof document !== 'undefined') {
     document.removeEventListener('keydown', onTopicKeydown)
   }
@@ -315,7 +330,7 @@ onBeforeUnmount(() => {
         <p class="eyebrow">{{ topic.number }} / RESEARCH TOPIC</p>
         <div class="topic-symbol" aria-hidden="true">{{ topic.symbol }}</div>
         <p class="topic-kicker">{{ topic.en }}</p>
-        <h1>{{ topic.title }}</h1>
+        <h1 id="main-heading" tabindex="-1">{{ topic.title }}</h1>
         <p class="topic-intro">{{ topic.text }}</p>
         <div class="topic-tags">
           <span v-for="tag in topic.tags" :key="tag">{{ tag }}</span>
@@ -605,8 +620,11 @@ onBeforeUnmount(() => {
                 <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
                 <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
                 <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
-                <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
-                  {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
+                <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" @click="copyPaperCitation(paper)">
+                  {{ copiedCitationId === paper.id ? (isEn ? 'Copied ✓' : '已复制引用 ✓') : t('home.copyCitation') }}
+                </button>
+                <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" @click="copyPaperBibtex(paper)">
+                  {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}
                 </button>
               </div>
             </li>
@@ -627,8 +645,11 @@ onBeforeUnmount(() => {
               <div class="topic-paper-links">
                 <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
                 <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
-                <button type="button" class="bibtex-copy-btn" @click="copyPaperBibtex(paper)">
-                  {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : t('home.copyBibtex') }}
+                <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" @click="copyPaperCitation(paper)">
+                  {{ copiedCitationId === paper.id ? (isEn ? 'Copied ✓' : '已复制引用 ✓') : t('home.copyCitation') }}
+                </button>
+                <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" @click="copyPaperBibtex(paper)">
+                  {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}
                 </button>
               </div>
             </li>
@@ -674,7 +695,7 @@ onBeforeUnmount(() => {
     </template>
     <section v-else class="topic-not-found">
       <p class="eyebrow">404 / NOT FOUND</p>
-      <h1>{{ isEn ? 'Research topic not found.' : '没有找到这个研究专题。' }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ isEn ? 'Research topic not found.' : '没有找到这个研究专题。' }}</h1>
       <p>{{ isEn ? 'This topic link may have changed or is not public yet.' : '专题链接可能已更名，或该主题尚未公开。' }}</p>
       <router-link to="/" class="button primary">{{ t('nav.backHomeShort') }}</router-link>
     </section>
@@ -951,4 +972,21 @@ onBeforeUnmount(() => {
 .topic-more-list li a { color: var(--accent); line-height: 1.7; overflow-wrap: anywhere; }
 .topic-more-list li small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
 .topic-more-list li .doi-link { flex-shrink: 0; font-size: 13px; }
+.citation-copy-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.24));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--soft, #344354);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.citation-copy-btn:hover,
+.citation-copy-btn.is-copied,
+.bibtex-copy-btn.is-copied {
+  border-color: var(--accent, #254e7a);
+  color: var(--accent, #254e7a);
+  background: var(--raised, rgba(37, 78, 122, 0.08));
+}
 </style>

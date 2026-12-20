@@ -178,7 +178,7 @@ watch(locale, updateTitle)
 
     <header class="page-hero">
       <p class="eyebrow">{{ t('joinPage.eyebrow') }}</p>
-      <h1>{{ t('joinPage.heading') }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ t('joinPage.heading') }}</h1>
       <p class="hero-lead">{{ t('joinPage.intro') }}</p>
       <div class="hero-actions">
         <router-link to="/guide" class="button primary">
@@ -550,5 +550,14 @@ section h2 {
   .breadcrumb, .hero-actions, .contact-template-bar, .page-footer { display:none !important; }
   .join-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .track-card, .channel-card { break-inside:avoid; background:#fff; border-color:#ccc; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .join-page *,
+  .join-page *::before,
+  .join-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 </style>

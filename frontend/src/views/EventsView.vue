@@ -360,7 +360,7 @@ watch(locale, updateTitle)
 
     <header class="page-hero">
       <p class="eyebrow">{{ t('eventsPage.eyebrow') }}</p>
-      <h1>{{ t('eventsPage.heading') }}</h1>
+      <h1 id="main-heading" tabindex="-1">{{ t('eventsPage.heading') }}</h1>
       <p>{{ t('eventsPage.intro') }}</p>
       <div class="hero-actions">
         <button type="button" class="button primary" :disabled="upcoming.length === 0" @click="downloadCalendar">
@@ -633,4 +633,13 @@ watch(locale, updateTitle)
 .event-ics-btn:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); }
 .event-gcal-link { display:inline-block; margin-left:8px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--accent); font-size:11.5px; text-decoration:none; transition:border-color .16s ease,background-color .16s ease; }
 .event-gcal-link:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); text-decoration:none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .events-page *,
+  .events-page *::before,
+  .events-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
 </style>

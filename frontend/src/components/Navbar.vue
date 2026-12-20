@@ -866,8 +866,8 @@ function logout() {
 }
 
 .account-btn-duck .avatar-circle {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
