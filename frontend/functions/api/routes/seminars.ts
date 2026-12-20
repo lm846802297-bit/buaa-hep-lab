@@ -780,7 +780,7 @@ app.post('', seminarManagerMiddleware, async (c) => {
       const pArxiv = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
       const pSlides = sanitizeSafeUrl(p.slides_url) ?? '';
       const pUser = await c.env.DB.prepare('SELECT id FROM users WHERE name = ? OR real_name = ?').bind(pName, pName).first<{ id: number }>();
-      const pId = p.presenter_id || pUser?.id || null;
+      const pId = parsePositiveIntId(p.presenter_id) || pUser?.id || null;
       await c.env.DB.prepare(
         `INSERT INTO seminar_presentations (seminar_id, position, presenter_name, arxiv_id, slides_url, presenter_id, created_at)
          VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
@@ -827,7 +827,10 @@ app.put('/:id', async (c) => {
     (body.time !== undefined && typeof body.time !== 'string') ||
     (body.location !== undefined && typeof body.location !== 'string') ||
     (body.presenter_name !== undefined && typeof body.presenter_name !== 'string') ||
-    (body.topic !== undefined && typeof body.topic !== 'string')
+    (body.topic !== undefined && typeof body.topic !== 'string') ||
+    (body.notes !== undefined && body.notes !== null && typeof body.notes !== 'string') ||
+    (body.status !== undefined && body.status !== null && typeof body.status !== 'string') ||
+    (body.abstract !== undefined && body.abstract !== null && typeof body.abstract !== 'string')
   ) {
     return c.json({ detail: '组会字段类型无效' }, 400);
   }
@@ -836,7 +839,14 @@ app.put('/:id', async (c) => {
   const location = body.location !== undefined ? body.location.trim() : existing.location;
   const presenter_name = body.presenter_name !== undefined ? body.presenter_name.trim() : existing.presenter_name;
   const topic = body.topic !== undefined ? body.topic.trim() : existing.topic;
-  const notes = body.notes !== undefined ? body.notes : existing.notes;
+  if (
+    (body.date !== undefined && !date) ||
+    (body.topic !== undefined && !topic) ||
+    (body.presenter_name !== undefined && !presenter_name)
+  ) {
+    return c.json({ detail: '日期、主题与主讲人不能为空' }, 400);
+  }
+  const notes = body.notes !== undefined ? (body.notes ?? '') : existing.notes;
   const slides_url = body.slides_url !== undefined ? sanitizeSafeUrl(body.slides_url) : (existing.slides_url ?? '');
   if (slides_url === null) {
     return c.json({ detail: '课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
@@ -844,10 +854,18 @@ app.put('/:id', async (c) => {
   if (Array.isArray(body.presentations) && body.presentations.some((p: any) => sanitizeSafeUrl(p?.slides_url) === null)) {
     return c.json({ detail: '分享课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
-  const status = body.status !== undefined ? body.status : existing.status;
-  const abstract = body.abstract !== undefined ? body.abstract : existing.abstract;
+  const ALLOWED_SEMINAR_STATUSES = new Set(['upcoming', 'completed', 'cancelled']);
+  const status = body.status !== undefined && body.status !== null ? body.status.trim() : existing.status;
+  if (body.status !== undefined && body.status !== null && !ALLOWED_SEMINAR_STATUSES.has(status)) {
+    return c.json({ detail: '无效的组会状态' }, 400);
+  }
+  const abstract = body.abstract !== undefined ? (body.abstract ?? '') : existing.abstract;
 
-  let presenter_id = body.presenter_id;
+  const hasRawPresenterId = body.presenter_id !== undefined && body.presenter_id !== null && String(body.presenter_id).trim() !== '';
+  let presenter_id: number | null = hasRawPresenterId ? parsePositiveIntId(body.presenter_id) : null;
+  if (hasRawPresenterId && presenter_id === null) {
+    return c.json({ detail: '无效的主讲人用户 ID' }, 400);
+  }
   if (!presenter_id && presenter_name) {
     const matched = await c.env.DB.prepare('SELECT id FROM users WHERE name = ? OR real_name = ?').bind(presenter_name, presenter_name).first<{ id: number }>();
     presenter_id = matched?.id || existing.presenter_id || null;
@@ -886,7 +904,7 @@ app.put('/:id', async (c) => {
       const pArxiv = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
       const pSlides = sanitizeSafeUrl(p.slides_url) ?? '';
       const pUser = await c.env.DB.prepare('SELECT id FROM users WHERE name = ? OR real_name = ?').bind(pName, pName).first<{ id: number }>();
-      const pId = p.presenter_id || pUser?.id || null;
+      const pId = parsePositiveIntId(p.presenter_id) || pUser?.id || null;
       await c.env.DB.prepare(
         `INSERT INTO seminar_presentations (seminar_id, position, presenter_name, arxiv_id, slides_url, presenter_id, created_at)
          VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
@@ -982,7 +1000,10 @@ async function handlePresentationShare(c: ApiContext) {
     return c.json({ detail: '只有该文献分享人本人或管理员可以修改分享内容' }, 403);
   }
 
-  const rawArxiv = body.arxiv_id !== undefined ? String(body.arxiv_id).trim() : (targetPres.arxiv_id || '');
+  if (body.arxiv_id !== undefined && body.arxiv_id !== null && typeof body.arxiv_id !== 'string') {
+    return c.json({ detail: 'arXiv 编号必须为字符串' }, 400);
+  }
+  const rawArxiv = body.arxiv_id !== undefined ? readOptionalString(body.arxiv_id) : (targetPres.arxiv_id || '');
   const extracted = extractAllArxivIds(rawArxiv);
   const arxivId = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
   const slidesUrl = body.slides_url !== undefined ? sanitizeSafeUrl(body.slides_url) : (targetPres.slides_url || '');
@@ -1029,7 +1050,10 @@ app.post('/link-presentation-paper', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const seminarId = parsePositiveIntId(body.seminar_id);
   const presentationId = parsePositiveIntId(body.presentation_id);
-  const rawArxiv = String(body.arxiv_id || '').trim();
+  if (body.arxiv_id !== undefined && body.arxiv_id !== null && typeof body.arxiv_id !== 'string') {
+    return c.json({ detail: 'arXiv 编号必须为字符串' }, 400);
+  }
+  const rawArxiv = readOptionalString(body.arxiv_id);
   const mode = body.mode === 'replace' ? 'replace' : 'append';
   const shareToFeed = body.share_to_feed !== false;
   const recommendComment = typeof body.recommend_comment === 'string' ? body.recommend_comment.trim() : '';
@@ -1211,6 +1235,10 @@ app.put('/:id/presentation-arxiv', async (c) => handlePresentationShare(c));
 app.delete('/:id', seminarManagerMiddleware, async (c) => {
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
+  const existing = await c.env.DB.prepare('SELECT id FROM seminar_schedules WHERE id = ?').bind(id).first<{ id: number }>();
+  if (!existing) {
+    return c.json({ detail: '组会不存在' }, 404);
+  }
   const { results: pres } = await c.env.DB.prepare(
     'SELECT arxiv_id FROM seminar_presentations WHERE seminar_id = ?'
   ).bind(id).all<{ arxiv_id: string }>();
@@ -1381,9 +1409,11 @@ app.post('/swap', seminarManagerMiddleware, async (c) => {
   const s2 = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id2).first();
   if (!s1 || !s2) return c.json({ detail: '指定的组会不存在' }, 404);
 
-  // Swap dates and times
-  await c.env.DB.prepare('UPDATE seminar_schedules SET date = ?, time = ? WHERE id = ?').bind(s2.date, s2.time, id1).run();
-  await c.env.DB.prepare('UPDATE seminar_schedules SET date = ?, time = ? WHERE id = ?').bind(s1.date, s1.time, id2).run();
+  // Swap dates and times atomically
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE seminar_schedules SET date = ?, time = ? WHERE id = ?').bind(s2.date, s2.time, id1),
+    c.env.DB.prepare('UPDATE seminar_schedules SET date = ?, time = ? WHERE id = ?').bind(s1.date, s1.time, id2),
+  ]);
 
   return c.json({ message: '两场组会时间已成功对调' });
 });

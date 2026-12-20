@@ -67,6 +67,10 @@ app.put('/credentials', protectAuthAttempts('credentials'), async (c) => {
     return c.json({ detail: '当前密码错误，无法更改凭据' }, 400);
   }
 
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return c.json({ detail: '邮箱格式无效，请输入正确的电子邮箱地址' }, 400);
+  }
+
   if (email && email !== user.email.toLowerCase()) {
     const existing = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?')
       .bind(email, user.id)
@@ -108,14 +112,19 @@ app.post('/avatar', async (c) => {
     return c.json({ detail: '无效的表单数据' }, 400);
   }
 
-  const file = formData.get('file') as File | null;
-  if (!file) {
+  const rawFile = formData.get('file');
+  if (!rawFile || typeof rawFile === 'string' || typeof (rawFile as File).arrayBuffer !== 'function') {
     return c.json({ detail: '未找到上传的头像图片' }, 400);
   }
+  const file = rawFile as File;
 
   const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
   if (!allowedTypes.includes(file.type)) {
     return c.json({ detail: '头像仅支持 PNG、JPEG、WebP 或 GIF 格式图片' }, 400);
+  }
+
+  if (file.size <= 0) {
+    return c.json({ detail: '头像文件内容为空，请重新选择图片' }, 400);
   }
 
   const MAX_AVATAR_BYTES = 200 * 1024; // 200 KB

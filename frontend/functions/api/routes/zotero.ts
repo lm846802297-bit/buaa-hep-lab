@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { ensureUserZoteroColumns, decodeHtmlEntities } from '../utils/papers';
-import { escapeHtml, fetchWithTimeout, parsePositiveIntId, sanitizeSafeUrl } from '../utils/params';
+import { escapeHtml, fetchWithTimeout, parsePositiveIntId, readOptionalString, sanitizeSafeUrl } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -149,11 +149,13 @@ app.get('/collections', async (c) => {
       });
     }
 
-    const getPath = (key: string): string => {
+    const getPath = (key: string, visited = new Set<string>()): string => {
+      if (visited.has(key)) return '';
       const curr = byKey.get(key);
       if (!curr) return '';
-      if (curr.parentCollection) {
-        const p = getPath(curr.parentCollection);
+      visited.add(key);
+      if (curr.parentCollection && !visited.has(curr.parentCollection)) {
+        const p = getPath(curr.parentCollection, visited);
         return p ? `${p}/${curr.name}` : curr.name;
       }
       return curr.name;
@@ -186,15 +188,21 @@ app.post('/push', async (c) => {
   const safeZoteroUserId = String(validZoteroUserId);
 
   const body = await c.req.json().catch(() => ({}));
-  const rawArxiv = String(body.arxiv_id || '').trim();
+  for (const field of ['arxiv_id', 'title', 'abstract', 'published_date', 'published', 'journal', 'doi', 'collection_key'] as const) {
+    const val = (body as Record<string, unknown>)[field];
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      return c.json({ detail: `推送字段 ${field} 格式无效，必须为字符串` }, 400);
+    }
+  }
+  const rawArxiv = readOptionalString(body.arxiv_id);
   const cleanId = rawArxiv.replace(/^arXiv:/i, '').replace(/v\d+$/, '').trim();
-  const title = decodeHtmlEntities(String(body.title || cleanId).trim());
-  const abstract = decodeHtmlEntities(String(body.abstract || '').trim());
-  const publishedDate = String(body.published_date || body.published || '').trim();
-  const journal = String(body.journal || '').trim();
-  const rawDoi = String(body.doi || '').trim();
+  const title = decodeHtmlEntities(readOptionalString(body.title) || cleanId);
+  const abstract = decodeHtmlEntities(readOptionalString(body.abstract));
+  const publishedDate = readOptionalString(body.published_date) || readOptionalString(body.published);
+  const journal = readOptionalString(body.journal);
+  const rawDoi = readOptionalString(body.doi);
   const cleanDoi = rawDoi.replace(/^https?:\/\/doi\.org\//i, '').trim();
-  const collectionKey = String(body.collection_key || cfg.zotero_default_collection || '').trim();
+  const collectionKey = readOptionalString(body.collection_key) || readOptionalString(cfg.zotero_default_collection);
   const setAsDefault = Boolean(body.set_as_default_collection);
 
   if (!title) {
@@ -222,7 +230,8 @@ app.post('/push', async (c) => {
   }
 
   const creators = (rawAuthors as unknown[])
-    .map((authorName) => (typeof authorName === 'string' ? authorName.trim() : String(authorName ?? '').trim()))
+    .filter((authorName): authorName is string => typeof authorName === 'string')
+    .map((authorName) => authorName.trim())
     .filter(Boolean)
     .map((trimmed) => {
       const parts = trimmed.split(/\s+/);
@@ -256,7 +265,7 @@ app.post('/push', async (c) => {
       { tag: 'LabOrbit' },
       cleanId ? { tag: 'arXiv' } : null,
       ...(Array.isArray(body.tags)
-        ? body.tags.map((t: any) => String(t || '').trim()).filter(Boolean).map((t: string) => ({ tag: t }))
+        ? body.tags.filter((t: unknown): t is string => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean).map((t: string) => ({ tag: t }))
         : (typeof body.tags === 'string' && body.tags.trim()
             ? body.tags.split(/[,，\n]/).map((s: string) => s.trim()).filter(Boolean).map((t: string) => ({ tag: t }))
             : []))
