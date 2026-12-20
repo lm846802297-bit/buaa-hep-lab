@@ -7,7 +7,7 @@ import {
   setAiConnectivityPassed,
 } from '../services/aiService'
 
-describe('AssistantView Web-Only Architecture & Global AI Config Reactivity', () => {
+describe('AssistantView Minimalist Web-Only Architecture & Global AI Config Reactivity', () => {
   const assistantPath = path.resolve(__dirname, 'AssistantView.vue')
   const assistantContent = fs.readFileSync(assistantPath, 'utf8')
   const assistantParsed = parse(assistantContent)
@@ -29,26 +29,23 @@ describe('AssistantView Web-Only Architecture & Global AI Config Reactivity', ()
     }
   })
 
-  it('compiles AssistantView SFC cleanly without any API key or provider configuration logic', () => {
+  it('compiles minimalist AssistantView SFC cleanly without API config or bloated prompt workbench', () => {
     const compiled = compileScript(assistantParsed.descriptor, { id: 'test-assistant-web-only' })
     const bindings = compiled.bindings || {}
-    expect('WEB_AI_TOOLS' in bindings).toBe(true)
-    expect('promptText' in bindings).toBe(true)
-    expect('launchChatGptWithPrompt' in bindings).toBe(true)
-    expect('launchAlphaxivWithPrompt' in bindings).toBe(true)
     expect('openChatGptCompanionWindow' in bindings).toBe(true)
     expect('loadAlphaxivInWorkbench' in bindings).toBe(true)
+    expect('openArxivInEmbed' in bindings).toBe(true)
     expect(assistantContent).not.toContain('aiService')
     expect(assistantContent).not.toContain('testAiConnection')
     expect(assistantContent).not.toContain('sendChatMessageStream')
     expect(assistantContent).not.toContain('PRESET_PROVIDERS')
+    expect(assistantContent).not.toContain('PROMPT_TEMPLATES')
+    expect(assistantContent).not.toContain('科研提示词工作台')
   })
 
   it('exclusively integrates ChatGPT and alphaXiv web editions with zero Codex or other AI services', () => {
     expect(assistantContent).toContain('https://chatgpt.com/')
     expect(assistantContent).toContain('https://www.alphaxiv.org/')
-    expect(assistantContent).toContain('ChatGPT 网页版')
-    expect(assistantContent).toContain('alphaXiv 网页版')
     expect(assistantContent).not.toContain('https://chatgpt.com/codex')
     expect(assistantContent.toLowerCase()).not.toContain('codex')
     for (const forbidden of ['DeepSeek', 'deepseek', '硅基流动', 'SiliconFlow', 'Moonshot', 'Ollama', 'Claude', 'Gemini', 'Qwen', 'Kimi', 'apiKey']) {
