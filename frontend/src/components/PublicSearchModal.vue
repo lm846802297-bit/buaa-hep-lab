@@ -568,6 +568,12 @@ onBeforeUnmount(() => {
   opacity: 0.56;
 }
 
+.public-search-dialog button:focus-visible,
+.public-search-dialog input:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .public-search-dialog,
   .public-search-item,

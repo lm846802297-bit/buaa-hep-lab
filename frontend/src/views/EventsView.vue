@@ -634,6 +634,14 @@ watch(locale, updateTitle)
 .event-gcal-link { display:inline-block; margin-left:8px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--accent); font-size:11.5px; text-decoration:none; transition:border-color .16s ease,background-color .16s ease; }
 .event-gcal-link:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); text-decoration:none; }
 
+.events-page button:focus-visible,
+.events-page a:focus-visible,
+.events-page input:focus-visible,
+.events-page select:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .events-page *,
   .events-page *::before,

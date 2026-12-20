@@ -131,6 +131,7 @@ watch(locale, updateTitle)
             type="button"
             class="copy-orcid-btn"
             :aria-label="isEn ? `Copy ORCID ${person.orcid}` : `复制 ORCID ${person.orcid}`"
+            aria-live="polite"
             @click="copyOrcid(person.orcid)"
           >
             {{ copiedOrcid === person.orcid ? (isEn ? 'Copied ORCID' : '已复制 ORCID') : (isEn ? 'Copy ORCID' : '复制 ORCID') }}
@@ -254,6 +255,12 @@ watch(locale, updateTitle)
   .breadcrumb, .copy-orcid-btn, .inquiry-actions, .page-footer { display:none !important; }
   .people-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .person-card, .inquiry-section { break-inside:avoid; background:#fff; border-color:#ccc; }
+}
+
+.people-page button:focus-visible,
+.people-page a:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

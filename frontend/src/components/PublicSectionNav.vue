@@ -350,4 +350,10 @@ onBeforeUnmount(() => {
     transition: none;
   }
 }
+
+@media print {
+  .public-section-nav {
+    display: none !important;
+  }
+}
 </style>

@@ -70,7 +70,7 @@ watch(() => route.params.topic, async (_, previous) => {
       <div class="learning-section-heading"><div><p class="eyebrow">CURATED RESOURCES</p><h2>权威资源索引</h2><p>跳转前了解资料用途；数值与软件版本以原始来源为准。</p></div><label>资源类别<select v-model="resourceCategory"><option value="all">全部资源</option><option v-for="category in resourceCategories" :key="category" :value="category">{{ category }}</option></select></label></div>
       <p role="status" class="learning-result-count">找到 {{ sourceMatches.length }} 项资源</p>
       <div class="learning-resource-grid"><article v-for="source in sourceMatches" :key="source.id" class="learning-resource"><span>{{ source.category }}</span><h3><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.name }} ↗</a></h3><p>{{ source.use }}</p><small>{{ source.checked }}</small></article></div>
-      <div v-if="!sourceMatches.length" class="learning-empty"><p>没有匹配的资源。</p><button class="button secondary" @click="query = ''; resourceCategory = 'all'">清除资源筛选</button></div>
+      <div v-if="!sourceMatches.length" class="learning-empty"><p>没有匹配的资源。</p><button type="button" class="button secondary" @click="query = ''; resourceCategory = 'all'">清除资源筛选</button></div>
     </section>
     <section id="study-reproduction" class="learning-reproduction"><div><p class="eyebrow">REPRODUCIBILITY</p><h2>把验证过程和结果一起保存</h2><p>以下清单用于新计算的记录，不表示当前专题已全部通过。</p><button class="button secondary" type="button" @click="downloadText(reproductionTemplate(), 'research-reproduction-record.md')">下载复现记录模板</button></div><ol><li v-for="item in reproductionChecklist" :key="item">{{ item }}</li></ol></section>
   </div>
@@ -98,4 +98,13 @@ p { color:var(--soft); line-height:1.85; } .eyebrow { color:var(--muted); font-s
 section[id],aside[id],article[id] { scroll-margin-top:90px; }
 @media(max-width:1000px) { .learning-layout { grid-template-columns:1fr; } .learning-topic-panel nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .learning-topic { margin:0; } .learning-topic-panel>p { margin-bottom:18px; } }
 @media(max-width:650px) { .learning-heading,.learning-section-heading { flex-direction:column; gap:20px; } .learning-article,.learning-status,.learning-resource,.learning-reproduction,.learning-topic-panel { padding:18px; } .learning-reproduction,.learning-resource-grid { grid-template-columns:1fr; gap:20px; } .learning-topic-panel nav { grid-template-columns:1fr; } h2 { font-size:23px; } .learning-layout { gap:20px; } .learning-heading>.button { align-self:flex-start; } }
+.learning-shell button:focus-visible, .learning-shell a:focus-visible, .learning-shell input:focus-visible, .learning-shell select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media print {
+  .learning-head-actions, .learning-shortcuts, .learning-search, .learning-topic-panel, .article-actions, .code-copy-btn, .learning-note-footer a { display:none !important; }
+  .learning-layout { grid-template-columns:1fr !important; }
+  .learning-shell, .learning-article, .learning-status, .learning-resource, .learning-reproduction { background:#fff !important; color:#111 !important; border-color:#ccc !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learning-shell *, .learning-shell *::before, .learning-shell *::after { transition-duration:0.01ms !important; animation-duration:0.01ms !important; }
+}
 </style>

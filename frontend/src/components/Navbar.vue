@@ -543,6 +543,7 @@ function logout() {
 
         <!-- thin-duck-22 退出登录按钮 -->
         <button
+          type="button"
           class="logout-btn-duck"
           aria-label="退出登录"
           title="退出登录"
@@ -1041,6 +1042,12 @@ function logout() {
 }
 
 /* kind-gecko-74 等轴测 3D 浮雕按键动效 */
+
+.account-btn-duck:focus-visible,
+.logout-btn-duck:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .sidebar-link.iso-pro,
 .sidebar-tool.iso-pro {
   position: relative;
