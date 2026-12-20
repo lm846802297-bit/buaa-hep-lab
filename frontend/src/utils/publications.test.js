@@ -139,5 +139,14 @@ describe('Wave 6 bibliography filtering and RIS export', () => {
     expect(journals[0].count).toBeGreaterThanOrEqual(30)
     expect(journals[1].journal).toBe('JHEP')
   })
-})
 
+  it('supports multi-token queries (author + topic + year) and arXiv: prefix normalization', () => {
+    const multi = filterPublications(publications, { query: 'Wang dark matter 2025' })
+    expect(multi.length).toBeGreaterThan(0)
+    expect(multi.every(p => p.year === '2025')).toBe(true)
+
+    const prefixed = filterPublications(publications, { query: 'arXiv:2506.10673' })
+    expect(prefixed).toHaveLength(1)
+    expect(prefixed[0].id).toBe('2506.10673')
+  })
+})

@@ -73,6 +73,7 @@ const filteredHepEvents = computed(() => {
           ev.city,
           ev.speaker,
           ev.platform,
+          ev.start,
           ...(ev.topics || []),
           localized.name,
           localized.city,
@@ -80,7 +81,8 @@ const filteredHepEvents = computed(() => {
           localized.platform,
           ...(localized.topics || []),
         ].filter(Boolean).join(' ').toLowerCase()
-        if (!hay.includes(q)) return false
+        const tokens = q.split(/\s+/).filter(Boolean)
+        if (!tokens.every(tok => hay.includes(tok))) return false
       }
       return true
     })
