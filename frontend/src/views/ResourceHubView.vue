@@ -220,8 +220,8 @@
                 访问 ↗
               </a>
               <a 
-                v-if="book.tutorial_url && book.category !== '网站'" 
-                :href="book.tutorial_url" 
+                v-if="normalizeUrl(book.tutorial_url) && book.category !== '网站'" 
+                :href="normalizeUrl(book.tutorial_url)" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 class="resource-jump-link"
@@ -230,8 +230,8 @@
                 {{ book.category === '工具' ? '指南 ↗' : '讲义 ↗' }}
               </a>
               <a 
-                v-if="book.exercise_url" 
-                :href="book.exercise_url" 
+                v-if="normalizeUrl(book.exercise_url)" 
+                :href="normalizeUrl(book.exercise_url)" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 class="resource-jump-link"
@@ -240,8 +240,8 @@
                 习题 ↗
               </a>
               <a 
-                v-if="book.github_url" 
-                :href="book.github_url" 
+                v-if="normalizeUrl(book.github_url)" 
+                :href="normalizeUrl(book.github_url)" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 class="resource-jump-link"
@@ -433,8 +433,8 @@
               访问网站 ↗
             </a>
             <a 
-              v-if="activeDetailBook.tutorial_url && activeDetailBook.category !== '网站'" 
-              :href="activeDetailBook.tutorial_url" 
+              v-if="normalizeUrl(activeDetailBook.tutorial_url) && activeDetailBook.category !== '网站'" 
+              :href="normalizeUrl(activeDetailBook.tutorial_url)" 
               target="_blank" 
               rel="noopener noreferrer" 
               class="button button-primary"
@@ -442,8 +442,8 @@
               {{ activeDetailBook.category === '工具' ? '查看指南 ↗' : '查看讲义 ↗' }}
             </a>
             <a 
-              v-if="activeDetailBook.exercise_url" 
-              :href="activeDetailBook.exercise_url" 
+              v-if="normalizeUrl(activeDetailBook.exercise_url)" 
+              :href="normalizeUrl(activeDetailBook.exercise_url)" 
               target="_blank" 
               rel="noopener noreferrer" 
               class="button button-quiet"
@@ -451,8 +451,8 @@
               习题解答 ↗
             </a>
             <a 
-              v-if="activeDetailBook.github_url" 
-              :href="activeDetailBook.github_url" 
+              v-if="normalizeUrl(activeDetailBook.github_url)" 
+              :href="normalizeUrl(activeDetailBook.github_url)" 
               target="_blank" 
               rel="noopener noreferrer" 
               class="button button-quiet"
@@ -544,12 +544,21 @@ const sortedBooks = computed(() => {
 })
 
 function normalizeUrl(url) {
-  if (!url) return ''
-  url = url.trim()
-  if (url.startsWith('/') || /^https?:\/\//i.test(url)) {
-    return url
+  if (!url || typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed) || trimmed.startsWith('//') || trimmed.startsWith('\\')) {
+    return ''
   }
-  return 'https://' + url
+  if (trimmed.startsWith('/')) {
+    return trimmed.includes('\\') ? '' : trimmed
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(trimmed)) {
+    return ''
+  }
+  return 'https://' + trimmed
 }
 
 function getWebsiteUrl(book) {

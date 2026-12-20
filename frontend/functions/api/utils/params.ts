@@ -158,3 +158,50 @@ export function parseHttpByteRange(
   const end = Math.min(start + maxRangeBytes - 1, totalSize - 1);
   return { start, end };
 }
+
+export interface SanitizeSafeUrlOptions {
+  allowRelative?: boolean;
+  maxLength?: number;
+}
+
+/**
+ * Validate and normalize an optional URL field before persisting to D1.
+ * - Returns '' for empty / whitespace-only inputs.
+ * - Allows safe http(s) URLs and (optionally) single-leading-slash relative paths (e.g. /api/files/...).
+ * - Returns null for non-string values, control characters, protocol-relative // URLs,
+ *   or unsafe schemes (javascript:, data:, vbscript:, file:, etc.).
+ */
+export function sanitizeSafeUrl(
+  raw: unknown,
+  options: SanitizeSafeUrlOptions = {}
+): string | null {
+  if (raw === null || raw === undefined || raw === '') return '';
+  if (typeof raw !== 'string') return null;
+
+  const allowRelative = options.allowRelative !== false;
+  const maxLength = options.maxLength ?? 2048;
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.length > maxLength) return null;
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return null;
+  if (trimmed.startsWith('//') || trimmed.startsWith('\\')) return null;
+
+  if (trimmed.startsWith('/')) {
+    if (!allowRelative || trimmed.includes('\\')) return null;
+    return trimmed;
+  }
+
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
+}

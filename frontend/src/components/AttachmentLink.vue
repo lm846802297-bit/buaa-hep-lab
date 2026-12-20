@@ -13,7 +13,7 @@ watch(() => props.url, async url => {
   try {
     const blob = await fileApi.read(url)
     if (current !== generation) return
-    objectUrl.value = URL.createObjectURL(blob); isImage.value = blob.type.startsWith('image/')
+    objectUrl.value = URL.createObjectURL(blob); isImage.value = /^image\/(png|jpeg|webp|gif)$/i.test(blob.type || '')
   } catch (e) { if (current === generation) error.value = e.message }
 }, { immediate: true })
 onBeforeUnmount(() => { generation++; clear() })

@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import {parsePositiveIntId, parseBoundedInt } from '../utils/params';
+import { parsePositiveIntId, parseBoundedInt, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars, isAssignedPresenter, adminOnlyMiddleware, seminarManagerMiddleware } from '../middleware/auth';
 import { resolveOrCreateSeminarPaper, archiveSeminarPresentationArxiv, unarchiveSeminarPresentationArxiv, extractArxivId, extractAllArxivIds, fetchArxivMetadata, decodeHtmlEntities } from '../utils/papers';
@@ -740,11 +740,17 @@ app.post('', seminarManagerMiddleware, async (c) => {
   const presenter_name = (body.presenter_name || '').trim();
   const topic = (body.topic || '').trim();
   const notes = body.notes || '';
-  const slides_url = body.slides_url || '';
+  const slides_url = sanitizeSafeUrl(body.slides_url);
+  if (slides_url === null) {
+    return c.json({ detail: '课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
   const status = body.status || 'upcoming';
 
   if (!date || !topic || !presenter_name) {
     return c.json({ detail: '日期、主题与主讲人均为必填项' }, 400);
+  }
+  if (Array.isArray(body.presentations) && body.presentations.some((p: any) => sanitizeSafeUrl(p?.slides_url) === null)) {
+    return c.json({ detail: '分享课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
 
   // Check if presenter matches any registered user
@@ -771,7 +777,7 @@ app.post('', seminarManagerMiddleware, async (c) => {
       const rawArxiv = (p.arxiv_id || '').trim();
       const extracted = extractAllArxivIds(rawArxiv);
       const pArxiv = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
-      const pSlides = p.slides_url || '';
+      const pSlides = sanitizeSafeUrl(p.slides_url) ?? '';
       const pUser = await c.env.DB.prepare('SELECT id FROM users WHERE name = ? OR real_name = ?').bind(pName, pName).first<{ id: number }>();
       const pId = p.presenter_id || pUser?.id || null;
       await c.env.DB.prepare(
@@ -821,7 +827,13 @@ app.put('/:id', async (c) => {
   const presenter_name = body.presenter_name !== undefined ? body.presenter_name.trim() : existing.presenter_name;
   const topic = body.topic !== undefined ? body.topic.trim() : existing.topic;
   const notes = body.notes !== undefined ? body.notes : existing.notes;
-  const slides_url = body.slides_url !== undefined ? body.slides_url : existing.slides_url;
+  const slides_url = body.slides_url !== undefined ? sanitizeSafeUrl(body.slides_url) : (existing.slides_url ?? '');
+  if (slides_url === null) {
+    return c.json({ detail: '课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
+  if (Array.isArray(body.presentations) && body.presentations.some((p: any) => sanitizeSafeUrl(p?.slides_url) === null)) {
+    return c.json({ detail: '分享课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
   const status = body.status !== undefined ? body.status : existing.status;
   const abstract = body.abstract !== undefined ? body.abstract : existing.abstract;
 
@@ -861,7 +873,7 @@ app.put('/:id', async (c) => {
       const rawArxiv = (p.arxiv_id || '').trim();
       const extracted = extractAllArxivIds(rawArxiv);
       const pArxiv = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
-      const pSlides = p.slides_url || '';
+      const pSlides = sanitizeSafeUrl(p.slides_url) ?? '';
       const pUser = await c.env.DB.prepare('SELECT id FROM users WHERE name = ? OR real_name = ?').bind(pName, pName).first<{ id: number }>();
       const pId = p.presenter_id || pUser?.id || null;
       await c.env.DB.prepare(
@@ -962,7 +974,10 @@ async function handlePresentationShare(c: ApiContext) {
   const rawArxiv = body.arxiv_id !== undefined ? String(body.arxiv_id).trim() : (targetPres.arxiv_id || '');
   const extracted = extractAllArxivIds(rawArxiv);
   const arxivId = extracted.length > 0 ? extracted.join(', ') : rawArxiv;
-  const slidesUrl = body.slides_url !== undefined ? String(body.slides_url).trim() : (targetPres.slides_url || '');
+  const slidesUrl = body.slides_url !== undefined ? sanitizeSafeUrl(body.slides_url) : (targetPres.slides_url || '');
+  if (slidesUrl === null) {
+    return c.json({ detail: '课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
+  }
 
   // 计算本次更新被移除的原 arXiv 文献
   const oldRaw = (targetPres.arxiv_id || '').trim();
@@ -1150,9 +1165,9 @@ app.post('/link-presentation-paper', async (c) => {
         ).bind(cleanId, paperIdToShare, `arXiv:${cleanId}`).first<any>();
         if (libRow?.id) {
           await c.env.DB.prepare(
-            `INSERT OR IGNORE INTO library_recommendation_sources (library_paper_id, arxiv_paper_id, recommended_by_id, created_at)
-             VALUES (?, ?, ?, datetime('now'))`
-          ).bind(libRow.id, newPaperId, user.id).run().catch(() => {});
+            `INSERT OR IGNORE INTO library_recommendation_sources (library_id, recommendation_id, is_public, user_ids)
+             VALUES (?, ?, 1, '[]')`
+          ).bind(libRow.id, newPaperId).run().catch(() => {});
         }
       }
     }
