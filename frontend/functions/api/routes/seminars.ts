@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { parsePositiveIntId } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars, isAssignedPresenter, adminOnlyMiddleware, seminarManagerMiddleware } from '../middleware/auth';
 import { resolveOrCreateSeminarPaper, archiveSeminarPresentationArxiv, unarchiveSeminarPresentationArxiv, extractArxivId, extractAllArxivIds, fetchArxivMetadata, decodeHtmlEntities } from '../utils/papers';
@@ -790,7 +791,8 @@ app.post('', seminarManagerMiddleware, async (c) => {
 
 app.put('/:id', async (c) => {
   const user = c.get('user');
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
   const existing = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id).first<any>();
@@ -900,7 +902,8 @@ type ApiContext = Context<{ Bindings: Env; Variables: { user: UserRow } }>;
 
 async function handlePresentationShare(c: ApiContext) {
   const user = c.get('user');
-  const seminarId = parseInt(c.req.param('id'), 10);
+  const seminarId = parsePositiveIntId(c.req.param('id'));
+  if (!seminarId) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
   const seminar = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(seminarId).first<any>();
@@ -1166,7 +1169,8 @@ app.put('/:id/presentation-share', async (c) => handlePresentationShare(c));
 app.put('/:id/presentation-arxiv', async (c) => handlePresentationShare(c));
 
 app.delete('/:id', seminarManagerMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const { results: pres } = await c.env.DB.prepare(
     'SELECT arxiv_id FROM seminar_presentations WHERE seminar_id = ?'
   ).bind(id).all<{ arxiv_id: string }>();
@@ -1192,7 +1196,8 @@ app.delete('/:id', seminarManagerMiddleware, async (c) => {
 
 app.put('/:id/topic', async (c) => {
   const user = c.get('user');
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const topic = (body.topic || '').trim();
 
@@ -1220,7 +1225,8 @@ app.put('/:id/topic', async (c) => {
 
 app.put('/:id/abstract', async (c) => {
   const user = c.get('user');
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的组会日程 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const abstract = (body.abstract || '').trim();
   const topic = body.topic !== undefined ? (body.topic || '').trim() : undefined;

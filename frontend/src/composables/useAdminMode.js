@@ -26,7 +26,9 @@ export function getAdminMode() {
 // 响应式单例引用
 const adminModeRef = ref(getAdminMode())
 
-if (typeof window !== 'undefined' && window.addEventListener) {
+let hasBoundAdminModeListener = false
+if (typeof window !== 'undefined' && window.addEventListener && !hasBoundAdminModeListener) {
+  hasBoundAdminModeListener = true
   window.addEventListener('admin-mode-changed', (e) => {
     if (e.detail?.mode && adminModeRef.value !== e.detail.mode) {
       adminModeRef.value = e.detail.mode

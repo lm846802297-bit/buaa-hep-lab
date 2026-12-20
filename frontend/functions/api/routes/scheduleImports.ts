@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { parsePositiveIntId } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { scrapeUrlDeep } from '../utils/webScraper';
@@ -207,8 +208,8 @@ app.post('/:id/resolve', async (c) => {
   await ensureTalksColumns(c.env.DB);
   await ensureNoticesTable(c.env.DB);
 
-  const id = Number(c.req.param('id'));
-  if (isNaN(id)) {
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) {
     return c.json({ detail: '无效的待处理项 ID' }, 400);
   }
 
@@ -354,8 +355,8 @@ app.post('/:id/resolve', async (c) => {
  */
 app.delete('/:id', async (c) => {
   await ensurePendingImportsTable(c.env.DB);
-  const id = Number(c.req.param('id'));
-  if (isNaN(id)) {
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) {
     return c.json({ detail: '无效的待处理项 ID' }, 400);
   }
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { learningRevision, learningSources, learningTopics, reproductionChecklist } from '../content/learning'
 import { downloadText, reproductionTemplate, searchLearning, sourceById, topicMarkdown } from '../utils/learning'
@@ -14,6 +14,7 @@ const sourceMatches = computed(() => searchLearning(learningSources, query.value
 const resourceCategories = [...new Set(learningSources.map(source => source.category))]
 const base = import.meta.env.BASE_URL
 const copiedCodeId = ref('')
+let copiedCodeTimer = null
 function openRecommendedCalculator(tab) {
   if (typeof window === 'undefined') return
   window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: tab || 'units' } }))
@@ -23,12 +24,14 @@ async function copySectionCode(sectionId, code) {
   try {
     await navigator.clipboard.writeText(code)
     copiedCodeId.value = sectionId
-    setTimeout(() => { if (copiedCodeId.value === sectionId) copiedCodeId.value = '' }, 2000)
+    if (copiedCodeTimer) clearTimeout(copiedCodeTimer)
+    copiedCodeTimer = setTimeout(() => { if (copiedCodeId.value === sectionId) copiedCodeId.value = ''; copiedCodeTimer = null }, 2000)
   } catch {
     copiedCodeId.value = ''
   }
 }
 onMounted(() => { if (route.params.topic) heading.value?.focus({ preventScroll: true }) })
+onBeforeUnmount(() => { if (copiedCodeTimer) { clearTimeout(copiedCodeTimer); copiedCodeTimer = null } })
 watch(() => route.params.topic, async (_, previous) => {
   if (typeof document !== 'undefined') document.title = `${selected.value?.title || '学习与计算'} | 组内学习指南`
   if (previous !== undefined) { await nextTick(); heading.value?.focus({ preventScroll: true }) }

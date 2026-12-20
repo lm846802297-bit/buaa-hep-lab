@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware, adminOnlyMiddleware } from '../middleware/auth';
+import { parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -120,7 +121,8 @@ app.get('', async (c) => {
 });
 
 app.delete('/:id', adminOnlyMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的文献 ID' }, 400);
   await c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE library_id = ?').bind(id).run();
   await c.env.DB.prepare('DELETE FROM library_aliases WHERE library_id = ?').bind(id).run();
   await c.env.DB.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(id).run();

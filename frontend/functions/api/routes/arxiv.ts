@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
+import { parsePositiveIntId, parseNonNegativeInt } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -710,7 +711,8 @@ app.post('/mark-all-read', async (c) => {
 
 app.put('/:id/visibility', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
   const paper = await c.env.DB.prepare('SELECT * FROM arxiv_papers WHERE id = ?').bind(paperId).first<any>();
@@ -768,7 +770,8 @@ app.put('/:id/visibility', async (c) => {
 
 app.put('/:id', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
   const paper = await c.env.DB.prepare('SELECT * FROM arxiv_papers WHERE id = ?').bind(paperId).first<any>();
@@ -819,7 +822,8 @@ app.put('/:id', async (c) => {
 
 app.post('/:id/like', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
 
   const paper = await c.env.DB.prepare('SELECT id, recommended_by_id FROM arxiv_papers WHERE id = ?').bind(paperId).first<any>();
   if (!paper) {
@@ -854,7 +858,8 @@ app.post('/:id/like', async (c) => {
 
 app.post('/:id/read-toggle', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
 
   const paper = await c.env.DB.prepare('SELECT id, recommended_by_id FROM arxiv_papers WHERE id = ?').bind(paperId).first<any>();
   if (!paper) {
@@ -882,7 +887,8 @@ app.post('/:id/read-toggle', async (c) => {
 
 app.post('/:id/translate', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const title_zh = (body.title_zh || '').trim();
   const abstract_zh = (body.abstract_zh || '').trim();
@@ -934,8 +940,9 @@ app.post('/:id/translate', async (c) => {
 
 app.get('/:id/comments', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
-  const sinceId = parseInt(c.req.query('since_id') || '0', 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
+  const sinceId = parseNonNegativeInt(c.req.query('since_id'), 0);
 
   const paper = await c.env.DB.prepare('SELECT id, recommended_by_id FROM arxiv_papers WHERE id = ?').bind(paperId).first<any>();
   if (!paper) {
@@ -993,7 +1000,8 @@ app.get('/:id/comments', async (c) => {
 
 app.post('/:id/comments', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const content = (body.content || '').trim();
 
@@ -1038,7 +1046,8 @@ app.post('/:id/comments', async (c) => {
 
 app.delete('/comments/:commentId', async (c) => {
   const user = c.get('user');
-  const commentId = parseInt(c.req.param('commentId'), 10);
+  const commentId = parsePositiveIntId(c.req.param('commentId'));
+  if (!commentId) return c.json({ detail: '无效的讨论留言 ID' }, 400);
 
   const comment = await c.env.DB.prepare('SELECT * FROM paper_comments WHERE id = ?').bind(commentId).first<any>();
   if (!comment) {
@@ -1063,7 +1072,8 @@ app.delete('/comments/:commentId', async (c) => {
 
 app.delete('/:id', async (c) => {
   const user = c.get('user');
-  const paperId = parseInt(c.req.param('id'), 10);
+  const paperId = parsePositiveIntId(c.req.param('id'));
+  if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
 
   const paper = await c.env.DB.prepare('SELECT * FROM arxiv_papers WHERE id = ?').bind(paperId).first<{ id: number; recommended_by_id: number }>();
   if (!paper) return c.json({ detail: '文献不存在' }, 404);

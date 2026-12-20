@@ -635,6 +635,10 @@ onBeforeUnmount(() => {
     clearTimeout(detailCopiedTimer)
     detailCopiedTimer = null
   }
+  if (timer) {
+    clearTimeout(timer)
+    timer = null
+  }
 })
 
 function copyDetailDescription() {

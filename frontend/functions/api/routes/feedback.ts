@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware, adminOnlyMiddleware } from '../middleware/auth';
+import { parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -79,7 +80,8 @@ app.get('/unread', async (c) => {
 
 app.post('/:id/replies', adminOnlyMiddleware, async (c) => {
   const admin = c.get('user');
-  const feedbackId = parseInt(c.req.param('id'), 10);
+  const feedbackId = parsePositiveIntId(c.req.param('id'));
+  if (!feedbackId) return c.json({ detail: '无效的反馈 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const content = (body.content || '').trim();
 
@@ -100,7 +102,8 @@ app.post('/:id/replies', adminOnlyMiddleware, async (c) => {
 
 app.put('/replies/:id/read', async (c) => {
   const user = c.get('user');
-  const replyId = parseInt(c.req.param('id'), 10);
+  const replyId = parsePositiveIntId(c.req.param('id'));
+  if (!replyId) return c.json({ detail: '无效的回复 ID' }, 400);
 
   // Check ownership
   const reply = await c.env.DB.prepare(
@@ -116,7 +119,8 @@ app.put('/replies/:id/read', async (c) => {
 });
 
 app.patch('/:id', adminOnlyMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的反馈 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const resolved = body.resolved ? 1 : 0;
 

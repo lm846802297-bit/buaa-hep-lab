@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { parsePositiveIntId } from '../utils/params';
 import { streamSSE } from 'hono/streaming';
 import { Buffer } from 'node:buffer';
 import { Env, UserRow } from '../types';
@@ -854,7 +855,8 @@ app.get('/emails', async (c) => {
 app.get('/emails/:id', async (c) => {
   try {
     const user = c.get('user');
-    const id = parseInt(c.req.param('id'), 10);
+    const id = parsePositiveIntId(c.req.param('id'));
+    if (!id) return c.json({ detail: '无效的邮件 ID' }, 400);
 
     const email = await c.env.DB.prepare(
       'SELECT *, msg_uid as message_id, fetched_at as created_at FROM user_cached_emails WHERE id = ? AND user_id = ?'
@@ -898,7 +900,8 @@ app.get('/emails/:id', async (c) => {
 app.post('/emails/:id/fetch-attachments', async (c) => {
   try {
     const user = c.get('user');
-    const id = parseInt(c.req.param('id'), 10);
+    const id = parsePositiveIntId(c.req.param('id'));
+    if (!id) return c.json({ detail: '无效的邮件 ID' }, 400);
 
     const email = await c.env.DB.prepare(
       'SELECT * FROM user_cached_emails WHERE id = ? AND user_id = ?'
@@ -1150,7 +1153,8 @@ app.delete('/emails', async (c) => {
 app.delete('/emails/:id', async (c) => {
   try {
     const user = c.get('user');
-    const id = parseInt(c.req.param('id'), 10);
+    const id = parsePositiveIntId(c.req.param('id'));
+    if (!id) return c.json({ detail: '无效的邮件 ID' }, 400);
 
     const email = await c.env.DB.prepare(
       'SELECT id, poster_url, attachments FROM user_cached_emails WHERE id = ? AND user_id = ?'
@@ -1613,7 +1617,8 @@ app.get('/sent-emails/:id', async (c) => {
       return c.json({ detail: '未授权访问' }, 401);
     }
 
-    const id = parseInt(c.req.param('id'), 10);
+    const id = parsePositiveIntId(c.req.param('id'));
+    if (!id) return c.json({ detail: '无效的邮件 ID' }, 400);
     const item = await c.env.DB.prepare(
       `SELECT * FROM sent_emails WHERE id = ? AND user_id = ?`
     ).bind(id, user.id).first<any>();

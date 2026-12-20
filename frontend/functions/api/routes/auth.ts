@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import bcrypt from 'bcryptjs';
 import { Env, UserRow } from '../types';
+import { parsePositiveIntId } from '../utils/params';
 import { createToken, authMiddleware, adminOnlyMiddleware, hasSigningSecret } from '../middleware/auth';
 
 import { passwordError, protectAuthAttempts } from '../middleware/loginProtection';
@@ -333,8 +334,8 @@ app.post('/invite-codes', authMiddleware, adminOnlyMiddleware, async (c) => {
 
 app.patch('/invite-codes/:id', authMiddleware, adminOnlyMiddleware, async (c) => {
   await ensureInviteCodeSchema(c.env.DB);
-  const id = Number.parseInt(c.req.param('id'), 10);
-  if (!Number.isInteger(id)) return c.json({ detail: '邀请码不存在' }, 404);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '邀请码不存在' }, 404);
   const body = await c.req.json().catch(() => ({}));
   const { registration_role, registration_identity } = inviteAssignment(body);
   const result = await c.env.DB.prepare(
@@ -350,7 +351,8 @@ app.patch('/invite-codes/:id', authMiddleware, adminOnlyMiddleware, async (c) =>
 
 app.patch('/invite-codes/:id/toggle', authMiddleware, adminOnlyMiddleware, async (c) => {
   await ensureInviteCodeSchema(c.env.DB);
-  const id = Number.parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '邀请码不存在' }, 404);
   const result = await c.env.DB.prepare(
     `UPDATE invite_codes SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?`
   ).bind(id).run();
@@ -364,14 +366,16 @@ app.patch('/invite-codes/:id/toggle', authMiddleware, adminOnlyMiddleware, async
 
 app.delete('/invite-codes/:id', authMiddleware, adminOnlyMiddleware, async (c) => {
   await ensureInviteCodeSchema(c.env.DB);
-  const id = Number.parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '邀请码不存在' }, 404);
   const result = await c.env.DB.prepare('DELETE FROM invite_codes WHERE id = ?').bind(id).run();
   if (!result.meta.changes) return c.json({ detail: '邀请码不存在' }, 404);
   return c.body(null, 204);
 });
 
 app.patch('/members/:id/role', authMiddleware, adminOnlyMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的用户 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const role = body.role;
 
@@ -401,7 +405,8 @@ app.patch('/members/:id/role', authMiddleware, adminOnlyMiddleware, async (c) =>
 });
 
 app.patch('/members/:id/identity', authMiddleware, adminOnlyMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的用户 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const identity = body.identity === 'teacher' ? 'teacher' : 'student';
 
@@ -416,7 +421,8 @@ app.patch('/members/:id/identity', authMiddleware, adminOnlyMiddleware, async (c
 });
 
 app.patch('/members/:id/seminar-permission', authMiddleware, adminOnlyMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的用户 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
   const canManage = body.can_manage_seminars ? 1 : 0;
 
@@ -480,7 +486,8 @@ app.post('/members', authMiddleware, adminOnlyMiddleware, async (c) => {
 
 // 管理员手动删除成员账号
 app.delete('/members/:id', authMiddleware, adminOnlyMiddleware, async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的用户 ID' }, 400);
   const currentUser = c.get('user');
 
   if (currentUser.id === id) {

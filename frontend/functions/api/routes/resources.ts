@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { parsePositiveIntId, safeDecodeURIComponent } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, adminOnlyMiddleware, canManageResource } from '../middleware/auth';
 import { uploadAttachment } from './files';
@@ -50,7 +51,9 @@ app.post('/categories', adminOnlyMiddleware, async (c) => {
 });
 
 app.delete('/categories/:name', adminOnlyMiddleware, async (c) => {
-  const name = decodeURIComponent(c.req.param('name'));
+  const decodedName = safeDecodeURIComponent(c.req.param('name'));
+  if (decodedName === null || !decodedName.trim()) return c.json({ detail: '无效的分类名称' }, 400);
+  const name = decodedName;
   const cat = await c.env.DB.prepare('SELECT * FROM resource_categories WHERE name = ?').bind(name).first<any>();
   if (!cat) return c.json({ detail: '分类不存在' }, 404);
   if (cat.is_default) return c.json({ detail: '系统内置分类不允许删除' }, 400);
@@ -123,7 +126,8 @@ app.post('/books', async (c) => {
 });
 
 app.put('/books/:id', async (c) => {
-  const id = parseInt(c.req.param('id'), 10);
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) return c.json({ detail: '无效的资料 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
 
   await c.env.DB.prepare('ALTER TABLE resource_books ADD COLUMN updated_at TEXT').run().catch(() => {});
@@ -157,9 +161,8 @@ app.put('/books/:id', async (c) => {
 
 app.delete('/books/:id', async (c) => {
   const user = c.get('user');
-  const rawId = c.req.param('id');
-  const id = parseInt(rawId, 10);
-  if (isNaN(id)) {
+  const id = parsePositiveIntId(c.req.param('id'));
+  if (!id) {
     return c.json({ detail: '资料条目不存在' }, 404);
   }
 
