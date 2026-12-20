@@ -8,7 +8,15 @@ import { learningTopics, learningSources } from '../content/learning'
 import { reproductionTemplate, searchLearning, sourceById, topicMarkdown } from '../utils/learning'
 
 async function renderTopic(id) {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/learning/:topic?', component: LearningView }] })
+  const stub = { template: '<div />' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/learning/:topic?', component: LearningView },
+      { path: '/guide', component: stub },
+      { path: '/resources', component: stub },
+    ],
+  })
   await router.push('/learning' + (id ? '/' + id : '')); await router.isReady()
   return renderToString(createSSRApp(LearningView).use(router))
 }

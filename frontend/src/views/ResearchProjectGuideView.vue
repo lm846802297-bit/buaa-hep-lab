@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import HepPhysicsPlot from '../components/HepPhysicsPlot.vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
@@ -8,6 +8,7 @@ import { researchProjectTracks } from '../content/researchProjectGuide'
 import { singlePublicationBibtex } from '../utils/publications'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+import { hasQueryKeys, readQueryParam, replaceUrlPreservingState, useOptionalRoute } from '../utils/publicRouteQuery'
 import { isHubEnabled } from '../utils/siteMode'
 import {
   GUIDE_STORAGE_KEY,
@@ -28,6 +29,7 @@ import {
 } from '../utils/hepUnits'
 
 const { isEn, locale, t } = usePublicLocale()
+const route = useOptionalRoute()
 const hubEnabled = computed(() => isHubEnabled())
 
 const activeTrackId = ref(researchProjectTracks[0].id)
@@ -188,6 +190,20 @@ function selectTrack(trackId) {
   syncTrackUrl()
 }
 
+let loggedSandboxTimer = null
+let copiedReportTimer = null
+
+function applyGuideQuery(source) {
+  const param = readQueryParam(source, 'track')
+  activeTrackId.value = param && researchProjectTracks.some(item => item.id === param)
+    ? param
+    : researchProjectTracks[0].id
+}
+
+if (hasQueryKeys(route?.query)) {
+  applyGuideQuery(route.query)
+}
+
 function syncTrackUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
   const params = new URLSearchParams(window.location.search)
@@ -195,9 +211,7 @@ function syncTrackUrl() {
   else params.set('track', activeTrackId.value)
   const qs = params.toString()
   const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
-  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
-    window.history.replaceState(null, '', nextUrl)
-  }
+  replaceUrlPreservingState(nextUrl)
 }
 
 function toggleTask(taskId) {
@@ -294,14 +308,14 @@ function formatSandboxSnapshot() {
   if (kind === 'cevns' && cevnsResult.value) {
     const c = cevnsResult.value
     return isEn.value
-      ? `[CEνNS] Target=${c.target.id}, E_ν=${cevnsEnuMeV.value} MeV, E_R=${cevnsErKeV.value} keV (E_R,max=${formatSci(c.erMaxKeV)} keV), m_Z′=${cevnsMzpMeV.value} MeV, g_Z′=${cevnsGzp.value} -> Q_W=${c.qWeak.toFixed(2)}, F²=${c.formFactorSq.toFixed(4)}, dσ_SM/dE_R=${formatSci(c.dsigmaSmCm2PerKeV)} cm²/keV, enhancement=${c.enhancementFactor.toFixed(3)}×, σ_SM=${formatSci(c.sigmaTotalSmCm2)} cm², σ_BSM=${formatSci(c.sigmaTotalBsmCm2)} cm².`
-      : `[CEνNS 校验] 靶核=${c.target.id}，E_ν=${cevnsEnuMeV.value} MeV，E_R=${cevnsErKeV.value} keV（E_R,max=${formatSci(c.erMaxKeV)} keV），m_Z′=${cevnsMzpMeV.value} MeV，g_Z′=${cevnsGzp.value} → Q_W=${c.qWeak.toFixed(2)}，F²=${c.formFactorSq.toFixed(4)}，dσ_SM/dE_R=${formatSci(c.dsigmaSmCm2PerKeV)} cm²/keV，BSM/SM 增强=${c.enhancementFactor.toFixed(3)}×，σ_SM=${formatSci(c.sigmaTotalSmCm2)} cm²，σ_BSM=${formatSci(c.sigmaTotalBsmCm2)} cm²。`
+      ? `[CEνNS] Target=${c.target.id}, E_ν=${cevnsEnuMeV.value} MeV, E_R=${cevnsErKeV.value} keV (E_R,max=${formatSci(c.erMaxKeV)} keV), m_Z′=${cevnsMzpMeV.value} MeV, g_Z′=${cevnsGzp.value} -> Q_W=${c.qW.toFixed(2)}, F²=${c.formFactorSq.toFixed(4)}, dσ_SM/dE_R=${formatSci(c.dsdErSmCm2KeV)} cm²/keV, enhancement=${c.bsmRatio.toFixed(3)}×, σ_SM=${formatSci(c.totalSmCm2)} cm², σ_BSM=${formatSci(c.totalBsmCm2)} cm².`
+      : `[CEνNS 校验] 靶核=${c.target.id}，E_ν=${cevnsEnuMeV.value} MeV，E_R=${cevnsErKeV.value} keV（E_R,max=${formatSci(c.erMaxKeV)} keV），m_Z′=${cevnsMzpMeV.value} MeV，g_Z′=${cevnsGzp.value} → Q_W=${c.qW.toFixed(2)}，F²=${c.formFactorSq.toFixed(4)}，dσ_SM/dE_R=${formatSci(c.dsdErSmCm2KeV)} cm²/keV，BSM/SM 增强=${c.bsmRatio.toFixed(3)}×，σ_SM=${formatSci(c.totalSmCm2)} cm²，σ_BSM=${formatSci(c.totalBsmCm2)} cm²。`
   }
   if (kind === 'axion' && axionResult.value) {
     const a = axionResult.value
     return isEn.value
-      ? `[Axion/ULDM] m_a=${axionMassEv.value} eV, ρ_DM=${axionRho.value} GeV/cm³, B=${axionBFieldT.value} T, V=${axionVolL.value} L, Q_L=${axionCavityQ.value}, C=${axionFormC.value} -> ν_a=${formatSci(a.comptonFreqHz)} Hz, λ_dB=${formatSci(a.deBroglieM)} m, τ_coh=${formatSci(a.coherenceTimeS)} s, f_a=${formatSci(a.fAxionGeV)} GeV, P_KSVZ=${formatSci(a.powerKsvzW)} W, P_DFSZ=${formatSci(a.powerDfszW)} W (${a.regimeLabelEn}).`
-      : `[轴子/超轻暗物质] m_a=${axionMassEv.value} eV，ρ_DM=${axionRho.value} GeV/cm³，B=${axionBFieldT.value} T，V=${axionVolL.value} L，Q_L=${axionCavityQ.value}，C=${axionFormC.value} → ν_a=${formatSci(a.comptonFreqHz)} Hz，λ_dB=${formatSci(a.deBroglieM)} m，τ_coh=${formatSci(a.coherenceTimeS)} s，f_a=${formatSci(a.fAxionGeV)} GeV，P_KSVZ=${formatSci(a.powerKsvzW)} W，P_DFSZ=${formatSci(a.powerDfszW)} W（${a.regimeLabelZh}）。`
+      ? `[Axion/ULDM] m_a=${axionMassEv.value} eV, ρ_DM=${axionRho.value} GeV/cm³, B=${axionBFieldT.value} T, V=${axionVolL.value} L, Q_L=${axionCavityQ.value}, C=${axionFormC.value} -> ν_a=${formatSci(a.freqHz)} Hz, λ_dB=${formatSci(a.deBroglieWaveM)} m, τ_coh=${formatSci(a.coherenceTimeS)} s, f_a=${formatSci(a.faGeV)} GeV, P_KSVZ=${formatSci(a.powerKsvzW)} W, P_DFSZ=${formatSci(a.powerDfszW)} W (${a.regimeLabelEn}).`
+      : `[轴子/超轻暗物质] m_a=${axionMassEv.value} eV，ρ_DM=${axionRho.value} GeV/cm³，B=${axionBFieldT.value} T，V=${axionVolL.value} L，Q_L=${axionCavityQ.value}，C=${axionFormC.value} → ν_a=${formatSci(a.freqHz)} Hz，λ_dB=${formatSci(a.deBroglieWaveM)} m，τ_coh=${formatSci(a.coherenceTimeS)} s，f_a=${formatSci(a.faGeV)} GeV，P_KSVZ=${formatSci(a.powerKsvzW)} W，P_DFSZ=${formatSci(a.powerDfszW)} W（${a.regimeLabelZh}）。`
   }
   return ''
 }
@@ -313,7 +327,8 @@ function appendSandboxToStageNote(stageId) {
   const next = prev ? `${prev}\n${snippet}` : snippet
   updateStageNote(stageId, next)
   loggedSandboxNotice.value = true
-  setTimeout(() => { loggedSandboxNotice.value = false }, 2200)
+  if (loggedSandboxTimer) clearTimeout(loggedSandboxTimer)
+  loggedSandboxTimer = setTimeout(() => { loggedSandboxNotice.value = false }, 2200)
 }
 
 function buildCurrentMarkdown() {
@@ -333,7 +348,8 @@ async function copyReportMarkdown() {
   try {
     await navigator.clipboard.writeText(md)
     copiedReport.value = true
-    setTimeout(() => { copiedReport.value = false }, 2200)
+    if (copiedReportTimer) clearTimeout(copiedReportTimer)
+    copiedReportTimer = setTimeout(() => { copiedReport.value = false }, 2200)
   } catch {
     copiedReport.value = false
   }
@@ -366,17 +382,37 @@ function updateHead() {
   })
 }
 
+function handlePopState() {
+  if (typeof window === 'undefined') return
+  applyGuideQuery(new URLSearchParams(window.location.search))
+}
+
 onMounted(() => {
   loadPersistedState()
-  if (typeof window !== 'undefined') {
-    const param = new URLSearchParams(window.location.search).get('track')
-    if (param && researchProjectTracks.some(item => item.id === param)) {
-      activeTrackId.value = param
-    }
+  if (hasQueryKeys(route?.query)) {
+    applyGuideQuery(route.query)
+  } else if (typeof window !== 'undefined' && window.location.search) {
+    applyGuideQuery(new URLSearchParams(window.location.search))
   }
   updateHead()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', handlePopState)
+  }
 })
 
+onBeforeUnmount(() => {
+  if (loggedSandboxTimer) clearTimeout(loggedSandboxTimer)
+  if (copiedReportTimer) clearTimeout(copiedReportTimer)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('popstate', handlePopState)
+  }
+})
+
+if (route) {
+  watch(() => route.fullPath, () => {
+    applyGuideQuery(route.query)
+  })
+}
 watch(locale, updateHead)
 </script>
 
@@ -723,18 +759,18 @@ watch(locale, updateHead)
               </label>
             </div>
             <div v-if="cevnsResult" class="sandbox-output">
-              <p class="sandbox-status" :data-status="cevnsResult.kinematicallyAllowed ? 'allowed' : 'forbidden'">
-                {{ cevnsResult.kinematicallyAllowed
-                  ? (isEn ? `Allowed · BSM/SM = ${cevnsResult.enhancementFactor.toFixed(3)}× at E_R = ${cevnsErKeV} keV` : `运动学允许 · 当前反冲点 BSM/SM 增强 ${cevnsResult.enhancementFactor.toFixed(3)}×`)
+              <p class="sandbox-status" :data-status="cevnsResult.allowed ? 'allowed' : 'forbidden'">
+                {{ cevnsResult.allowed
+                  ? (isEn ? `Allowed · BSM/SM = ${cevnsResult.bsmRatio.toFixed(3)}× at E_R = ${cevnsErKeV} keV` : `运动学允许 · 当前反冲点 BSM/SM 增强 ${cevnsResult.bsmRatio.toFixed(3)}×`)
                   : (isEn ? `E_R exceeds kinematic endpoint E_R,max = ${formatSci(cevnsResult.erMaxKeV)} keV` : `输入反冲能超出运动学上限 E_R,max = ${formatSci(cevnsResult.erMaxKeV)} keV`) }}
               </p>
               <dl class="sandbox-metrics">
                 <div><dt>E_R,max (keV)</dt><dd>{{ formatSci(cevnsResult.erMaxKeV) }}</dd></div>
-                <div><dt>Q_W / F²(q²)</dt><dd>{{ cevnsResult.qWeak.toFixed(2) }} / {{ cevnsResult.formFactorSq.toFixed(4) }}</dd></div>
-                <div><dt>dσ_SM/dE_R (cm²/keV)</dt><dd>{{ formatSci(cevnsResult.dsigmaSmCm2PerKeV) }}</dd></div>
-                <div><dt>dσ_BSM/dE_R (cm²/keV)</dt><dd>{{ formatSci(cevnsResult.dsigmaBsmCm2PerKeV) }}</dd></div>
-                <div><dt>σ_SM (cm²)</dt><dd>{{ formatSci(cevnsResult.sigmaTotalSmCm2) }}</dd></div>
-                <div><dt>σ_BSM (cm²)</dt><dd>{{ formatSci(cevnsResult.sigmaTotalBsmCm2) }}</dd></div>
+                <div><dt>Q_W / F²(q²)</dt><dd>{{ cevnsResult.qW.toFixed(2) }} / {{ cevnsResult.formFactorSq.toFixed(4) }}</dd></div>
+                <div><dt>dσ_SM/dE_R (cm²/keV)</dt><dd>{{ formatSci(cevnsResult.dsdErSmCm2KeV) }}</dd></div>
+                <div><dt>dσ_BSM/dE_R (cm²/keV)</dt><dd>{{ formatSci(cevnsResult.dsdErBsmCm2KeV) }}</dd></div>
+                <div><dt>σ_SM (cm²)</dt><dd>{{ formatSci(cevnsResult.totalSmCm2) }}</dd></div>
+                <div><dt>σ_BSM (cm²)</dt><dd>{{ formatSci(cevnsResult.totalBsmCm2) }}</dd></div>
               </dl>
               <HepPhysicsPlot
                 mode="cevns-recoil"
@@ -783,10 +819,10 @@ watch(locale, updateHead)
                 {{ isEn ? axionResult.regimeLabelEn : axionResult.regimeLabelZh }}
               </p>
               <dl class="sandbox-metrics">
-                <div><dt>ν_a (Hz)</dt><dd>{{ formatSci(axionResult.comptonFreqHz) }}</dd></div>
-                <div><dt>λ_dB (m)</dt><dd>{{ formatSci(axionResult.deBroglieM) }}</dd></div>
+                <div><dt>ν_a (Hz)</dt><dd>{{ formatSci(axionResult.freqHz) }}</dd></div>
+                <div><dt>λ_dB (m)</dt><dd>{{ formatSci(axionResult.deBroglieWaveM) }}</dd></div>
                 <div><dt>τ_coh (s)</dt><dd>{{ formatSci(axionResult.coherenceTimeS) }}</dd></div>
-                <div><dt>f_a (GeV)</dt><dd>{{ formatSci(axionResult.fAxionGeV) }}</dd></div>
+                <div><dt>f_a (GeV)</dt><dd>{{ formatSci(axionResult.faGeV) }}</dd></div>
                 <div><dt>P_KSVZ (W, β=1)</dt><dd>{{ formatSci(axionResult.powerKsvzW) }}</dd></div>
                 <div><dt>P_DFSZ (W, β=1)</dt><dd>{{ formatSci(axionResult.powerDfszW) }}</dd></div>
               </dl>

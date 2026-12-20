@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import { publicEvents, publicSeminarSeries } from '../content/lab'
 import { hepEvents, hepEventSources } from '../content/hepEvents'
@@ -7,6 +7,7 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+import { hasQueryKeys, readQueryParam, replaceUrlPreservingState, useOptionalRoute } from '../utils/publicRouteQuery'
 import {
   buildCuratedHepIcsCalendar,
   buildPublicIcsCalendar,
@@ -16,6 +17,7 @@ import {
 } from '../utils/publicEvents'
 
 const { isEn, locale, t } = usePublicLocale()
+const route = useOptionalRoute()
 
 const now = ref(new Date())
 const upcoming = computed(() => listPublicUpcomingEvents(publicEvents, now.value))
@@ -168,13 +170,31 @@ function hepCountdownLabel(ev) {
   return isEn.value ? `In ${info.days}d` : `距开始 ${info.days} 天`
 }
 
+let copiedFilterLinkTimer = null
+
+function applyEventsQuery(source) {
+  const scopeParam = readQueryParam(source, 'scope')
+  const regionParam = readQueryParam(source, 'region')
+  const typeParam = readQueryParam(source, 'type')
+  const qParam = readQueryParam(source, 'q')
+  hepScope.value = scopeParam && validScopes.has(scopeParam) ? scopeParam : (qParam ? 'all' : 'upcoming')
+  hepRegion.value = regionParam && validRegions.has(regionParam) ? regionParam : 'all'
+  hepType.value = typeParam && validTypes.has(typeParam) ? typeParam : 'all'
+  hepQuery.value = qParam || ''
+}
+
+if (hasQueryKeys(route?.query)) {
+  applyEventsQuery(route.query)
+}
+
 async function copyEventsFilterLink() {
   if (typeof window === 'undefined') return
   syncEventsUrl()
   try {
     await navigator.clipboard.writeText(window.location.href)
     copiedFilterLink.value = true
-    setTimeout(() => { copiedFilterLink.value = false }, 2200)
+    if (copiedFilterLinkTimer) clearTimeout(copiedFilterLinkTimer)
+    copiedFilterLinkTimer = setTimeout(() => { copiedFilterLink.value = false }, 2200)
   } catch {
     copiedFilterLink.value = false
   }
@@ -189,26 +209,38 @@ function syncEventsUrl() {
   if (hepQuery.value.trim()) params.set('q', hepQuery.value.trim())
   const qs = params.toString()
   const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
-  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
-    window.history.replaceState(null, '', nextUrl)
-  }
+  replaceUrlPreservingState(nextUrl)
+}
+
+function handlePopState() {
+  if (typeof window === 'undefined') return
+  applyEventsQuery(new URLSearchParams(window.location.search))
 }
 
 onMounted(() => {
   updateTitle()
+  if (hasQueryKeys(route?.query)) {
+    applyEventsQuery(route.query)
+  } else if (typeof window !== 'undefined' && window.location.search) {
+    applyEventsQuery(new URLSearchParams(window.location.search))
+  }
   if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search)
-    const scopeParam = params.get('scope')
-    const regionParam = params.get('region')
-    const typeParam = params.get('type')
-    const qParam = params.get('q')
-    if (scopeParam && validScopes.has(scopeParam)) hepScope.value = scopeParam
-    else if (qParam) hepScope.value = 'all'
-    if (regionParam && validRegions.has(regionParam)) hepRegion.value = regionParam
-    if (typeParam && validTypes.has(typeParam)) hepType.value = typeParam
-    if (qParam) hepQuery.value = qParam
+    window.addEventListener('popstate', handlePopState)
   }
 })
+
+onBeforeUnmount(() => {
+  if (copiedFilterLinkTimer) clearTimeout(copiedFilterLinkTimer)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('popstate', handlePopState)
+  }
+})
+
+if (route) {
+  watch(() => route.fullPath, () => {
+    applyEventsQuery(route.query)
+  })
+}
 watch([hepScope, hepRegion, hepType, hepQuery], syncEventsUrl)
 watch(locale, updateTitle)
 </script>

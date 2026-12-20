@@ -65,7 +65,7 @@ export const researchProjectTracks = [
           { id: 'dm-02-t3', zh: '记录拟对照的最新直接探测实验名称、靶核、反冲能阈值与原始 DOI', en: 'Log target direct-detection experiment names, recoil thresholds, and primary DOIs' },
         ],
         links: [
-          { labelZh: '筛选：暗物质代表论文库', labelEn: 'Browse: Dark Matter Publications', to: '/publications?topic=dark' },
+          { labelZh: '筛选：暗物质代表论文库', labelEn: 'Browse: Dark Matter Publications', to: '/publications?category=dark' },
           { labelZh: '原始文献：Scherrer & Turner (1986)', labelEn: 'Primary: Scherrer & Turner (1986)', href: 'https://doi.org/10.1103/physrevd.33.1585' },
           { labelZh: '原始文献：Bramante et al. (2016)', labelEn: 'Primary: Bramante et al. (2016)', href: 'https://doi.org/10.1103/physrevd.94.115026' },
         ],
@@ -226,7 +226,7 @@ export const researchProjectTracks = [
           { id: 'col-02-t3', zh: '查阅 Brivio & Trott SMEFT 综述（如涉及有效算符），统一算符基底与标度 Λ', en: 'Check Brivio & Trott SMEFT conventions if working with higher-dimensional operators' },
         ],
         links: [
-          { labelZh: '筛选：对撞机代表论文库', labelEn: 'Browse: Collider Publications', to: '/publications?topic=collider' },
+          { labelZh: '筛选：对撞机代表论文库', labelEn: 'Browse: Collider Publications', to: '/publications?category=collider' },
           { labelZh: '数据库：HEPData 实验数据表', labelEn: 'Database: HEPData Archive', href: 'https://www.hepdata.net/' },
           { labelZh: '综述：Brivio & Trott SMEFT', labelEn: 'Review: Brivio & Trott SMEFT', href: 'https://arxiv.org/abs/1706.08945' },
         ],
@@ -387,7 +387,7 @@ export const researchProjectTracks = [
           { id: 'gw-02-t3', zh: '查阅 Niemi et al. (PRD 110, 115016)，记录微扰相变阶数可能失真的参数区', en: 'Review Niemi et al. (PRD 110, 115016) to flag regimes where perturbative phase order fails' },
         ],
         links: [
-          { labelZh: '筛选：相变与引力波代表论文', labelEn: 'Browse: Phase-Transition Publications', to: '/publications?topic=phase' },
+          { labelZh: '筛选：相变与引力波代表论文', labelEn: 'Browse: Phase-Transition Publications', to: '/publications?category=phase' },
           { labelZh: '讲义：M. Quirós (hep-ph/9901312)', labelEn: 'Lectures: M. Quirós (hep-ph/9901312)', href: 'https://doi.org/10.48550/arxiv.hep-ph/9901312' },
           { labelZh: '白皮书：Caprini et al. (JCAP 2020)', labelEn: 'WG Update: Caprini et al. (JCAP 2020)', href: 'https://doi.org/10.1088/1475-7516/2020/03/024' },
         ],

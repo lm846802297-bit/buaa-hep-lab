@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import HepPhysicsPlot from '../components/HepPhysicsPlot.vue'
 import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+import { hasQueryKeys, readQueryParam, replaceUrlPreservingState, useOptionalRoute } from '../utils/publicRouteQuery'
 import {
   CEVNS_NUCLEAR_TARGETS,
   DM_NUCLEAR_TARGETS,
@@ -35,6 +36,7 @@ import { resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/pub
 import { usePublicLocale } from '../composables/usePublicLocale'
 
 const { isEn, locale, t } = usePublicLocale()
+const route = useOptionalRoute()
 watch(isEn, enabled => { if (enabled) void ensureEnTopicResources() }, { immediate: true })
 
 const checklistEn = [
@@ -333,6 +335,15 @@ function updateTitle() {
 
 const validCalcTabs = new Set(['units', 'kinematics', 'gw', 'collider', 'cevns', 'axion', 'arxiv'])
 
+function applyToolsQuery(source) {
+  const tabParam = readQueryParam(source, 'tab')
+  calcTab.value = tabParam && validCalcTabs.has(tabParam) ? tabParam : 'units'
+}
+
+if (hasQueryKeys(route?.query)) {
+  applyToolsQuery(route.query)
+}
+
 function syncCalcTabUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
   const params = new URLSearchParams(window.location.search)
@@ -340,21 +351,38 @@ function syncCalcTabUrl() {
   else params.set('tab', calcTab.value)
   const qs = params.toString()
   const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
-  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
-    window.history.replaceState(null, '', nextUrl)
-  }
+  replaceUrlPreservingState(nextUrl)
+}
+
+function handlePopState() {
+  if (typeof window === 'undefined') return
+  applyToolsQuery(new URLSearchParams(window.location.search))
 }
 
 onMounted(() => {
   loadChecklistState()
   updateTitle()
+  if (hasQueryKeys(route?.query)) {
+    applyToolsQuery(route.query)
+  } else if (typeof window !== 'undefined' && window.location.search) {
+    applyToolsQuery(new URLSearchParams(window.location.search))
+  }
   if (typeof window !== 'undefined') {
-    const tabParam = new URLSearchParams(window.location.search).get('tab')
-    if (tabParam && validCalcTabs.has(tabParam)) {
-      calcTab.value = tabParam
-    }
+    window.addEventListener('popstate', handlePopState)
   }
 })
+
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('popstate', handlePopState)
+  }
+})
+
+if (route) {
+  watch(() => route.fullPath, () => {
+    applyToolsQuery(route.query)
+  })
+}
 watch(calcTab, syncCalcTabUrl)
 watch(locale, updateTitle)
 </script>
@@ -1322,6 +1350,7 @@ watch(locale, updateTitle)
 .checklist-item.is-checked .check-text { text-decoration:line-through; opacity:0.78; }
 .hep-calc-section {
   margin-bottom: 42px;
+  scroll-margin-top: 96px;
 }
 
 .calc-tabs {

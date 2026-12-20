@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
 import PublicationStatsCharts from '../components/PublicationStatsCharts.vue'
 import { publications, publicationCategories } from '../content/lab'
@@ -16,8 +16,10 @@ import {
 } from '../utils/publications'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
+import { hasQueryKeys, readQueryParam, replaceUrlPreservingState, useOptionalRoute } from '../utils/publicRouteQuery'
 
 const { isEn, locale, t } = usePublicLocale()
+const route = useOptionalRoute()
 
 const filter = ref('all')
 const authorFilter = ref('all')
@@ -175,6 +177,27 @@ const validYearValues = new Set(['all', ...years.map(y => String(y))])
 const validStatusValues = new Set(['all', 'published', 'preprint'])
 const validSortValues = new Set(['newest', 'oldest', 'title'])
 
+function applyPublicationsQuery(source) {
+  const catParam = readQueryParam(source, 'category') || readQueryParam(source, 'topic')
+  const authorParam = readQueryParam(source, 'author')
+  const yearParam = readQueryParam(source, 'year')
+  const statusParam = readQueryParam(source, 'status')
+  const featuredParam = readQueryParam(source, 'featured')
+  const sortParam = readQueryParam(source, 'sort')
+  const qParam = readQueryParam(source, 'q')
+  filter.value = catParam && validCategoryIds.has(catParam) ? catParam : 'all'
+  authorFilter.value = authorParam && validAuthorValues.has(authorParam) ? authorParam : 'all'
+  selectedYear.value = yearParam && validYearValues.has(yearParam) ? yearParam : 'all'
+  statusFilter.value = statusParam && validStatusValues.has(statusParam) ? statusParam : 'all'
+  featuredOnly.value = featuredParam === '1' || featuredParam === 'true'
+  sortOrder.value = sortParam && validSortValues.has(sortParam) ? sortParam : 'newest'
+  query.value = qParam || ''
+}
+
+if (hasQueryKeys(route?.query)) {
+  applyPublicationsQuery(route.query)
+}
+
 function syncPublicationsUrl() {
   if (typeof window === 'undefined' || !window.history?.replaceState) return
   const params = new URLSearchParams()
@@ -187,9 +210,7 @@ function syncPublicationsUrl() {
   if (query.value.trim()) params.set('q', query.value.trim())
   const qs = params.toString()
   const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
-  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash || ''}`) {
-    window.history.replaceState(null, '', nextUrl)
-  }
+  replaceUrlPreservingState(nextUrl)
 }
 
 async function copyFilterLink() {
@@ -203,26 +224,34 @@ async function copyFilterLink() {
   }
 }
 
+function handlePopState() {
+  if (typeof window === 'undefined') return
+  applyPublicationsQuery(new URLSearchParams(window.location.search))
+}
+
 onMounted(() => {
   updateTitle()
+  if (hasQueryKeys(route?.query)) {
+    applyPublicationsQuery(route.query)
+  } else if (typeof window !== 'undefined' && window.location.search) {
+    applyPublicationsQuery(new URLSearchParams(window.location.search))
+  }
   if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search)
-    const catParam = params.get('category')
-    const authorParam = params.get('author')
-    const yearParam = params.get('year')
-    const statusParam = params.get('status')
-    const featuredParam = params.get('featured')
-    const sortParam = params.get('sort')
-    const qParam = params.get('q')
-    if (catParam && validCategoryIds.has(catParam)) filter.value = catParam
-    if (authorParam && validAuthorValues.has(authorParam)) authorFilter.value = authorParam
-    if (yearParam && validYearValues.has(yearParam)) selectedYear.value = yearParam
-    if (statusParam && validStatusValues.has(statusParam)) statusFilter.value = statusParam
-    if (featuredParam === '1' || featuredParam === 'true') featuredOnly.value = true
-    if (sortParam && validSortValues.has(sortParam)) sortOrder.value = sortParam
-    if (qParam) query.value = qParam
+    window.addEventListener('popstate', handlePopState)
   }
 })
+
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('popstate', handlePopState)
+  }
+})
+
+if (route) {
+  watch(() => route.fullPath, () => {
+    applyPublicationsQuery(route.query)
+  })
+}
 watch([filter, authorFilter, selectedYear, statusFilter, featuredOnly, sortOrder, query], syncPublicationsUrl)
 watch(locale, updateTitle)
 </script>
