@@ -654,3 +654,55 @@ export function buildPhysicsReproductionPython(mode, params = {}) {
 
   return ''
 }
+
+export function buildPhysicsCurveCsv(mode, params = {}) {
+  const fmt = v => (Number.isFinite(v) ? String(v) : '')
+  if (mode === 'dm-recoil') {
+    const d = sampleDmRecoilCurve(params)
+    if (!d?.points?.length) return ''
+    const rows = ['E_R_keV,v_min_km_s']
+    for (const pt of d.points) rows.push(`${fmt(pt.x)},${fmt(pt.y)}`)
+    return rows.join('\n') + '\n'
+  }
+  if (mode === 'fopt-gw') {
+    const d = sampleFoptGwSpectrum(params)
+    if (!d?.points?.length) return ''
+    const rows = ['f_Hz,log10_f_Hz,S_sw_norm,log10_S_sw']
+    for (const pt of d.points) rows.push(`${fmt(pt.fHz)},${fmt(pt.x)},${fmt(pt.shape)},${fmt(pt.y)}`)
+    return rows.join('\n') + '\n'
+  }
+  if (mode === 'collider-za') {
+    const d = sampleColliderSignificanceCurve(params)
+    if (!d?.systPoints?.length) return ''
+    const rows = ['L_fb_inv,Z_A_stat_sigma,Z_A_syst_sigma']
+    for (let i = 0; i < d.systPoints.length; i += 1) {
+      const syst = d.systPoints[i]
+      const stat = d.statPoints[i]
+      rows.push(`${fmt(syst.x)},${fmt(stat?.y)},${fmt(syst.y)}`)
+    }
+    return rows.join('\n') + '\n'
+  }
+  if (mode === 'cevns-recoil') {
+    const d = sampleCevnsSpectrum(params)
+    if (!d?.smPoints?.length) return ''
+    const rows = ['E_R_keV,dSigma_dER_SM_cm2_per_keV,dSigma_dER_BSM_cm2_per_keV,F_q_sq,BSM_over_SM']
+    for (let i = 0; i < d.smPoints.length; i += 1) {
+      const sm = d.smPoints[i]
+      const bsm = d.bsmPoints[i]
+      rows.push(`${fmt(sm.x)},${fmt(sm.val)},${fmt(bsm?.val)},${fmt(sm.formFactorSq)},${fmt(bsm?.ratio)}`)
+    }
+    return rows.join('\n') + '\n'
+  }
+  if (mode === 'axion-dm') {
+    const d = sampleAxionCouplingCurve(params)
+    if (!d?.ksvzPoints?.length) return ''
+    const rows = ['m_a_eV,freq_Hz,g_agamma_KSVZ_GeV_inv,g_agamma_DFSZ_GeV_inv']
+    for (let i = 0; i < d.ksvzPoints.length; i += 1) {
+      const k = d.ksvzPoints[i]
+      const df = d.dfszPoints[i]
+      rows.push(`${fmt(k.massEv)},${fmt(k.freqHz)},${fmt(k.gKsvz)},${fmt(df?.gDfsz)}`)
+    }
+    return rows.join('\n') + '\n'
+  }
+  return ''
+}

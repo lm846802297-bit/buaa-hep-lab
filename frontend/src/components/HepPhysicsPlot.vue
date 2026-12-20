@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import {
+  buildPhysicsCurveCsv,
   buildPhysicsReproductionPython,
   sampleAxionCouplingCurve,
   sampleCevnsSpectrum,
@@ -265,6 +266,12 @@ function exportSvg() {
   downloadBlob(serialized, `buaa-hep-${props.mode}.svg`, 'image/svg+xml;charset=utf-8')
 }
 
+function exportCsv() {
+  const csv = buildPhysicsCurveCsv(props.mode, props.params)
+  if (!csv) return
+  downloadBlob(csv, `buaa-hep-${props.mode}.csv`, 'text/csv;charset=utf-8')
+}
+
 function exportPython() {
   const script = buildPhysicsReproductionPython(props.mode, props.params)
   if (!script) return
@@ -289,8 +296,8 @@ async function copyPython() {
     <div class="hep-plot-head">
       <div>
         <figcaption class="hep-plot-title">{{ plotHeading }}</figcaption>
-        <p v-if="hoverInfo" class="hep-plot-readout">{{ hoverInfo.label }}</p>
-        <p v-else-if="mode === 'dm-recoil' && dmData" class="hep-plot-readout">
+        <p v-if="hoverInfo" class="hep-plot-readout" aria-live="polite">{{ hoverInfo.label }}</p>
+        <p v-else-if="mode === 'dm-recoil' && dmData" class="hep-plot-readout" aria-live="polite">
           <template v-if="dmData.windowMinKeV !== null">
             {{ isEn ? 'Accessible E_R window:' : '运动学可达反冲窗口：' }}
             [{{ dmData.windowMinKeV.toFixed(1) }}, {{ dmData.windowMaxKeV.toFixed(1) }}] keV
@@ -299,23 +306,24 @@ async function copyPython() {
             {{ isEn ? 'No accessible recoil window below v_esc + v_E' : '在当前质量分裂下无可达核反冲窗口' }}
           </template>
         </p>
-        <p v-else-if="mode === 'fopt-gw' && gwData" class="hep-plot-readout">
+        <p v-else-if="mode === 'fopt-gw' && gwData" class="hep-plot-readout" aria-live="polite">
           f_sw = {{ formatSci(gwData.summary.fSwHz) }} Hz · {{ isEn ? gwData.summary.detectorBandLabel : gwData.summary.detectorBandLabelZh }}
         </p>
-        <p v-else-if="mode === 'collider-za' && colData" class="hep-plot-readout">
+        <p v-else-if="mode === 'collider-za' && colData" class="hep-plot-readout" aria-live="polite">
           {{ isEn ? 'Move pointer across curve to inspect Z_A(L)' : '移动鼠标可读取任意积分亮度对应的 Z_A 显著性' }}
         </p>
-        <p v-else-if="mode === 'cevns-recoil' && cevnsData" class="hep-plot-readout">
+        <p v-else-if="mode === 'cevns-recoil' && cevnsData" class="hep-plot-readout" aria-live="polite">
           E_R,max = {{ formatSci(cevnsData.summary.erMaxKeV) }} keV · σ_SM = {{ formatSci(cevnsData.summary.totalSmCm2) }} cm² · {{ isEn ? cevnsData.summary.regimeLabelEn : cevnsData.summary.regimeLabelZh }}
         </p>
-        <p v-else-if="mode === 'axion-dm' && axionData" class="hep-plot-readout">
+        <p v-else-if="mode === 'axion-dm' && axionData" class="hep-plot-readout" aria-live="polite">
           ν_a = {{ formatSci(axionData.summary.freqHz) }} Hz · τ_coh = {{ formatSci(axionData.summary.coherenceTimeS) }} s · {{ isEn ? axionData.summary.regimeLabelEn : axionData.summary.regimeLabelZh }}
         </p>
       </div>
       <div class="hep-plot-actions">
         <button type="button" class="plot-btn" @click="exportSvg">{{ isEn ? 'SVG ↓' : '导出 SVG' }}</button>
+        <button type="button" class="plot-btn plot-csv-btn" @click="exportCsv">{{ isEn ? 'CSV ↓' : '导出 CSV' }}</button>
         <button type="button" class="plot-btn" @click="exportPython">{{ isEn ? 'Python (.py) ↓' : '导出 Python' }}</button>
-        <button v-if="!compact" type="button" class="plot-btn" @click="copyPython">
+        <button v-if="!compact" type="button" class="plot-btn" aria-live="polite" @click="copyPython">
           {{ copiedPy ? (isEn ? 'Copied' : '已复制代码') : (isEn ? 'Copy .py' : '复制脚本') }}
         </button>
       </div>
@@ -488,6 +496,10 @@ async function copyPython() {
   border-color: var(--accent, #29415d);
   color: var(--accent, #29415d);
 }
+.plot-btn:focus-visible {
+  outline: 2px solid var(--accent, #29415d);
+  outline-offset: 2px;
+}
 .hep-plot-svg {
   display: block;
   width: 100%;
@@ -561,5 +573,20 @@ async function copyPython() {
   fill: var(--accent, #29415d);
   stroke: #fff;
   stroke-width: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plot-btn {
+    transition: none;
+  }
+}
+@media print {
+  .hep-plot-shell {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+  }
+  .hep-plot-actions {
+    display: none !important;
+  }
 }
 </style>

@@ -536,7 +536,7 @@ watch(locale, updateTitle)
           <p class="eyebrow">01 / CURATED HEP RESOURCES</p>
           <h2>{{ t('toolsPage.directoryHeading') }}</h2>
         </div>
-        <span class="count-badge">{{ visibleTools.length }} / {{ mergedTools.length }}</span>
+        <span class="count-badge" role="status" aria-live="polite">{{ visibleTools.length }} / {{ mergedTools.length }}</span>
       </div>
 
       <div class="tools-controls">
@@ -546,6 +546,7 @@ watch(locale, updateTitle)
             v-model="query"
             type="search"
             :placeholder="t('toolsPage.searchPlaceholder')"
+            @keydown.escape="query = ''"
           />
         </label>
         <div class="category-pills" role="group" :aria-label="t('toolsPage.categoryAria')">
@@ -660,10 +661,10 @@ watch(locale, updateTitle)
       </div>
 
       <div class="calc-utility-actions">
-        <button type="button" class="button secondary calc-summary-btn" @click="copyCalcSummary">
+        <button type="button" class="button secondary calc-summary-btn" aria-live="polite" @click="copyCalcSummary">
           {{ copiedCalcSummary ? (isEn ? 'Copied Summary' : '已复制计算摘要') : (isEn ? 'Copy Summary' : '复制当前计算摘要') }}
         </button>
-        <button type="button" class="button secondary calc-link-btn" @click="copyToolsLink">
+        <button type="button" class="button secondary calc-link-btn" aria-live="polite" @click="copyToolsLink">
           {{ copiedToolsLink ? (isEn ? 'Copied Link' : '已复制工具链接') : (isEn ? 'Copy Link' : '复制工具链接') }}
         </button>
       </div>
