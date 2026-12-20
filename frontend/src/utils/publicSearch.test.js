@@ -8,7 +8,7 @@ describe('publicSearch academic corpus and ranking', () => {
     const corpus = buildPublicSearchCorpus('zh')
     const publicFacultyCount = publicPeople.filter(p => p.visibility === 'public').length
     const portalPageCount = corpus.filter(item => item.group === 'page').length
-    expect(portalPageCount).toBe(6)
+    expect(portalPageCount).toBe(7)
     const expectedTotal = directions.length + publications.length + publicFacultyCount + publicResources.length + hepEvents.length + portalPageCount
     expect(corpus).toHaveLength(expectedTotal)
   })
@@ -40,5 +40,8 @@ describe('publicSearch academic corpus and ranking', () => {
 
     const byKinCalc = searchPublicCorpus('vmin', { locale: 'en' })
     expect(byKinCalc.some(item => item.to === '/tools?tab=kinematics#hep-calculator')).toBe(true)
+
+    const byGuide = searchPublicCorpus('科研 导航', { locale: 'zh' })
+    expect(byGuide.some(item => item.to === '/guide')).toBe(true)
   })
 })

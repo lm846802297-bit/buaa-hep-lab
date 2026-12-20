@@ -39,7 +39,7 @@ watch(() => route.params.topic, async (_, previous) => {
   <div id="learning-top" class="learning-shell">
     <header class="learning-heading">
       <div><p class="eyebrow">THEORY & COMPUTATION</p><h1>学习与计算</h1><p>从理论约定出发，让每次计算都留下可追溯的依据。</p></div>
-      <router-link class="button secondary" to="/resources">返回资料库</router-link>
+      <div class="learning-head-actions"><router-link class="button primary" to="/guide">科研项目研究导航 ↗</router-link><router-link class="button secondary" to="/resources">返回资料库</router-link></div>
     </header>
     <div class="learning-status"><strong>{{ learningRevision.status }}</strong><p>面向具有场论基础的组内成员。当前为基于公开资料整理的学习指南，学术维护者{{ learningRevision.maintainer }}；来源核对与独立复现分别记录。</p><span>v{{ learningRevision.version }} · 来源核查 {{ learningRevision.checkedAt }}</span></div>
     <nav class="learning-shortcuts" aria-label="学习页面目录"><a href="#study-topics">学习路线</a><a href="#study-notes">专题正文</a><a href="#study-sources">权威资源</a><a href="#study-reproduction">复现记录</a></nav>
@@ -78,7 +78,7 @@ watch(() => route.params.topic, async (_, previous) => {
 
 <style scoped>
 .learning-shell { max-width:1280px; margin:auto; min-width:0; color:var(--text); }
-.learning-heading,.learning-section-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; } h1 { font-size:clamp(28px,3.2vw,40px); font-weight:400; margin:8px 0 12px; } h2 { font-size:25px; font-weight:400; line-height:1.5; } h3 { font-size:20px; font-weight:500; line-height:1.5; }
+.learning-heading,.learning-section-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; } .learning-head-actions { display:flex; flex-wrap:wrap; gap:10px; } h1 { font-size:clamp(28px,3.2vw,40px); font-weight:400; margin:8px 0 12px; } h2 { font-size:25px; font-weight:400; line-height:1.5; } h3 { font-size:20px; font-weight:500; line-height:1.5; }
 p { color:var(--soft); line-height:1.85; } .eyebrow { color:var(--muted); font-size:12px; letter-spacing:.1em; } .button { min-height:44px; white-space:normal; text-align:center; } a:hover { text-decoration:underline; text-underline-offset:4px; }
 .learning-status { margin:28px 0 20px; padding:20px 24px; border:1px solid var(--line); border-radius:20px; background:var(--panel-solid); } .learning-status strong { font-weight:500; color:var(--warning); } .learning-status p { font-size:14px; margin:8px 0; } .learning-status span { font-size:13px; color:var(--muted); }
 .learning-shortcuts { display:flex; flex-wrap:wrap; gap:8px 20px; margin-bottom:20px; } .learning-shortcuts a { color:var(--accent); padding:10px 0; font-size:14px; }

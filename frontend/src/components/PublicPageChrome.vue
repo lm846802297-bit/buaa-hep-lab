@@ -73,6 +73,7 @@ onBeforeUnmount(() => {
       <router-link to="/people" :class="{ active: props.active === 'people' }" @click="closeMenu">{{ t('nav.people') }}</router-link>
       <router-link to="/events" :class="{ active: props.active === 'events' }" @click="closeMenu">{{ t('nav.events') }}</router-link>
       <router-link to="/tools" :class="{ active: props.active === 'tools' }" @click="closeMenu">{{ t('nav.tools') }}</router-link>
+      <router-link to="/guide" :class="{ active: props.active === 'guide' }" @click="closeMenu">{{ t('nav.projectGuide') }}</router-link>
       <router-link to="/join" :class="{ active: props.active === 'join' }" @click="closeMenu">{{ t('nav.join') }}</router-link>
       <router-link v-if="hubEnabled" to="/hub" class="subpage-hub-link" @click="closeMenu">
         {{ t('nav.hub') }} <span aria-hidden="true">↗</span>

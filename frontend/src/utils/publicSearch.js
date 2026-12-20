@@ -108,6 +108,19 @@ export function buildPublicSearchCorpus(locale = 'zh') {
 
   items.push(
     {
+      id: 'page:project-guide',
+      group: 'page',
+      title: isEn ? 'Guided HEP Research Project Navigator (3 Tracks · 6 Stages)' : '科研项目研究导航教学（3 条高能唯象实战路线 · 6 阶段沙盒）',
+      subtitle: '/guide',
+      snippet: isEn
+        ? 'Complete an end-to-end HEP phenomenology project (Dark Matter, Collider LLP, or Phase-Transition GW) with local progress tracking, live sandbox checks, and Markdown dossier export.'
+        : '帮助访客从零走完暗物质探测、对撞机 LLP 或一阶相变引力波完整科研流程：分阶段勾选、嵌入式离线计算校验与一键导出 Markdown 研究档案。',
+      to: '/guide',
+      external: false,
+      badge: 'GUIDE',
+      keywords: 'guide project tutorial research workflow sandbox dark matter collider llp phase transition gw markdown dossier 科研 项目 导航 教学 实战 路线 沙盒 报告',
+    },
+    {
       id: 'page:hep-calculator',
       group: 'page',
       title: isEn ? 'HEP Natural Units, LLP cτ & arXiv BibTeX Calculator' : '高能物理自然单位、LLP 衰变长度与 arXiv BibTeX 计算器',

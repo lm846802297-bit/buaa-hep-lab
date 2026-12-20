@@ -7,6 +7,7 @@ const routes = [
   { path: '/people', name: 'PublicPeople', component: () => import('../views/PeopleView.vue'), meta: { public: true } },
   { path: '/events', name: 'PublicEvents', component: () => import('../views/EventsView.vue'), meta: { public: true } },
   { path: '/tools', name: 'PublicTools', component: () => import('../views/ToolsView.vue'), meta: { public: true } },
+  { path: '/guide', name: 'PublicGuide', component: () => import('../views/ResearchProjectGuideView.vue'), meta: { public: true } },
   { path: '/join', name: 'PublicJoin', component: () => import('../views/JoinUsView.vue'), meta: { public: true } },
   { path: '/learning/:topic?', name: 'Learning', component: () => import('../views/LearningView.vue'), meta: { requiresAuth: true } },
   { path: '/feedback', component: () => import('../views/FeedbackView.vue'), meta: { requiresAuth: true } },
