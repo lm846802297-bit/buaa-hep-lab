@@ -18,6 +18,7 @@ import {
 } from '../composables/resourceUnread'
 import { isAiGeneratingGlobally } from '../composables/useAiAssistantState'
 import { useSiteConfig } from '../composables/useSiteConfig'
+import { confirmAction } from '../composables/feedback'
 import { useTutorial } from '../composables/useTutorial'
 
 const { siteConfig } = useSiteConfig()
@@ -294,9 +295,9 @@ function openFeedback() {
   router.push(user.value?.role === 'admin' ? '/admin/feedback' : '/feedback')
 }
 
-function logout() {
-  if (!window.confirm('确定要退出登录吗？')) return
-  for (const key of ['labhub_token', 'labhub_user']) {
+async function logout() {
+  if (!await confirmAction('确定要退出登录吗？', { title: '退出登录', confirmLabel: '确认退出', danger: true })) return
+  for (const key of ['laborbit_token', 'laborbit_user', 'labhub_token', 'labhub_user']) {
     localStorage.removeItem(key)
   }
   router.push('/login')

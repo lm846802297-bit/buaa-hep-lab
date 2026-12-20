@@ -694,21 +694,28 @@ export function addWidgetToLayout(widgetId, size, preferredPos = null) {
   return true
 }
 
+let hasBoundGridWindowListeners = false
+
+function bindGridWindowListenersOnce() {
+  if (hasBoundGridWindowListeners || typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return
+  }
+  hasBoundGridWindowListeners = true
+  window.addEventListener(HOME_EDIT_MODE_EVENT, (e) => {
+    if (typeof e.detail?.isEditMode === 'boolean') {
+      isHomeEditMode.value = e.detail.isEditMode
+    }
+  })
+  window.addEventListener(HOME_GRID_CHANGED_EVENT, (e) => {
+    if (e.detail?.slot1) slot1Config.value = e.detail.slot1
+    if (e.detail?.rightGrid) rightGridConfig.value = e.detail.rightGrid
+  })
+}
+
 // Composable 导出
 export function useHomeGridEngine() {
   initCustomEngine()
-
-  if (typeof window !== 'undefined') {
-    window.addEventListener(HOME_EDIT_MODE_EVENT, (e) => {
-      if (typeof e.detail?.isEditMode === 'boolean') {
-        isHomeEditMode.value = e.detail.isEditMode
-      }
-    })
-    window.addEventListener(HOME_GRID_CHANGED_EVENT, (e) => {
-      if (e.detail?.slot1) slot1Config.value = e.detail.slot1
-      if (e.detail?.rightGrid) rightGridConfig.value = e.detail.rightGrid
-    })
-  }
+  bindGridWindowListenersOnce()
 
   // 是否处于自定义状态 (用户正在编辑 或 已经保存了自定义排版)
   const isCustomLayoutActive = computed(() => isHomeEditMode.value || hasCustomLayout.value)

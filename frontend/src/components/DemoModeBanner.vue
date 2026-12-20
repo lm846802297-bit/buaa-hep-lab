@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { isDemoMode, switchDemoRole } from '../mock/isDemo'
 import { resetDemoStorage } from '../mock/demoAdapter'
 import { useTutorial } from '../composables/useTutorial'
+import { confirmAction } from '../composables/feedback'
 
 const route = useRoute()
 const isDemo = computed(() => isDemoMode())
@@ -29,8 +30,13 @@ onBeforeUnmount(() => {
   window.removeEventListener('account-updated', refreshCurrentUser)
 })
 
-function handleReset() {
-  if (confirm('确定要重置所有在线演示数据至初始状态吗？这将清空您在本次体验中添加的测试数据。')) {
+async function handleReset() {
+  const confirmed = await confirmAction('确定要重置所有在线演示数据至初始状态吗？这将清空您在本次体验中添加的测试数据。', {
+    title: '重置演示数据',
+    confirmLabel: '确认重置',
+    danger: true,
+  })
+  if (confirmed) {
     resetDemoStorage()
   }
 }

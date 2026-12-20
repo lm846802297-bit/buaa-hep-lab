@@ -10,7 +10,7 @@ import AppIcon from '../components/AppIcon.vue'
 import WaveInput from '../components/WaveInput.vue'
 import SmartEmuDelete from '../components/SmartEmuDelete.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
-import { notify } from '../composables/feedback'
+import { notify, confirmAction } from '../composables/feedback'
 
 const router = useRouter()
 const route = useRoute()
@@ -68,7 +68,12 @@ async function refresh(paper) {
 }
 
 async function deletePaper(paper) {
-  if (!window.confirm(`确定要从文献库中删除文献《${paper.title}》吗？删除后不可恢复。`)) return
+  const confirmed = await confirmAction(`确定要从文献库中删除文献《${paper.title}》吗？删除后不可恢复。`, {
+    title: '删除文献',
+    confirmLabel: '确认删除',
+    danger: true,
+  })
+  if (!confirmed) return
   deleting.value = paper.id
   try {
     await libraryApi.delete(paper.id)

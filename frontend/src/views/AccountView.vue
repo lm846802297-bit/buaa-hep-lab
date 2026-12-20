@@ -8,7 +8,7 @@ import AppIcon from '../components/AppIcon.vue'
 import BaseDialog from '../components/BaseDialog.vue'
 import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
 import ZoteroCollectionTree from '../components/ZoteroCollectionTree.vue'
-import { notify } from '../composables/feedback'
+import { notify, confirmAction } from '../composables/feedback'
 import { useAdminMode, applyViewMode } from '../composables/useAdminMode'
 import { useTutorial } from '../composables/useTutorial'
 
@@ -91,7 +91,7 @@ async function toggleAdminRole(member) {
   const willBeAdmin = member.role !== 'admin'
   const memberDisplayName = member.real_name || member.name || member.nickname
   const actionText = willBeAdmin ? `将 ${memberDisplayName} 设为系统管理员` : `取消 ${memberDisplayName} 的管理员权限`
-  if (!confirm(`确定要${actionText}吗？`)) return
+  if (!await confirmAction(`确定要${actionText}吗？`, { title: '变更管理员权限', confirmLabel: '确认变更', danger: !willBeAdmin })) return
   permissionBusy.value = true
   try {
     const updatedMember = await authApi.setMemberRole(member.id, willBeAdmin ? 'admin' : 'student')
@@ -283,7 +283,7 @@ async function handleRefreshZoteroCollections() {
 }
 
 async function handleClearZotero() {
-  if (!confirm('确定要清除已绑定的 Zotero API 配置吗？解绑后将恢复为本地 RIS 导出模式。')) return
+  if (!await confirmAction('确定要清除已绑定的 Zotero API 配置吗？解绑后将恢复为本地 RIS 导出模式。', { title: '解绑 Zotero', confirmLabel: '确认解绑', danger: true })) return
   zoteroClearing.value = true
   try {
     await zoteroApi.clearConfig()
@@ -385,7 +385,7 @@ async function toggleInviteCode(ic) {
   }
 }
 async function deleteInviteCode(ic) {
-  if (!confirm(`确定删除邀请码「${ic.code}」？此操作不可撤销。`)) return
+  if (!await confirmAction(`确定删除邀请码「${ic.code}」？此操作不可撤销。`, { title: '删除邀请码', confirmLabel: '确认删除', danger: true })) return
   inviteCodeBusy.value = true
   try {
     await authApi.deleteInviteCode(ic.id)
@@ -468,7 +468,7 @@ async function deleteMember(member) {
     return
   }
   const displayName = member.real_name || member.name || member.nickname || member.email
-  if (!confirm(`确定彻底删除用户「${displayName}」(${member.email}) 吗？\n删除后该用户的账号凭证及个人配置将被清除，此操作不可撤销。`)) {
+  if (!await confirmAction(`确定彻底删除用户「${displayName}」(${member.email}) 吗？\n删除后该用户的账号凭证及个人配置将被清除，此操作不可撤销。`, { title: '彻底删除用户', confirmLabel: '确认删除', danger: true })) {
     return
   }
   permissionBusy.value = true
@@ -2373,8 +2373,8 @@ async function deleteMember(member) {
 </style>
 <template><div class="personal-page account-page"><header class="page-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h1>账户设置</h1></div><div class="account-nav-anchors"><a href="#section-profile" class="button secondary small anchor-pill">个人资料</a><a href="#section-security" class="button secondary small anchor-pill">邮箱密码</a><a href="#section-zotero" class="button secondary small anchor-pill">Zotero 直连</a><router-link to="/style" class="button secondary small anchor-pill highlight-glass">个性风格 →</router-link></div></header><LoadingState v-if="loading" /><p v-if="error" class="error-banner" role="alert">{{ error }} <button v-if="!user" class="button secondary" @click="load">重试</button></p><template v-if="user && !loading">
 <section class="panel account-section"><h2>头像设置</h2><div class="avatar-editor"><div class="account-avatar"><UserAvatar :user="user" /></div><label class="button secondary avatar-upload">上传头像<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传头像" :disabled="busy" @change="uploadAvatar" /></label><span class="muted">支持 PNG、JPEG 或 WebP，限制在 200 KB 以内（上传大图将自动压缩裁切）。</span></div></section>
-<form id="section-profile" class="panel account-section form-grid" @submit.prevent="saveProfile"><h2>个人资料</h2><div class="form-row"><label>真实姓名（选填）<input v-model="realName" maxlength="100" autocomplete="name" /></label><label>昵称<input v-model="nickname" maxlength="50" placeholder="可选，用于页面显示" /></label><label>组内身份<input :value="identity === 'teacher' ? '导师 / PI' : '学生 / 组员'" disabled aria-label="组内身份由管理员设置" /></label></div><div class="form-actions"><button class="button primary" :disabled="busy">保存资料</button></div></form>
-<form id="section-security" class="panel account-section form-grid" @submit.prevent="saveCredentials"><h2>邮箱与密码</h2><label>登录邮箱<input v-model="email" type="email" required autocomplete="email" maxlength="100" /></label><label>当前密码<input v-model="currentPassword" type="password" required autocomplete="current-password" /></label><div class="form-row"><label>新密码<input v-model="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="不修改密码时留空" /></label><label>确认新密码<input v-model="confirmPassword" type="password" :required="!!newPassword" autocomplete="new-password" /></label></div><p class="muted">新密码至少 8 个字符。修改邮箱或密码需要验证当前密码。</p><div class="form-actions"><button class="button primary" :disabled="busy">保存账户设置</button></div></form>
+<form id="section-profile" class="panel account-section form-grid" @submit.prevent="saveProfile"><h2>个人资料</h2><div class="form-row"><label>真实姓名（选填）<input v-model="realName" maxlength="100" autocomplete="name" /></label><label>昵称<input v-model="nickname" maxlength="50" placeholder="可选，用于页面显示" /></label><label>组内身份<input :value="identity === 'teacher' ? '导师 / PI' : '学生 / 组员'" disabled aria-label="组内身份由管理员设置" /></label></div><div class="form-actions"><button type="submit" class="button primary" :disabled="busy">保存资料</button></div></form>
+<form id="section-security" class="panel account-section form-grid" @submit.prevent="saveCredentials"><h2>邮箱与密码</h2><label>登录邮箱<input v-model="email" type="email" required autocomplete="email" maxlength="100" /></label><label>当前密码<input v-model="currentPassword" type="password" required autocomplete="current-password" /></label><div class="form-row"><label>新密码<input v-model="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="不修改密码时留空" /></label><label>确认新密码<input v-model="confirmPassword" type="password" :required="!!newPassword" autocomplete="new-password" /></label></div><p class="muted">新密码至少 8 个字符。修改邮箱或密码需要验证当前密码。</p><div class="form-actions"><button type="submit" class="button primary" :disabled="busy">保存账户设置</button></div></form>
 <section id="section-zotero" class="panel account-section zotero-account-section">
   <div class="section-title-row">
     <div>
@@ -2672,7 +2672,7 @@ async function deleteMember(member) {
         <button type="button" :class="{ 'is-active': newInviteIdentity === 'teacher' }" :aria-pressed="newInviteIdentity === 'teacher'" @click="newInviteIdentity = 'teacher'">导师</button>
       </div>
     </div>
-    <button class="button primary small" :disabled="inviteCodeBusy || !newCode.trim()">创建邀请码</button>
+    <button type="submit" class="button primary small" :disabled="inviteCodeBusy || !newCode.trim()">创建邀请码</button>
   </form>
 </section>
 

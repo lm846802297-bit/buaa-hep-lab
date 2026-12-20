@@ -241,24 +241,29 @@ function buildActiveSummaryMarkdown() {
   return ''
 }
 
+let copiedSummaryTimer = null
+let copiedBibTimer = null
+
 async function copyActiveSummary() {
   const text = buildActiveSummaryMarkdown()
   if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return
   try {
     await navigator.clipboard.writeText(text)
     copiedSummary.value = true
-    setTimeout(() => { copiedSummary.value = false }, 2000)
+    if (copiedSummaryTimer) clearTimeout(copiedSummaryTimer)
+    copiedSummaryTimer = setTimeout(() => { copiedSummary.value = false; copiedSummaryTimer = null }, 2000)
   } catch {
     copiedSummary.value = false
   }
 }
 
 async function copyBibtexStub() {
-  if (!parsedArxiv.value) return
+  if (!parsedArxiv.value || typeof navigator === 'undefined' || !navigator.clipboard) return
   try {
     await navigator.clipboard.writeText(parsedArxiv.value.bibtexStub)
     copiedBib.value = true
-    setTimeout(() => { copiedBib.value = false }, 2000)
+    if (copiedBibTimer) clearTimeout(copiedBibTimer)
+    copiedBibTimer = setTimeout(() => { copiedBib.value = false; copiedBibTimer = null }, 2000)
   } catch {
     copiedBib.value = false
   }
@@ -272,6 +277,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (copiedSummaryTimer) { clearTimeout(copiedSummaryTimer); copiedSummaryTimer = null }
+  if (copiedBibTimer) { clearTimeout(copiedBibTimer); copiedBibTimer = null }
   if (typeof window !== 'undefined') {
     window.removeEventListener('labhub:open-hep-tools', openDrawer)
     window.removeEventListener('keydown', onKeydown)

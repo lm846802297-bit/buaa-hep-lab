@@ -359,7 +359,7 @@
 
         <div class="dialog-actions">
           <button type="button" class="button button-quiet" @click="showModal = false">取消</button>
-          <button class="button button-primary" :disabled="saving || uploading">
+          <button type="submit" class="button button-primary" :disabled="saving || uploading">
             {{ editingId ? (isFormChanged ? '更新资料' : '保存资料') : '保存资料' }}
           </button>
         </div>
@@ -385,7 +385,7 @@
         </label>
         <div class="dialog-actions">
           <button type="button" class="button button-quiet" @click="showAddCategoryDialog = false">取消</button>
-          <button class="button button-primary" :disabled="categorySaving || !newCategoryName.trim()">添加分类</button>
+          <button type="submit" class="button button-primary" :disabled="categorySaving || !newCategoryName.trim()">添加分类</button>
         </div>
       </form>
     </BaseDialog>
@@ -472,7 +472,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { resourceApi, authApi } from '../api/client'
 import { useFavorites } from '../composables/favorites'
@@ -628,13 +628,23 @@ function openBookDetail(book) {
   showDetailModal.value = true
 }
 
+let detailCopiedTimer = null
+
+onBeforeUnmount(() => {
+  if (detailCopiedTimer) {
+    clearTimeout(detailCopiedTimer)
+    detailCopiedTimer = null
+  }
+})
+
 function copyDetailDescription() {
   const text = activeDetailBook.value?.description || activeDetailBook.value?.title || ''
   if (!text) return
   if (navigator?.clipboard?.writeText) {
     navigator.clipboard.writeText(text).then(() => {
       detailCopied.value = true
-      setTimeout(() => { detailCopied.value = false }, 2000)
+      if (detailCopiedTimer) clearTimeout(detailCopiedTimer)
+      detailCopiedTimer = setTimeout(() => { detailCopied.value = false; detailCopiedTimer = null }, 2000)
       notify('资料说明已复制到剪贴板', 'info')
     }).catch(() => {
       notify('复制受限，请手动复制', 'warning')

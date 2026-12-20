@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue'
 import UserAvatar from './UserAvatar.vue'
 import { authApi } from '../api/client'
 import { useSiteConfig } from '../composables/useSiteConfig'
+import { confirmAction } from '../composables/feedback'
 
 const { siteConfig } = useSiteConfig()
 
@@ -73,9 +74,9 @@ function openHepTools(tab = 'units') {
   }
 }
 
-function logout() {
+async function logout() {
   showMenu.value = false
-  if (!window.confirm('确定要退出登录吗？')) return
+  if (!await confirmAction('确定要退出登录吗？', { title: '退出登录', confirmLabel: '确认退出', danger: true })) return
   for (const key of ['laborbit_token', 'laborbit_user', 'labhub_token', 'labhub_user']) {
     localStorage.removeItem(key)
   }

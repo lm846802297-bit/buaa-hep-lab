@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { mailboxApi, noticeApi } from '../api/client'
 import { normalizeNoticeTitle } from '../utils/noticeValidity'
+import { notify } from './feedback'
 
 // 单例模块级响应式状态，跨路由持久化
 const isNoticeScanning = ref(false)
@@ -23,7 +24,7 @@ export function useNoticeScanState() {
   async function startNoticeScan(existingNotices = []) {
     const { extractNoticesFromEmailsWithAi, isAiAssistantReady } = await import('../services/aiService')
     if (!isAiAssistantReady()) {
-      alert('请先在个人中心配置并测试 AI 大模型助手。')
+      notify('请先在个人中心配置并测试 AI 大模型助手。', 'error')
       return false
     }
 
@@ -172,7 +173,7 @@ export function useNoticeScanState() {
   async function confirmNoticeBatchImport(onSuccess) {
     const chosen = noticeScanCandidates.value.filter((_, idx) => noticeScanSelectedIndices.value.has(idx))
     if (chosen.length === 0) {
-      alert('请至少勾选一条要导入的通知')
+      notify('请至少勾选一条要导入的通知', 'error')
       return false
     }
 
@@ -199,7 +200,7 @@ export function useNoticeScanState() {
       return true
     } catch (err) {
       console.error('批量入库失败:', err)
-      alert(err.message || '导入失败，请稍后重试。')
+      notify(err.message || '导入失败，请稍后重试。', 'error')
       return false
     } finally {
       noticeScanImporting.value = false

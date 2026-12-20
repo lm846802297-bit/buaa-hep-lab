@@ -116,6 +116,7 @@ const streamingIndex = ref(-1)
 const currentReasoning = ref('')
 const currentResponse = ref('')
 let abortController = null
+const codeCopyTimers = new Map()
 let streamRafId = null
 
 // 同步全局 AI 生成状态
@@ -375,6 +376,8 @@ onBeforeUnmount(() => {
     cancelAnimationFrame(streamRafId)
     streamRafId = null
   }
+  codeCopyTimers.forEach((timerId) => clearTimeout(timerId))
+  codeCopyTimers.clear()
   isAiGeneratingGlobally.value = false
 })
 
@@ -465,13 +468,25 @@ function enhanceCodeBlocks() {
       e.stopPropagation()
       const codeEl = pre.querySelector('code')
       const text = codeEl ? codeEl.innerText : pre.innerText
+      if (!navigator?.clipboard?.writeText) {
+        notify('当前环境不支持自动复制，请手动选中代码复制', 'warning')
+        return
+      }
       navigator.clipboard.writeText(text).then(() => {
         copyBtn.innerText = '已复制'
         copyBtn.classList.add('is-copied')
-        setTimeout(() => {
-          copyBtn.innerText = '复制代码'
-          copyBtn.classList.remove('is-copied')
+        const prevTimer = codeCopyTimers.get(copyBtn)
+        if (prevTimer) clearTimeout(prevTimer)
+        const timerId = setTimeout(() => {
+          codeCopyTimers.delete(copyBtn)
+          if (copyBtn.isConnected) {
+            copyBtn.innerText = '复制代码'
+            copyBtn.classList.remove('is-copied')
+          }
         }, 2000)
+        codeCopyTimers.set(copyBtn, timerId)
+      }).catch(() => {
+        notify('复制受限，请手动选中代码复制', 'warning')
       })
     }
     pre.appendChild(copyBtn)

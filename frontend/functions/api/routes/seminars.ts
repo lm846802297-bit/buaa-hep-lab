@@ -21,7 +21,11 @@ function getDaysDiff(dateStr: string): number {
 
 app.get('/check-arxiv-presented', async (c) => {
   const rawArxiv = c.req.query('arxiv_id') || '';
-  const currentSeminarId = c.req.query('current_seminar_id') ? Number(c.req.query('current_seminar_id')) : null;
+  const rawCurrentSeminarId = c.req.query('current_seminar_id');
+  const parsedCurrentSeminarId = rawCurrentSeminarId ? Number(rawCurrentSeminarId) : null;
+  const currentSeminarId = parsedCurrentSeminarId !== null && Number.isInteger(parsedCurrentSeminarId) && parsedCurrentSeminarId > 0
+    ? parsedCurrentSeminarId
+    : null;
 
   const arxivIds = extractAllArxivIds(rawArxiv);
   if (arxivIds.length === 0) {

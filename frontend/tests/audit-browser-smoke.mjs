@@ -1234,8 +1234,10 @@ try {
   await expect(stylePage.locator('html')).toHaveAttribute('data-bg-type', 'custom-local', { timeout: 10000 })
   check(await stylePage.locator('html').getAttribute('data-bg-type') === 'custom-local', 'local background upload selects the custom-local mode')
   await stylePage.locator('.forecast-atmosphere img.custom-bg-media').waitFor({ state: 'visible', timeout: 10000 })
-  stylePage.once('dialog', dialog => dialog.accept())
   await stylePage.locator('.local-bg-actions').getByRole('button', { name: '清除', exact: true }).click()
+  const removeLocalBgDialog = stylePage.getByRole('dialog', { name: '清除本地背景', exact: true })
+  await removeLocalBgDialog.getByRole('button', { name: '确认清除', exact: true }).click()
+  await removeLocalBgDialog.waitFor({ state: 'hidden' })
   // The click handler awaits IndexedDB deletion before updating the active mode and card.
   await expect(stylePage.locator('html')).toHaveAttribute('data-bg-type', 'clouds-static', { timeout: 10000 })
   check(await stylePage.locator('html').getAttribute('data-bg-type') === 'clouds-static', 'clearing the local background restores the static background')
@@ -1271,8 +1273,10 @@ try {
   }
   await expect(stylePage.locator('html')).toHaveAttribute('data-custom-font', 'split', { timeout: 15000 })
   check(await stylePage.evaluate(() => document.documentElement.dataset.customFont === 'split'), 'English and Chinese custom font slots both apply')
-  stylePage.once('dialog', dialog => dialog.accept())
   await stylePage.getByRole('button', { name: '恢复系统默认字体方案', exact: true }).click()
+  const restoreFontsDialog = stylePage.getByRole('dialog', { name: '恢复默认字体', exact: true })
+  await restoreFontsDialog.getByRole('button', { name: '确认恢复', exact: true }).click()
+  await restoreFontsDialog.waitFor({ state: 'hidden' })
   await expect(stylePage.locator('html')).not.toHaveAttribute('data-custom-font', /.+/)
   await stylePage.getByRole('tab', { name: /统一模式/ }).click()
   check(await stylePage.locator('#section-font .font-option-card').first().getAttribute('aria-pressed') === 'true', 'system default font card remains selectable')
