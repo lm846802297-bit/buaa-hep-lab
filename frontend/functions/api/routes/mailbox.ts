@@ -20,7 +20,10 @@ async function computeSha256(data: Uint8Array | ArrayBuffer): Promise<string> {
   return hashArr.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+const mailboxTablesEnsuredDbs = new WeakSet<D1Database>();
+
 async function ensureMailboxTables(db: D1Database): Promise<void> {
+  if (mailboxTablesEnsuredDbs.has(db)) return;
   try {
     await db.prepare("ALTER TABLE user_cached_emails ADD COLUMN poster_url TEXT DEFAULT ''").run();
   } catch {}
@@ -30,6 +33,7 @@ async function ensureMailboxTables(db: D1Database): Promise<void> {
   try {
     await db.prepare("ALTER TABLE uploaded_files ADD COLUMN sha256 TEXT").run();
   } catch {}
+  mailboxTablesEnsuredDbs.add(db);
 }
 
 function extractFileUrlsFromEmailRow(row: { poster_url?: string; attachments?: string }): string[] {

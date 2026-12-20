@@ -386,9 +386,20 @@ export function parseArxivRssFeed(xml: string, fallbackCategory: string): ArxivC
     }
     const abstract = decodeHtmlEntities(rawDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 
-    const authorsRaw = creatorMatch ? decodeHtmlEntities(creatorMatch[1].replace(/<[^>]+>/g, '').trim()) : '';
+    const authorsRaw = creatorMatch
+      ? decodeHtmlEntities(
+          creatorMatch[1]
+            .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+        )
+      : '';
     const authors = authorsRaw
-      ? authorsRaw.split(/\s*,\s*/).map((s) => s.trim()).filter(Boolean)
+      ? authorsRaw
+          .split(/\s*(?:,|;|\band\b)\s*/i)
+          .map((s) => s.trim())
+          .filter(Boolean)
       : [];
 
     let published_date = '';
@@ -599,9 +610,14 @@ export async function fetchArxivDiscoveryCandidates(
     };
   }
 
-  // Primary: arXiv Atom API
+  const isKeywordOnlyQuery =
+    (!prefs.categories || prefs.categories.length === 0) &&
+    (!prefs.directions || prefs.directions.length === 0) &&
+    (prefs.keywords || []).length > 0;
+
+  // Primary: arXiv Atom API (fetch 60 candidates so max_results=30 with dismissals/excludes retains headroom)
   try {
-    const apiUrl = `https://export.arxiv.org/api/query?search_query=${encodeURIComponent(query)}&sortBy=submittedDate&sortOrder=descending&start=0&max_results=45`;
+    const apiUrl = `https://export.arxiv.org/api/query?search_query=${encodeURIComponent(query)}&sortBy=submittedDate&sortOrder=descending&start=0&max_results=60`;
     const res = await fetchWithTimeout(apiUrl, {
       headers: {
         'User-Agent': 'LabOrbit/1.0 (BUAA HEP Research Group; mailto:admin@example.org)',
@@ -627,6 +643,15 @@ export async function fetchArxivDiscoveryCandidates(
           cached: false,
           fetched_at: new Date(now).toISOString(),
           notice: '',
+        };
+      }
+      if (isKeywordOnlyQuery && /<feed[\s>]/i.test(xml)) {
+        return {
+          candidates: [],
+          source: 'arxiv-api',
+          cached: false,
+          fetched_at: new Date(now).toISOString(),
+          notice: '当前自定义关键词在 arXiv 近期文献中暂无匹配结果，可尝试放宽关键词或勾选研究方向。',
         };
       }
     }

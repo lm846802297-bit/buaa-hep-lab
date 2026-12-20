@@ -18,7 +18,7 @@
             type="button"
             class="button small secondary"
             :disabled="loading || saving"
-            @click="showConfig = !showConfig"
+            @click="toggleConfigPanel"
           >
             <AppIcon name="settings" :size="14" />
             <span>{{ showConfig ? '收起方向设置' : '设置感兴趣方向' }}</span>
@@ -163,7 +163,10 @@
               </select>
             </label>
             <div class="config-footer-actions">
-              <button v-if="preferences.configured" type="button" class="button small secondary" :disabled="saving" @click="showConfig = false">
+              <button type="button" class="button small secondary" :disabled="saving" @click="handleResetDefaultDirections">
+                恢复默认方向
+              </button>
+              <button v-if="preferences.configured" type="button" class="button small secondary" :disabled="saving" @click="handleCancelConfig">
                 取消
               </button>
               <button
@@ -207,8 +210,65 @@
       </div>
     </section>
 
-    <section v-else class="discovery-list">
-      <article v-for="paper in items" :key="paper.arxiv_id" class="discovery-paper-card">
+    <template v-else>
+      <div class="discovery-toolbar" role="region" aria-label="推荐结果筛选与排序">
+        <div class="discovery-search-wrap">
+          <AppIcon name="search" :size="14" />
+          <input
+            v-model="resultSearch"
+            type="search"
+            class="discovery-search-input"
+            placeholder="在推荐结果中搜索标题、作者、摘要或 arXiv 号…"
+            aria-label="在推荐结果中搜索"
+          />
+          <button
+            v-if="resultSearch"
+            type="button"
+            class="discovery-search-clear"
+            aria-label="清空搜索词"
+            @click="resultSearch = ''"
+          >
+            ×
+          </button>
+        </div>
+        <div class="discovery-toolbar-controls">
+          <div class="sort-pill-group" role="group" aria-label="排序方式">
+            <button
+              type="button"
+              class="sort-pill"
+              :class="{ active: sortBy === 'score' }"
+              :aria-pressed="sortBy === 'score'"
+              @click="sortBy = 'score'"
+            >
+              匹配优先
+            </button>
+            <button
+              type="button"
+              class="sort-pill"
+              :class="{ active: sortBy === 'date' }"
+              :aria-pressed="sortBy === 'date'"
+              @click="sortBy = 'date'"
+            >
+              最新发布
+            </button>
+          </div>
+          <label class="hide-in-feed-toggle">
+            <input v-model="hideInFeed" type="checkbox" />
+            <span>仅看组内未收录</span>
+          </label>
+          <span class="discovery-result-count">显示 {{ filteredItems.length }} / {{ items.length }} 篇</span>
+        </div>
+      </div>
+
+      <section v-if="!filteredItems.length" class="empty-state discovery-empty">
+        <AppIcon name="search" :size="26" />
+        <h2>当前筛选条件下暂无匹配论文</h2>
+        <p>共获取到 {{ items.length }} 篇推荐文献，可清空搜索词或取消“仅看组内未收录”。</p>
+        <button type="button" class="button small secondary" @click="resetResultFilters">重置列表筛选</button>
+      </section>
+
+      <section v-else class="discovery-list">
+        <article v-for="paper in filteredItems" :key="paper.arxiv_id" class="discovery-paper-card">
         <div class="discovery-paper-meta">
           <div class="discovery-meta-left">
             <span class="score-badge" :class="scoreTier(paper.match_score)" :title="`方向与关键词综合匹配度 ${paper.match_score}%`">
@@ -281,6 +341,9 @@
             >
               PDF
             </a>
+            <button type="button" class="button small secondary" @click="handleCopyBibtex(paper)">
+              {{ copiedBibtexId === paper.arxiv_id ? '已复制 BibTeX' : '复制 BibTeX' }}
+            </button>
             <button type="button" class="button small secondary" @click="$emit('discuss-paper', paper)">
               AI 伴读
             </button>
@@ -290,16 +353,17 @@
           </div>
         </div>
       </article>
-    </section>
+      </section>
+    </template>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { arxivApi } from '../api/client'
 import { notify } from '../composables/feedback'
 import { renderLatex } from '../utils/latex'
-import { ARXIV_COMMON_CATEGORIES, ARXIV_DIRECTION_PRESETS } from '../utils/arxivDiscoveryPresets'
+import { ARXIV_COMMON_CATEGORIES, ARXIV_DIRECTION_PRESETS, DEFAULT_ARXIV_INTERESTS, buildArxivBibtex } from '../utils/arxivDiscoveryPresets'
 import AppIcon from './AppIcon.vue'
 import LoadingState from './LoadingState.vue'
 
@@ -341,6 +405,11 @@ const showConfig = ref(false)
 const keywordInput = ref('')
 const excludeInput = ref('')
 const expandedAbstracts = ref({})
+const resultSearch = ref('')
+const sortBy = ref('score')
+const hideInFeed = ref(false)
+const copiedBibtexId = ref('')
+let copiedBibtexTimer = null
 
 let discoveryRequestId = 0
 
@@ -350,6 +419,92 @@ function syncDraftFromPreferences(prefs) {
   draft.keywords = [...(prefs?.keywords || [])]
   draft.exclude_keywords = [...(prefs?.exclude_keywords || [])]
   draft.max_results = Number(prefs?.max_results) || 15
+}
+
+function handleCancelConfig() {
+  syncDraftFromPreferences(preferences.value)
+  keywordInput.value = ''
+  excludeInput.value = ''
+  configError.value = ''
+  showConfig.value = false
+}
+
+function toggleConfigPanel() {
+  if (showConfig.value) {
+    handleCancelConfig()
+  } else {
+    syncDraftFromPreferences(preferences.value)
+    configError.value = ''
+    showConfig.value = true
+  }
+}
+
+function handleResetDefaultDirections() {
+  syncDraftFromPreferences(DEFAULT_ARXIV_INTERESTS)
+  keywordInput.value = ''
+  excludeInput.value = ''
+  configError.value = ''
+}
+
+function resetResultFilters() {
+  resultSearch.value = ''
+  hideInFeed.value = false
+}
+
+const filteredItems = computed(() => {
+  const q = resultSearch.value.trim().toLowerCase()
+  const list = items.value.filter((paper) => {
+    if (hideInFeed.value && paper.already_in_feed) return false
+    if (!q) return true
+    const haystack = [
+      paper.title,
+      paper.abstract,
+      paper.arxiv_id,
+      paper.primary_category,
+      ...(paper.authors || []),
+      ...(paper.matched_directions || []),
+      ...(paper.matched_keywords || []),
+    ].join(' ').toLowerCase()
+    return haystack.includes(q)
+  })
+  return [...list].sort((a, b) => {
+    if (sortBy.value === 'date') {
+      const dateCmp = String(b.published_date || '').localeCompare(String(a.published_date || ''))
+      if (dateCmp !== 0) return dateCmp
+      return (b.match_score || 0) - (a.match_score || 0)
+    }
+    if ((b.match_score || 0) !== (a.match_score || 0)) {
+      return (b.match_score || 0) - (a.match_score || 0)
+    }
+    return String(b.published_date || '').localeCompare(String(a.published_date || ''))
+  })
+})
+
+async function handleCopyBibtex(paper) {
+  const bibtex = buildArxivBibtex(paper)
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(bibtex)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = bibtex
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    copiedBibtexId.value = paper.arxiv_id
+    if (copiedBibtexTimer) clearTimeout(copiedBibtexTimer)
+    copiedBibtexTimer = setTimeout(() => {
+      copiedBibtexId.value = ''
+    }, 2200)
+    notify(`已复制 arXiv:${paper.arxiv_id} 的 BibTeX 引用`)
+  } catch {
+    notify('复制 BibTeX 失败，请检查浏览器剪贴板权限', 'error')
+  }
 }
 
 const canSaveInterests = computed(() => {
@@ -546,6 +701,13 @@ async function handleResetDismissed() {
 
 onMounted(() => {
   loadDiscovery(false)
+})
+
+onBeforeUnmount(() => {
+  if (copiedBibtexTimer) {
+    clearTimeout(copiedBibtexTimer)
+    copiedBibtexTimer = null
+  }
 })
 </script>
 
@@ -1090,5 +1252,97 @@ onMounted(() => {
     width: 100%;
     margin-left: 0;
   }
+}
+
+.discovery-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--glass-surface-bg, rgba(255, 255, 255, 0.72));
+  border: 1px solid var(--glass-border-color, rgba(148, 163, 184, 0.24));
+}
+
+.discovery-search-wrap {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--input-bg, rgba(15, 23, 42, 0.04));
+  border: 1px solid var(--glass-border-color, rgba(148, 163, 184, 0.24));
+}
+
+.discovery-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.discovery-search-clear {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.discovery-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sort-pill-group {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--input-bg, rgba(15, 23, 42, 0.05));
+  border: 1px solid var(--glass-border-color, rgba(148, 163, 184, 0.24));
+}
+
+.sort-pill {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: background 0.16s ease, opacity 0.16s ease;
+}
+
+.sort-pill.active {
+  background: var(--accent, #2563eb);
+  color: #fff;
+  opacity: 1;
+}
+
+.hide-in-feed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.discovery-result-count {
+  font-size: 0.8rem;
+  opacity: 0.72;
+  white-space: nowrap;
 }
 </style>

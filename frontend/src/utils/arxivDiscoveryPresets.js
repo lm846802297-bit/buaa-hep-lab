@@ -288,3 +288,44 @@ export const DEMO_DISCOVERY_CANDIDATES = [
     source_url: 'https://arxiv.org/abs/2602.03312',
   },
 ]
+
+export const DEFAULT_ARXIV_INTERESTS = Object.freeze({
+  directions: ['dark_matter', 'collider_higgs'],
+  categories: ['hep-ph', 'hep-ex', 'astro-ph.CO'],
+  keywords: [],
+  exclude_keywords: [],
+  max_results: 15,
+})
+
+function escapeBibtexValue(str) {
+  return String(str || '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function buildArxivBibtex(paper) {
+  const baseId = String(paper?.arxiv_id || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+  const year = String(paper?.published_date || '').slice(0, 4) || String(new Date().getFullYear())
+  const authorsList = Array.isArray(paper?.authors) && paper.authors.length
+    ? paper.authors.map((a) => escapeBibtexValue(a)).filter(Boolean)
+    : ['Unknown Author']
+  const firstAuthorLast = (authorsList[0].split(/\s+/).pop() || 'arxiv').replace(/[^a-zA-Z0-9]/g, '') || 'arxiv'
+  const idToken = baseId.replace(/[^a-zA-Z0-9]/g, '_') || 'paper'
+  const citeKey = `${firstAuthorLast}:${year}_${idToken}`
+  const title = escapeBibtexValue(paper?.title || `arXiv:${baseId}`)
+  const primaryClass = escapeBibtexValue(paper?.primary_category || 'hep-ph')
+  const url = escapeBibtexValue(paper?.source_url || (baseId ? `https://arxiv.org/abs/${baseId}` : ''))
+
+  return [
+    `@article{${citeKey},`,
+    `  author        = {${authorsList.join(' and ')}},`,
+    `  title         = {{${title}}},`,
+    `  year          = {${year}},`,
+    `  eprint        = {${baseId}},`,
+    `  archivePrefix = {arXiv},`,
+    `  primaryClass  = {${primaryClass}},`,
+    `  url           = {${url}}`,
+    `}`,
+  ].join('\n')
+}
