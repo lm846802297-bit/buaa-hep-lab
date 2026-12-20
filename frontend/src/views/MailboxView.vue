@@ -1533,12 +1533,12 @@ onBeforeUnmount(() => {
           <span class="proto-tag">{{ config.protocol?.toUpperCase() }}</span>
         </div>
 
-        <button v-if="config.has_config" class="button secondary" :disabled="syncing || loading" @click="loadEmails(true)">
+        <button type="button" v-if="config.has_config" class="button secondary" :disabled="syncing || loading" @click="loadEmails(true)">
           <AppIcon name="undo" :class="{ 'spin-icon': syncing }" :size="16" />
           <span>{{ syncing ? (syncProgress.percent > 0 ? `同步中 ${syncProgress.percent}%` : '正在同步…') : '同步邮件' }}</span>
         </button>
 
-        <button class="button" :class="config.has_config ? 'ghost' : 'primary'" @click="openConfig">
+        <button type="button" class="button" :class="config.has_config ? 'ghost' : 'primary'" @click="openConfig">
           <AppIcon name="clock" :size="16" />
           <span>{{ config.has_config ? '邮箱设置' : '配置邮箱' }}</span>
         </button>
@@ -1653,7 +1653,7 @@ onBeforeUnmount(() => {
           <span class="badge">QQ 邮箱</span>
           <span class="badge">自定义 IMAP / POP3</span>
         </div>
-        <button class="button primary welcome-cta" @click="openConfig">
+        <button type="button" class="button primary welcome-cta" @click="openConfig">
           <AppIcon name="plus" :size="16" />
           立即设置邮箱
         </button>
@@ -1664,8 +1664,8 @@ onBeforeUnmount(() => {
       <div v-else-if="error" class="error-banner">
         <span>{{ error }}</span>
         <div class="banner-actions">
-          <button class="button small secondary" @click="loadEmails(true)">重试同步</button>
-          <button class="button small ghost" @click="openConfig">检查配置</button>
+          <button type="button" class="button small secondary" @click="loadEmails(true)">重试同步</button>
+          <button type="button" class="button small ghost" @click="openConfig">检查配置</button>
         </div>
       </div>
 
@@ -1674,7 +1674,7 @@ onBeforeUnmount(() => {
         <AppIcon name="envelope" :size="36" />
         <h3>暂未拉取到邮件</h3>
         <p>收件箱为空，或者尚未从邮箱服务器同步最新数据。点击上方【同步邮件】拉取邮件。</p>
-        <button class="button secondary" :disabled="syncing" @click="loadEmails(true)">
+        <button type="button" class="button secondary" :disabled="syncing" @click="loadEmails(true)">
           <AppIcon name="undo" :class="{ 'spin-icon': syncing }" :size="16" />
           {{ syncing ? '正在连接同步…' : '立即拉取邮件' }}
         </button>
@@ -1889,7 +1889,7 @@ onBeforeUnmount(() => {
 
         <div class="reader-actions-toolbar">
           <div class="view-toggles">
-            <button
+            <button type="button"
               v-if="emailDetail?.body_html"
               class="button small"
               :class="showBodyHtml ? 'primary' : 'ghost'"
@@ -1897,7 +1897,7 @@ onBeforeUnmount(() => {
             >
               网页排版
             </button>
-            <button
+            <button type="button"
               class="button small"
               :class="!showBodyHtml ? 'primary' : 'ghost'"
               @click="showBodyHtml = false"
@@ -4803,5 +4803,34 @@ onBeforeUnmount(() => {
 .quick-fetch-att-btn:hover {
   background: rgba(245, 158, 11, 0.12) !important;
   color: var(--warning, #f59e0b) !important;
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .mailbox-sidebar,
+  .mailbox-toolbar,
+  .modal-backdrop,
+  button {
+    display: none !important;
+  }
 }
 </style>

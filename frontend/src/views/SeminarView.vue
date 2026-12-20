@@ -1136,48 +1136,48 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       </div>
       <div class="header-actions">
         <SeminarReminders />
-        <button class="button secondary smart-paste-btn" @click="showSmartPasteModal = true">
+        <button type="button" class="button secondary smart-paste-btn" @click="showSmartPasteModal = true">
           <AppIcon name="sparkle" />文本智能导入
         </button>
-        <button v-if="pendingImportsCount > 0" class="button secondary pending-queue-btn" @click="showPendingImportsModal = true">
+        <button type="button" v-if="pendingImportsCount > 0" class="button secondary pending-queue-btn" @click="showPendingImportsModal = true">
           <AppIcon name="clock" />待处理导入
           <span class="badge amber count-pill">{{ pendingImportsCount }}</span>
         </button>
-        <button v-if="currentUser?.role === 'admin'" class="button secondary" @click="openAssociationModal">
+        <button type="button" v-if="currentUser?.role === 'admin'" class="button secondary" @click="openAssociationModal">
           <AppIcon name="user" />人员关联检测
         </button>
-        <button v-if="currentUser?.role === 'admin'" class="button secondary" @click="openSeminarNoticeModal">
+        <button type="button" v-if="currentUser?.role === 'admin'" class="button secondary" @click="openSeminarNoticeModal">
           <AppIcon name="envelope" />发送组会通知
         </button>
-        <button v-if="currentUser?.role === 'admin'" class="button secondary" @click="openSettings">
+        <button type="button" v-if="currentUser?.role === 'admin'" class="button secondary" @click="openSettings">
           <AppIcon name="clock" />提醒设置
         </button>
-        <button v-if="canManageSeminars" class="button secondary" @click="openBatchLocationModal">
+        <button type="button" v-if="canManageSeminars" class="button secondary" @click="openBatchLocationModal">
           <AppIcon name="location" />统一会议号
         </button>
-        <button v-if="canManageSeminars" class="button secondary" @click="showImport = true">
+        <button type="button" v-if="canManageSeminars" class="button secondary" @click="showImport = true">
           导入组会排期
         </button>
-        <button v-if="canManageSeminars" class="button secondary" @click="talkManager.open()">
+        <button type="button" v-if="canManageSeminars" class="button secondary" @click="talkManager.open()">
           <AppIcon name="envelope" />导入报告邮件
         </button>
-        <button v-if="canManageSeminars" class="button secondary" @click="talkManager.open({ event_type: 'conference' })">
+        <button type="button" v-if="canManageSeminars" class="button secondary" @click="talkManager.open({ event_type: 'conference' })">
           <AppIcon name="calendar" />录入学术会议
         </button>
-        <button v-if="canManageSeminars" :class="['button', adjustmentMode ? 'secondary' : 'ghost']" @click="toggleAdjustment">
+        <button type="button" v-if="canManageSeminars" :class="['button', adjustmentMode ? 'secondary' : 'ghost']" @click="toggleAdjustment">
           <AppIcon :name="adjustmentMode ? 'close' : 'drag'" />{{ adjustmentMode ? '结束调整' : '调整排期' }}
         </button>
-        <button v-if="canManageSeminars" class="button primary" @click="openCreate">
+        <button type="button" v-if="canManageSeminars" class="button primary" @click="openCreate">
           <AppIcon name="plus" />新建组会
         </button>
       </div>
     </header>
 
     <LoadingState v-if="loading" message="正在读取组会时间轨道" />
-    <div v-else-if="loadError" class="error-banner"><span>{{ loadError }}</span><button class="button small secondary" @click="load">重试</button></div>
+    <div v-else-if="loadError" class="error-banner"><span>{{ loadError }}</span><button type="button" class="button small secondary" @click="load">重试</button></div>
     <template v-else>
       <SlidingSegmented v-if="!adjustmentMode" class="segmented view-switch" role="tablist" aria-label="学术日程展示方式">
-        <button
+        <button type="button"
           id="tab-timeline"
           role="tab"
           aria-controls="tabpanel-timeline"
@@ -1189,7 +1189,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         >
           组会时间线
         </button>
-        <button
+        <button type="button"
           id="tab-week"
           role="tab"
           aria-controls="tabpanel-week"
@@ -1201,7 +1201,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         >
           周日程
         </button>
-        <button
+        <button type="button"
           id="tab-conferences"
           role="tab"
           aria-controls="tabpanel-conferences"
@@ -1238,13 +1238,13 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         @toggle-interest="handleConferenceInterestToggle"
       />
 
-      <section v-if="adjustmentMode" class="control-bar"><SlidingSegmented class="segmented"><button :class="{ active: statusFilter === 'all' }" @click="statusFilter = 'all'">全部 {{ seminars.length }}</button><button :class="{ active: statusFilter === 'upcoming' }" @click="statusFilter = 'upcoming'">待举行</button><button :class="{ active: statusFilter === 'completed' }" @click="statusFilter = 'completed'">已完成</button></SlidingSegmented><div class="adjustment-guide"><span class="badge cyan"><AppIcon name="drag" :size="14" />调整排期中</span><span class="muted">按住卡片拖动到目标日期框，松开自动吸附。修改完成后点击底栏统一保存。</span></div><label class="presenter-select">主讲人<select v-model="presenterFilter"><option value="">全部成员</option><option v-for="presenter in presenters" :key="presenter" :value="presenter">{{ presenter }}</option></select></label></section>
+      <section v-if="adjustmentMode" class="control-bar"><SlidingSegmented class="segmented"><button type="button" :class="{ active: statusFilter === 'all' }" @click="statusFilter = 'all'">全部 {{ seminars.length }}</button><button type="button" :class="{ active: statusFilter === 'upcoming' }" @click="statusFilter = 'upcoming'">待举行</button><button type="button" :class="{ active: statusFilter === 'completed' }" @click="statusFilter = 'completed'">已完成</button></SlidingSegmented><div class="adjustment-guide"><span class="badge cyan"><AppIcon name="drag" :size="14" />调整排期中</span><span class="muted">按住卡片拖动到目标日期框，松开自动吸附。修改完成后点击底栏统一保存。</span></div><label class="presenter-select">主讲人<select v-model="presenterFilter"><option value="">全部成员</option><option v-for="presenter in presenters" :key="presenter" :value="presenter">{{ presenter }}</option></select></label></section>
 
-      <section v-if="adjustmentMode" class="rail-shell" :class="{ adjusting: adjustmentMode }"><header class="rail-header"><div><span class="mono">{{ monday(focusDate) }} — {{ addDays(monday(focusDate), 13) }}</span><p v-if="adjustmentMode">拖动卡片到日期列，先在草稿中预览，再统一保存。</p><p v-else>点击日程查看详细议程、文献与归档材料。</p></div><div class="rail-navigation"><button class="icon-button" aria-label="上一周" @click="shiftRail(-7)"><AppIcon name="left" /></button><button class="button small ghost" @click="today">今天</button><button class="icon-button" aria-label="下一周" @click="shiftRail(7)"><AppIcon name="right" /></button><label class="sr-only" for="jump-date">跳转日期</label><input id="jump-date" class="jump-date" :value="focusDate" type="date" @change="focusDate = $event.target.value" /></div></header>
+      <section v-if="adjustmentMode" class="rail-shell" :class="{ adjusting: adjustmentMode }"><header class="rail-header"><div><span class="mono">{{ monday(focusDate) }} — {{ addDays(monday(focusDate), 13) }}</span><p v-if="adjustmentMode">拖动卡片到日期列，先在草稿中预览，再统一保存。</p><p v-else>点击日程查看详细议程、文献与归档材料。</p></div><div class="rail-navigation"><button type="button" class="icon-button" aria-label="上一周" @click="shiftRail(-7)"><AppIcon name="left" /></button><button type="button" class="button small ghost" @click="today">今天</button><button type="button" class="icon-button" aria-label="下一周" @click="shiftRail(7)"><AppIcon name="right" /></button><label class="sr-only" for="jump-date">跳转日期</label><input id="jump-date" class="jump-date" :value="focusDate" type="date" @change="focusDate = $event.target.value" /></div></header>
         <div ref="rail" class="date-rail" aria-label="组会日期时间轨道"><section v-for="date in dates" :key="date" class="day-lane" :class="{ today: date === shanghaiToday(), focused: date === focusDate }" :data-drop-date="date" tabindex="0" @keydown.enter.prevent="focusDate = date"><header><time :datetime="date">{{ dayFormatter.format(new Date(`${date}T12:00:00+08:00`)) }}</time><span v-if="date === shanghaiToday()">今天</span></header><div class="lane-content"><article v-for="item in byDate[date]" :key="item.id" class="seminar-card" :class="{ drafted: isDrafted(item) }" :data-seminar-id="item.id" :data-movable="adjustmentMode && effectiveSeminarStatus(item) === 'upcoming'" @click="!adjustmentMode && (selected = item)"><div v-if="adjustmentMode && effectiveSeminarStatus(item) === 'upcoming'" class="card-drag-cue"><AppIcon name="drag" :size="15" /><span>拖动改期</span></div><div class="card-meta"><span class="mono card-date-text">{{ item.date }} · {{ item.time }}</span><span :class="['badge', isSeminarCompleted(item) ? 'success' : 'cyan']">{{ statusLabel(item) }}</span></div><div v-if="isDrafted(item)" class="draft-indicator"><span class="badge amber">新排期：{{ item.date }}</span><button class="undo-draft-button" type="button" title="恢复原日期" @click.stop="resetOne({ id: item.id })"><AppIcon name="undo" :size="12" />撤销</button></div><h3 class="academic" v-html="renderLatex(item.topic)"></h3><p>主讲：{{ item.presenter_name || '无' }}</p><p v-if="item.presentations?.length">arXiv：{{ item.presentations.map(p => p.presenter_name).join("、") }}</p><span v-if="item.paper" class="paper-ref mono">{{ paperLabel(item.paper) }}</span><label v-if="adjustmentMode && effectiveSeminarStatus(item) === 'upcoming'" class="mobile-move">改到<input :value="item.date" type="date" @click.stop @change="stage(item, $event.target.value)" /></label></article><div v-if="!byDate[date].length" class="empty-lane"><span class="empty-lane-text">{{ adjustmentMode ? '可拖到这里' : '暂无组会' }}</span></div></div></section></div>
       </section>
 
-      <aside v-if="draftList.length" class="draft-bar"><div><span class="badge cyan"><AppIcon name="drag" :size="14" />{{ draftList.length }} 项待保存</span><span class="muted">改期不会生效，直到你统一保存。</span></div><div><button class="button small ghost" @click="showChanges = true">查看改动</button><button class="button small secondary" @click="cancelChanges">放弃草稿</button><button class="button small primary" :disabled="saving" @click="persistChanges"><AppIcon name="save" />{{ saving ? '保存中' : '保存全部' }}</button></div></aside>
+      <aside v-if="draftList.length" class="draft-bar"><div><span class="badge cyan"><AppIcon name="drag" :size="14" />{{ draftList.length }} 项待保存</span><span class="muted">改期不会生效，直到你统一保存。</span></div><div><button type="button" class="button small ghost" @click="showChanges = true">查看改动</button><button type="button" class="button small secondary" @click="cancelChanges">放弃草稿</button><button type="button" class="button small primary" :disabled="saving" @click="persistChanges"><AppIcon name="save" />{{ saving ? '保存中' : '保存全部' }}</button></div></aside>
     </template>
 
     <BaseDialog :open="!!selectedItem" :drawer="true" :title="selectedItem?.topic || '组会详情'" @close="selected = null">
@@ -1325,7 +1325,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
           <h3>主讲摘要</h3>
           <p class="seminar-abstract" v-html="renderLatex(selectedItem.abstract || '待主讲人补充')"></p>
           <div class="presentation-header-row">
-            <button v-if="canEditAbstract(selectedItem)" class="button secondary" @click="openAbstract(selectedItem)">{{ selectedItem.abstract ? '编辑摘要' : '填写摘要' }}</button>
+            <button type="button" v-if="canEditAbstract(selectedItem)" class="button secondary" @click="openAbstract(selectedItem)">{{ selectedItem.abstract ? '编辑摘要' : '填写摘要' }}</button>
             <span v-if="selectedItem.presenter_id" class="badge cyan-subtle"><AppIcon name="check" :size="11" />主讲人已关联系统账户</span>
             <p v-else-if="selectedItem.presenter_name" class="muted">尚未关联主讲人账号，无法提醒。</p>
           </div>
@@ -1343,11 +1343,11 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
           </div>
         </div>
         <div class="form-actions">
-          <button class="button ghost add-calendar-btn" @click="downloadIcs(selectedItem)"><AppIcon name="calendar" />加入日历</button>
-          <button v-if="canManageSeminars && effectiveSeminarStatus(selectedItem) === 'upcoming'" class="button secondary" @click="openPostponeModal(selectedItem)"><AppIcon name="clock" />顺延此后组会</button>
-          <button v-if="canEditSeminar(selectedItem)" class="button secondary" @click="openEdit(selectedItem)">编辑</button>
-          <button v-if="canManageSeminars && effectiveSeminarStatus(selectedItem) === 'upcoming'" class="button primary" @click="complete(selectedItem)"><AppIcon name="check" />标记完成</button>
-          <button v-if="canManageSeminars" class="button danger delete-seminar-btn" aria-label="删除组会" title="删除组会" @click="remove(selectedItem)"><AppIcon name="close" /></button>
+          <button type="button" class="button ghost add-calendar-btn" @click="downloadIcs(selectedItem)"><AppIcon name="calendar" />加入日历</button>
+          <button type="button" v-if="canManageSeminars && effectiveSeminarStatus(selectedItem) === 'upcoming'" class="button secondary" @click="openPostponeModal(selectedItem)"><AppIcon name="clock" />顺延此后组会</button>
+          <button type="button" v-if="canEditSeminar(selectedItem)" class="button secondary" @click="openEdit(selectedItem)">编辑</button>
+          <button type="button" v-if="canManageSeminars && effectiveSeminarStatus(selectedItem) === 'upcoming'" class="button primary" @click="complete(selectedItem)"><AppIcon name="check" />标记完成</button>
+          <button type="button" v-if="canManageSeminars" class="button danger delete-seminar-btn" aria-label="删除组会" title="删除组会" @click="remove(selectedItem)"><AppIcon name="close" /></button>
         </div>
       </template>
     </BaseDialog>
@@ -1527,7 +1527,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
 
     <TalkManager ref="talkManager" @changed="viewMode = 'week'; load()" />
 
-    <BaseDialog :open="showChanges" :title="conflicts.length ? '改期冲突核对' : '改期草稿'" :wide="true" @close="showChanges = false"><p v-if="conflicts.length" class="error-banner">其他人已修改部分日程，冲突项不会被保存。请恢复或重新选择日期。</p><div class="change-list"><article v-for="change in draftList" :key="change.id"><div><strong>{{ seminars.find(item => item.id === change.id)?.topic || `组会 #${change.id}` }}</strong><p class="mono muted">{{ change.expected_date }} → <span class="accent">{{ change.date }}</span></p><p v-if="conflicts.find(item => item.id === change.id)" class="conflict-note">当前：{{ conflicts.find(item => item.id === change.id).current_date || '记录已删除' }}</p></div><button class="button small ghost" @click="resetOne(change)"><AppIcon name="undo" />恢复</button></article></div><div class="form-actions"><button class="button secondary" @click="showChanges = false">返回轨道</button><button v-if="!conflicts.length" class="button primary" @click="showChanges = false; persistChanges()">确认保存</button></div></BaseDialog>
+    <BaseDialog :open="showChanges" :title="conflicts.length ? '改期冲突核对' : '改期草稿'" :wide="true" @close="showChanges = false"><p v-if="conflicts.length" class="error-banner">其他人已修改部分日程，冲突项不会被保存。请恢复或重新选择日期。</p><div class="change-list"><article v-for="change in draftList" :key="change.id"><div><strong>{{ seminars.find(item => item.id === change.id)?.topic || `组会 #${change.id}` }}</strong><p class="mono muted">{{ change.expected_date }} → <span class="accent">{{ change.date }}</span></p><p v-if="conflicts.find(item => item.id === change.id)" class="conflict-note">当前：{{ conflicts.find(item => item.id === change.id).current_date || '记录已删除' }}</p></div><button type="button" class="button small ghost" @click="resetOne(change)"><AppIcon name="undo" />恢复</button></article></div><div class="form-actions"><button type="button" class="button secondary" @click="showChanges = false">返回轨道</button><button type="button" v-if="!conflicts.length" class="button primary" @click="showChanges = false; persistChanges()">确认保存</button></div></BaseDialog>
 
     <!-- 管理员专属：人员关联检测与批量匹配弹窗 -->
     <BaseDialog :open="showAssociationModal" title="组会日程人员关联检测" :wide="true" @close="showAssociationModal = false">
@@ -1559,7 +1559,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
             <strong>检测到 {{ associationStats.matchable_slots }} 个可立即关联的排期席位！</strong>
             <p>系统中已存在同名已注册用户账号，点击按键即可一键完成绑定并开启到期提醒。</p>
           </div>
-          <button class="button primary" :disabled="matchingPresenters" @click="handleBatchMatch">
+          <button type="button" class="button primary" :disabled="matchingPresenters" @click="handleBatchMatch">
             <AppIcon name="check" />{{ matchingPresenters ? '正在匹配…' : '一键匹配已注册用户' }}
           </button>
         </div>
@@ -1585,10 +1585,10 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
         </div>
 
         <div class="form-actions">
-          <button class="button secondary" :disabled="loadingStats" @click="refreshAssociationStats">
+          <button type="button" class="button secondary" :disabled="loadingStats" @click="refreshAssociationStats">
             <AppIcon name="refresh" />刷新检测
           </button>
-          <button class="button ghost" @click="showAssociationModal = false">关闭</button>
+          <button type="button" class="button ghost" @click="showAssociationModal = false">关闭</button>
         </div>
       </div>
     </BaseDialog>
@@ -2450,5 +2450,26 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
   color: var(--muted, #94a3b8);
   text-align: center;
   padding: 12px 0;
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media print {
+  .seminar-toolbar,
+  .seminar-actions,
+  .modal-backdrop,
+  .view-toggle-bar,
+  .pending-queue-btn,
+  button {
+    display: none !important;
+  }
 }
 </style>

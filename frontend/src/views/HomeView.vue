@@ -959,7 +959,7 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
       </div>
     </transition>
 
-    <p v-if="hasError" class="home-error" role="status">部分数据暂时无法读取。<button :disabled="loading" @click="load">重新加载</button></p>
+    <p v-if="hasError" class="home-error" role="status">部分数据暂时无法读取。<button type="button" :disabled="loading" @click="load">重新加载</button></p>
     <div
       ref="forecastDashboardRef"
       class="forecast-dashboard"
@@ -1015,9 +1015,9 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
             </div>
             <div class="home-week-controls">
               <SeminarReminders />
-              <button class="icon-button" aria-label="上一周" title="上一周（亦可按住日程左右拖动）" @click="homeWeekDrag.slidePrev()"><AppIcon name="left" :size="17" /></button>
-              <button class="button small ghost" @click="goToThisWeek">本周</button>
-              <button class="icon-button" aria-label="下一周" title="下一周（亦可按住日程左右拖动）" @click="homeWeekDrag.slideNext()"><AppIcon name="right" :size="17" /></button>
+              <button type="button" class="icon-button" aria-label="上一周" title="上一周（亦可按住日程左右拖动）" @click="homeWeekDrag.slidePrev()"><AppIcon name="left" :size="17" /></button>
+              <button type="button" class="button small ghost" @click="goToThisWeek">本周</button>
+              <button type="button" class="icon-button" aria-label="下一周" title="下一周（亦可按住日程左右拖动）" @click="homeWeekDrag.slideNext()"><AppIcon name="right" :size="17" /></button>
             </div>
           </header>
           <p class="home-week-range">{{ week[0] }} — {{ week[6] }} · 北京时间</p>
@@ -2915,5 +2915,23 @@ body.is-bento-dragging * {
   -webkit-user-select: none !important;
   -webkit-user-drag: none !important;
   cursor: grabbing !important;
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media print {
+  .home-layout-toolbar,
+  .edit-mode-bar,
+  button {
+    display: none !important;
+  }
 }
 </style>

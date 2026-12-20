@@ -457,12 +457,12 @@ onMounted(() => {
       </div>
 
       <div class="header-actions">
-        <button class="action-btn ai-btn" :class="{ 'is-scanning': aiScanning }" @click="openAiScan">
+        <button type="button" class="action-btn ai-btn" :class="{ 'is-scanning': aiScanning }" @click="openAiScan">
           <div v-if="aiScanning" class="loading-spinner mini-header-spin"></div>
           <AppIcon v-else name="sparkle" :size="16" />
           <span>{{ aiScanning ? '后台扫描中…' : 'AI 扫描一周邮件' }}</span>
         </button>
-        <button class="action-btn primary-btn" @click="openCreateModal">
+        <button type="button" class="action-btn primary-btn" @click="openCreateModal">
           <AppIcon name="plus" :size="16" />
           <span>新建通知</span>
         </button>
@@ -487,7 +487,7 @@ onMounted(() => {
         <span class="marquee-status-text">
           工作台顶部走马灯：{{ isMarqueeHidden ? '已隐藏' : '运行中' }}
         </span>
-        <button class="toggle-marquee-btn" @click="toggleMarquee">
+        <button type="button" class="toggle-marquee-btn" @click="toggleMarquee">
           {{ isMarqueeHidden ? '重新开启走马灯' : '在工作台隐藏' }}
         </button>
       </div>
@@ -558,12 +558,12 @@ onMounted(() => {
       <h3>暂无符合条件的通知</h3>
       <p>您可以点击右上角的“新建通知”手动添加，或点击“AI 扫描一周邮件”自动识别导入。</p>
       <div class="empty-actions">
-        <button class="action-btn ai-btn" :class="{ 'is-scanning': aiScanning }" @click="openAiScan">
+        <button type="button" class="action-btn ai-btn" :class="{ 'is-scanning': aiScanning }" @click="openAiScan">
           <div v-if="aiScanning" class="loading-spinner mini-header-spin"></div>
           <AppIcon v-else name="sparkle" :size="16" />
           <span>{{ aiScanning ? '后台扫描中…' : 'AI 扫描一周邮件' }}</span>
         </button>
-        <button class="action-btn primary-btn" @click="openCreateModal">
+        <button type="button" class="action-btn primary-btn" @click="openCreateModal">
           <AppIcon name="plus" :size="16" />
           <span>新建第一条通知</span>
         </button>
@@ -626,10 +626,10 @@ onMounted(() => {
               @update="onNoticeRated"
             />
             <div v-if="canManageNotice(item)" class="card-actions">
-              <button class="icon-tool-btn" @click="openEditModal(item, $event)" title="编辑通知">
+              <button type="button" class="icon-tool-btn" @click="openEditModal(item, $event)" title="编辑通知">
                 <AppIcon name="edit" :size="15" />
               </button>
-              <button class="icon-tool-btn delete-btn" @click="handleDeleteNotice(item, $event)" title="删除通知">
+              <button type="button" class="icon-tool-btn delete-btn" @click="handleDeleteNotice(item, $event)" title="删除通知">
                 <AppIcon name="trash" :size="15" />
               </button>
             </div>
@@ -653,7 +653,7 @@ onMounted(() => {
                   {{ getValidityStatus(selectedNotice).text }}
                 </span>
               </div>
-              <button class="modal-close-btn" @click="closeDetail" title="关闭">
+              <button type="button" class="modal-close-btn" @click="closeDetail" title="关闭">
                 <AppIcon name="close" :size="18" />
               </button>
             </div>
@@ -745,16 +745,16 @@ onMounted(() => {
                 />
               </div>
               <div v-if="canManageNotice(selectedNotice)" class="left-tools">
-                <button class="btn-tool" @click="openEditModal(selectedNotice); closeDetail()">
+                <button type="button" class="btn-tool" @click="openEditModal(selectedNotice); closeDetail()">
                   <AppIcon name="edit" :size="14" />
                   <span>编辑</span>
                 </button>
-                <button class="btn-tool btn-tool-danger" @click="handleDeleteNotice(selectedNotice)">
+                <button type="button" class="btn-tool btn-tool-danger" @click="handleDeleteNotice(selectedNotice)">
                   <AppIcon name="trash" :size="14" />
                   <span>删除</span>
                 </button>
               </div>
-              <button class="btn-primary" @click="closeDetail">
+              <button type="button" class="btn-primary" @click="closeDetail">
                 完成
               </button>
             </div>
@@ -770,7 +770,7 @@ onMounted(() => {
           <div class="modal-card edit-modal">
             <div class="modal-header">
               <h3>{{ isEditing ? '编辑重要通知' : '新建重要通知' }}</h3>
-              <button class="modal-close-btn" @click="showEditModal = false">
+              <button type="button" class="modal-close-btn" @click="showEditModal = false">
                 <AppIcon name="close" :size="18" />
               </button>
             </div>
@@ -893,7 +893,7 @@ onMounted(() => {
                 >
                   后台运行
                 </button>
-                <button class="modal-close-btn" title="关闭 (可后台运行)" @click="closeNoticeScanModal">
+                <button type="button" class="modal-close-btn" title="关闭 (可后台运行)" @click="closeNoticeScanModal">
                   <AppIcon name="close" :size="18" />
                 </button>
               </div>
@@ -905,7 +905,7 @@ onMounted(() => {
                 <AppIcon v-else name="robot" :size="18" />
                 <span class="status-msg">{{ aiScanProgress }}</span>
               </div>
-              <button
+              <button type="button"
                 v-if="!aiScanning"
                 class="btn-subtle mini"
                 @click="runAiEmailScan"
@@ -924,7 +924,7 @@ onMounted(() => {
                   成功新增 <b>{{ aiImportReport.inserted_count }}</b> 条通知，自动跳过 <b>{{ aiImportReport.skipped_count }}</b> 条已有重复通知<span v-if="(aiImportReport.error_count || 0) > 0">，<b>{{ aiImportReport.error_count }}</b> 条入库失败</span>。
                 </p>
               </div>
-              <button class="btn-primary mini" @click="closeNoticeScanModal">
+              <button type="button" class="btn-primary mini" @click="closeNoticeScanModal">
                 完成
               </button>
             </div>
@@ -936,9 +936,9 @@ onMounted(() => {
                   已选择 {{ aiSelectedIndices.size }} / {{ aiExtractedNotices.length }} 条候选通知
                 </span>
                 <div class="toolbar-btns">
-                  <button class="text-link-btn" @click="selectAllAiItems">全选新通知</button>
+                  <button type="button" class="text-link-btn" @click="selectAllAiItems">全选新通知</button>
                   <span class="sep">|</span>
-                  <button class="text-link-btn" @click="deselectAllAiItems">清空选择</button>
+                  <button type="button" class="text-link-btn" @click="deselectAllAiItems">清空选择</button>
                 </div>
               </div>
 
@@ -2274,5 +2274,35 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .notices-toolbar,
+  .notice-actions,
+  .modal-backdrop,
+  .filter-bar,
+  button {
+    display: none !important;
+  }
+}
 </style>
 

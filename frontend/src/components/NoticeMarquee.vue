@@ -144,11 +144,11 @@ onBeforeUnmount(() => {
 
       <!-- 右侧快速控制区 -->
       <div class="marquee-controls">
-        <button class="action-btn" @click="goToNoticesPage" title="查看所有通知">
+        <button type="button" class="action-btn" @click="goToNoticesPage" title="查看所有通知">
           <span>全部</span>
           <AppIcon name="arrow-up-right" :size="13" />
         </button>
-        <button class="close-btn" @click="hideMarquee" title="隐藏横栏（可在通知中心重新启用）">
+        <button type="button" class="close-btn" @click="hideMarquee" title="隐藏横栏（可在通知中心重新启用）">
           <AppIcon name="close" :size="14" />
         </button>
       </div>
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
                   长期有效
                 </span>
               </div>
-              <button class="modal-close-icon" @click="closeDetail" aria-label="关闭">
+              <button type="button" class="modal-close-icon" @click="closeDetail" aria-label="关闭">
                 <AppIcon name="close" :size="18" />
               </button>
             </div>
@@ -196,11 +196,11 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="modal-footer">
-              <button class="btn-subtle" @click="goToNoticesPage">
+              <button type="button" class="btn-subtle" @click="goToNoticesPage">
                 <span>前往通知中心</span>
                 <AppIcon name="external" :size="14" />
               </button>
-              <button class="btn-primary" @click="closeDetail">
+              <button type="button" class="btn-primary" @click="closeDetail">
                 我知道了
               </button>
             </div>

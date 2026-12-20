@@ -72,4 +72,15 @@ onBeforeUnmount(() => { alive = false; clearInterval(timer); window.removeEventL
 .feedback-page input:focus-visible,
 .feedback-page textarea:focus-visible { outline: 2px solid var(--accent, #254e7a); outline-offset: 2px; }
 @media print { .feedback-filters, .reply-form, .page-heading .button { display: none !important; } }
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>

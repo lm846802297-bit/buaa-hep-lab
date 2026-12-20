@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button v-if="rows.length" class="reminder-nudge button secondary" @click="open = true" title="查看组会临近待办">
+  <button type="button" v-if="rows.length" class="reminder-nudge button secondary" @click="open = true" title="查看组会临近待办">
     <AppIcon name="clock" />
     <span>{{ rows.length }} 项待办提醒</span>
   </button>
@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
         <p v-if="error" class="error-banner">{{ error }}</p>
         <div class="form-actions">
           <button type="button" class="button secondary" :disabled="busy" @click="chosen = null">返回列表</button>
-          <button class="button primary" :disabled="busy || !abstract.trim() || !topic.trim()">提交摘要与标题</button>
+          <button type="submit" class="button primary" :disabled="busy || !abstract.trim() || !topic.trim()">提交摘要与标题</button>
         </div>
       </form>
 
@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
         <p v-if="error" class="error-banner">{{ error }}</p>
         <div class="form-actions">
           <button type="button" class="button secondary" :disabled="busy" @click="chosen = null">返回列表</button>
-          <button class="button primary" :disabled="busy || !arxivId.trim()">提交文献链接</button>
+          <button type="submit" class="button primary" :disabled="busy || !arxivId.trim()">提交文献链接</button>
         </div>
       </form>
     </div>
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
           <h4>{{ row.topic }}</h4>
           <p class="reminder-msg">{{ row.message }}</p>
         </div>
-        <button class="button secondary small" @click="select(row)">
+        <button type="button" class="button secondary small" @click="select(row)">
           {{ row.type === 'abstract' ? '填写摘要' : '填写 arXiv' }}
         </button>
       </article>

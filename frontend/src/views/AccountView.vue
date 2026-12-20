@@ -2370,8 +2370,19 @@ async function deleteMember(member) {
 .danger-text:hover {
   border-color: #ef4444 !important;
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>
-<template><div class="personal-page account-page"><header class="page-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h1>账户设置</h1></div><div class="account-nav-anchors"><a href="#section-profile" class="button secondary small anchor-pill">个人资料</a><a href="#section-security" class="button secondary small anchor-pill">邮箱密码</a><a href="#section-zotero" class="button secondary small anchor-pill">Zotero 直连</a><router-link to="/style" class="button secondary small anchor-pill highlight-glass">个性风格 →</router-link></div></header><LoadingState v-if="loading" /><p v-if="error" class="error-banner" role="alert">{{ error }} <button v-if="!user" class="button secondary" @click="load">重试</button></p><template v-if="user && !loading">
+<template><div class="personal-page account-page"><header class="page-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h1>账户设置</h1></div><div class="account-nav-anchors"><a href="#section-profile" class="button secondary small anchor-pill">个人资料</a><a href="#section-security" class="button secondary small anchor-pill">邮箱密码</a><a href="#section-zotero" class="button secondary small anchor-pill">Zotero 直连</a><router-link to="/style" class="button secondary small anchor-pill highlight-glass">个性风格 →</router-link></div></header><LoadingState v-if="loading" /><p v-if="error" class="error-banner" role="alert">{{ error }} <button type="button" v-if="!user" class="button secondary" @click="load">重试</button></p><template v-if="user && !loading">
 <section class="panel account-section"><h2>头像设置</h2><div class="avatar-editor"><div class="account-avatar"><UserAvatar :user="user" /></div><label class="button secondary avatar-upload">上传头像<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传头像" :disabled="busy" @change="uploadAvatar" /></label><span class="muted">支持 PNG、JPEG 或 WebP，限制在 200 KB 以内（上传大图将自动压缩裁切）。</span></div></section>
 <form id="section-profile" class="panel account-section form-grid" @submit.prevent="saveProfile"><h2>个人资料</h2><div class="form-row"><label>真实姓名（选填）<input v-model="realName" maxlength="100" autocomplete="name" /></label><label>昵称<input v-model="nickname" maxlength="50" placeholder="可选，用于页面显示" /></label><label>组内身份<input :value="identity === 'teacher' ? '导师 / PI' : '学生 / 组员'" disabled aria-label="组内身份由管理员设置" /></label></div><div class="form-actions"><button type="submit" class="button primary" :disabled="busy">保存资料</button></div></form>
 <form id="section-security" class="panel account-section form-grid" @submit.prevent="saveCredentials"><h2>邮箱与密码</h2><label>登录邮箱<input v-model="email" type="email" required autocomplete="email" maxlength="100" /></label><label>当前密码<input v-model="currentPassword" type="password" required autocomplete="current-password" /></label><div class="form-row"><label>新密码<input v-model="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="不修改密码时留空" /></label><label>确认新密码<input v-model="confirmPassword" type="password" :required="!!newPassword" autocomplete="new-password" /></label></div><p class="muted">新密码至少 8 个字符。修改邮箱或密码需要验证当前密码。</p><div class="form-actions"><button type="submit" class="button primary" :disabled="busy">保存账户设置</button></div></form>

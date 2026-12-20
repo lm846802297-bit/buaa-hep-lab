@@ -114,7 +114,7 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
 
     <div class="collection-tools">
       <SlidingSegmented class="segmented category-segmented" aria-label="收藏分类">
-        <button 
+        <button type="button" 
           v-for="option in categoryOptions" 
           :key="option.id" 
           :class="{ active: kind === option.id }" 
@@ -136,7 +136,7 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
     </div>
 
     <LoadingState v-if="loading" message="正在读取收藏" />
-    <div v-else-if="error" class="error-banner">{{ error }} <button class="button secondary" @click="refresh">重试</button></div>
+    <div v-else-if="error" class="error-banner">{{ error }} <button type="button" class="button secondary" @click="refresh">重试</button></div>
     <template v-else>
       <p class="muted">{{ shown.length }} 项收藏 · 仅自己可见</p>
       <div v-if="!shown.length" class="panel collection-empty">
@@ -257,6 +257,34 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
   .empty-actions {
     flex-direction: column;
     gap: 8px;
+  }
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #254e7a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .favorites-toolbar,
+  .favorite-actions,
+  button {
+    display: none !important;
   }
 }
 </style>
