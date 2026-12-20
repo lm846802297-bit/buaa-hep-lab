@@ -27,7 +27,7 @@ const route = useRoute()
 const { t } = usePublicLocale()
 const isPublic = computed(() => !!route.meta.public)
 // These public views own their main landmark so they can also be prerendered alone.
-const publicPageOwnsMain = computed(() => isPublic.value && ['PublicPeople', 'PublicEvents', 'PublicPublications', 'PublicTools', 'PublicJoin', 'ResearchTopic'].includes(route.name))
+const publicPageOwnsMain = computed(() => isPublic.value && ['PublicPeople', 'PublicEvents', 'PublicPublications', 'PublicTools', 'PublicGuide', 'PublicJoin', 'ResearchTopic'].includes(route.name))
 watch(isPublic, value => {
   document.documentElement.dataset.publicPage = String(value)
   // Keep the public site on its brand theme, then restore the user's selected

@@ -10,6 +10,7 @@ import Publications from './PublicationsView.vue'
 import People from './PeopleView.vue'
 import Events from './EventsView.vue'
 import Tools from './ToolsView.vue'
+import ResearchProjectGuide from './ResearchProjectGuideView.vue'
 import JoinUs from './JoinUsView.vue'
 import ResearchTopic from './ResearchTopicView.vue'
 
@@ -19,10 +20,12 @@ const routes = [
   { path: '/people', name: 'PublicPeople', component: People, meta: { public: true } },
   { path: '/events', name: 'PublicEvents', component: Events, meta: { public: true } },
   { path: '/tools', name: 'PublicTools', component: Tools, meta: { public: true } },
+  { path: '/guide', name: 'PublicGuide', component: ResearchProjectGuide, meta: { public: true } },
   { path: '/join', name: 'PublicJoin', component: JoinUs, meta: { public: true } },
   { path: '/research/:topic', name: 'ResearchTopic', component: ResearchTopic, props: true, meta: { public: true } },
-  // The home page links here. Keep its real route out of this public-shell test.
+  // The home and guide pages link here. Keep internal routes stubbed in this public-shell test.
   { path: '/hub', component: { render: () => h('div') } },
+  { path: '/learning/:topic?', component: { render: () => h('div') } },
 ]
 
 describe('Public routes in the live Vue application shell', () => {
@@ -33,7 +36,7 @@ describe('Public routes in the live Vue application shell', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it.each(['/', '/publications', '/people', '/events', '/tools', '/join', '/research/dark'])('has one main landmark and a valid skip destination: %s', async path => {
+  it.each(['/', '/publications', '/people', '/events', '/tools', '/guide', '/join', '/research/dark'])('has one main landmark and a valid skip destination: %s', async path => {
     const router = createRouter({ history: createMemoryHistory(), routes })
     await router.push(path)
     const html = await renderToString(createSSRApp(App).use(router))
