@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
-import { publicContentIndexCheckedAt, publicPeople } from '../content/lab'
+import { publicContentIndexCheckedAt, publicPeople, publications } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { peopleTranslationsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
@@ -28,6 +28,11 @@ const people = computed(() => publicPeople
 
 const inquirySteps = computed(() => t('peoplePage.inquirySteps') || [])
 const reviewStatus = person => publicationReviewStatus(person.last_verified_at, undefined, undefined, locale.value)
+function mentorPaperCount(person) {
+  const key = String(person.english || '').trim().toLowerCase()
+  if (!key) return 0
+  return publications.filter(pub => (pub.authors || []).some(a => String(a).toLowerCase().includes(key))).length
+}
 
 function updateTitle() {
   if (typeof document === 'undefined') return
@@ -74,6 +79,9 @@ watch(locale, updateTitle)
           <a class="source-link" :href="person.source_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.officialHomepage') }} ↗</a>
           <a v-if="person.inspire_url" class="source-link academic-id-link" :href="person.inspire_url" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.inspireProfile') }} ↗</a>
           <a v-if="person.orcid" class="source-link academic-id-link" :href="`https://orcid.org/${person.orcid}`" target="_blank" rel="noopener noreferrer" :aria-label="`${t('peoplePage.orcidProfile')} ${person.orcid}`">ORCID: {{ person.orcid }} ↗</a>
+          <router-link v-if="mentorPaperCount(person) > 0" class="source-link academic-id-link" :to="{ path: '/publications', query: { q: person.english } }">
+            {{ isEn ? `Selected Papers (${mentorPaperCount(person)})` : `相关代表论文 (${mentorPaperCount(person)})` }} →
+          </router-link>
         </div>
       </article>
     </section>
