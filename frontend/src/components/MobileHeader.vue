@@ -1,15 +1,13 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import AppIcon from './AppIcon.vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import UserAvatar from './UserAvatar.vue'
 import { authApi } from '../api/client'
 import { useSiteConfig } from '../composables/useSiteConfig'
-import { confirmAction } from '../composables/feedback'
+
+const MobileProfileSheet = defineAsyncComponent(() => import('./MobileProfileSheet.vue'))
 
 const { siteConfig } = useSiteConfig()
-
-const router = useRouter()
 const route = useRoute()
 
 const showMenu = ref(false)
@@ -55,11 +53,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('account-updated', refreshUser)
 })
 
-function navigateTo(path) {
-  showMenu.value = false
-  router.push(path)
-}
-
 function openWorkspacePalette() {
   showMenu.value = false
   if (typeof window !== 'undefined') {
@@ -72,15 +65,6 @@ function openHepTools(tab = 'units') {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab } }))
   }
-}
-
-async function logout() {
-  showMenu.value = false
-  if (!await confirmAction('确定要退出登录吗？', { title: '退出登录', confirmLabel: '确认退出', danger: true })) return
-  for (const key of ['laborbit_token', 'laborbit_user', 'labhub_token', 'labhub_user']) {
-    localStorage.removeItem(key)
-  }
-  router.push('/login')
 }
 </script>
 
@@ -115,83 +99,24 @@ async function logout() {
           <button
             type="button"
             class="mobile-avatar-btn"
-          :aria-label="user ? `${user.name} · ${roleLabel}` : '个人中心'"
-          @click="showMenu = !showMenu"
-        >
+            :aria-label="user ? `${user.name} · ${roleLabel}` : '个人中心'"
+            @click="showMenu = !showMenu"
+          >
             <UserAvatar :user="user" />
           </button>
         </div>
       </div>
     </header>
 
-    <!-- 个人中心全屏遮罩与抽屉：独立挂载于 body 下，不受 header 变换和高度限制 -->
     <Transition name="mobile-drawer">
-      <div v-if="showMenu" class="mobile-profile-overlay" @click="showMenu = false">
-        <div class="mobile-profile-sheet" @click.stop>
-          <div class="sheet-drag-handle" aria-hidden="true"></div>
-          
-          <header class="sheet-header">
-            <div class="sheet-user-avatar">
-              <UserAvatar :user="user" />
-            </div>
-            <div class="sheet-user-meta">
-              <div class="sheet-user-name-row">
-                <h3 class="sheet-user-name">{{ user?.nickname || user?.real_name || user?.name || '未知用户' }}</h3>
-                <span class="sheet-role-badge" :class="user?.role">{{ roleLabel }}</span>
-              </div>
-              <span class="sheet-user-email mono">{{ user?.email || '—' }}</span>
-            </div>
-            <button type="button" class="sheet-close-btn" aria-label="关闭" @click="showMenu = false">
-              <AppIcon name="close" :size="18" />
-            </button>
-          </header>
-
-          <div class="sheet-nav-list">
-            <button type="button" class="sheet-nav-item" @click="openWorkspacePalette">
-              <span class="sheet-tool-glyph" aria-hidden="true">⌘</span>
-              <span>快捷命令面板</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-            <button type="button" class="sheet-nav-item" @click="openHepTools('units')">
-              <span class="sheet-tool-glyph" aria-hidden="true">GeV</span>
-              <span>高能物理单位换算 / arXiv 速查</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-            <button type="button" class="sheet-nav-item" @click="navigateTo('/library')">
-              <AppIcon name="book-open" :size="18" />
-              <span>文献库</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-            <button type="button" class="sheet-nav-item" @click="navigateTo('/favorites')">
-              <AppIcon name="star" :size="18" />
-              <span>我的收藏</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-            <button type="button" class="sheet-nav-item" @click="navigateTo('/account')">
-              <AppIcon name="user" :size="18" />
-              <span>账户与身份设置</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-            <button type="button" class="sheet-nav-item" @click="navigateTo('/style')">
-              <AppIcon name="style" :size="18" />
-              <span>外观与风格</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-            <button type="button" class="sheet-nav-item" @click="navigateTo(user?.role === 'admin' ? '/admin/feedback' : '/feedback')">
-              <AppIcon name="warning" :size="18" />
-              <span>{{ user?.role === 'admin' ? '反馈管理' : '问题与意见反馈' }}</span>
-              <AppIcon name="right" :size="16" class="nav-arrow" />
-            </button>
-          </div>
-
-          <div class="sheet-footer">
-            <button type="button" class="sheet-logout-btn" @click="logout">
-              <AppIcon name="external" :size="16" />
-              <span>退出登录</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <MobileProfileSheet
+        v-if="showMenu"
+        :user="user"
+        :role-label="roleLabel"
+        @close="showMenu = false"
+        @open-palette="openWorkspacePalette"
+        @open-hep-tools="openHepTools"
+      />
     </Transition>
   </Teleport>
 </template>
