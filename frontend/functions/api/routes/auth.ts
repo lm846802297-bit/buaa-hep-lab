@@ -14,6 +14,15 @@ app.use('*', async (c, next) => {
   await next();
 });
 
+const MAX_AUTH_EMAIL_LENGTH = 254;
+const MAX_AUTH_NAME_LENGTH = 80;
+const MAX_LOGIN_PASSWORD_LENGTH = 256;
+const AUTH_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function hasControlChars(value: string): boolean {
+  return /[\r\n\0]/.test(value);
+}
+
 type InviteRole = 'student' | 'admin';
 type InviteIdentity = 'student' | 'teacher';
 
@@ -121,6 +130,9 @@ app.post('/login', protectAuthAttempts('login'), async (c) => {
   if (!email || !password) {
     return c.json({ detail: '邮箱与密码均不能为空' }, 400);
   }
+  if (email.length > MAX_AUTH_EMAIL_LENGTH || password.length > MAX_LOGIN_PASSWORD_LENGTH) {
+    return c.json({ detail: '用户不存在或密码错误' }, 401);
+  }
 
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE LOWER(email) = ?')
     .bind(email)
@@ -168,6 +180,17 @@ app.post('/register', protectAuthAttempts('register'), async (c) => {
 
   if (!email || !password || !invite_code) {
     return c.json({ detail: '邮箱、密码与邀请码为必填项' }, 400);
+  }
+  if (email.length > MAX_AUTH_EMAIL_LENGTH || hasControlChars(email) || !AUTH_EMAIL_PATTERN.test(email)) {
+    return c.json({ detail: '请输入有效的邮箱地址' }, 400);
+  }
+  if (
+    realName.length > MAX_AUTH_NAME_LENGTH ||
+    nickname.length > MAX_AUTH_NAME_LENGTH ||
+    hasControlChars(realName) ||
+    hasControlChars(nickname)
+  ) {
+    return c.json({ detail: `姓名与昵称长度不能超过 ${MAX_AUTH_NAME_LENGTH} 个字符且不能包含换行控制字符` }, 400);
   }
   if (passwordError(password)) return c.json({ detail: passwordError(password) }, 400);
 
@@ -457,8 +480,19 @@ app.post('/members', authMiddleware, adminOnlyMiddleware, async (c) => {
   const canManage = role === 'admin' || Boolean(body.can_manage_seminars) ? 1 : 0;
 
   if (!name) return c.json({ detail: '姓名不能为空' }, 400);
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ detail: '请输入有效的邮箱地址' }, 400);
-  if (!password || passwordError(password)) return c.json({ detail: '密码至少需要 8 个字符' }, 400);
+  if (
+    name.length > MAX_AUTH_NAME_LENGTH ||
+    nickname.length > MAX_AUTH_NAME_LENGTH ||
+    hasControlChars(name) ||
+    hasControlChars(nickname)
+  ) {
+    return c.json({ detail: `姓名与昵称长度不能超过 ${MAX_AUTH_NAME_LENGTH} 个字符且不能包含换行控制字符` }, 400);
+  }
+  if (!email || email.length > MAX_AUTH_EMAIL_LENGTH || hasControlChars(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return c.json({ detail: '请输入有效的邮箱地址' }, 400);
+  }
+  const memberPasswordErr = passwordError(password);
+  if (!password || memberPasswordErr) return c.json({ detail: memberPasswordErr || '密码至少需要 8 个字符' }, 400);
 
   const existing = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(email) = ?')
     .bind(email)

@@ -1,14 +1,51 @@
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { accountApi } from '../api/client'
+import {
+  HOME_CUSTOM_LAYOUT_ACTIVE_KEY,
+  HOME_GRID_STORAGE_KEY,
+  HOME_EDIT_MODE_STORAGE_KEY,
+  HOME_GRID_CHANGED_EVENT,
+  HOME_EDIT_MODE_EVENT,
+  SIZE_SPANS,
+  DEFAULT_SLOT1_LAYOUT,
+  DEFAULT_RIGHT_GRID_LAYOUT,
+  MIN_GRID_ROWS,
+  TOTAL_GRID_COLS,
+  isHomeEditMode,
+  hasCustomLayout,
+  slot1Config,
+  rightGridConfig,
+  initCustomEngine,
+  bindGridWindowListenersOnce,
+  setHomeEditMode,
+  toggleHomeEditMode,
+  computeTotalGridRows,
+  isUserLoggedIn,
+  applyParsedLayout,
+  loadHomeGridLayout,
+  syncHomeGridLayoutFromCloud,
+} from './homeGridState'
 
-export const HOME_CUSTOM_LAYOUT_ACTIVE_KEY = 'laborbit_home_custom_layout_active_v3'
-export const HOME_GRID_STORAGE_KEY = 'laborbit_home_grid_layout_v3'
-export const HOME_EDIT_MODE_STORAGE_KEY = 'laborbit_home_edit_mode_v3'
-export const HOME_GRID_CHANGED_EVENT = 'home-grid-layout-changed-v3'
-export const HOME_EDIT_MODE_EVENT = 'home-edit-mode-changed-v3'
+export {
+  HOME_CUSTOM_LAYOUT_ACTIVE_KEY,
+  HOME_GRID_STORAGE_KEY,
+  HOME_EDIT_MODE_STORAGE_KEY,
+  HOME_GRID_CHANGED_EVENT,
+  HOME_EDIT_MODE_EVENT,
+  SIZE_SPANS,
+  DEFAULT_SLOT1_LAYOUT,
+  DEFAULT_RIGHT_GRID_LAYOUT,
+  MIN_GRID_ROWS,
+  TOTAL_GRID_COLS,
+  setHomeEditMode,
+  toggleHomeEditMode,
+  computeTotalGridRows,
+  isUserLoggedIn,
+  applyParsedLayout,
+  loadHomeGridLayout,
+  syncHomeGridLayoutFromCloud,
+}
 
-// 7 大小组件元数据定义
-// 标准几何尺寸通用排序序列（最小 -> 小 -> 中 -> 大 -> 中宽 -> 宽）
 export const CANONICAL_SIZE_ORDER = ['minimal', 'small', 'medium', 'large', 'medium-wide', 'wide']
 
 // 7 大小组件元数据定义
@@ -79,79 +116,6 @@ export const WIDGET_REGISTRY = {
 }
 
 // 尺寸规范与网格占位跨度映射（基准单元 H = 68px, 间距 G = 10px）
-export const SIZE_SPANS = {
-  'minimal': { colSpan: 1, rowSpan: 1, label: '最小', desc: '1×1 微缩方块 (高68px, 宽半栏)' },
-  'small': { colSpan: 2, rowSpan: 1, label: '小', desc: '2×1 单行横卡 (高68px, 宽全栏)' },
-  'medium': { colSpan: 2, rowSpan: 2, label: '中', desc: '2×2 标准信息卡 (高146px)' },
-  'large': { colSpan: 2, rowSpan: 4, label: '大', desc: '2×4 纵向多维大卡 (高302px)' },
-  'wide': { colSpan: 2, rowSpan: 1, isSlot1: true, label: '宽', desc: '1号位专属全宽卡 (内含4个子卡片)' },
-  'medium-wide': { colSpan: 1, rowSpan: 1, isSlot1: true, label: '中宽', desc: '1号位专属半宽卡 (并排2卡, 内含2个子卡片)' }
-}
-
-// 默认标准经典布局（与 34be100 完全一致）
-export const DEFAULT_SLOT1_LAYOUT = {
-  type: 'wide', // 'wide' | 'medium-wide' | 'empty'
-  items: [
-    { id: 'slot1-conferences', widgetId: 'conferences', size: 'wide' }
-  ]
-}
-
-export const DEFAULT_RIGHT_GRID_LAYOUT = [
-  { id: 'grid-next-seminar', widgetId: 'next-seminar', size: 'large', col: 1, row: 1, colSpan: 2, rowSpan: 4 },
-  { id: 'grid-weather', widgetId: 'weather', size: 'medium', col: 1, row: 5, colSpan: 2, rowSpan: 2 },
-  { id: 'grid-library', widgetId: 'library', size: 'small', col: 1, row: 7, colSpan: 2, rowSpan: 1 },
-  { id: 'grid-resources', widgetId: 'resources', size: 'small', col: 1, row: 8, colSpan: 2, rowSpan: 1 },
-  { id: 'grid-arxiv', widgetId: 'arxiv', size: 'minimal', col: 1, row: 9, colSpan: 1, rowSpan: 1 },
-  { id: 'grid-mailbox', widgetId: 'mailbox', size: 'minimal', col: 2, row: 9, colSpan: 1, rowSpan: 1 }
-]
-
-export const MIN_GRID_ROWS = 9
-export const TOTAL_GRID_COLS = 2
-
-// 状态单例
-const isHomeEditMode = ref(false)
-const hasCustomLayout = ref(false)
-const slot1Config = ref(JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT)))
-const rightGridConfig = ref(JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT)))
-
-// 初始化排版编辑模式状态
-function initCustomEngine() {
-  if (typeof window === 'undefined') return
-
-  try {
-    const editModeVal = localStorage.getItem(HOME_EDIT_MODE_STORAGE_KEY)
-    isHomeEditMode.value = editModeVal === 'true'
-
-    const activeVal = localStorage.getItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY)
-    hasCustomLayout.value = activeVal === 'true'
-
-    if (hasCustomLayout.value) {
-      loadHomeGridLayout()
-    } else {
-      slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-      rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-    }
-  } catch {
-    isHomeEditMode.value = false
-    hasCustomLayout.value = false
-    slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-    rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-  }
-}
-
-// 切换编辑模式
-export function setHomeEditMode(val) {
-  isHomeEditMode.value = !!val
-  try {
-    localStorage.setItem(HOME_EDIT_MODE_STORAGE_KEY, String(isHomeEditMode.value))
-    window.dispatchEvent(new CustomEvent(HOME_EDIT_MODE_EVENT, { detail: { isEditMode: isHomeEditMode.value } }))
-  } catch {}
-}
-
-export function toggleHomeEditMode() {
-  setHomeEditMode(!isHomeEditMode.value)
-}
-
 // 检查某个区域是否空闲可容纳指定卡片
 export function canFitInGrid(gridItems, col, row, colSpan, rowSpan, excludeId = null) {
   if (col < 1 || col + colSpan - 1 > TOTAL_GRID_COLS || row < 1) {
@@ -190,16 +154,6 @@ export function findFirstAvailableGridCell(gridItems, colSpan, rowSpan, maxRows 
   return { col: 1, row: maxOccupiedRow + 1 }
 }
 
-// 计算右栏当前总行数（至少 9 行，若卡片延伸则自适应扩展）
-export function computeTotalGridRows(gridItems) {
-  let maxR = MIN_GRID_ROWS
-  for (const item of gridItems) {
-    const bottom = item.row + item.rowSpan - 1
-    if (bottom > maxR) maxR = bottom
-  }
-  return maxR
-}
-
 // 生成右栏每个单元格的占位信息矩阵（用于渲染虚线框或留空）
 export function generateGridMatrix(gridItems, totalRows) {
   const matrix = Array.from({ length: totalRows }, () => [null, null])
@@ -226,128 +180,6 @@ export function generateGridMatrix(gridItems, totalRows) {
   }
 
   return { matrix, emptyCells }
-}
-
-// 检查当前是否有用户登录凭据
-export function isUserLoggedIn() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false
-  return !!(localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token'))
-}
-
-// 解析并应用布局配置
-export function applyParsedLayout(parsed) {
-  if (!parsed || typeof parsed !== 'object') {
-    slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-    rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-    return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-  }
-
-  // 校验 slot1
-  if (parsed.slot1 && (parsed.slot1.type === 'wide' || parsed.slot1.type === 'medium-wide' || parsed.slot1.type === 'empty')) {
-    const items = Array.isArray(parsed.slot1.items) ? parsed.slot1.items.filter(it => WIDGET_REGISTRY[it?.widgetId]) : []
-    if (parsed.slot1.type === 'medium-wide') {
-      items.forEach((it, idx) => {
-        if (typeof it.slot1Index !== 'number') {
-          it.slot1Index = idx
-        }
-      })
-    }
-    slot1Config.value = {
-      type: parsed.slot1.type,
-      items
-    }
-  } else {
-    slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-  }
-
-  // 校验 rightGrid
-  if (Array.isArray(parsed.rightGrid) && parsed.rightGrid.length > 0) {
-    const validItems = []
-    for (const it of parsed.rightGrid) {
-      if (!it?.widgetId || !WIDGET_REGISTRY[it.widgetId]) continue
-      const spans = SIZE_SPANS[it.size] || SIZE_SPANS.small
-      const col = Number(it.col) || 1
-      const row = Number(it.row) || 1
-      validItems.push({
-        id: it.id || `grid-${it.widgetId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        widgetId: it.widgetId,
-        size: it.size in SIZE_SPANS && !SIZE_SPANS[it.size].isSlot1 ? it.size : 'small',
-        col: Math.min(Math.max(col, 1), 2),
-        row: Math.max(row, 1),
-        colSpan: spans.colSpan,
-        rowSpan: spans.rowSpan
-      })
-    }
-    rightGridConfig.value = validItems.length > 0 ? validItems : JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-  } else {
-    rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-  }
-
-  return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-}
-
-// 数据校验与加载
-export function loadHomeGridLayout() {
-  try {
-    const raw = localStorage.getItem(HOME_GRID_STORAGE_KEY)
-    if (!raw) {
-      slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-      rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-      return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-    }
-
-    const parsed = JSON.parse(raw)
-    return applyParsedLayout(parsed)
-  } catch (e) {
-    slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-    rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-  }
-
-  return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-}
-
-// 云端同步排布（支持跨设备拉取与首次登录本地迁移）
-export async function syncHomeGridLayoutFromCloud(options = {}) {
-  const { uploadLocalIfCloudEmpty = false } = options
-  if (!isUserLoggedIn()) return null
-
-  try {
-    const res = await accountApi.getHomeLayout()
-    if (res && res.has_custom_layout && res.layout) {
-      hasCustomLayout.value = true
-      applyParsedLayout(res.layout)
-      try {
-        localStorage.setItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY, 'true')
-        localStorage.setItem(HOME_GRID_STORAGE_KEY, JSON.stringify(res.layout))
-        window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, { detail: res.layout }))
-      } catch (e) {}
-      return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-    } else if (res && !res.has_custom_layout) {
-      if (uploadLocalIfCloudEmpty && hasCustomLayout.value) {
-        // 用户刚登录且本地之前有自定义排布，自动上传备份到云端
-        await accountApi.saveHomeLayout({
-          slot1: slot1Config.value,
-          rightGrid: rightGridConfig.value,
-          updatedAt: Date.now()
-        })
-      } else if (!uploadLocalIfCloudEmpty && hasCustomLayout.value) {
-        // 云端已重置为默认，本地同步恢复默认
-        hasCustomLayout.value = false
-        slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-        rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-        try {
-          localStorage.removeItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY)
-          localStorage.removeItem(HOME_GRID_STORAGE_KEY)
-          window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, {
-            detail: { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-          }))
-        } catch (e) {}
-      }
-    }
-  } catch (err) {
-    // 静默降级：网络故障或离线环境不阻断页面渲染
-  }
-  return null
 }
 
 // 保存持久化
@@ -692,24 +524,6 @@ export function addWidgetToLayout(widgetId, size, preferredPos = null) {
   rightGridConfig.value.push(newWidget)
   saveHomeGridLayout(slot1Config.value, rightGridConfig.value)
   return true
-}
-
-let hasBoundGridWindowListeners = false
-
-function bindGridWindowListenersOnce() {
-  if (hasBoundGridWindowListeners || typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
-    return
-  }
-  hasBoundGridWindowListeners = true
-  window.addEventListener(HOME_EDIT_MODE_EVENT, (e) => {
-    if (typeof e.detail?.isEditMode === 'boolean') {
-      isHomeEditMode.value = e.detail.isEditMode
-    }
-  })
-  window.addEventListener(HOME_GRID_CHANGED_EVENT, (e) => {
-    if (e.detail?.slot1) slot1Config.value = e.detail.slot1
-    if (e.detail?.rightGrid) rightGridConfig.value = e.detail.rightGrid
-  })
 }
 
 // Composable 导出

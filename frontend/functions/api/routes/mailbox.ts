@@ -7,6 +7,24 @@ import { authMiddleware, adminOnlyMiddleware } from '../middleware/auth';
 import { CloudflareImapClient, decryptUserPassword, parseRawEmail, extractMessageId, extractDateHeader, extractSubjectHeader, isTalkEmail, isConferenceEmail, isNoticeEmail } from '../utils/imap';
 import { CloudflareSmtpClient, parseExternalEmails } from '../utils/smtp';
 
+const MAX_MAIL_SEARCH_LENGTH = 200;
+const MAX_MAIL_EMAIL_LENGTH = 254;
+const MAX_MAIL_CREDENTIAL_LENGTH = 512;
+const MAX_MAIL_FROM_NAME_LENGTH = 120;
+const MAX_MAIL_SUBJECT_LENGTH = 300;
+const MAX_MAIL_BODY_LENGTH = 100000;
+const MAX_MAIL_HTML_LENGTH = 200000;
+const MAX_SEMINAR_NOTICE_RECIPIENTS = 100;
+const MAIL_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+function hasHeaderControlChars(value: string): boolean {
+  return /[\r\n\0]/.test(value);
+}
+
 function toDigestArrayBuffer(input: Uint8Array | ArrayBuffer): ArrayBuffer {
   if (input instanceof ArrayBuffer) return input;
   const copy = new ArrayBuffer(input.byteLength);
@@ -606,7 +624,7 @@ app.get('/config', async (c) => {
     });
   } catch (err: any) {
     console.error('Error in GET /config:', err);
-    return c.json({ has_config: false, detail: err.message || '获取配置失败' });
+    return c.json({ has_config: false, detail: '获取邮箱配置失败，请稍后重试' }, 500);
   }
 });
 
@@ -632,6 +650,20 @@ app.post('/config', async (c) => {
 
     if (!emailAddress || !serverHost || !username) {
       return c.json({ detail: '邮箱地址、服务器地址与用户名均不能为空' }, 400);
+    }
+    if (
+      emailAddress.length > MAX_MAIL_EMAIL_LENGTH ||
+      hasHeaderControlChars(emailAddress) ||
+      !MAIL_EMAIL_PATTERN.test(emailAddress)
+    ) {
+      return c.json({ detail: '请输入合法的邮箱地址（不超过 254 个字符）' }, 400);
+    }
+    if (
+      username.length > MAX_MAIL_CREDENTIAL_LENGTH ||
+      hasHeaderControlChars(username) ||
+      password.length > MAX_MAIL_CREDENTIAL_LENGTH
+    ) {
+      return c.json({ detail: '用户名或授权码长度超出限制或包含非法控制字符' }, 400);
     }
     const validatedHost = validatePublicMailHost(serverHost);
     if (!validatedHost) {
@@ -681,7 +713,7 @@ app.post('/config', async (c) => {
     });
   } catch (err: any) {
     console.error('Error in POST /config:', err);
-    return c.json({ detail: `保存邮箱配置失败: ${err.message || String(err)}` }, 500);
+    return c.json({ detail: '保存邮箱配置失败，请稍后重试' }, 500);
   }
 });
 
@@ -777,7 +809,7 @@ app.delete('/config', async (c) => {
     return c.json({ message: '邮箱配置已成功解除绑定并清空本地缓存' });
   } catch (err: any) {
     console.error('Error in DELETE /config:', err);
-    return c.json({ detail: `解除绑定失败: ${err.message || String(err)}` }, 500);
+    return c.json({ detail: '解除绑定失败，请稍后重试' }, 500);
   }
 });
 
@@ -786,7 +818,7 @@ app.get('/emails', async (c) => {
   try {
     await ensureMailboxTables(c.env.DB);
     const user = c.get('user');
-    const q = (c.req.query('q') || '').trim().toLowerCase();
+    const q = (c.req.query('q') || '').trim().toLowerCase().slice(0, MAX_MAIL_SEARCH_LENGTH);
 
     const config = await c.env.DB.prepare(
       'SELECT id FROM user_mail_configs WHERE user_id = ?'
@@ -800,8 +832,8 @@ app.get('/emails', async (c) => {
     const params: any[] = [user.id];
 
     if (q) {
-      query += ' AND (LOWER(subject) LIKE ? OR LOWER(sender_name) LIKE ? OR LOWER(sender_email) LIKE ? OR LOWER(snippet) LIKE ?)';
-      const pattern = `%${q}%`;
+      query += " AND (LOWER(subject) LIKE ? ESCAPE '\\' OR LOWER(sender_name) LIKE ? ESCAPE '\\' OR LOWER(sender_email) LIKE ? ESCAPE '\\' OR LOWER(snippet) LIKE ? ESCAPE '\\')";
+      const pattern = `%${escapeLikePattern(q)}%`;
       params.push(pattern, pattern, pattern, pattern);
     }
 
@@ -1179,7 +1211,7 @@ app.delete('/emails', async (c) => {
     });
   } catch (err: any) {
     console.error('Error in DELETE /emails:', err);
-    return c.json({ detail: `清空邮件失败: ${err.message || String(err)}` }, 500);
+    return c.json({ detail: '清空邮件失败，请稍后重试' }, 500);
   }
 });
 
@@ -1305,7 +1337,7 @@ app.get('/smtp-config', adminOnlyMiddleware, async (c) => {
     });
   } catch (err: any) {
     console.error('Error in GET /smtp-config:', err);
-    return c.json({ has_config: false, detail: err.message || '获取 SMTP 配置失败' }, 500);
+    return c.json({ has_config: false, detail: '获取 SMTP 配置失败，请稍后重试' }, 500);
   }
 });
 
@@ -1330,6 +1362,22 @@ app.post('/smtp-config', adminOnlyMiddleware, async (c) => {
 
     if (!host || !username || !fromEmail) {
       return c.json({ detail: 'SMTP 服务器、用户名与发件人邮箱均不能为空' }, 400);
+    }
+    if (
+      fromEmail.length > MAX_MAIL_EMAIL_LENGTH ||
+      hasHeaderControlChars(fromEmail) ||
+      !MAIL_EMAIL_PATTERN.test(fromEmail)
+    ) {
+      return c.json({ detail: '请输入合法的发件人邮箱地址（不超过 254 个字符）' }, 400);
+    }
+    if (
+      username.length > MAX_MAIL_CREDENTIAL_LENGTH ||
+      hasHeaderControlChars(username) ||
+      fromName.length > MAX_MAIL_FROM_NAME_LENGTH ||
+      hasHeaderControlChars(fromName) ||
+      password.length > MAX_MAIL_CREDENTIAL_LENGTH
+    ) {
+      return c.json({ detail: 'SMTP 用户名、发件人名称或授权码长度超出限制或包含非法控制字符' }, 400);
     }
     const validatedHost = validatePublicMailHost(host);
     if (!validatedHost) {
@@ -1395,7 +1443,7 @@ app.post('/smtp-config', adminOnlyMiddleware, async (c) => {
     });
   } catch (err: any) {
     console.error('Error in POST /smtp-config:', err);
-    return c.json({ detail: `保存 SMTP 配置失败: ${err.message || String(err)}` }, 500);
+    return c.json({ detail: '保存 SMTP 配置失败，请稍后重试' }, 500);
   }
 });
 
@@ -1473,7 +1521,7 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
     console.error('Error in POST /test-smtp:', err);
     return c.json({
       success: false,
-      message: `测试异常: ${err.message || String(err)}`
+      message: 'SMTP 测试服务异常，请稍后重试'
     }, 500);
   }
 });
@@ -1497,8 +1545,17 @@ app.post('/send-seminar-notice', adminOnlyMiddleware, async (c) => {
     if (!subject) {
       return c.json({ detail: '邮件主题不能为空' }, 400);
     }
+    if (subject.length > MAX_MAIL_SUBJECT_LENGTH || hasHeaderControlChars(subject)) {
+      return c.json({ detail: `邮件主题不得包含换行控制字符且长度不能超过 ${MAX_MAIL_SUBJECT_LENGTH} 个字符` }, 400);
+    }
     if (!emailBody) {
       return c.json({ detail: '邮件正文不能为空' }, 400);
+    }
+    if (emailBody.length > MAX_MAIL_BODY_LENGTH || emailHtml.length > MAX_MAIL_HTML_LENGTH) {
+      return c.json({ detail: '邮件正文内容超出允许的长度限制' }, 400);
+    }
+    if (memberIds.length > MAX_SEMINAR_NOTICE_RECIPIENTS) {
+      return c.json({ detail: `单次群发最多支持 ${MAX_SEMINAR_NOTICE_RECIPIENTS} 位收件人` }, 400);
     }
 
     // 1. 获取选中的注册组员邮箱
@@ -1534,6 +1591,9 @@ app.post('/send-seminar-notice', adminOnlyMiddleware, async (c) => {
     const allRecipients = Array.from(new Set([...memberEmails, ...parsedExternals, ...parsedDirect]));
     if (allRecipients.length === 0) {
       return c.json({ detail: '请至少勾选一位已注册组员或输入一个合法的外部邮箱' }, 400);
+    }
+    if (allRecipients.length > MAX_SEMINAR_NOTICE_RECIPIENTS) {
+      return c.json({ detail: `单次群发收件人总数不能超过 ${MAX_SEMINAR_NOTICE_RECIPIENTS} 位` }, 400);
     }
 
     // 4. 读取 SMTP 配置
@@ -1627,12 +1687,12 @@ app.post('/send-seminar-notice', adminOnlyMiddleware, async (c) => {
 
       console.error('Error sending seminar notice:', sendErr);
       return c.json({
-        detail: `发送组会通知邮件失败: ${sendErr.message || String(sendErr)}`
+        detail: '发送组会通知邮件失败，请检查 SMTP 发信配置与收件人后重试'
       }, 500);
     }
   } catch (err: any) {
     console.error('Error in POST /send-seminar-notice:', err);
-    return c.json({ detail: `发信接口处理异常: ${err.message || String(err)}` }, 500);
+    return c.json({ detail: '发信接口处理异常，请稍后重试' }, 500);
   }
 });
 
