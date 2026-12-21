@@ -6,7 +6,7 @@ import SilentLizardButton from '../components/SilentLizardButton.vue'
 
 import { arxivApi, libraryApi, mailboxApi, resourceApi, seminarApi, talkApi } from '../api/client'
 import { refreshArxivUnread, getCachedArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
-import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars } from '../utils/schedule'
+import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars, DEMO_FROZEN_TIME_MS } from '../utils/scheduleCore'
 import { getHoliday } from '../utils/holidays'
 import { isMidAutumnFestival } from '../utils/midAutumn'
 import { isNationalDayHoliday } from '../utils/nationalDay'
@@ -16,10 +16,9 @@ const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/Hom
 const PersonalAgenda = defineAsyncComponent(() => import('../components/PersonalAgenda.vue'))
 const SeminarReminders = defineAsyncComponent(() => import('../components/SeminarReminders.vue'))
 const NoticeMarquee = defineAsyncComponent(() => import('../components/NoticeMarquee.vue'))
-import { useHomeGridEngine } from '../composables/useHomeGridEngine'
+import { useHomeGridState } from '../composables/homeGridState'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { isDemoMode } from '../mock/isDemo'
-import { DEMO_FROZEN_TIME_MS } from '../utils/schedule'
 
 const router = useRouter()
 const { siteConfig } = useSiteConfig()
@@ -702,7 +701,7 @@ function onDayClick(e, day) {
   }
 }
 
-// 首页 7 大业务卡片与 6 级几何尺寸系统网格排布引擎
+// 首页 7 大业务卡片与 6 级几何尺寸系统网格排布状态（只读首屏轻量化；进入编辑或变更排布时再按需加载完整拖拽引擎）
 const {
   isHomeEditMode,
   hasCustomLayout,
@@ -710,20 +709,35 @@ const {
   slot1Config,
   rightGridConfig,
   totalGridRows,
-  gridMatrixData,
   toggleHomeEditMode,
-  resetHomeGridLayout,
   syncHomeGridLayoutFromCloud,
-  moveGridWidget,
-  removeWidgetFromLayout,
-  addWidgetToLayout,
-  saveHomeGridLayout,
-  startDragSession,
-  previewDragOver,
-  commitDragSession,
-  cancelDragSession,
-  clearDragSnapshot
-} = useHomeGridEngine()
+} = useHomeGridState()
+
+const gridEditEngine = ref(null)
+let gridEditEnginePromise = null
+
+function ensureGridEditEngine() {
+  if (gridEditEngine.value) return Promise.resolve(gridEditEngine.value)
+  if (!gridEditEnginePromise) {
+    gridEditEnginePromise = import('../composables/useHomeGridEngine')
+      .then((mod) => {
+        gridEditEngine.value = mod
+        return mod
+      })
+      .catch(() => {
+        gridEditEnginePromise = null
+        return null
+      })
+  }
+  return gridEditEnginePromise
+}
+
+const gridMatrixData = computed(() => {
+  if (!isHomeEditMode.value || !gridEditEngine.value) {
+    return { matrix: [], emptyCells: [] }
+  }
+  return gridEditEngine.value.generateGridMatrix(rightGridConfig.value, totalGridRows.value)
+})
 
 const slot1LeftItem = computed(() => {
   if (slot1Config.value.type !== 'medium-wide') return null
@@ -752,8 +766,15 @@ let bentoDragPromise = null
 function ensureBentoDragController() {
   if (bentoDragController) return Promise.resolve(bentoDragController)
   if (!bentoDragPromise) {
-    bentoDragPromise = import('../utils/homeBentoDrag')
-      .then(({ createBentoDragController }) => {
+    bentoDragPromise = Promise.all([
+      import('../utils/homeBentoDrag'),
+      ensureGridEditEngine(),
+    ])
+      .then(([{ createBentoDragController }, engine]) => {
+        if (!engine) {
+          bentoDragPromise = null
+          return null
+        }
         bentoDragController = createBentoDragController({
           isHomeEditMode,
           isPointerDragging,
@@ -767,13 +788,13 @@ function ensureBentoDragController() {
           totalGridRows,
           slot1Config,
           rightGridConfig,
-          startDragSession,
-          previewDragOver,
-          commitDragSession,
-          cancelDragSession,
-          clearDragSnapshot,
-          removeWidgetFromLayout,
-          saveHomeGridLayout,
+          startDragSession: engine.startDragSession,
+          previewDragOver: engine.previewDragOver,
+          commitDragSession: engine.commitDragSession,
+          cancelDragSession: engine.cancelDragSession,
+          clearDragSnapshot: engine.clearDragSnapshot,
+          removeWidgetFromLayout: engine.removeWidgetFromLayout,
+          saveHomeGridLayout: engine.saveHomeGridLayout,
           onAfterLayoutMutation: () => {
             nextTick(() => {
               setupLiquidGlass()
@@ -792,7 +813,10 @@ function ensureBentoDragController() {
 }
 
 watch(isHomeEditMode, (editing) => {
-  if (editing) ensureBentoDragController()
+  if (editing) {
+    ensureGridEditEngine()
+    ensureBentoDragController()
+  }
 }, { immediate: true })
 
 function onCardPointerDown(e, item, isSlot1 = false) {
@@ -861,14 +885,15 @@ function onEmptyCellClick(col, row) {
   showAddDrawer.value = true
 }
 
-function handleAddWidget({ widgetId, size }) {
+async function handleAddWidget({ widgetId, size }) {
   let preferredPos = null
   if (size === 'medium-wide') {
     preferredPos = { slot1Index: targetSlot1Index.value ?? 1 }
   } else if (targetPlacementCell.value) {
     preferredPos = targetPlacementCell.value
   }
-  addWidgetToLayout(widgetId, size, preferredPos)
+  const engine = await ensureGridEditEngine()
+  engine?.addWidgetToLayout(widgetId, size, preferredPos)
   targetPlacementCell.value = null
   targetSlot1Index.value = null
   nextTick(() => {
@@ -877,8 +902,9 @@ function handleAddWidget({ widgetId, size }) {
   })
 }
 
-function handleResetLayout() {
-  resetHomeGridLayout()
+async function handleResetLayout() {
+  const engine = await ensureGridEditEngine()
+  engine?.resetHomeGridLayout()
   nextTick(() => {
     setupLiquidGlass()
     liquidGlassInstance?.markChanged()

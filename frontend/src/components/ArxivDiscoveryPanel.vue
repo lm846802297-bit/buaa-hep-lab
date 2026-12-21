@@ -283,11 +283,13 @@
         <div class="discovery-search-wrap">
           <AppIcon name="search" :size="14" />
           <input
+            ref="resultSearchInputRef"
             v-model="resultSearch"
             type="search"
             class="discovery-search-input"
-            placeholder="在推荐结果中搜索标题、作者、摘要或 arXiv 号…"
+            placeholder="在推荐结果中搜索标题、作者、摘要或 arXiv 号（按 / 聚焦）…"
             aria-label="在推荐结果中搜索"
+            @keydown.esc.stop="handleSearchInputEscape"
           />
           <button
             v-if="resultSearch"
@@ -373,6 +375,15 @@
           <button
             v-if="filteredItems.length"
             type="button"
+            class="button small secondary download-digest-btn"
+            title="下载当前筛选出的推荐论文为 .md 阅读清单文件"
+            @click="handleDownloadMarkdownDigest"
+          >
+            下载 .md
+          </button>
+          <button
+            v-if="filteredItems.length"
+            type="button"
             class="button small secondary export-bib-btn"
             title="导出当前筛选出的所有推荐论文为 .bib 文件"
             @click="handleExportAllBibtex"
@@ -436,6 +447,9 @@
           <button type="button" class="button small secondary" @click="handleCopySelectedDigest">
             {{ copiedSelectedDigest ? '已复制选中清单' : '复制选中清单' }}
           </button>
+          <button type="button" class="button small secondary" @click="handleDownloadSelectedMarkdownDigest">
+            导出选中 .md
+          </button>
           <button type="button" class="button small secondary" @click="handleExportSelectedBibtex">
             导出选中 .bib
           </button>
@@ -470,7 +484,16 @@
               匹配 {{ paper.match_score }}%
             </span>
             <span class="meta-category">{{ paper.primary_category || 'arXiv' }}</span>
-            <span class="meta-id">arXiv:{{ paper.arxiv_id }}</span>
+            <button
+              type="button"
+              class="meta-id meta-id-btn"
+              :class="{ copied: copiedArxivId === paper.arxiv_id }"
+              :title="`点击复制 arXiv 编号 ${paper.arxiv_id}`"
+              :aria-label="`复制 arXiv 编号 ${paper.arxiv_id}`"
+              @click="handleCopyArxivId(paper.arxiv_id)"
+            >
+              {{ copiedArxivId === paper.arxiv_id ? `已复制 ${paper.arxiv_id}` : `arXiv:${paper.arxiv_id}` }}
+            </button>
             <span v-if="paper.published_date" class="meta-date">{{ paper.published_date }}</span>
             <span v-if="paper.already_in_feed" class="badge cyan">组内已收录</span>
           </div>
@@ -686,6 +709,9 @@ const minScoreFilter = ref(0)
 const selectedCategoryFilter = ref('')
 const hideInFeed = ref(false)
 const activeTagFilter = ref(null)
+const resultSearchInputRef = ref(null)
+const copiedArxivId = ref('')
+let copiedArxivIdTimer = null
 const copiedBibtexId = ref('')
 let copiedBibtexTimer = null
 const copiedDigest = ref(false)
@@ -900,25 +926,58 @@ async function handleCopyBibtex(paper) {
   }
 }
 
+async function copyPlainText(text) {
+  if (navigator?.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  document.execCommand('copy')
+  document.body.removeChild(ta)
+}
+
+function triggerTextDownload(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function handleCopyArxivId(arxivId) {
+  const cleanId = String(arxivId || '').trim()
+  if (!cleanId) return
+  try {
+    await copyPlainText(cleanId)
+    copiedArxivId.value = cleanId
+    if (copiedArxivIdTimer) clearTimeout(copiedArxivIdTimer)
+    copiedArxivIdTimer = setTimeout(() => {
+      copiedArxivId.value = ''
+      copiedArxivIdTimer = null
+    }, 2000)
+    notify(`已复制 arXiv 编号 ${cleanId}`)
+  } catch {
+    notify('复制 arXiv 编号失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
 async function handleCopyMarkdownDigest() {
   const list = filteredItems.value
   if (!list.length) return
   const markdown = buildArxivMarkdownDigest(list)
   if (!markdown) return
   try {
-    if (navigator?.clipboard?.writeText) {
-      await navigator.clipboard.writeText(markdown)
-    } else {
-      const ta = document.createElement('textarea')
-      ta.value = markdown
-      ta.setAttribute('readonly', '')
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      document.body.removeChild(ta)
-    }
+    await copyPlainText(markdown)
     copiedDigest.value = true
     if (copiedDigestTimer) clearTimeout(copiedDigestTimer)
     copiedDigestTimer = setTimeout(() => {
@@ -928,6 +987,34 @@ async function handleCopyMarkdownDigest() {
   } catch {
     notify('复制 Markdown 清单失败，请检查浏览器剪贴板权限', 'error')
   }
+}
+
+function handleDownloadMarkdownDigest() {
+  const list = filteredItems.value
+  if (!list.length) return
+  const markdown = buildArxivMarkdownDigest(list)
+  if (!markdown) return
+  const dateStamp = new Date().toISOString().slice(0, 10)
+  triggerTextDownload(markdown, `buaa-hep-arxiv-digest-${dateStamp}.md`, 'text/markdown;charset=utf-8')
+  notify(`已下载 ${list.length} 篇推荐论文的 Markdown 阅读清单`)
+}
+
+function handleSearchInputEscape() {
+  if (resultSearch.value) {
+    resultSearch.value = ''
+  } else {
+    resultSearchInputRef.value?.blur?.()
+  }
+}
+
+function handleDiscoveryKeydown(event) {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+  const target = event.target
+  const tagName = target?.tagName?.toLowerCase?.() || ''
+  if (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target?.isContentEditable) return
+  if (!resultSearchInputRef.value) return
+  event.preventDefault()
+  resultSearchInputRef.value.focus()
 }
 
 const selectedIdSet = computed(() => new Set(selectedIds.value))
@@ -988,7 +1075,7 @@ async function handleCopySelectedDigest() {
   const digest = buildArxivMarkdownDigest(list)
   if (!digest) return
   try {
-    await navigator.clipboard.writeText(digest)
+    await copyPlainText(digest)
     copiedSelectedDigest.value = true
     if (copiedSelectedDigestTimer) clearTimeout(copiedSelectedDigestTimer)
     copiedSelectedDigestTimer = setTimeout(() => {
@@ -999,6 +1086,15 @@ async function handleCopySelectedDigest() {
   } catch {
     notify('复制失败，请检查浏览器剪贴板权限', 'error')
   }
+}
+
+function handleDownloadSelectedMarkdownDigest() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const digest = buildArxivMarkdownDigest(list)
+  if (!digest) return
+  triggerTextDownload(digest, `arxiv-selected-${list.length}.md`, 'text/markdown;charset=utf-8')
+  notify(`已导出选中的 ${list.length} 篇文献 Markdown 清单`, 'success')
 }
 
 function handleExportSelectedBibtex() {
@@ -1331,9 +1427,19 @@ async function handleResetDismissed() {
 
 onMounted(() => {
   loadDiscovery(false)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', handleDiscoveryKeydown)
+  }
 })
 
 onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handleDiscoveryKeydown)
+  }
+  if (copiedArxivIdTimer) {
+    clearTimeout(copiedArxivIdTimer)
+    copiedArxivIdTimer = null
+  }
   if (copiedBibtexTimer) {
     clearTimeout(copiedBibtexTimer)
     copiedBibtexTimer = null
@@ -2048,6 +2154,31 @@ onBeforeUnmount(() => {
   font-size: 0.8rem;
   opacity: 0.72;
   white-space: nowrap;
+}
+
+.meta-id-btn {
+  appearance: none;
+  border: 1px dashed transparent;
+  background: transparent;
+  padding: 1px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.meta-id-btn:hover,
+.meta-id-btn:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+}
+
+.meta-id-btn.copied {
+  border-color: color-mix(in srgb, #10b981 55%, transparent);
+  background: color-mix(in srgb, #10b981 12%, transparent);
+  color: #059669;
 }
 
 .export-bib-btn {
