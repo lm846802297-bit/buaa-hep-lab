@@ -7,6 +7,7 @@
       </div>
       <SilentLizardButton @click="showInput = !showInput" />
     </section>
+    <LiteratureNavStrip />
     <SpotlightCard class="recommend-panel" spotlight-color="rgba(125, 211, 252, .16)">
       <div class="panel-heading">
         <div>
@@ -367,9 +368,10 @@
 
         <div v-else-if="upcomingPresentations.length === 0" class="empty-upcoming-alert">
           <p class="empty-upcoming-title">您在未来的组会中暂无待进行的 arXiv 分享排期</p>
-          <p class="muted">请先联系组会管理员为您安排分享排期槽位，或在组会日程页面确认排期后再进行关联。</p>
+          <p class="muted">可直接携带本篇文献前往组会排期页新建组会（管理员）或查看/联系管理员安排排期槽位。</p>
           <div class="form-actions" style="margin-top: 16px;">
             <button class="button secondary" type="button" @click="linkingPaper = null">关闭</button>
+            <button class="button primary schedule-seminar-btn" type="button" @click="openNewSeminarWithPaper(linkingPaper)">前往排期新建组会 ↗</button>
           </div>
         </div>
 
@@ -673,6 +675,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { arxivApi, authApi, seminarApi, zoteroApi } from '../api/client'
 import { downloadRisFile } from '../utils/risExport'
 import { calculateArxivUnread, broadcastArxivUnread, refreshArxivUnread, clearArxivUnread, markArxivFeedViewed } from '../utils/arxivUnread'
+import { buildSeminarScheduleQuery } from '../utils/seminarHandoff'
+import LiteratureNavStrip from '../components/LiteratureNavStrip.vue'
 import { formatRecommendDate } from '../utils/date'
 import BaseDialog from '../components/BaseDialog.vue'
 const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/ZoteroCollectionTree.vue'))
@@ -1567,6 +1571,16 @@ function goToSeminar(seminarId) {
       no_reset: '1'
     }
   })
+}
+
+function openNewSeminarWithPaper(paper) {
+  const q = buildSeminarScheduleQuery(paper)
+  linkingPaper.value = null
+  if (!q) {
+    router.push({ path: '/seminars', query: { view: 'timeline' } })
+    return
+  }
+  router.push({ path: '/seminars', query: q })
 }
 
 function handleRecommendBodyClick(paper, event) {

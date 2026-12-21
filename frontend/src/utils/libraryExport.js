@@ -73,6 +73,45 @@ export function libraryBibtex(papers) {
   return (Array.isArray(papers) ? papers : []).map(libraryPaperBibtex).filter(Boolean).join('\n\n')
 }
 
+function formatInspireAuthorShort(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return ''
+  if (parts.length === 1) return parts[0]
+  const last = parts[parts.length - 1]
+  const initials = parts.slice(0, -1).map((p) => `${p[0].toUpperCase()}.`).join('~')
+  return `${initials}~${last}`
+}
+
+export function libraryPaperLatexEu(paper) {
+  if (!paper) return ''
+  const key = bibtexKey(paper)
+  const authors = normalizeAuthors(paper.authors)
+  const authorStr = authors.length > 4
+    ? `${formatInspireAuthorShort(authors[0])} \\textit{et al.}`
+    : (authors.length ? authors.map(formatInspireAuthorShort).join(', ') : 'Unknown Author')
+  const title = cleanField(paper.title || 'Untitled')
+  const journal = cleanField(paper.journal)
+  const year = paperYear(paper)
+  const arxiv = paperCleanArxiv(paper)
+  const cat = cleanField(paper.primary_category)
+  const parts = [`${authorStr},`, '%``' + title + ",''"]
+  if (journal) {
+    parts.push(`${journal}${year ? ` (${year})` : ''}`)
+  } else if (year) {
+    parts.push(`(${year})`)
+  }
+  if (arxiv) {
+    parts.push(`[arXiv:${arxiv}${cat ? ` [${cat}]` : ''}].`)
+  } else {
+    parts[parts.length - 1] = `${parts[parts.length - 1]}.`
+  }
+  return `%\\cite{${key}}\n\\bibitem{${key}}\n${parts.join('\n')}`
+}
+
+export function libraryLatexEu(papers) {
+  return (Array.isArray(papers) ? papers : []).map(libraryPaperLatexEu).filter(Boolean).join('\n\n')
+}
+
 export function libraryPaperRis(paper) {
   if (!paper) return ''
   const authors = normalizeAuthors(paper.authors)
