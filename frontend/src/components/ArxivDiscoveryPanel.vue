@@ -333,6 +333,19 @@
               {{ opt.label }}
             </button>
           </div>
+          <div class="sort-pill-group score-threshold-group" role="group" aria-label="最低匹配度筛选">
+            <button
+              v-for="opt in SCORE_THRESHOLD_OPTIONS"
+              :key="opt.minScore"
+              type="button"
+              class="sort-pill"
+              :class="{ active: minScoreFilter === opt.minScore }"
+              :aria-pressed="minScoreFilter === opt.minScore"
+              @click="minScoreFilter = opt.minScore"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
           <label class="hide-in-feed-toggle">
             <input v-model="hideInFeed" type="checkbox" />
             <span>仅看组内未收录</span>
@@ -362,11 +375,12 @@
       <section v-if="!filteredItems.length" class="empty-state discovery-empty">
         <AppIcon name="search" :size="26" />
         <h2>当前筛选条件下暂无匹配论文</h2>
-        <p>共获取到 {{ items.length }} 篇推荐文献，可清空搜索词、放宽时间范围或取消标签/未收录筛选。</p>
+        <p>共获取到 {{ items.length }} 篇推荐文献，可清空搜索词、放宽时间/匹配度范围或取消标签/未收录筛选。</p>
         <button type="button" class="button small secondary" @click="resetResultFilters">重置列表筛选</button>
       </section>
 
-      <div v-if="filteredItems.length" class="discovery-selection-bar" role="region" aria-label="推荐文献批量勾选操作">
+      <template v-else>
+      <div class="discovery-selection-bar" role="region" aria-label="推荐文献批量勾选操作">
         <label class="select-all-toggle">
           <input
             type="checkbox"
@@ -378,6 +392,9 @@
         </label>
         <template v-if="selectedPapers.length">
           <span class="selection-count-badge">已选 {{ selectedPapers.length }} 篇</span>
+          <button type="button" class="button small primary" @click="handleBatchShareSelected">
+            批量分享到组内 ({{ selectedPapers.length }})
+          </button>
           <button type="button" class="button small secondary" @click="handleCopySelectedDigest">
             {{ copiedSelectedDigest ? '已复制选中清单' : '复制选中清单' }}
           </button>
@@ -396,10 +413,10 @@
             清空勾选
           </button>
         </template>
-        <span v-else class="selection-hint">勾选单篇或多篇论文，可单独导出精选 BibTeX / 清单或批量屏蔽</span>
+        <span v-else class="selection-hint">勾选单篇或多篇论文，可批量分享至课题组、导出精选 BibTeX / 清单或批量屏蔽</span>
       </div>
 
-      <section v-else class="discovery-list">
+      <section class="discovery-list">
         <article v-for="paper in filteredItems" :key="paper.arxiv_id" class="discovery-paper-card" :class="{ 'is-selected': selectedIdSet.has(paper.arxiv_id) }">
         <div class="discovery-paper-meta">
           <div class="discovery-meta-left">
@@ -530,6 +547,7 @@
         </div>
       </article>
       </section>
+      </template>
     </template>
   </section>
 </template>
@@ -564,7 +582,7 @@ const props = defineProps({
   },
 })
 
-defineEmits(['share-paper', 'discuss-paper', 'push-zotero'])
+const emit = defineEmits(['share-paper', 'batch-share-papers', 'discuss-paper', 'push-zotero'])
 
 function isZoteroPushed(paper) {
   if (!paper || !props.pushedZoteroKeys || typeof props.pushedZoteroKeys.has !== 'function') return false
@@ -616,10 +634,17 @@ const RECENCY_OPTIONS = [
   { days: 7, label: '近 7 天' },
   { days: 30, label: '近 30 天' },
 ]
+const SCORE_THRESHOLD_OPTIONS = [
+  { minScore: 0, label: '全部匹配' },
+  { minScore: 35, label: '≥35%' },
+  { minScore: 55, label: '≥55%' },
+  { minScore: 75, label: '≥75%' },
+]
 
 const resultSearch = ref('')
 const sortBy = ref('score')
 const recencyDays = ref(0)
+const minScoreFilter = ref(0)
 const hideInFeed = ref(false)
 const activeTagFilter = ref(null)
 const copiedBibtexId = ref('')
@@ -738,6 +763,7 @@ function toggleTagFilter(tag) {
 function resetResultFilters() {
   resultSearch.value = ''
   recencyDays.value = 0
+  minScoreFilter.value = 0
   hideInFeed.value = false
   activeTagFilter.value = null
 }
@@ -753,6 +779,9 @@ const filteredItems = computed(() => {
   const refMs = recencyReferenceMs.value
   const list = items.value.filter((paper) => {
     if (hideInFeed.value && paper.already_in_feed) return false
+    if (minScoreFilter.value > 0 && (Number(paper.match_score) || 0) < minScoreFilter.value) {
+      return false
+    }
     if (recencyDays.value > 0 && !isWithinRecencyWindow(paper.published_date, recencyDays.value, refMs)) {
       return false
     }
@@ -884,6 +913,13 @@ function clearSelectedPapers() {
 function pruneSelectionToItems() {
   const valid = new Set(items.value.map((p) => p.arxiv_id))
   selectedIds.value = selectedIds.value.filter((id) => valid.has(id))
+}
+
+function handleBatchShareSelected() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  emit('batch-share-papers', list.map((p) => ({ ...p })))
+  clearSelectedPapers()
 }
 
 async function handleCopySelectedDigest() {

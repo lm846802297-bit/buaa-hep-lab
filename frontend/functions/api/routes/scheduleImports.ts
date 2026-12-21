@@ -10,9 +10,22 @@ function getShanghaiToday(): string {
   return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
+const MAX_PENDING_RAW_TEXT_LENGTH = 50000;
+const MAX_PENDING_PARSED_DATA_LENGTH = 100000;
+const ALLOWED_IMPORT_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
+
 function normalizeIsoDate(value: unknown): string {
   const s = readOptionalString(value);
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
+function sanitizeOrderedDateRange(startValue: unknown, endValue: unknown): { startDate: string; endDate: string } {
+  const startDate = normalizeIsoDate(startValue);
+  let endDate = normalizeIsoDate(endValue);
+  if (startDate && endDate && endDate < startDate) {
+    endDate = startDate;
+  }
+  return { startDate, endDate };
 }
 
 app.use('*', authMiddleware);
@@ -141,7 +154,8 @@ app.get('/pending', async (c) => {
       total: list.length
     });
   } catch (err: any) {
-    return c.json({ detail: err.message || '获取待处理导入列表失败' }, 500);
+    console.error('Get pending imports error:', err);
+    return c.json({ detail: '获取待处理导入列表失败' }, 500);
   }
 });
 
@@ -161,8 +175,31 @@ app.post('/pending', async (c) => {
       return c.json({ detail: '待处理导入字段类型无效' }, 400);
     }
     const rawText = readOptionalString(body.raw_text);
+    if (rawText.length > MAX_PENDING_RAW_TEXT_LENGTH) {
+      return c.json({ detail: `导入文本过长，请控制在 ${MAX_PENDING_RAW_TEXT_LENGTH} 字符以内` }, 400);
+    }
     const inferredType = (readOptionalString(body.inferred_type, 'talk') || 'talk').toLowerCase();
-    const parsedData = typeof body.parsed_data === 'string' ? body.parsed_data : JSON.stringify(body.parsed_data || {});
+    let parsedData = '{}';
+    if (typeof body.parsed_data === 'string') {
+      const trimmedParsed = body.parsed_data.trim() || '{}';
+      try {
+        const validated = JSON.parse(trimmedParsed);
+        if (!validated || typeof validated !== 'object' || Array.isArray(validated)) {
+          return c.json({ detail: '解析数据格式无效' }, 400);
+        }
+        parsedData = JSON.stringify(validated);
+      } catch {
+        return c.json({ detail: '解析数据格式无效' }, 400);
+      }
+    } else if (body.parsed_data !== undefined && body.parsed_data !== null) {
+      if (typeof body.parsed_data !== 'object' || Array.isArray(body.parsed_data)) {
+        return c.json({ detail: '解析数据格式无效' }, 400);
+      }
+      parsedData = JSON.stringify(body.parsed_data);
+    }
+    if (parsedData.length > MAX_PENDING_PARSED_DATA_LENGTH) {
+      return c.json({ detail: '解析数据过大，请精简后重试' }, 400);
+    }
     const imageUrlsJson = sanitizeAttachmentJson(body.image_urls);
     const fileAttachmentsJson = sanitizeAttachmentJson(body.file_attachments);
     if (imageUrlsJson === null || fileAttachmentsJson === null) {
@@ -209,7 +246,7 @@ app.post('/pending', async (c) => {
     }, 201);
   } catch (err: any) {
     console.error('Pending submit error:', err);
-    return c.json({ detail: err.message || '提交至待处理队列失败' }, 500);
+    return c.json({ detail: '提交至待处理队列失败' }, 500);
   }
 });
 
@@ -258,9 +295,9 @@ app.post('/:id/resolve', async (c) => {
     const title = readOptionalString(cardData.title);
     const content = readOptionalString(cardData.content) || readOptionalString(pendingItem.raw_text);
     const category = readOptionalString(cardData.category, 'general') || 'general';
-    const importance = readOptionalString(cardData.importance, 'normal') || 'normal';
-    const startDate = normalizeIsoDate(cardData.start_date);
-    const endDate = normalizeIsoDate(cardData.end_date);
+    const rawImportance = readOptionalString(cardData.importance, 'normal') || 'normal';
+    const importance = ALLOWED_IMPORT_NOTICE_IMPORTANCES.has(rawImportance) ? rawImportance : 'normal';
+    const { startDate, endDate } = sanitizeOrderedDateRange(cardData.start_date, cardData.end_date);
     const attachments = sanitizeAttachmentJson(cardData.attachments);
     if (attachments === null) {
       return c.json({ detail: '通知附件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
@@ -319,8 +356,9 @@ app.post('/:id/resolve', async (c) => {
       const isConference = targetType === 'conference';
       const eventType = isConference ? 'conference' : 'talk';
       const title = readOptionalString(cardData.title) || (isConference ? '学术会议' : '学术报告');
-      const date = readOptionalString(cardData.date) || getShanghaiToday();
-      const effectiveEndDate = isConference ? (readOptionalString(cardData.end_date) || date) : '';
+      const date = normalizeIsoDate(cardData.date) || getShanghaiToday();
+      const rawEndDate = isConference ? (normalizeIsoDate(cardData.end_date) || date) : '';
+      const effectiveEndDate = isConference ? (rawEndDate < date ? date : rawEndDate) : '';
       const effectiveTime = isConference ? (readOptionalString(cardData.time) || '全天') : (readOptionalString(cardData.time) || '10:00');
       const speaker = isConference ? '' : readOptionalString(cardData.speaker);
       const location = readOptionalString(cardData.location);
@@ -329,10 +367,10 @@ app.post('/:id/resolve', async (c) => {
       const city = isConference ? readOptionalString(cardData.city) : '';
       const organizer = isConference ? readOptionalString(cardData.organizer) : '';
       const subType = isConference ? (readOptionalString(cardData.sub_type) || '研讨会') : '';
-      const abstractStartDate = isConference ? readOptionalString(cardData.abstract_start_date) : '';
-      const abstractDeadline = isConference ? readOptionalString(cardData.abstract_deadline) : '';
-      const earlyBirdDeadline = isConference ? readOptionalString(cardData.early_bird_deadline) : '';
-      const registrationDeadline = isConference ? readOptionalString(cardData.registration_deadline) : '';
+      const abstractStartDate = isConference ? normalizeIsoDate(cardData.abstract_start_date) : '';
+      const abstractDeadline = isConference ? normalizeIsoDate(cardData.abstract_deadline) : '';
+      const earlyBirdDeadline = isConference ? normalizeIsoDate(cardData.early_bird_deadline) : '';
+      const registrationDeadline = isConference ? normalizeIsoDate(cardData.registration_deadline) : '';
       const websiteUrl = talkUrls!.websiteUrl;
       const registrationUrl = talkUrls!.registrationUrl;
       const handbookUrl = talkUrls!.handbookUrl;
@@ -402,7 +440,7 @@ app.post('/:id/resolve', async (c) => {
       ).bind(id).run().catch(() => {});
     }
     console.error('Resolve error:', err);
-    return c.json({ detail: err.message || '发布入库失败' }, 500);
+    return c.json({ detail: '发布入库失败' }, 500);
   }
 });
 
