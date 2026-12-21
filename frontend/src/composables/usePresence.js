@@ -109,28 +109,43 @@ function handleVisibilityChange() {
  * 在线状态心跳 Composable
  * 供顶层 App.vue 或需保活的视图调用
  */
-export function usePresence() {
-  onMounted(() => {
-    startGlobalTicker()
-    sendHeartbeatSafe()
+export function startPresenceSession() {
+  startGlobalTicker()
+  sendHeartbeatSafe()
 
-    if (!heartbeatTimer && typeof window !== 'undefined') {
-      // 每 50 秒发送一次静默心跳
-      heartbeatTimer = setInterval(() => {
-        sendHeartbeatSafe()
-      }, 50000)
+  if (!heartbeatTimer && typeof window !== 'undefined') {
+    // 每 50 秒发送一次静默心跳
+    heartbeatTimer = setInterval(() => {
+      sendHeartbeatSafe()
+    }, 50000)
 
-      document.addEventListener('visibilitychange', handleVisibilityChange)
-    }
-  })
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
 
-  onBeforeUnmount(() => {
+  let stopped = false
+  return () => {
+    if (stopped) return
+    stopped = true
     stopGlobalTicker()
     if (tickerRefCount <= 0) {
       clearInterval(heartbeatTimer)
       heartbeatTimer = null
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
     }
+  }
+}
+
+export function usePresence() {
+  let stopSession = null
+  onMounted(() => {
+    stopSession = startPresenceSession()
+  })
+
+  onBeforeUnmount(() => {
+    stopSession?.()
+    stopSession = null
   })
 
   return {

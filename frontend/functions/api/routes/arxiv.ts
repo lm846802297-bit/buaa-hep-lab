@@ -99,7 +99,8 @@ app.post('/preview', async (c) => {
         ...papers[0]
       });
     } catch (e: any) {
-      return c.json({ detail: `批量抓取 arXiv 文献失败: ${e.message}` }, 400);
+      console.error('Batch arXiv metadata fetch failed:', e);
+      return c.json({ detail: '批量抓取 arXiv 文献失败，请检查编号或稍后重试' }, 400);
     }
   }
 
@@ -119,7 +120,8 @@ app.post('/preview', async (c) => {
       const data = await fetchArxivMetadata(arxivId);
       return c.json(data);
     } catch (e: any) {
-      return c.json({ detail: `抓取 arXiv 文献失败: ${e.message}` }, 400);
+      console.error('Single arXiv metadata fetch failed:', e);
+      return c.json({ detail: '抓取 arXiv 文献失败，请检查编号或稍后重试' }, 400);
     }
   }
 
@@ -128,7 +130,8 @@ app.post('/preview', async (c) => {
       const data = await fetchDoiMetadata(doi);
       return c.json(data);
     } catch (e: any) {
-      return c.json({ detail: `抓取 DOI 元数据失败: ${e.message}` }, 400);
+      console.error('DOI metadata fetch failed:', e);
+      return c.json({ detail: '抓取 DOI 元数据失败，请检查链接或稍后重试' }, 400);
     }
   }
 

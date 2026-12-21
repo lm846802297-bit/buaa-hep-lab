@@ -1,11 +1,23 @@
 <script setup>
-import { computed, effectScope, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect, defineAsyncComponent } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import SilentLizardButton from '../components/SilentLizardButton.vue'
 
-import { arxivApi, libraryApi, mailboxApi, resourceApi, seminarApi, talkApi } from '../api/client'
-import { refreshArxivUnread, getCachedArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
+const ARXIV_UNREAD_EVENT = 'laborbit-arxiv-unread-updated'
+let arxivUnreadModPromise = null
+function loadArxivUnreadMod() {
+  if (!arxivUnreadModPromise) {
+    arxivUnreadModPromise = import('../utils/arxivUnread').catch(() => {
+      arxivUnreadModPromise = null
+      return null
+    })
+  }
+  return arxivUnreadModPromise
+}
+function markArxivFeedViewed() {
+  loadArxivUnreadMod().then((mod) => mod?.markArxivFeedViewed?.()).catch(() => {})
+}
 import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars, DEMO_FROZEN_TIME_MS } from '../utils/scheduleCore'
 import { isMidAutumnFestival } from '../utils/midAutumn'
 import { isNationalDayHoliday } from '../utils/nationalDay'
@@ -60,40 +72,35 @@ function destroyLiquidGlass() {
 }
 
 function createLazyWeekDrag(options) {
-  const containerRef = ref(null)
-  const trackRef = ref(null)
-  const isDragging = ref(false)
-  const dragOffset = ref(0)
-  const dragDirection = ref(null)
-  const isThresholdMet = ref(false)
-  const trackStyle = ref({})
-
+  const refs = {
+    containerRef: ref(null),
+    trackRef: ref(null),
+    isDragging: ref(false),
+    dragOffset: ref(0),
+    dragDirection: ref(null),
+    isThresholdMet: ref(false),
+    trackStyle: ref({}),
+  }
   let realInst = null
   let loadPromise = null
   let dragScope = null
   let disposed = false
+  let runtimeMod = null
 
   function ensureLoaded() {
     if (disposed) return Promise.resolve(null)
     if (realInst) return Promise.resolve(realInst)
     if (!loadPromise) {
-      loadPromise = import('../composables/useWeekDrag')
-        .then(({ useWeekDrag }) => {
+      loadPromise = Promise.all([
+        import('../composables/useWeekDrag'),
+        import('../utils/homeWeekDragRuntime'),
+      ])
+        .then(([{ useWeekDrag }, runtime]) => {
           if (disposed) return null
-          dragScope = effectScope(true)
-          realInst = dragScope.run(() => {
-            const inst = useWeekDrag(options)
-            watchEffect(() => { inst.containerRef.value = containerRef.value })
-            watchEffect(() => { inst.trackRef.value = trackRef.value })
-            watchEffect(() => {
-              isDragging.value = inst.isDragging.value
-              dragOffset.value = inst.dragOffset.value
-              dragDirection.value = inst.dragDirection.value
-              isThresholdMet.value = inst.isThresholdMet.value
-              trackStyle.value = inst.trackStyle.value
-            })
-            return inst
-          })
+          runtimeMod = runtime
+          const mounted = runtime.mountLazyWeekDragScope({ useWeekDrag, options, refs })
+          dragScope = mounted.dragScope
+          realInst = mounted.realInst
           return realInst
         })
         .catch(() => {
@@ -104,84 +111,41 @@ function createLazyWeekDrag(options) {
     return loadPromise
   }
 
-  function onPointerDown(e) {
-    if (realInst) {
-      realInst.onPointerDown(e)
-      return
-    }
-    if (typeof window === 'undefined') return
-    let releasedBeforeLoad = false
-    const markReleased = () => { releasedBeforeLoad = true }
-    window.addEventListener('pointerup', markReleased, { once: true })
-    window.addEventListener('pointercancel', markReleased, { once: true })
-    ensureLoaded().then((inst) => {
-      window.removeEventListener('pointerup', markReleased)
-      window.removeEventListener('pointercancel', markReleased)
-      if (inst && !disposed && !releasedBeforeLoad) {
-        inst.onPointerDown(e)
-      }
-    })
-  }
-
-  function onWheel(e) {
-    if (realInst) {
-      realInst.onWheel(e)
-      return
-    }
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 4) return
-    ensureLoaded().then((inst) => {
-      if (inst && !disposed) inst.onWheel(e)
-    })
-  }
-
-  function handleCaptureClick(e) {
-    realInst?.handleCaptureClick(e)
-  }
-
-  function slidePrev() {
-    if (realInst) return realInst.slidePrev()
-    ensureLoaded().then((inst) => {
-      if (inst && !disposed) inst.slidePrev()
-    })
-  }
-
-  function slideNext() {
-    if (realInst) return realInst.slideNext()
-    ensureLoaded().then((inst) => {
-      if (inst && !disposed) inst.slideNext()
-    })
-  }
-
-  function slideTransition(direction, callback) {
-    if (realInst) return realInst.slideTransition(direction, callback)
-    ensureLoaded().then((inst) => {
-      if (inst && !disposed) inst.slideTransition(direction, callback)
-      else if (!disposed) callback?.()
-    })
-  }
-
-  function dispose() {
-    disposed = true
-    dragScope?.stop()
-    dragScope = null
-    realInst = null
-  }
+  const run = (fn) => ensureLoaded().then((inst) => { if (inst && !disposed) fn(inst) })
 
   return {
-    containerRef,
-    trackRef,
-    isDragging,
-    dragOffset,
-    dragDirection,
-    isThresholdMet,
-    trackStyle,
-    onPointerDown,
-    onWheel,
-    handleCaptureClick,
-    slidePrev,
-    slideNext,
-    slideTransition,
-    dispose,
+    ...refs,
+    onPointerDown(e) {
+      if (realInst) return realInst.onPointerDown(e)
+      if (runtimeMod) return runtimeMod.dispatchLazyPointerDown(e, { ensureLoaded, isDisposed: () => disposed })
+      import('../utils/homeWeekDragRuntime')
+        .then((rt) => {
+          runtimeMod = rt
+          if (!disposed) rt.dispatchLazyPointerDown(e, { ensureLoaded, isDisposed: () => disposed })
+        })
+        .catch(() => {})
+    },
+    onWheel(e) {
+      if (realInst) return realInst.onWheel(e)
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 4) return
+      run((inst) => inst.onWheel(e))
+    },
+    handleCaptureClick(e) { realInst?.handleCaptureClick(e) },
+    slidePrev() { return realInst ? realInst.slidePrev() : run((inst) => inst.slidePrev()) },
+    slideNext() { return realInst ? realInst.slideNext() : run((inst) => inst.slideNext()) },
+    slideTransition(direction, callback) {
+      if (realInst) return realInst.slideTransition(direction, callback)
+      ensureLoaded().then((inst) => {
+        if (inst && !disposed) inst.slideTransition(direction, callback)
+        else if (!disposed) callback?.()
+      })
+    },
+    dispose() {
+      disposed = true
+      dragScope?.stop()
+      dragScope = null
+      realInst = null
+    },
   }
 }
 
@@ -211,9 +175,11 @@ let weatherAbortCtrl = null
 const data = reactive({ papers: [], seminars: [], library: [], books: [], talks: [] })
 const mailboxEmails = ref([])
 const state = reactive(Object.fromEntries(Object.keys(data).map(key => [key, 'loading'])))
-const api = { papers: () => arxivApi.getFeed('all'), seminars: seminarApi.getSeminars, library: () => libraryApi.list('', 'all'), books: resourceApi.getBooks, talks: talkApi.list }
 let alive = true, clock
 async function load() {
+  const { arxivApi, libraryApi, resourceApi, seminarApi, talkApi } = await import('../api/client')
+  if (!alive) return
+  const api = { papers: () => arxivApi.getFeed('all'), seminars: seminarApi.getSeminars, library: () => libraryApi.list('', 'all'), books: resourceApi.getBooks, talks: talkApi.list }
   await Promise.all(Object.keys(api).map(async key => {
     state[key] = 'loading'
     try {
@@ -242,33 +208,12 @@ const setupLiquidGlass = () => {
   destroyLiquidGlass()
   if (!glassCards.length) return
   const gen = ++liquidGlassGen
-  loadLiquidGlassModule()
-    .then(({ LiquidGlass }) => {
-      if (!alive || gen !== liquidGlassGen || currentGlassStyle.value !== 'liquid' || window.innerWidth <= 768 || !forecastDashboardRef.value) {
-        return null
-      }
-      const latestCards = forecastDashboardRef.value.querySelectorAll('.liquid-glass-card')
-      if (!latestCards.length) return null
-      return LiquidGlass.init({
-        root: forecastDashboardRef.value,
-        glassElements: latestCards,
-        defaults: {
-          blurAmount: 0.28,
-          cornerRadius: 20,
-          zRadius: 20,
-          refraction: 0.35,
-          chromAberration: 0.05,
-          edgeHighlight: 0.08,
-          specular: 0.0,
-          fresnel: 1.0,
-          brightness: -0.05,
-          shadowOpacity: 0.0,
-          shadowSpread: 0,
-          shadowOffsetY: 0,
-          button: true
-        }
-      })
-    })
+  Promise.all([loadLiquidGlassModule(), import('../utils/homeLiquidGlass')])
+    .then(([{ LiquidGlass }, { initHomeLiquidGlass }]) => initHomeLiquidGlass({
+      LiquidGlass,
+      root: forecastDashboardRef.value,
+      isValid: () => alive && gen === liquidGlassGen && currentGlassStyle.value === 'liquid' && window.innerWidth > 768,
+    }))
     .then(inst => {
       if (!inst) return
       if (!alive || gen !== liquidGlassGen || currentGlassStyle.value !== 'liquid' || window.innerWidth <= 768) {
@@ -339,9 +284,17 @@ const unreadArxivCount = ref(0)
 const hasDirectArxiv = ref(false)
 
 function handleArxivUnreadState(e) {
-  const summary = e?.detail || getCachedArxivUnread()
-  unreadArxivCount.value = Number(summary.unreadCount || 0)
-  hasDirectArxiv.value = Boolean(summary.hasDirect)
+  if (e?.detail) {
+    unreadArxivCount.value = Number(e.detail.unreadCount || 0)
+    hasDirectArxiv.value = Boolean(e.detail.hasDirect)
+    return
+  }
+  loadArxivUnreadMod().then((mod) => {
+    const summary = mod?.getCachedArxivUnread?.()
+    if (!alive || !summary) return
+    unreadArxivCount.value = Number(summary.unreadCount || 0)
+    hasDirectArxiv.value = Boolean(summary.hasDirect)
+  })
 }
 
 onMounted(() => {
@@ -349,18 +302,22 @@ onMounted(() => {
   import('../utils/holidays').then(({ getHoliday: lookup }) => { if (alive) holidayLookup.value = lookup }).catch(() => {})
   import('../utils/homeConferences').then((mod) => { if (alive) homeConferencesMod.value = mod }).catch(() => {})
   syncHomeGridLayoutFromCloud()
-  const initialArxiv = getCachedArxivUnread()
-  unreadArxivCount.value = initialArxiv.unreadCount
-  hasDirectArxiv.value = initialArxiv.hasDirect
   window.addEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
-  refreshArxivUnread().then(s => {
+  loadArxivUnreadMod().then(async (mod) => {
+    if (!alive || !mod) return
+    const initialArxiv = mod.getCachedArxivUnread()
+    unreadArxivCount.value = initialArxiv.unreadCount
+    hasDirectArxiv.value = initialArxiv.hasDirect
+    const s = await mod.refreshArxivUnread()
+    if (!alive || !s) return
     unreadArxivCount.value = s.unreadCount
     hasDirectArxiv.value = s.hasDirect
-  })
+  }).catch(() => {})
 
-  mailboxApi.getEmails({ refresh: false })
+  import('../api/client')
+    .then(({ mailboxApi }) => mailboxApi.getEmails({ refresh: false }))
     .then(res => {
-      if (Array.isArray(res)) mailboxEmails.value = res
+      if (alive && Array.isArray(res)) mailboxEmails.value = res
     })
     .catch(() => {})
 
@@ -548,33 +505,31 @@ function ensureBentoDragController() {
   if (!bentoDragPromise) {
     bentoDragPromise = Promise.all([
       import('../utils/homeBentoDrag'),
+      import('../utils/homeBentoEditHelper'),
       ensureGridEditEngine(),
     ])
-      .then(([{ createBentoDragController }, engine]) => {
+      .then(([{ createBentoDragController }, { buildHomeBentoDragController }, engine]) => {
         if (!engine) {
           bentoDragPromise = null
           return null
         }
-        bentoDragController = createBentoDragController({
-          isHomeEditMode,
-          isPointerDragging,
-          dragItem,
-          dragStartPos,
-          dragPointerPos,
-          dragCardRect,
-          isOverDeleteZone,
-          deleteZoneRef,
-          forecastRightRef,
-          totalGridRows,
-          slot1Config,
-          rightGridConfig,
-          startDragSession: engine.startDragSession,
-          previewDragOver: engine.previewDragOver,
-          commitDragSession: engine.commitDragSession,
-          cancelDragSession: engine.cancelDragSession,
-          clearDragSnapshot: engine.clearDragSnapshot,
-          removeWidgetFromLayout: engine.removeWidgetFromLayout,
-          saveHomeGridLayout: engine.saveHomeGridLayout,
+        bentoDragController = buildHomeBentoDragController({
+          createBentoDragController,
+          engine,
+          state: {
+            isHomeEditMode,
+            isPointerDragging,
+            dragItem,
+            dragStartPos,
+            dragPointerPos,
+            dragCardRect,
+            isOverDeleteZone,
+            deleteZoneRef,
+            forecastRightRef,
+            totalGridRows,
+            slot1Config,
+            rightGridConfig,
+          },
           onAfterLayoutMutation: () => {
             nextTick(() => {
               setupLiquidGlass()

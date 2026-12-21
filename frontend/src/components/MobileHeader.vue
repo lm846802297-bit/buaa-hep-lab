@@ -2,7 +2,6 @@
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import UserAvatar from './UserAvatar.vue'
-import { authApi } from '../api/client'
 import { useSiteConfig } from '../composables/useSiteConfig'
 
 const MobileProfileSheet = defineAsyncComponent(() => import('./MobileProfileSheet.vue'))
@@ -40,6 +39,7 @@ const roleLabel = computed(() => ({ teacher: '导师', admin: '管理员' }[user
 
 async function refreshUser() {
   try {
+    const { authApi } = await import('../api/client')
     user.value = await authApi.getMe()
   } catch {}
 }

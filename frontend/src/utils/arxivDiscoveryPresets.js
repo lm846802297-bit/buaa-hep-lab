@@ -670,3 +670,77 @@ export function parseArxivInterestsProfile(rawText) {
     },
   }
 }
+
+export const ARXIV_DISCOVERY_SAVED_KEY = 'laborbit_arxiv_discovery_saved_v1'
+export const MAX_SAVED_DISCOVERY_PAPERS = 200
+
+function resolveStorage(storage) {
+  if (storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function') {
+    return storage
+  }
+  if (typeof localStorage !== 'undefined') return localStorage
+  return null
+}
+
+function normalizeDiscoverySavedId(raw) {
+  const s = String(raw || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+  if (!s) return ''
+  if (/^\d{4}\.\d{4,5}$/.test(s) || /^[a-z-]+(?:\.[a-z-]+)?\/\d{7}$/i.test(s)) {
+    return s
+  }
+  return ''
+}
+
+export function loadSavedDiscoveryIds(storage) {
+  const store = resolveStorage(storage)
+  if (!store) return []
+  try {
+    const raw = store.getItem(ARXIV_DISCOVERY_SAVED_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    const seen = new Set()
+    const out = []
+    for (const item of parsed) {
+      const id = normalizeDiscoverySavedId(item)
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      out.push(id)
+      if (out.length >= MAX_SAVED_DISCOVERY_PAPERS) break
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
+export function saveSavedDiscoveryIds(ids, storage) {
+  const seen = new Set()
+  const clean = []
+  for (const item of (Array.isArray(ids) ? ids : [])) {
+    const id = normalizeDiscoverySavedId(item)
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    clean.push(id)
+    if (clean.length >= MAX_SAVED_DISCOVERY_PAPERS) break
+  }
+  const store = resolveStorage(storage)
+  if (store) {
+    try {
+      store.setItem(ARXIV_DISCOVERY_SAVED_KEY, JSON.stringify(clean))
+    } catch {}
+  }
+  return clean
+}
+
+export function toggleSavedDiscoveryId(ids, arxivId, storage) {
+  const target = normalizeDiscoverySavedId(arxivId)
+  const current = Array.isArray(ids) ? ids.map(normalizeDiscoverySavedId).filter(Boolean) : []
+  if (!target) {
+    return { ids: current, saved: false }
+  }
+  const exists = current.includes(target)
+  const next = exists ? current.filter((x) => x !== target) : [target, ...current]
+  const persisted = saveSavedDiscoveryIds(next, storage)
+  return { ids: persisted, saved: !exists }
+}

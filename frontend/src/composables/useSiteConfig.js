@@ -1,5 +1,4 @@
 import { ref, reactive } from 'vue'
-import { systemApi } from '../api/client'
 import { lab } from '../content/labProfile'
 
 const siteConfig = reactive({
@@ -24,6 +23,7 @@ export function useSiteConfig() {
 
     fetchPromise = (async () => {
       try {
+        const { systemApi } = await import('../api/client')
         const data = await systemApi.getStatus()
         if (data) {
           siteConfig.initialized = !!data.initialized

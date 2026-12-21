@@ -1,6 +1,5 @@
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { fileApi } from '../api/client'
 
 const props = defineProps({ user: Object })
 const hasError = ref(false)
@@ -24,6 +23,7 @@ watch(() => props.user?.avatar, async av => {
   hasError.value = false
   if (!av?.startsWith('/api/files/')) return
   try {
+    const { fileApi } = await import('../api/client')
     const blob = await fileApi.read(av)
     if (current === revision) privateUrl.value = URL.createObjectURL(blob)
   } catch { if (current === revision) hasError.value = true }

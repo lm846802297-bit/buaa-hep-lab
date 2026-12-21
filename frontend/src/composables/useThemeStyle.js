@@ -21,11 +21,7 @@ import {
   migratePreviousDefaultUsers,
   currentBgDim,
   isBgVideoPaused,
-  setBgVideoPaused,
-  toggleBgVideoPaused,
-  setBgDim,
   currentGlassStyle,
-  setGlassStyle,
   currentColorScheme,
   currentBgType,
   publicColorScheme,
@@ -33,6 +29,72 @@ import {
   currentThemeStyle,
   applyThemeToDOM as applyThemeToDOMRuntime
 } from './themeRuntime'
+
+export function setBgVideoPaused(val) {
+  const bool = Boolean(val)
+  isBgVideoPaused.value = bool
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(BG_VIDEO_PAUSED_KEY, String(bool))
+    } catch (e) {}
+  }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    try {
+      const evt = typeof CustomEvent === 'function'
+        ? new CustomEvent(BG_VIDEO_PAUSED_EVENT, { detail: { paused: bool } })
+        : { type: BG_VIDEO_PAUSED_EVENT, detail: { paused: bool } }
+      window.dispatchEvent(evt)
+    } catch (e) {}
+  }
+  return bool
+}
+
+export function toggleBgVideoPaused() {
+  return setBgVideoPaused(!isBgVideoPaused.value)
+}
+
+export function setBgDim(val) {
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(val) || 0)))
+  currentBgDim.value = clamped
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(BG_DIM_KEY, String(clamped))
+    } catch (e) {}
+  }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.style.setProperty('--bg-dim', (clamped / 100).toFixed(2))
+  }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    try {
+      const evt = typeof CustomEvent === 'function'
+        ? new CustomEvent('bg-dim-changed', { detail: { percent: clamped, factor: clamped / 100 } })
+        : { type: 'bg-dim-changed', detail: { percent: clamped, factor: clamped / 100 } }
+      window.dispatchEvent(evt)
+    } catch (e) {}
+  }
+  return clamped
+}
+
+export function setGlassStyle(styleId) {
+  const actualStyle = ['solid', 'frosted', 'liquid'].includes(styleId) ? styleId : DEFAULT_GLASS_STYLE
+  currentGlassStyle.value = actualStyle
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(GLASS_STYLE_KEY, actualStyle)
+  }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-glass-style', actualStyle)
+  }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    try {
+      const evt = typeof CustomEvent === 'function'
+        ? new CustomEvent('glass-style-changed', { detail: { style: actualStyle } })
+        : { type: 'glass-style-changed', detail: { style: actualStyle } }
+      window.dispatchEvent(evt)
+    } catch (e) {
+      console.warn('Failed to dispatch glass-style-changed event:', e)
+    }
+  }
+}
 
 export {
   DEFAULT_COLOR_SCHEME,
@@ -51,11 +113,7 @@ export {
   migratePreviousDefaultUsers,
   currentBgDim,
   isBgVideoPaused,
-  setBgVideoPaused,
-  toggleBgVideoPaused,
-  setBgDim,
   currentGlassStyle,
-  setGlassStyle,
   currentColorScheme,
   currentBgType,
   publicColorScheme,

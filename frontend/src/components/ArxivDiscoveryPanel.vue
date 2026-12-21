@@ -352,6 +352,17 @@
             <input v-model="hideInFeed" type="checkbox" />
             <span>仅看组内未收录</span>
           </label>
+          <button
+            v-if="savedInItemsCount > 0 || savedOnlyFilter"
+            type="button"
+            class="sort-pill saved-only-pill"
+            :class="{ active: savedOnlyFilter }"
+            :aria-pressed="savedOnlyFilter"
+            title="仅筛选已标记「稍后精读」的推荐论文"
+            @click="savedOnlyFilter = !savedOnlyFilter"
+          >
+            稍后精读 ({{ savedInItemsCount }})
+          </button>
           <span class="discovery-result-count">显示 {{ filteredItems.length }} / {{ items.length }} 篇</span>
           <button
             v-if="filteredItems.length"
@@ -625,8 +636,21 @@
             >
               INSPIRE
             </a>
+            <button
+              type="button"
+              class="button small secondary"
+              :class="{ 'is-reading-saved': isPaperSaved(paper.arxiv_id) }"
+              :aria-pressed="isPaperSaved(paper.arxiv_id)"
+              title="标记为稍后精读（本地持久化保存，可快速筛选）"
+              @click="toggleSavePaper(paper)"
+            >
+              {{ isPaperSaved(paper.arxiv_id) ? '已收藏精读' : '稍后精读' }}
+            </button>
             <button type="button" class="button small secondary" @click="handleCopyBibtex(paper)">
               {{ copiedBibtexId === paper.arxiv_id ? '已复制 BibTeX' : '复制 BibTeX' }}
+            </button>
+            <button type="button" class="button small secondary" @click="handleCopyRis(paper)">
+              {{ copiedRisId === paper.arxiv_id ? '已复制 RIS' : '复制 RIS' }}
             </button>
             <button
               type="button"
@@ -666,7 +690,10 @@ import {
   buildAlphaXivUrl,
   buildArxivHtmlUrl,
   buildArxivIdsList,
+  buildArxivRis,
   buildArxivRisCollection,
+  loadSavedDiscoveryIds,
+  toggleSavedDiscoveryId,
   buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
   isWithinRecencyWindow,
@@ -750,12 +777,16 @@ const recencyDays = ref(0)
 const minScoreFilter = ref(0)
 const selectedCategoryFilter = ref('')
 const hideInFeed = ref(false)
+const savedOnlyFilter = ref(false)
+const savedPaperIds = ref(loadSavedDiscoveryIds())
 const activeTagFilter = ref(null)
 const resultSearchInputRef = ref(null)
 const copiedArxivId = ref('')
 let copiedArxivIdTimer = null
 const copiedBibtexId = ref('')
 let copiedBibtexTimer = null
+const copiedRisId = ref('')
+let copiedRisTimer = null
 const copiedDigest = ref(false)
 let copiedDigestTimer = null
 const selectedIds = ref([])
@@ -888,12 +919,39 @@ function toggleCategoryFilter(category) {
   selectedCategoryFilter.value = selectedCategoryFilter.value === category ? '' : category
 }
 
+function normalizeCardArxivId(raw) {
+  return String(raw || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+}
+
+const savedPaperIdSet = computed(() => new Set(savedPaperIds.value))
+
+const savedInItemsCount = computed(() => {
+  const set = savedPaperIdSet.value
+  if (!set.size) return 0
+  return items.value.filter((paper) => set.has(normalizeCardArxivId(paper?.arxiv_id))).length
+})
+
+function isPaperSaved(arxivId) {
+  const norm = normalizeCardArxivId(arxivId)
+  return Boolean(norm && savedPaperIdSet.value.has(norm))
+}
+
+function toggleSavePaper(paper) {
+  const res = toggleSavedDiscoveryId(savedPaperIds.value, paper?.arxiv_id)
+  savedPaperIds.value = res.ids
+  if (!res.saved && savedOnlyFilter.value && savedInItemsCount.value === 0) {
+    savedOnlyFilter.value = false
+  }
+  notify(res.saved ? `已加入稍后精读清单（arXiv:${paper?.arxiv_id || ''}）` : `已移出稍后精读清单（arXiv:${paper?.arxiv_id || ''}）`)
+}
+
 function resetResultFilters() {
   resultSearch.value = ''
   recencyDays.value = 0
   minScoreFilter.value = 0
   selectedCategoryFilter.value = ''
   hideInFeed.value = false
+  savedOnlyFilter.value = false
   activeTagFilter.value = null
 }
 
@@ -908,6 +966,7 @@ const filteredItems = computed(() => {
   const refMs = recencyReferenceMs.value
   const list = items.value.filter((paper) => {
     if (hideInFeed.value && paper.already_in_feed) return false
+    if (savedOnlyFilter.value && !isPaperSaved(paper.arxiv_id)) return false
     if (selectedCategoryFilter.value && String(paper.primary_category || '').trim() !== selectedCategoryFilter.value) {
       return false
     }
@@ -969,6 +1028,22 @@ async function handleCopyBibtex(paper) {
     notify(`已复制 arXiv:${paper.arxiv_id} 的 BibTeX 引用`)
   } catch {
     notify('复制 BibTeX 失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+async function handleCopyRis(paper) {
+  const ris = buildArxivRis(paper)
+  if (!ris) return
+  try {
+    await copyPlainText(ris)
+    copiedRisId.value = paper.arxiv_id
+    if (copiedRisTimer) clearTimeout(copiedRisTimer)
+    copiedRisTimer = setTimeout(() => {
+      copiedRisId.value = ''
+    }, 2200)
+    notify(`已复制 arXiv:${paper.arxiv_id} 的 RIS 引用`)
+  } catch {
+    notify('复制 RIS 失败，请检查浏览器剪贴板权限', 'error')
   }
 }
 
@@ -1545,6 +1620,10 @@ onBeforeUnmount(() => {
   if (copiedBibtexTimer) {
     clearTimeout(copiedBibtexTimer)
     copiedBibtexTimer = null
+  }
+  if (copiedRisTimer) {
+    clearTimeout(copiedRisTimer)
+    copiedRisTimer = null
   }
   if (copiedDigestTimer) {
     clearTimeout(copiedDigestTimer)
@@ -2437,5 +2516,11 @@ onBeforeUnmount(() => {
 
 .expand-abstracts-btn {
   white-space: nowrap;
+}
+
+.discovery-card-cta .is-reading-saved {
+  border-color: var(--accent, #2563eb);
+  color: var(--accent, #2563eb);
+  font-weight: 600;
 }
 </style>
