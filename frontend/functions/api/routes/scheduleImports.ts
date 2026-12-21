@@ -12,6 +12,15 @@ function getShanghaiToday(): string {
 
 const MAX_PENDING_RAW_TEXT_LENGTH = 50000;
 const MAX_PENDING_PARSED_DATA_LENGTH = 100000;
+const MAX_IMPORT_NOTICE_TITLE_LENGTH = 300;
+const MAX_IMPORT_NOTICE_CONTENT_LENGTH = 20000;
+const MAX_IMPORT_NOTICE_CATEGORY_LENGTH = 60;
+const MAX_IMPORT_TALK_TITLE_LENGTH = 300;
+const MAX_IMPORT_TALK_LOCATION_LENGTH = 300;
+const MAX_IMPORT_TALK_FIELD_LENGTH = 200;
+const MAX_IMPORT_TALK_TIME_LENGTH = 80;
+const MAX_IMPORT_TALK_NOTES_LENGTH = 5000;
+const MAX_SCRAPE_URL_LENGTH = 2000;
 const ALLOWED_IMPORT_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
 
 export function sanitizeOrderedDateRange(startValue: unknown, endValue: unknown): { startDate: string; endDate: string } {
@@ -284,7 +293,29 @@ app.post('/:id/resolve', async (c) => {
     endDate: string;
     attachments: string;
   } | null = null;
-  let talkUrls: { posterUrl: string; websiteUrl: string; registrationUrl: string; handbookUrl: string } | null = null;
+  const resolverName = (user.real_name || user.name || user.email || '组员').trim();
+  let talkFields: {
+    date: string;
+    effectiveEndDate: string;
+    effectiveTime: string;
+    title: string;
+    speaker: string;
+    location: string;
+    posterUrl: string;
+    notes: string;
+    eventType: string;
+    city: string;
+    organizer: string;
+    subType: string;
+    abstractStartDate: string;
+    abstractDeadline: string;
+    earlyBirdDeadline: string;
+    registrationDeadline: string;
+    websiteUrl: string;
+    registrationUrl: string;
+    handbookUrl: string;
+    source: string;
+  } | null = null;
 
   if (targetType === 'notice') {
     const title = readOptionalString(cardData.title);
@@ -303,6 +334,13 @@ app.post('/:id/resolve', async (c) => {
     if (!content) {
       return c.json({ detail: '通知内容不能为空' }, 400);
     }
+    if (
+      title.length > MAX_IMPORT_NOTICE_TITLE_LENGTH ||
+      content.length > MAX_IMPORT_NOTICE_CONTENT_LENGTH ||
+      category.length > MAX_IMPORT_NOTICE_CATEGORY_LENGTH
+    ) {
+      return c.json({ detail: '通知字段长度超出限制' }, 400);
+    }
     noticeFields = { title, content, category, importance, startDate, endDate, attachments };
   } else {
     const posterUrl = sanitizeSafeUrl(cardData.poster_url);
@@ -312,7 +350,61 @@ app.post('/:id/resolve', async (c) => {
     if (posterUrl === null || websiteUrl === null || registrationUrl === null || handbookUrl === null) {
       return c.json({ detail: '活动海报或链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
     }
-    talkUrls = { posterUrl, websiteUrl, registrationUrl, handbookUrl };
+    const isConference = targetType === 'conference';
+    const eventType = isConference ? 'conference' : 'talk';
+    const title = readOptionalString(cardData.title) || (isConference ? '学术会议' : '学术报告');
+    const date = normalizeIsoDate(cardData.date) || getShanghaiToday();
+    const rawEndDate = isConference ? (normalizeIsoDate(cardData.end_date) || date) : '';
+    const effectiveEndDate = isConference ? (rawEndDate < date ? date : rawEndDate) : '';
+    const effectiveTime = isConference ? (readOptionalString(cardData.time) || '全天') : (readOptionalString(cardData.time) || '10:00');
+    const speaker = isConference ? '' : readOptionalString(cardData.speaker);
+    const location = readOptionalString(cardData.location);
+    const notes = readOptionalString(cardData.notes) || readOptionalString(pendingItem.raw_text);
+    const city = isConference ? readOptionalString(cardData.city) : '';
+    const organizer = isConference ? readOptionalString(cardData.organizer) : '';
+    const subType = isConference ? (readOptionalString(cardData.sub_type) || '研讨会') : '';
+    const abstractStartDate = isConference ? normalizeIsoDate(cardData.abstract_start_date) : '';
+    const abstractDeadline = isConference ? normalizeIsoDate(cardData.abstract_deadline) : '';
+    const earlyBirdDeadline = isConference ? normalizeIsoDate(cardData.early_bird_deadline) : '';
+    const registrationDeadline = isConference ? normalizeIsoDate(cardData.registration_deadline) : '';
+    const source = readOptionalString(cardData.source) || `手动粘贴导入 (${resolverName})`;
+
+    if (
+      title.length > MAX_IMPORT_TALK_TITLE_LENGTH ||
+      location.length > MAX_IMPORT_TALK_LOCATION_LENGTH ||
+      effectiveTime.length > MAX_IMPORT_TALK_TIME_LENGTH ||
+      speaker.length > MAX_IMPORT_TALK_FIELD_LENGTH ||
+      city.length > MAX_IMPORT_TALK_FIELD_LENGTH ||
+      organizer.length > MAX_IMPORT_TALK_FIELD_LENGTH ||
+      subType.length > MAX_IMPORT_TALK_FIELD_LENGTH ||
+      source.length > MAX_IMPORT_TALK_FIELD_LENGTH ||
+      notes.length > MAX_IMPORT_TALK_NOTES_LENGTH
+    ) {
+      return c.json({ detail: '活动字段长度超出限制' }, 400);
+    }
+
+    talkFields = {
+      date,
+      effectiveEndDate,
+      effectiveTime,
+      title,
+      speaker,
+      location,
+      posterUrl,
+      notes,
+      eventType,
+      city,
+      organizer,
+      subType,
+      abstractStartDate,
+      abstractDeadline,
+      earlyBirdDeadline,
+      registrationDeadline,
+      websiteUrl,
+      registrationUrl,
+      handbookUrl,
+      source,
+    };
   }
 
   const claimRes = await c.env.DB.prepare(
@@ -322,7 +414,6 @@ app.post('/:id/resolve', async (c) => {
     return c.json({ detail: '该待处理条目正在处理或已审核发布，请勿重复提交' }, 409);
   }
 
-  const resolverName = (user.real_name || user.name || user.email || '组员').trim();
   let targetId: number | null = null;
 
   try {
@@ -346,31 +437,8 @@ app.post('/:id/resolve', async (c) => {
       ).run();
 
       targetId = insertNoticeRes.meta?.last_row_id;
-    } else {
+    } else if (talkFields) {
       // 写入 observatory_talks 表 (报告或会议)
-      const isConference = targetType === 'conference';
-      const eventType = isConference ? 'conference' : 'talk';
-      const title = readOptionalString(cardData.title) || (isConference ? '学术会议' : '学术报告');
-      const date = normalizeIsoDate(cardData.date) || getShanghaiToday();
-      const rawEndDate = isConference ? (normalizeIsoDate(cardData.end_date) || date) : '';
-      const effectiveEndDate = isConference ? (rawEndDate < date ? date : rawEndDate) : '';
-      const effectiveTime = isConference ? (readOptionalString(cardData.time) || '全天') : (readOptionalString(cardData.time) || '10:00');
-      const speaker = isConference ? '' : readOptionalString(cardData.speaker);
-      const location = readOptionalString(cardData.location);
-      const notes = readOptionalString(cardData.notes) || readOptionalString(pendingItem.raw_text);
-      const posterUrl = talkUrls!.posterUrl;
-      const city = isConference ? readOptionalString(cardData.city) : '';
-      const organizer = isConference ? readOptionalString(cardData.organizer) : '';
-      const subType = isConference ? (readOptionalString(cardData.sub_type) || '研讨会') : '';
-      const abstractStartDate = isConference ? normalizeIsoDate(cardData.abstract_start_date) : '';
-      const abstractDeadline = isConference ? normalizeIsoDate(cardData.abstract_deadline) : '';
-      const earlyBirdDeadline = isConference ? normalizeIsoDate(cardData.early_bird_deadline) : '';
-      const registrationDeadline = isConference ? normalizeIsoDate(cardData.registration_deadline) : '';
-      const websiteUrl = talkUrls!.websiteUrl;
-      const registrationUrl = talkUrls!.registrationUrl;
-      const handbookUrl = talkUrls!.handbookUrl;
-      const source = readOptionalString(cardData.source) || `手动粘贴导入 (${resolverName})`;
-
       const insertTalkRes = await c.env.DB.prepare(`
         INSERT INTO observatory_talks (
           date, end_date, time, title, speaker, location, poster_url, notes, event_type,
@@ -378,26 +446,26 @@ app.post('/:id/resolve', async (c) => {
           website_url, registration_url, handbook_url, source, created_by_id, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
       `).bind(
-        date,
-        effectiveEndDate,
-        effectiveTime,
-        title,
-        speaker,
-        location,
-        posterUrl,
-        notes,
-        eventType,
-        city,
-        organizer,
-        subType,
-        abstractStartDate,
-        abstractDeadline,
-        earlyBirdDeadline,
-        registrationDeadline,
-        websiteUrl,
-        registrationUrl,
-        handbookUrl,
-        source,
+        talkFields.date,
+        talkFields.effectiveEndDate,
+        talkFields.effectiveTime,
+        talkFields.title,
+        talkFields.speaker,
+        talkFields.location,
+        talkFields.posterUrl,
+        talkFields.notes,
+        talkFields.eventType,
+        talkFields.city,
+        talkFields.organizer,
+        talkFields.subType,
+        talkFields.abstractStartDate,
+        talkFields.abstractDeadline,
+        talkFields.earlyBirdDeadline,
+        talkFields.registrationDeadline,
+        talkFields.websiteUrl,
+        talkFields.registrationUrl,
+        talkFields.handbookUrl,
+        talkFields.source,
         user.id || 0
       ).run();
 
@@ -481,6 +549,9 @@ app.post('/scrape-url', async (c) => {
   const targetUrl = readOptionalString(body.url);
   if (!targetUrl) {
     return c.json({ detail: '请提供待抓取的网址链接' }, 400);
+  }
+  if (targetUrl.length > MAX_SCRAPE_URL_LENGTH) {
+    return c.json({ detail: `待抓取网址长度不能超过 ${MAX_SCRAPE_URL_LENGTH} 个字符` }, 400);
   }
 
   const allowedHosts = (c.env.SCRAPER_ALLOWED_HOSTS || '')

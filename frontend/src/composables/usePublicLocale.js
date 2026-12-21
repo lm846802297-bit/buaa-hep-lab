@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { registerPublicHomeEnMessages } from './publicHomeEnRegistry.js'
 import { publicI18n } from '../content/publicI18n'
 import {
   currentLocale,
@@ -17,6 +18,8 @@ export {
   openPublicSearch,
   closePublicSearch,
 }
+
+registerPublicHomeEnMessages(publicI18n.en)
 
 export function usePublicLocale() {
   const locale = currentLocale
