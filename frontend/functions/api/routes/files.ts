@@ -56,6 +56,44 @@ const SAFE_EXT_MIME_MAP: Record<string, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 };
 
+const MAX_REPAIR_PDF_OBJ_ID = 50000;
+
+export function detectSafeBinaryMime(bytes: Uint8Array): string | null {
+  if (bytes.length >= 5 &&
+    bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d) {
+    return 'application/pdf';
+  }
+  if (bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
+    return 'image/png';
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (bytes.length >= 6 &&
+    bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61) {
+    return 'image/gif';
+  }
+  if (bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return 'image/webp';
+  }
+  return null;
+}
+
+export function buildContentDispositionHeader(disposition: 'inline' | 'attachment', filename: string): string {
+  const clean = String(filename || 'attachment').replace(/[\r\n\x00-\x1f\x7f]/g, '').trim() || 'attachment';
+  const asciiFallback = clean
+    .replace(/["\\;]/g, '_')
+    .replace(/[^\x20-\x7e]/g, '_')
+    .slice(0, 120) || 'attachment';
+  const rfc5987 = encodeURIComponent(clean).replace(/[!'()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `${disposition}; filename="${asciiFallback}"; filename*=UTF-8''${rfc5987}`;
+}
+
 export function isSafeInlineImageMime(contentType: string): boolean {
   const normalized = String(contentType || '').split(';')[0].trim().toLowerCase();
   return SAFE_INLINE_IMAGE_TYPES.has(normalized);
@@ -133,7 +171,7 @@ export function repairPdfIfTruncated(bytes: Uint8Array): Uint8Array {
     }
   }
 
-  if (objOffsets.length === 0) return bytes;
+  if (objOffsets.length === 0 || maxObjId <= 0 || maxObjId > MAX_REPAIR_PDF_OBJ_ID) return bytes;
 
   const endObjIdx = fullStr.lastIndexOf('endobj');
   let lastEndObjOffset = endObjIdx !== -1 ? endObjIdx + 6 : bytes.length;
@@ -190,11 +228,27 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
     return c.json({ detail: '请选择 PDF 文件' }, 400);
   }
 
-  // Determine and sanitize mime type to prevent active content (e.g. SVG/HTML) inline execution
-  const contentType = sanitizeUploadMimeType(file.type, file.name);
-  const r2Disposition = (isSafeInlineImageMime(contentType) || contentType === 'application/pdf') ? 'inline' : 'attachment';
-
   const buffer = await file.arrayBuffer();
+  const byteLength = buffer.byteLength;
+  if (!byteLength || byteLength > maxBytes) {
+    return c.json({ detail: `附件不能为空且不得超过 ${maxBytes / 1024 / 1024} MB；较大课件请使用链接` }, 400);
+  }
+  const uint8 = new Uint8Array(buffer);
+  const detectedMime = detectSafeBinaryMime(uint8);
+
+  if (pdfOnly && detectedMime !== 'application/pdf') {
+    return c.json({ detail: '上传的文件不是有效的 PDF 文档' }, 400);
+  }
+
+  // Determine and sanitize mime type to prevent active content (e.g. SVG/HTML) inline execution
+  let contentType = sanitizeUploadMimeType(file.type, file.name);
+  if (contentType === 'application/pdf') {
+    contentType = detectedMime === 'application/pdf' ? 'application/pdf' : 'application/octet-stream';
+  } else if (isSafeInlineImageMime(contentType)) {
+    contentType = (detectedMime && isSafeInlineImageMime(detectedMime)) ? detectedMime : 'application/octet-stream';
+  }
+  const r2Disposition: 'inline' | 'attachment' = (isSafeInlineImageMime(contentType) || contentType === 'application/pdf') ? 'inline' : 'attachment';
+
   const hash = await computeSha256(buffer);
 
   // 确保 sha256 字段存在（按 D1 实例缓存），并校验去重
@@ -202,7 +256,7 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
   const existing = await c.env.DB.prepare(
     'SELECT id, filename FROM uploaded_files WHERE sha256 = ? AND size = ? LIMIT 1'
   )
-    .bind(hash, file.size)
+    .bind(hash, byteLength)
     .first<{ id: string; filename: string }>()
     .catch(() => null);
 
@@ -219,7 +273,7 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
       await c.env.FILES_BUCKET.put(fileId, buffer, {
         httpMetadata: {
           contentType,
-          contentDisposition: `${r2Disposition}; filename="${encodeURIComponent(safeFilename)}"`
+          contentDisposition: buildContentDispositionHeader(r2Disposition, safeFilename)
         }
       });
       savedToR2 = true;
@@ -236,14 +290,14 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
           `INSERT INTO uploaded_files (id, filename, content_type, size, sha256, created_at)
            VALUES (?, ?, ?, ?, ?, datetime('now'))`
         )
-          .bind(fileId, safeFilename, contentType, file.size, hash)
+          .bind(fileId, safeFilename, contentType, byteLength, hash)
           .run();
       } catch {
         await c.env.DB.prepare(
           `INSERT INTO uploaded_files (id, filename, content_type, size, created_at)
            VALUES (?, ?, ?, ?, datetime('now'))`
         )
-          .bind(fileId, safeFilename, contentType, file.size)
+          .bind(fileId, safeFilename, contentType, byteLength)
           .run();
       }
     } catch (dbErr) {
@@ -251,23 +305,22 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
       throw dbErr;
     }
   } else {
-    if (file.size > 1024 * 1024) {
+    if (byteLength > 1024 * 1024) {
       return c.json({ detail: '附件存储暂不可用，请稍后重试或使用链接' }, 503);
     }
-    const uint8 = new Uint8Array(buffer);
     try {
       await c.env.DB.prepare(
         `INSERT INTO uploaded_files (id, filename, content_type, size, content, sha256, created_at)
          VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
       )
-        .bind(fileId, safeFilename, contentType, file.size, uint8, hash)
+        .bind(fileId, safeFilename, contentType, byteLength, uint8, hash)
         .run();
     } catch {
       await c.env.DB.prepare(
         `INSERT INTO uploaded_files (id, filename, content_type, size, content, created_at)
          VALUES (?, ?, ?, ?, ?, datetime('now'))`
       )
-        .bind(fileId, safeFilename, contentType, file.size, uint8)
+        .bind(fileId, safeFilename, contentType, byteLength, uint8)
         .run();
     }
   }
@@ -330,7 +383,7 @@ app.get('/:id', authMiddleware, async (c) => {
 
   const headers = new Headers();
   headers.set('Content-Type', contentType);
-  headers.set('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(meta.filename)}`);
+  headers.set('Content-Disposition', buildContentDispositionHeader(disposition, meta.filename));
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Cache-Control', 'private, max-age=3600');
 

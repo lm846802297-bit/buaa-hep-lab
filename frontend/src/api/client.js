@@ -1,47 +1,176 @@
-import axios from 'axios'
 import { applyViewMode } from '../composables/useAdminMode'
 import { isDemoMode } from '../mock/isDemo'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || ''
+const DEFAULT_TIMEOUT_MS = 15000
 
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 15000,
-})
+function buildRequestUrl(baseURL, url, params) {
+  const rawUrl = String(url || '')
+  const isAbsolute = /^https?:\/\//i.test(rawUrl)
+  const base = String(baseURL || '').replace(/\/$/, '')
+  let full = isAbsolute || !base ? rawUrl : `${base}${rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`}`
 
-// 请求拦截器：自动注入 Bearer Token 与演示沙盒适配器
-api.interceptors.request.use(async (config) => {
-  if (isDemoMode()) {
-    config.adapter = (await import('../mock/demoAdapter')).demoAxiosAdapter
+  if (params && typeof params === 'object') {
+    const search = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null) continue
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          if (item !== undefined && item !== null) search.append(key, String(item))
+        }
+      } else {
+        search.append(key, String(value))
+      }
+    }
+    const qs = search.toString()
+    if (qs) {
+      full += (full.includes('?') ? '&' : '?') + qs
+    }
   }
-  const token = localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+  return full
+}
 
-// 响应拦截器：401 处理
-api.interceptors.response.use(
-  (response) => response.data,
-  (error) => {
-    if (error.response && error.response.status === 401) {
+function handleApiError(error) {
+  const status = error?.response?.status
+  if (status === 401) {
+    if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('laborbit_token')
       localStorage.removeItem('laborbit_user')
       localStorage.removeItem('labhub_token')
       localStorage.removeItem('labhub_user')
-      if (window.location.pathname !== import.meta.env.BASE_URL && !window.location.pathname.includes('/login') && !window.location.pathname.includes('/quick-share')) {
-        window.location.href = '/login'
+    }
+    if (
+      typeof window !== 'undefined' &&
+      window.location.pathname !== import.meta.env.BASE_URL &&
+      !window.location.pathname.includes('/login') &&
+      !window.location.pathname.includes('/quick-share')
+    ) {
+      window.location.href = '/login'
+    }
+  }
+  const detail = error?.response?.data?.detail
+  const message = typeof detail === 'string'
+    ? detail
+    : detail?.message || (Array.isArray(detail) ? '请检查输入内容和日期格式。' : error?.message || '请求失败')
+  const wrapped = new Error(message)
+  wrapped.status = status
+  wrapped.detail = detail
+  return Promise.reject(wrapped)
+}
+
+async function request(config) {
+  const method = String(config.method || 'get').toLowerCase()
+  const headers = { ...(config.headers || {}) }
+  const token = typeof localStorage !== 'undefined'
+    ? (localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token'))
+    : null
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  try {
+    if (isDemoMode()) {
+      const { demoAxiosAdapter } = await import('../mock/demoAdapter')
+      const demoRes = await demoAxiosAdapter({
+        ...config,
+        method,
+        headers,
+      })
+      return demoRes?.data
+    }
+
+    const fullUrl = buildRequestUrl(API_BASE_URL, config.url, config.params)
+    const timeoutMs = Number(config.timeout) > 0 ? Number(config.timeout) : DEFAULT_TIMEOUT_MS
+    const controller = new AbortController()
+    const externalSignal = config.signal
+    const onExternalAbort = () => controller.abort()
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort()
+      else externalSignal.addEventListener('abort', onExternalAbort, { once: true })
+    }
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, timeoutMs)
+
+    const fetchInit = {
+      method: method.toUpperCase(),
+      headers,
+      signal: controller.signal,
+    }
+
+    const data = config.data
+    if (data !== undefined && data !== null && method !== 'get' && method !== 'head') {
+      if (
+        (typeof FormData !== 'undefined' && data instanceof FormData) ||
+        (typeof Blob !== 'undefined' && data instanceof Blob) ||
+        (typeof URLSearchParams !== 'undefined' && data instanceof URLSearchParams) ||
+        typeof data === 'string'
+      ) {
+        fetchInit.body = data
+      } else {
+        if (!headers['Content-Type'] && !headers['content-type']) {
+          headers['Content-Type'] = 'application/json'
+        }
+        fetchInit.body = JSON.stringify(data)
       }
     }
-    const detail = error.response?.data?.detail
-    const message = typeof detail === 'string' ? detail : detail?.message || (Array.isArray(detail) ? '请检查输入内容和日期格式。' : error.message || '请求失败')
-    const wrapped = new Error(message)
-    wrapped.status = error.response?.status
-    wrapped.detail = detail
-    return Promise.reject(wrapped)
+
+    let response
+    try {
+      response = await fetch(fullUrl, fetchInit)
+    } catch (err) {
+      if (timedOut) {
+        throw new Error('请求超时，请稍后重试')
+      }
+      throw err
+    } finally {
+      clearTimeout(timer)
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort)
+    }
+
+    if (config.responseType === 'blob') {
+      if (!response.ok) {
+        let errData = null
+        try { errData = await response.json() } catch { /* ignore */ }
+        throw { response: { status: response.status, data: errData }, message: `Request failed with status code ${response.status}` }
+      }
+      return await response.blob()
+    }
+
+    const contentType = response.headers?.get('content-type') || ''
+    let payload = null
+    if (response.status !== 204) {
+      if (contentType.includes('application/json')) {
+        payload = await response.json().catch(() => null)
+      } else {
+        const text = await response.text()
+        try {
+          payload = text ? JSON.parse(text) : null
+        } catch {
+          payload = text
+        }
+      }
+    }
+
+    if (!response.ok) {
+      throw { response: { status: response.status, data: payload }, message: `Request failed with status code ${response.status}` }
+    }
+    return payload
+  } catch (error) {
+    return handleApiError(error)
   }
-)
+}
+
+const api = {
+  request,
+  get: (url, config = {}) => request({ ...config, method: 'get', url }),
+  delete: (url, config = {}) => request({ ...config, method: 'delete', url }),
+  post: (url, data, config = {}) => request({ ...config, method: 'post', url, data }),
+  put: (url, data, config = {}) => request({ ...config, method: 'put', url, data }),
+  patch: (url, data, config = {}) => request({ ...config, method: 'patch', url, data }),
+}
 
 export const authApi = {
   login: (email, password) => api.post('/api/auth/login', { email, password }),
