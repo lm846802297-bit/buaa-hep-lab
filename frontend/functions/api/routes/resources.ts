@@ -166,20 +166,28 @@ app.put('/books/:id', async (c) => {
 
   if (
     (body.title !== undefined && typeof body.title !== 'string') ||
-    (body.original_title !== undefined && typeof body.original_title !== 'string') ||
-    (body.authors !== undefined && typeof body.authors !== 'string') ||
-    (body.category !== undefined && typeof body.category !== 'string') ||
-    (body.description !== undefined && typeof body.description !== 'string')
+    (body.original_title !== undefined && body.original_title !== null && typeof body.original_title !== 'string') ||
+    (body.authors !== undefined && body.authors !== null && typeof body.authors !== 'string') ||
+    (body.category !== undefined && body.category !== null && typeof body.category !== 'string') ||
+    (body.description !== undefined && body.description !== null && typeof body.description !== 'string')
   ) {
     return c.json({ detail: '资料字段类型无效' }, 400);
   }
 
   const title = body.title !== undefined ? body.title.trim() : existing.title;
   if (!title) return c.json({ detail: '资料标题不能为空' }, 400);
-  const original_title = body.original_title !== undefined ? body.original_title.trim() : existing.original_title;
-  const authors = body.authors !== undefined ? body.authors.trim() : existing.authors;
-  const category = body.category !== undefined ? (body.category.trim() || existing.category) : existing.category;
-  const description = body.description !== undefined ? body.description : existing.description;
+  const original_title = body.original_title !== undefined
+    ? (body.original_title === null ? '' : body.original_title.trim())
+    : (existing.original_title ?? '');
+  const authors = body.authors !== undefined
+    ? (body.authors === null ? '' : body.authors.trim())
+    : (existing.authors ?? '');
+  const category = body.category !== undefined
+    ? (body.category === null ? existing.category : (body.category.trim() || existing.category))
+    : existing.category;
+  const description = body.description !== undefined
+    ? (body.description === null ? '' : body.description)
+    : (existing.description ?? '');
   const cover_url = body.cover_url !== undefined ? sanitizeSafeUrl(body.cover_url) : (existing.cover_url ?? '');
   const tutorial_url = body.tutorial_url !== undefined ? sanitizeSafeUrl(body.tutorial_url) : (existing.tutorial_url ?? '');
   const exercise_url = body.exercise_url !== undefined ? sanitizeSafeUrl(body.exercise_url) : (existing.exercise_url ?? '');

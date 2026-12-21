@@ -433,3 +433,159 @@ export function buildArxivMarkdownDigest(papers) {
   })
   return lines.join('\n')
 }
+function escapeRegexTerm(term) {
+  return String(term || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const VOID_HTML_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
+
+export function highlightMatchedTermsHtml(renderedHtml, terms) {
+  const html = String(renderedHtml || '')
+  if (!html || !Array.isArray(terms) || !terms.length) return html
+
+  const seen = new Set()
+  const normalized = []
+  for (const raw of terms) {
+    const t = String(raw || '').trim()
+    if (t.length < 2) continue
+    const key = t.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    normalized.push(t)
+  }
+  if (!normalized.length) return html
+
+  // Sort longest-first so multi-word phrases win over substrings
+  normalized.sort((a, b) => b.length - a.length)
+  const patternParts = normalized.map((t) => {
+    const escaped = escapeRegexTerm(t)
+    const isShortAscii = /^[a-z0-9_-]{2,4}$/i.test(t)
+    return isShortAscii ? `(?<![a-z0-9])${escaped}(?![a-z0-9])` : escaped
+  })
+  const regex = new RegExp(`(${patternParts.join('|')})`, 'gi')
+
+  const tokens = html.split(/(<[^>]+>)/g)
+  let skipDepth = 0
+  const skipTagStack = []
+
+  return tokens.map((tok) => {
+    if (!tok) return ''
+    if (tok.startsWith('<') && tok.endsWith('>')) {
+      const closeMatch = tok.match(/^<\/([a-z0-9-]+)\b/i)
+      if (closeMatch) {
+        const tagName = closeMatch[1].toLowerCase()
+        if (skipTagStack.length && skipTagStack[skipTagStack.length - 1] === tagName) {
+          skipTagStack.pop()
+          skipDepth = Math.max(0, skipDepth - 1)
+        }
+        return tok
+      }
+      const openMatch = tok.match(/^<([a-z0-9-]+)\b([^>]*)>/i)
+      if (openMatch && !tok.endsWith('/>')) {
+        const tagName = openMatch[1].toLowerCase()
+        if (VOID_HTML_TAGS.has(tagName)) return tok
+        const attrs = openMatch[2] || ''
+        const isMathOrOpaque =
+          tagName === 'math' ||
+          tagName === 'svg' ||
+          tagName === 'script' ||
+          tagName === 'style' ||
+          tagName === 'mark' ||
+          /\bclass\s*=\s*["'][^"']*\bkatex\b/i.test(attrs)
+        if (skipDepth > 0 || isMathOrOpaque) {
+          skipDepth += 1
+          skipTagStack.push(tagName)
+        }
+      }
+      return tok
+    }
+
+    if (skipDepth > 0) return tok
+    // Preserve HTML entities (e.g. &amp;, &lt;) while highlighting plain text segments
+    return tok.split(/(&[a-z0-9#]+;)/gi).map((seg) => {
+      if (!seg || (seg.startsWith('&') && seg.endsWith(';'))) return seg
+      return seg.replace(regex, '<mark class="discovery-hit">$1</mark>')
+    }).join('')
+  }).join('')
+}
+
+export const ARXIV_INTERESTS_PROFILE_SCHEMA = 'buaa-hep-arxiv-interests-v1'
+const VALID_MAX_RESULTS = [10, 15, 20, 30]
+
+export function serializeArxivInterestsProfile(prefs) {
+  const safe = prefs && typeof prefs === 'object' ? prefs : {}
+  const allowedDirIds = new Set(ARXIV_DIRECTION_PRESETS.map((p) => p.id))
+  const directions = Array.isArray(safe.directions)
+    ? Array.from(new Set(safe.directions.map((d) => String(d || '').trim()).filter((d) => allowedDirIds.has(d)))).slice(0, 8)
+    : []
+  const categories = Array.isArray(safe.categories)
+    ? Array.from(new Set(safe.categories.map((c) => String(c || '').trim()).filter(Boolean))).slice(0, 10)
+    : []
+  const keywords = Array.isArray(safe.keywords)
+    ? Array.from(new Set(safe.keywords.map((k) => String(k || '').trim().slice(0, 60)).filter(Boolean))).slice(0, 20)
+    : []
+  const exclude_keywords = Array.isArray(safe.exclude_keywords)
+    ? Array.from(new Set(safe.exclude_keywords.map((k) => String(k || '').trim().slice(0, 60)).filter(Boolean))).slice(0, 20)
+    : []
+  const rawMax = Number(safe.max_results) || 15
+  const max_results = VALID_MAX_RESULTS.includes(rawMax) ? rawMax : 15
+
+  return JSON.stringify(
+    {
+      schema: ARXIV_INTERESTS_PROFILE_SCHEMA,
+      exported_at: new Date().toISOString(),
+      directions,
+      categories,
+      keywords,
+      exclude_keywords,
+      max_results,
+    },
+    null,
+    2,
+  )
+}
+
+export function parseArxivInterestsProfile(rawText) {
+  let parsed = null
+  try {
+    parsed = typeof rawText === 'string' ? JSON.parse(rawText) : rawText
+  } catch {
+    return { ok: false, error: '配置文件不是合法的 JSON 格式。' }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: '配置文件内容格式无效。' }
+  }
+  const source = parsed.preferences && typeof parsed.preferences === 'object' ? parsed.preferences : parsed
+  const allowedDirIds = new Set(ARXIV_DIRECTION_PRESETS.map((p) => p.id))
+
+  const directions = Array.isArray(source.directions)
+    ? Array.from(new Set(source.directions.map((d) => String(d || '').trim()).filter((d) => allowedDirIds.has(d)))).slice(0, 8)
+    : []
+  const categories = Array.isArray(source.categories)
+    ? Array.from(new Set(source.categories.map((c) => String(c || '').trim()).filter((c) => /^[a-z-]+(?:\.[A-Z-]+)?$/i.test(c)))).slice(0, 10)
+    : []
+  const keywords = Array.isArray(source.keywords)
+    ? Array.from(new Set(source.keywords.map((k) => String(k || '').trim().slice(0, 60)).filter(Boolean))).slice(0, 20)
+    : []
+  const exclude_keywords = Array.isArray(source.exclude_keywords)
+    ? Array.from(new Set(source.exclude_keywords.map((k) => String(k || '').trim().slice(0, 60)).filter(Boolean))).slice(0, 20)
+    : []
+
+  if (!directions.length && !categories.length && !keywords.length) {
+    return { ok: false, error: '配置文件中未包含有效的研究方向、arXiv 分类或关注关键词。' }
+  }
+
+  const rawMax = Number(source.max_results)
+  const max_results = VALID_MAX_RESULTS.includes(rawMax) ? rawMax : 15
+
+  return {
+    ok: true,
+    profile: {
+      directions,
+      categories,
+      keywords,
+      exclude_keywords,
+      max_results,
+    },
+  }
+}

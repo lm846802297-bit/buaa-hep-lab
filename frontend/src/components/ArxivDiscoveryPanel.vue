@@ -180,6 +180,32 @@
               </select>
             </label>
             <div class="config-footer-actions">
+              <button
+                type="button"
+                class="button small secondary"
+                :disabled="saving"
+                title="将当前方向与关键词配置导出为 JSON，便于与同组成员共享"
+                @click="handleExportInterestsProfile"
+              >
+                导出配置
+              </button>
+              <button
+                type="button"
+                class="button small secondary"
+                :disabled="saving"
+                title="从团队共享的 JSON 文件导入方向与关键词配置"
+                @click="triggerImportInterestsProfile"
+              >
+                导入配置
+              </button>
+              <input
+                ref="importProfileInputRef"
+                type="file"
+                accept="application/json,.json"
+                class="sr-only-file-input"
+                aria-label="导入方向配置 JSON 文件"
+                @change="handleImportInterestsProfile"
+              />
               <button type="button" class="button small secondary" :disabled="saving" @click="handleResetDefaultDirections">
                 恢复默认方向
               </button>
@@ -365,7 +391,7 @@
         </div>
 
         <h3 class="discovery-paper-title">
-          <a :href="paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`" target="_blank" rel="noopener noreferrer" v-html="renderLatex(paper.title)"></a>
+          <a :href="paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`" target="_blank" rel="noopener noreferrer" v-html="renderHighlightedText(paper.title, paper)"></a>
         </h3>
 
         <p v-if="paper.authors?.length" class="discovery-authors">
@@ -403,7 +429,7 @@
           v-if="paper.abstract"
           class="discovery-abstract"
           :class="{ collapsed: !expandedAbstracts[paper.arxiv_id] }"
-          v-html="renderLatex(paper.abstract)"
+          v-html="renderHighlightedText(paper.abstract, paper)"
         ></p>
 
         <div class="discovery-card-actions">
@@ -482,6 +508,9 @@ import {
   buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
   isWithinRecencyWindow,
+  highlightMatchedTermsHtml,
+  serializeArxivInterestsProfile,
+  parseArxivInterestsProfile,
 } from '../utils/arxivDiscoveryPresets'
 import { DEMO_FROZEN_TIME_MS } from '../utils/schedule'
 import AppIcon from './AppIcon.vue'
@@ -539,6 +568,7 @@ let undoDismissTimer = null
 const showConfig = ref(false)
 const keywordInput = ref('')
 const excludeInput = ref('')
+const importProfileInputRef = ref(null)
 const expandedAbstracts = ref({})
 const RECENCY_OPTIONS = [
   { days: 0, label: '全部时间' },
@@ -589,6 +619,60 @@ function handleResetDefaultDirections() {
   keywordInput.value = ''
   excludeInput.value = ''
   configError.value = ''
+}
+
+function renderHighlightedText(text, paper) {
+  const rendered = renderLatex(text || '')
+  const terms = [
+    ...(Array.isArray(paper?.matched_keywords) ? paper.matched_keywords : []),
+  ]
+  const q = String(resultSearch.value || '').trim()
+  if (q.length >= 2) terms.push(q)
+  return highlightMatchedTermsHtml(rendered, terms)
+}
+
+function handleExportInterestsProfile() {
+  const payload = serializeArxivInterestsProfile(draft)
+  const blob = new Blob([payload], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-arxiv-interests.json'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  notify('已导出当前研究方向配置 JSON', 'success')
+}
+
+function triggerImportInterestsProfile() {
+  importProfileInputRef.value?.click()
+}
+
+async function handleImportInterestsProfile(event) {
+  const file = event?.target?.files?.[0]
+  if (!file) return
+  try {
+    if (file.size > 128 * 1024) {
+      configError.value = '配置文件过大（需不超过 128 KB）。'
+      return
+    }
+    const text = await file.text()
+    const result = parseArxivInterestsProfile(text)
+    if (!result.ok) {
+      configError.value = result.error
+      return
+    }
+    syncDraftFromPreferences(result.profile)
+    keywordInput.value = ''
+    excludeInput.value = ''
+    configError.value = ''
+    notify('已导入研究方向配置，点击「保存方向并生成推荐」生效', 'success')
+  } catch {
+    configError.value = '读取配置文件失败，请检查文件权限或格式。'
+  } finally {
+    if (event?.target) event.target.value = ''
+  }
 }
 
 function isTagFilterActive(tag) {
@@ -1750,5 +1834,25 @@ onBeforeUnmount(() => {
 
 .discovery-undo-close:hover {
   opacity: 1;
+}
+.sr-only-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.discovery-paper-title :deep(mark.discovery-hit),
+.discovery-abstract :deep(mark.discovery-hit) {
+  background: rgba(56, 189, 248, 0.22);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 4px;
+  box-decoration-break: clone;
 }
 </style>
