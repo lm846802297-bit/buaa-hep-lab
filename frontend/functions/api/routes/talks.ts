@@ -22,6 +22,7 @@ const MAX_TALK_TITLE_LENGTH = 300;
 const MAX_TALK_FIELD_LENGTH = 200;
 const MAX_TALK_NOTES_LENGTH = 5000;
 const ALLOWED_TALK_EVENT_TYPES = new Set(['talk', 'conference']);
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 const MAX_PARSE_EMAIL_TEXT_LENGTH = 100000;
 const MAX_PARSE_EMAIL_FILE_BYTES = 2 * 1024 * 1024;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -219,6 +220,9 @@ app.post('', async (c) => {
   }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
+  }
+  if ([title, speaker, location, city, organizer, sub_type, source, time].some((v) => CONTROL_CHAR_RE.test(v))) {
+    return c.json({ detail: '学术日程单行字段不能包含控制字符' }, 400);
   }
   if (
     title.length > MAX_TALK_TITLE_LENGTH ||
@@ -460,6 +464,9 @@ app.put('/:id', async (c) => {
   }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
+  }
+  if ([title, speaker, location, city, organizer, sub_type, source, time].some((v) => CONTROL_CHAR_RE.test(v))) {
+    return c.json({ detail: '学术日程单行字段不能包含控制字符' }, 400);
   }
   if (
     title.length > MAX_TALK_TITLE_LENGTH ||

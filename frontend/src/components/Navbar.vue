@@ -1,8 +1,8 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
-import UserAvatar from './UserAvatar.vue'
+const UserAvatar = defineAsyncComponent(() => import('./UserAvatar.vue'))
 import { isAiGeneratingGlobally } from '../composables/useAiAssistantState'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { useTutorialState } from '../composables/tutorialState'

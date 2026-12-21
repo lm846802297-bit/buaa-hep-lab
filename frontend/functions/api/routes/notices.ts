@@ -68,6 +68,7 @@ const MAX_NOTICE_CONTENT_LENGTH = 20000;
 const MAX_NOTICE_CATEGORY_LENGTH = 60;
 const MAX_NOTICE_SOURCE_FIELD_LENGTH = 500;
 const ALLOWED_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 const MAX_NOTICE_BATCH_SIZE = 100;
 
 function escapeLikePattern(value: string): string {
@@ -455,6 +456,15 @@ app.post('', async (c) => {
   ) {
     return c.json({ detail: '通知来源邮件元数据过长' }, 400);
   }
+  if (
+    CONTROL_CHAR_RE.test(title) ||
+    CONTROL_CHAR_RE.test(category) ||
+    CONTROL_CHAR_RE.test(sourceEmailUid) ||
+    CONTROL_CHAR_RE.test(sourceEmailSubject) ||
+    CONTROL_CHAR_RE.test(sourceEmailSender)
+  ) {
+    return c.json({ detail: '通知标题、分类或来源元数据不能包含控制字符' }, 400);
+  }
 
   // 防重检查 1：根据 source_email_uid 精确去重
   if (sourceEmailUid) {
@@ -556,6 +566,16 @@ app.post('/batch', async (c) => {
     const sourceUid = readOptionalString(item.source_email_uid ?? item.source_uid);
     const sourceSubject = readOptionalString(item.source_email_subject ?? item.source_subject);
     const sourceSender = readOptionalString(item.source_email_sender ?? item.source_sender);
+    if (
+      CONTROL_CHAR_RE.test(title) ||
+      CONTROL_CHAR_RE.test(category) ||
+      CONTROL_CHAR_RE.test(sourceUid) ||
+      CONTROL_CHAR_RE.test(sourceSubject) ||
+      CONTROL_CHAR_RE.test(sourceSender)
+    ) {
+      skippedCount++;
+      continue;
+    }
 
     if (!title || !content) {
       skippedCount++;
@@ -656,6 +676,9 @@ app.put('/:id', async (c) => {
   }
   if (!title || title.length > MAX_NOTICE_TITLE_LENGTH) {
     return c.json({ detail: `通知标题不能为空且不能超过 ${MAX_NOTICE_TITLE_LENGTH} 字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(title) || CONTROL_CHAR_RE.test(category || '')) {
+    return c.json({ detail: '通知标题与分类不能包含控制字符' }, 400);
   }
   if (!content || content.length > MAX_NOTICE_CONTENT_LENGTH) {
     return c.json({ detail: `通知正文不能为空且不能超过 ${MAX_NOTICE_CONTENT_LENGTH} 字符` }, 400);

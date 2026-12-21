@@ -80,9 +80,7 @@ export function migrateLegacyStorageNamespace() {
       if (legacyValue !== null) localStorage.setItem(currentKey, legacyValue)
     }
     localStorage.setItem(LEGACY_STORAGE_NAMESPACE_MIGRATION_KEY, '1')
-  } catch (e) {
-    console.warn('Failed to migrate legacy appearance preferences:', e)
-  }
+  } catch {}
 }
 
 migrateLegacyStorageNamespace()
@@ -92,9 +90,7 @@ export function migratePreviousDefaultUsers() {
   try {
     if (localStorage.getItem(DEFAULT_MIGRATION_KEY)) return
     localStorage.setItem(DEFAULT_MIGRATION_KEY, '1')
-  } catch (e) {
-    console.warn('Failed to record appearance migration state:', e)
-  }
+  } catch {}
 }
 
 migratePreviousDefaultUsers()
@@ -173,9 +169,7 @@ function readStoredCustomPalette() {
         }
       }
     }
-  } catch (e) {
-    console.warn('Failed to parse custom color scheme from localStorage:', e)
-  }
+  } catch {}
   return { ...DEFAULT_CUSTOM_COLOR_SCHEME }
 }
 

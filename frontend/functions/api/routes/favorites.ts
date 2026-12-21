@@ -4,6 +4,7 @@ import { authMiddleware } from '../middleware/auth';
 import { parsePositiveIntId, safeDecodeURIComponent } from '../utils/params';
 
 const MAX_FAVORITE_TARGET_LENGTH = 200;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -241,8 +242,8 @@ app.put('/:kind/:target{.*}', async (c) => {
   if (!target) {
     return c.json({ detail: '收藏目标不能为空' }, 400);
   }
-  if (target.length > MAX_FAVORITE_TARGET_LENGTH) {
-    return c.json({ detail: `收藏目标标识不能超过 ${MAX_FAVORITE_TARGET_LENGTH} 个字符` }, 400);
+  if (target.length > MAX_FAVORITE_TARGET_LENGTH || CONTROL_CHAR_RE.test(target)) {
+    return c.json({ detail: `收藏目标标识无效或超过 ${MAX_FAVORITE_TARGET_LENGTH} 个字符` }, 400);
   }
 
   if (kind === 'paper') {
@@ -308,8 +309,8 @@ app.delete('/:kind/:target{.*}', async (c) => {
   if (!target) {
     return c.json({ detail: '收藏目标不能为空' }, 400);
   }
-  if (target.length > MAX_FAVORITE_TARGET_LENGTH) {
-    return c.json({ detail: `收藏目标标识不能超过 ${MAX_FAVORITE_TARGET_LENGTH} 个字符` }, 400);
+  if (target.length > MAX_FAVORITE_TARGET_LENGTH || CONTROL_CHAR_RE.test(target)) {
+    return c.json({ detail: `收藏目标标识无效或超过 ${MAX_FAVORITE_TARGET_LENGTH} 个字符` }, 400);
   }
 
   const deleteTargets = new Set<string>([target]);

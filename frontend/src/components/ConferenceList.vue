@@ -1,6 +1,6 @@
 <script setup>
 import HepEventDiscovery from './HepEventDiscovery.vue'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { shanghaiToday } from '../utils/schedule'
 import { renderLatex } from '../utils/latex'
 import AppIcon from './AppIcon.vue'
@@ -251,6 +251,78 @@ function formatGroupTitle(monthKey) {
   }
   return `${year} 年 ${month} 月`
 }
+
+const exportToast = ref('')
+let exportToastTimer = null
+
+function showExportToast(msg) {
+  exportToast.value = msg
+  if (exportToastTimer) clearTimeout(exportToastTimer)
+  exportToastTimer = setTimeout(() => { exportToast.value = '' }, 2600)
+}
+
+function conferenceExportDateStamp() {
+  return today || new Date().toISOString().slice(0, 10)
+}
+
+function triggerConferenceDownload(content, filename, mime) {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return
+  const blob = new Blob([content], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function handleExportConferencesCsv() {
+  const list = filteredConferences.value
+  if (!list.length) return
+  try {
+    const { conferencesCsv } = await import('../utils/conferenceExport')
+    triggerConferenceDownload(conferencesCsv(list), `buaa-hep-conferences-${conferenceExportDateStamp()}.csv`, 'text/csv;charset=utf-8')
+    showExportToast(`已导出 ${list.length} 场会议 CSV`)
+  } catch {
+    showExportToast('导出会议 CSV 失败')
+  }
+}
+
+async function handleCopyConferencesMarkdown() {
+  const list = filteredConferences.value
+  if (!list.length) return
+  try {
+    const { conferencesMarkdown } = await import('../utils/conferenceExport')
+    const md = conferencesMarkdown(list)
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(md)
+      showExportToast(`已复制 ${list.length} 场会议 Markdown`)
+    } else {
+      triggerConferenceDownload(md, `buaa-hep-conferences-${conferenceExportDateStamp()}.md`, 'text/markdown;charset=utf-8')
+      showExportToast(`已下载 ${list.length} 场会议 Markdown`)
+    }
+  } catch {
+    showExportToast('复制会议 Markdown 失败')
+  }
+}
+
+async function handleExportConferencesIcs() {
+  const list = filteredConferences.value
+  if (!list.length) return
+  try {
+    const { conferencesIcs } = await import('../utils/conferenceExport')
+    triggerConferenceDownload(conferencesIcs(list), `buaa-hep-conferences-${conferenceExportDateStamp()}.ics`, 'text/calendar;charset=utf-8')
+    showExportToast(`已导出 ${list.length} 场会议日历 ICS`)
+  } catch {
+    showExportToast('导出会议日历失败')
+  }
+}
+
+onBeforeUnmount(() => {
+  if (exportToastTimer) clearTimeout(exportToastTimer)
+})
 </script>
 
 <template>
@@ -300,6 +372,12 @@ function formatGroupTitle(monthKey) {
       </div>
 
       <div class="toolbar-right">
+        <div v-if="filteredConferences.length > 0" class="conference-export-bar" role="group" aria-label="学术会议批量导出">
+          <button type="button" class="button small secondary" @click="handleExportConferencesCsv">导出 CSV</button>
+          <button type="button" class="button small secondary" @click="handleCopyConferencesMarkdown">复制 Markdown</button>
+          <button type="button" class="button small secondary" @click="handleExportConferencesIcs">导出 ICS</button>
+          <span v-if="exportToast" class="export-toast-pill" role="status" aria-live="polite">{{ exportToast }}</span>
+        </div>
         <button
           type="button"
           class="button primary create-conference-btn"
@@ -849,6 +927,21 @@ function formatGroupTitle(monthKey) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.conference-export-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.export-toast-pill {
+  font-size: 12px;
+  color: var(--accent-strong, var(--accent));
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--raised);
 }
 
 /* 响应式适配 */

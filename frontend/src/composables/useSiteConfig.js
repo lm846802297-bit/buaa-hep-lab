@@ -30,21 +30,10 @@ export function useSiteConfig() {
           siteConfig.setupTokenRequired = !!data.setup_token_required
           if (typeof data.max_upload_bytes === 'number') siteConfig.maxUploadBytes = data.max_upload_bytes
           siteConfig.userCount = typeof data.user_count === 'number' ? data.user_count : 0
-          if (data.lab_name) siteConfig.labName = data.lab_name
-          if (data.lab_short_name) siteConfig.labShortName = data.lab_short_name
-          if (data.site_slogan) siteConfig.siteSlogan = data.site_slogan
-          if (data.site_title) siteConfig.siteTitle = data.site_title
-          if (data.institution) siteConfig.institution = data.institution
-          if (data.default_location) siteConfig.defaultLocation = data.default_location
+          updateLocalConfig(data)
           siteConfig.loaded = true
-
-          // 同步网页标题
-          if (typeof document !== 'undefined') {
-            document.title = `${siteConfig.labName} | ${siteConfig.siteSlogan || '科研协作平台'}`
-          }
         }
-      } catch (err) {
-        console.warn('获取系统站点配置状态失败:', err)
+      } catch {
         // 若网络故障但已有缓存，则不打断
         if (siteConfig.initialized === null) {
           siteConfig.initialized = true
