@@ -41,7 +41,7 @@ const isHome = computed(() => route.path === '/hub')
 const isAssistant = computed(() => route.path === '/assistant')
 const isDemo = computed(() => isDemoMode())
 const isExcludedRoute = computed(() => isPublic.value || ['/setup', '/login', '/quick-share'].includes(route.path))
-const shouldMountWorldlineEffects = computed(() => isPublic.value || (!isExcludedRoute.value && currentColorScheme.value === 'worldline-console'))
+const shouldMountWorldlineEffects = computed(() => isPublic.value || (!isExcludedRoute.value && (currentColorScheme.value === 'worldline-console' || route.path === '/style')))
 const worldlineEffectsLoaded = ref(false)
 watch(shouldMountWorldlineEffects, active => {
   if (active) worldlineEffectsLoaded.value = true

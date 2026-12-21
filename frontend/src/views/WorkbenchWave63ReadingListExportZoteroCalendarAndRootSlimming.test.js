@@ -123,6 +123,7 @@ describe('Wave 63: Reading-list MD/IDs export + bugfix, calendar/Zotero API guar
 
     const appSrc = readText('src/App.vue')
     expect(appSrc).toContain('shouldMountWorldlineEffects')
+    expect(appSrc).toContain("route.path === '/style'")
     expect(appSrc).toContain('worldlineEffectsLoaded')
     expect(appSrc).toContain('<template v-if="worldlineEffectsLoaded"><WorldlineEffects /></template>')
   })
