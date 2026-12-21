@@ -7,7 +7,6 @@ import { lab, advisorProfile, collaborators, directions, featuredPublications, t
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications } from '../utils/publicationFilter'
 import { publicationReviewStatus } from '../utils/publicationReview'
-import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { isEn, locale, t } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
@@ -144,12 +143,13 @@ function updateTitle() {
   if (typeof document === 'undefined') return
   const brand = isEn.value ? t('brand.name') : publicBrandIdentity.name
   const focus = isEn.value ? t('brand.academicFocus') : publicBrandIdentity.academicFocus
-  syncPublicHeadMeta({
-    path: '/',
-    title: `${brand} | ${focus}`,
-    description: isEn.value ? t('brand.intro') : lab.intro,
-    locale: locale.value,
-  })
+  const title = `${brand} | ${focus}`
+  const description = isEn.value ? t('brand.intro') : lab.intro
+  const activeLocale = locale.value
+  document.title = title
+  import('../utils/publicHeadMeta')
+    .then(({ syncPublicHeadMeta }) => syncPublicHeadMeta({ path: '/', title, description, locale: activeLocale }))
+    .catch(() => {})
 }
 
 onMounted(() => {

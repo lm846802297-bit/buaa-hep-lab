@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import WaveInput from '../components/WaveInput.vue'
@@ -11,6 +11,7 @@ import { shanghaiToday } from '../utils/schedule'
 import { markNoticeAsRead, markAllNoticesAsRead } from '../utils/noticeUnread'
 import { useNoticeScanState } from '../composables/useNoticeScanState'
 import { notify, confirmAction } from '../composables/feedback'
+import { noticesCsv, noticesMarkdown } from '../utils/noticeExport'
 
 const router = useRouter()
 const route = useRoute()
@@ -436,6 +437,45 @@ async function confirmBatchImport() {
   })
 }
 
+const copiedNoticeExport = ref(false)
+let copiedNoticeExportTimer = null
+
+function handleDownloadNoticesCsv() {
+  if (!filteredNotices.value.length) return
+  const csv = noticesCsv(filteredNotices.value, { todayStr: todayStr.value })
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `buaa-hep-notices-${todayStr.value || 'export'}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+  notify(`已导出 ${filteredNotices.value.length} 条通知 CSV`, 'info')
+}
+
+async function handleCopyNoticesMarkdown() {
+  if (!filteredNotices.value.length) return
+  const scopeMap = { all: '全部', active: '有效中', expired: '已过期' }
+  const md = noticesMarkdown(filteredNotices.value, {
+    todayStr: todayStr.value,
+    scopeLabel: scopeMap[currentScope.value] || '全部',
+    categoryLabel: selectedCategory.value === 'all' ? '全部分类' : getCategoryLabel(selectedCategory.value),
+  })
+  try {
+    await navigator.clipboard.writeText(md)
+    copiedNoticeExport.value = true
+    if (copiedNoticeExportTimer) clearTimeout(copiedNoticeExportTimer)
+    copiedNoticeExportTimer = setTimeout(() => { copiedNoticeExport.value = false }, 2200)
+    notify(`已复制 ${filteredNotices.value.length} 条通知 Markdown 清单`, 'info')
+  } catch {
+    notify('复制失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+onBeforeUnmount(() => {
+  if (copiedNoticeExportTimer) clearTimeout(copiedNoticeExportTimer)
+})
+
 onMounted(() => {
   checkMarqueeHidden()
   loadData()
@@ -543,6 +583,18 @@ onMounted(() => {
           clearable
           @clear="searchQuery = ''"
         />
+      </div>
+    </div>
+
+    <div v-if="!loading && filteredNotices.length > 0" class="notices-export-bar">
+      <span class="notices-export-summary">当前筛选 {{ filteredNotices.length }} 条通知</span>
+      <div class="notices-export-actions">
+        <button type="button" class="notices-export-btn" @click="handleDownloadNoticesCsv">
+          导出 CSV
+        </button>
+        <button type="button" class="notices-export-btn" @click="handleCopyNoticesMarkdown">
+          {{ copiedNoticeExport ? '已复制 Markdown' : '复制 Markdown' }}
+        </button>
       </div>
     </div>
 
@@ -1191,8 +1243,49 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
+}
+
+.notices-export-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.notices-export-summary {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.notices-export-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notices-export-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+}
+
+.notices-export-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .segmented-control {
