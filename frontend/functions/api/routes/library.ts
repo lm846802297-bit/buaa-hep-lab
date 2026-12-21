@@ -5,6 +5,7 @@ import { escapeLikePattern, parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 const MAX_LIBRARY_SEARCH_LENGTH = 200;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 const ALLOWED_LIBRARY_SOURCES = new Set(['all', 'recommendation', 'direct', 'seminar']);
 const FAVORITE_DELETE_CHUNK_SIZE = 50;
 const ensuredLibrarySeminarIdDbs = new WeakSet<D1Database>();
@@ -22,6 +23,9 @@ app.get('', async (c) => {
   const q = (c.req.query('q') || '').trim().toLowerCase();
   if (q.length > MAX_LIBRARY_SEARCH_LENGTH) {
     return c.json({ detail: `搜索关键词长度不能超过 ${MAX_LIBRARY_SEARCH_LENGTH} 个字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(q)) {
+    return c.json({ detail: '搜索关键词包含无效控制字符' }, 400);
   }
   const source = (c.req.query('source') || 'all').trim();
   if (!ALLOWED_LIBRARY_SOURCES.has(source)) {

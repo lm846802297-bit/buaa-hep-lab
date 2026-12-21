@@ -21,6 +21,8 @@ const MAX_IMPORT_TALK_FIELD_LENGTH = 200;
 const MAX_IMPORT_TALK_TIME_LENGTH = 80;
 const MAX_IMPORT_TALK_NOTES_LENGTH = 5000;
 const MAX_SCRAPE_URL_LENGTH = 2000;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const ALLOWED_IMPORT_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
 
 export function sanitizeOrderedDateRange(startValue: unknown, endValue: unknown): { startDate: string; endDate: string } {
@@ -182,7 +184,13 @@ app.post('/pending', async (c) => {
     if (rawText.length > MAX_PENDING_RAW_TEXT_LENGTH) {
       return c.json({ detail: `导入文本过长，请控制在 ${MAX_PENDING_RAW_TEXT_LENGTH} 字符以内` }, 400);
     }
+    if (MULTILINE_CONTROL_CHAR_RE.test(rawText)) {
+      return c.json({ detail: '导入文本包含无效控制字符' }, 400);
+    }
     const inferredType = (readOptionalString(body.inferred_type, 'talk') || 'talk').toLowerCase();
+    if (CONTROL_CHAR_RE.test(inferredType)) {
+      return c.json({ detail: '导入类型包含无效控制字符' }, 400);
+    }
     let parsedData = '{}';
     if (typeof body.parsed_data === 'string') {
       const trimmedParsed = body.parsed_data.trim() || '{}';
@@ -341,6 +349,9 @@ app.post('/:id/resolve', async (c) => {
     ) {
       return c.json({ detail: '通知字段长度超出限制' }, 400);
     }
+    if (CONTROL_CHAR_RE.test(title) || CONTROL_CHAR_RE.test(category) || MULTILINE_CONTROL_CHAR_RE.test(content)) {
+      return c.json({ detail: '通知字段包含无效控制字符' }, 400);
+    }
     noticeFields = { title, content, category, importance, startDate, endDate, attachments };
   } else {
     const posterUrl = sanitizeSafeUrl(cardData.poster_url);
@@ -381,6 +392,12 @@ app.post('/:id/resolve', async (c) => {
       notes.length > MAX_IMPORT_TALK_NOTES_LENGTH
     ) {
       return c.json({ detail: '活动字段长度超出限制' }, 400);
+    }
+    if (
+      [title, effectiveTime, speaker, location, city, organizer, subType, source].some((v) => CONTROL_CHAR_RE.test(v)) ||
+      MULTILINE_CONTROL_CHAR_RE.test(notes)
+    ) {
+      return c.json({ detail: '活动字段包含无效控制字符' }, 400);
     }
 
     talkFields = {
@@ -552,6 +569,9 @@ app.post('/scrape-url', async (c) => {
   }
   if (targetUrl.length > MAX_SCRAPE_URL_LENGTH) {
     return c.json({ detail: `待抓取网址长度不能超过 ${MAX_SCRAPE_URL_LENGTH} 个字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(targetUrl)) {
+    return c.json({ detail: '待抓取网址包含无效控制字符' }, 400);
   }
 
   const allowedHosts = (c.env.SCRAPER_ALLOWED_HOSTS || '')

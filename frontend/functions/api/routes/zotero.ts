@@ -9,6 +9,8 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 app.use('*', authMiddleware);
 
 const MAX_ZOTERO_API_KEY_LENGTH = 200;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const ZOTERO_API_VERSION = '3';
 const ZOTERO_USER_AGENT = 'LabOrbit/1.0 (https://lab-orbit.pages.dev)';
 const ZOTERO_FETCH_TIMEOUT_MS = 12000;
@@ -135,6 +137,9 @@ app.put('/config', async (c) => {
   }
   if (apiKey.length > MAX_ZOTERO_API_KEY_LENGTH) {
     return c.json({ detail: `Zotero API Key 长度不能超过 ${MAX_ZOTERO_API_KEY_LENGTH} 个字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(apiKey)) {
+    return c.json({ detail: 'Zotero API Key 包含无效控制字符' }, 400);
   }
 
   // 向 Zotero 官方 API 验证密钥合法性
@@ -290,6 +295,15 @@ app.post('/push', async (c) => {
 
   if (!title) {
     return c.json({ detail: '文献标题不能为空' }, 400);
+  }
+  const recommenderName = readOptionalString(body.recommender_name);
+  const rawRecommendComment = readOptionalString(body.recommend_comment);
+  const rawCustomNote = readOptionalString(body.custom_note);
+  if (
+    [rawArxiv, rawDoi, title, publishedDate, journal, recommenderName].some((v) => CONTROL_CHAR_RE.test(v)) ||
+    [abstract, rawRecommendComment, rawCustomNote].some((v) => MULTILINE_CONTROL_CHAR_RE.test(v))
+  ) {
+    return c.json({ detail: '推送字段包含无效控制字符' }, 400);
   }
 
   const safeSourceUrl = sanitizeSafeUrl(body.source_url);
