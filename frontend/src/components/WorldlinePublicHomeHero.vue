@@ -1,7 +1,7 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 const PublicSectionNav = defineAsyncComponent(() => import('./PublicSectionNav.vue'))
-import PublicLocaleToggle from './PublicLocaleToggle.vue'
+const PublicLocaleToggle = defineAsyncComponent(() => import('./PublicLocaleToggle.vue'))
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
 import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { lab } from '../content/labProfile'

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import UserAvatar from './UserAvatar.vue'
+const UserAvatar = defineAsyncComponent(() => import('./UserAvatar.vue'))
 import { useSiteConfig } from '../composables/useSiteConfig'
 
 const MobileProfileSheet = defineAsyncComponent(() => import('./MobileProfileSheet.vue'))

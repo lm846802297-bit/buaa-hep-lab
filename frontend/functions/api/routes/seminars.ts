@@ -9,6 +9,7 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 app.use('*', authMiddleware);
 
 const ALLOWED_SEMINAR_STATUSES = new Set(['upcoming', 'completed', 'cancelled']);
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 const MAX_SEMINAR_PRESENTATIONS = 30;
 const MAX_CHECK_ARXIV_IDS = 20;
 const MAX_BATCH_LOCATION_LENGTH = 300;
@@ -782,6 +783,9 @@ app.post('', seminarManagerMiddleware, async (c) => {
   if (!date || !topic || !presenter_name) {
     return c.json({ detail: '日期、主题与主讲人均为必填项' }, 400);
   }
+  if ([topic, presenter_name, location, time].some((v) => CONTROL_CHAR_RE.test(v))) {
+    return c.json({ detail: '组会主题、主讲人、地点与时间不能包含控制字符' }, 400);
+  }
   if (topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
     return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
   }
@@ -900,6 +904,9 @@ app.put('/:id', async (c) => {
     (body.presenter_name !== undefined && !presenter_name)
   ) {
     return c.json({ detail: '日期、主题与主讲人不能为空' }, 400);
+  }
+  if ([topic, presenter_name, location, time].some((v) => CONTROL_CHAR_RE.test(String(v || '')))) {
+    return c.json({ detail: '组会主题、主讲人、地点与时间不能包含控制字符' }, 400);
   }
   const safeDate = body.date !== undefined ? normalizeIsoDate(date) : existing.date;
   if (body.date !== undefined && !safeDate) {

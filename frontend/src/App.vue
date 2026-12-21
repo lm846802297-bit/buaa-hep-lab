@@ -14,7 +14,9 @@ const MidAutumnMooncakes = defineAsyncComponent(() => import('./components/MidAu
 const NationalDayCelebration = defineAsyncComponent(() => import('./components/NationalDayCelebration.vue'))
 const SystemTutorialModal = defineAsyncComponent(() => import('./components/SystemTutorialModal.vue'))
 const DemoModeBanner = defineAsyncComponent(() => import('./components/DemoModeBanner.vue'))
-import { enterPage, leavePage } from './composables/motion'
+const runMotion = (fn, el, done) => import('./composables/motion').then((m) => m[fn](el, done)).catch(() => done?.())
+const enterPage = (el, done) => runMotion('enterPage', el, done)
+const leavePage = (el, done) => runMotion('leavePage', el, done)
 import { usePublicLocaleState } from './composables/publicLocaleState'
 import { isDemoMode } from './mock/isDemoFlag'
 import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/themeRuntime'
@@ -36,11 +38,11 @@ watch(isPublic, value => {
   // workspace theme automatically when navigating back into the collaboration area.
   applyThemeToDOM(currentColorScheme.value, currentBgType.value)
 }, { immediate: true })
-const showNavbar = computed(() => !isPublic.value && !['/login', '/quick-share', '/setup'].includes(route.path))
+const isExcludedRoute = computed(() => isPublic.value || ['/login', '/quick-share', '/setup'].includes(route.path))
+const showNavbar = computed(() => !isExcludedRoute.value)
 const isHome = computed(() => route.path === '/hub')
 const isAssistant = computed(() => route.path === '/assistant')
 const isDemo = computed(() => isDemoMode())
-const isExcludedRoute = computed(() => isPublic.value || ['/setup', '/login', '/quick-share'].includes(route.path))
 const shouldMountWorldlineEffects = computed(() => isPublic.value || (!isExcludedRoute.value && (currentColorScheme.value === 'worldline-console' || route.path === '/style')))
 const worldlineEffectsLoaded = ref(false)
 watch(shouldMountWorldlineEffects, active => {
@@ -52,18 +54,15 @@ const isPinned = ref(localStorage.getItem('sidebar_pinned') === 'true')
 const { showTutorial, openTutorial, closeTutorial } = useTutorialState()
 async function checkTutorialEligibility() {
   const token = localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token')
-  if (!token || isPublic.value || route.path === '/setup' || route.path === '/login' || route.path === '/quick-share') return
+  if (!token || isExcludedRoute.value) return
   const { runTutorialEligibilityCheck } = await import('./utils/tutorialEligibility')
   return runTutorialEligibilityCheck(token, openTutorial)
 }
 
-watch(() => route.path, (to, from) => {
+watch(() => route.path, () => {
   isPinned.value = localStorage.getItem('sidebar_pinned') === 'true'
-  if (isPublic.value || to === '/setup' || to === '/login' || to === '/quick-share') {
-    closeTutorial()
-  } else {
-    checkTutorialEligibility()
-  }
+  if (isExcludedRoute.value) closeTutorial()
+  else checkTutorialEligibility()
 }, { immediate: true })
 
 function handlePublicSearchShortcut(event) {
