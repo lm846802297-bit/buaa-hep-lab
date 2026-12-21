@@ -8,6 +8,7 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
 
+const MAX_ZOTERO_API_KEY_LENGTH = 200;
 const ZOTERO_API_VERSION = '3';
 const ZOTERO_USER_AGENT = 'LabOrbit/1.0 (https://lab-orbit.pages.dev)';
 const ZOTERO_FETCH_TIMEOUT_MS = 12000;
@@ -131,6 +132,9 @@ app.put('/config', async (c) => {
   const normalizedUserId = String(parsedZoteroUserId);
   if (!apiKey) {
     return c.json({ detail: '请提供有效的 Zotero API Key' }, 400);
+  }
+  if (apiKey.length > MAX_ZOTERO_API_KEY_LENGTH) {
+    return c.json({ detail: `Zotero API Key 长度不能超过 ${MAX_ZOTERO_API_KEY_LENGTH} 个字符` }, 400);
   }
 
   // 向 Zotero 官方 API 验证密钥合法性

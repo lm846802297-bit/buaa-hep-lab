@@ -1,7 +1,7 @@
 <script setup>
 import { paperLabel, paperSource, paperRead, paperReadLabel } from '../utils/papers'
 import { renderLatex } from '../utils/latex'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import LoadingState from '../components/LoadingState.vue'
 import AttachmentLink from '../components/AttachmentLink.vue'
@@ -10,6 +10,8 @@ import { resourceApi } from '../api/client'
 import WaveInput from '../components/WaveInput.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import { compareTitle } from '../utils/titleSort'
+import { libraryPaperBibtex } from '../utils/libraryExport'
+import { favoritesBibtex, favoritesCsv, favoritesMarkdown, favoritesPaperItems, favoritesRis } from '../utils/favoritesExport'
 
 const { entries, error, load } = useFavorites()
 const query = ref(''), kind = ref('all'), loading = ref(true)
@@ -99,7 +101,92 @@ async function refresh() {
   }
 }
 
+const exportNotice = ref('')
+const copiedPaperTarget = ref('')
+let exportNoticeTimer = null
+let copiedPaperTimer = null
+
+const shownPaperCount = computed(() => favoritesPaperItems(shown.value).length)
+
+function setExportNotice(msg) {
+  exportNotice.value = msg
+  if (exportNoticeTimer) clearTimeout(exportNoticeTimer)
+  exportNoticeTimer = setTimeout(() => {
+    exportNotice.value = ''
+    exportNoticeTimer = null
+  }, 1800)
+}
+
+function downloadTextFile(filename, content, mimeType) {
+  if (!content) return
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+function handleDownloadBibtex() {
+  const text = favoritesBibtex(shown.value)
+  if (!text) return
+  downloadTextFile('buaa-hep-favorites.bib', text, 'application/x-bibtex;charset=utf-8')
+  setExportNotice(`已导出 ${shownPaperCount.value} 篇文献 BibTeX`)
+}
+
+function handleDownloadRis() {
+  const text = favoritesRis(shown.value)
+  if (!text) return
+  downloadTextFile('buaa-hep-favorites.ris', text, 'application/x-research-info-systems;charset=utf-8')
+  setExportNotice(`已导出 ${shownPaperCount.value} 篇文献 RIS`)
+}
+
+function handleDownloadCsv() {
+  const text = favoritesCsv(shown.value)
+  if (!text) return
+  downloadTextFile('buaa-hep-favorites.csv', `\uFEFF${text}`, 'text/csv;charset=utf-8')
+  setExportNotice(`已导出 ${shown.value.length} 项收藏 CSV`)
+}
+
+async function handleCopyMarkdown() {
+  const text = favoritesMarkdown(shown.value)
+  if (!text) return
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+    }
+    setExportNotice(`已复制 ${shown.value.length} 项 Markdown 清单`)
+  } catch {
+    setExportNotice('复制失败，请检查剪贴板权限')
+  }
+}
+
+async function handleCopyPaperBibtex(entry) {
+  const bib = libraryPaperBibtex(entry?.item)
+  if (!bib) return
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(bib)
+    }
+    copiedPaperTarget.value = String(entry.target || '')
+    if (copiedPaperTimer) clearTimeout(copiedPaperTimer)
+    copiedPaperTimer = setTimeout(() => {
+      copiedPaperTarget.value = ''
+      copiedPaperTimer = null
+    }, 1800)
+  } catch {
+    setExportNotice('复制 BibTeX 失败')
+  }
+}
+
 onMounted(refresh)
+onBeforeUnmount(() => {
+  if (exportNoticeTimer) clearTimeout(exportNoticeTimer)
+  if (copiedPaperTimer) clearTimeout(copiedPaperTimer)
+})
 const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
 </script>
 
@@ -138,7 +225,15 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
     <LoadingState v-if="loading" message="正在读取收藏" />
     <div v-else-if="error" class="error-banner">{{ error }} <button type="button" class="button secondary" @click="refresh">重试</button></div>
     <template v-else>
-      <p class="muted">{{ shown.length }} 项收藏 · 仅自己可见</p>
+      <div class="favorites-toolbar">
+        <p class="muted">{{ shown.length }} 项收藏 · 仅自己可见<span v-if="exportNotice" class="export-status" role="status" aria-live="polite"> · {{ exportNotice }}</span></p>
+        <div v-if="shown.length" class="favorite-actions">
+          <button v-if="shownPaperCount" type="button" class="button small secondary" @click="handleDownloadBibtex">导出 BibTeX ({{ shownPaperCount }})</button>
+          <button v-if="shownPaperCount" type="button" class="button small secondary" @click="handleDownloadRis">导出 RIS</button>
+          <button type="button" class="button small secondary" @click="handleDownloadCsv">导出 CSV</button>
+          <button type="button" class="button small secondary" @click="handleCopyMarkdown">复制 Markdown</button>
+        </div>
+      </div>
       <div v-if="!shown.length" class="panel collection-empty">
         <h2>{{ (entries?.length || 0) ? '该分类下没有匹配的收藏' : '收藏从一颗星开始' }}</h2>
         <p>在文献或资料库卡片右上角点击星号，即可保存到这里。</p>
@@ -161,6 +256,7 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
           <p class="collection-description" v-html="renderLatex(entry.item?.abstract || entry.item?.description || '暂无简介')"></p>
           <div class="collection-links" v-if="entry.kind === 'paper'">
             <a class="button small secondary" :href="paperRead(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(entry.item) }}</a>
+            <button type="button" class="button small secondary" @click="handleCopyPaperBibtex(entry)">{{ copiedPaperTarget === String(entry.target || '') ? '已复制 BibTeX' : '复制 BibTeX' }}</button>
             <a :href="paperSource(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperLabel(entry.item) }}</a>
           </div>
           <div class="collection-links" v-else>
@@ -215,6 +311,31 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
   width: 0 !important;
   height: 0 !important;
 }
+.favorites-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.favorites-toolbar p {
+  margin: 0;
+}
+
+.favorite-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.export-status {
+  color: var(--accent, #254e7a);
+  font-weight: 500;
+}
+
 .empty-actions {
   display: flex;
   gap: 12px;
