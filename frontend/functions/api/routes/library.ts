@@ -5,6 +5,7 @@ import { escapeLikePattern, parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 const MAX_LIBRARY_SEARCH_LENGTH = 200;
+const ALLOWED_LIBRARY_SOURCES = new Set(['all', 'recommendation', 'direct', 'seminar']);
 const FAVORITE_DELETE_CHUNK_SIZE = 50;
 const ensuredLibrarySeminarIdDbs = new WeakSet<D1Database>();
 
@@ -22,7 +23,10 @@ app.get('', async (c) => {
   if (q.length > MAX_LIBRARY_SEARCH_LENGTH) {
     return c.json({ detail: `搜索关键词长度不能超过 ${MAX_LIBRARY_SEARCH_LENGTH} 个字符` }, 400);
   }
-  const source = c.req.query('source') || 'all';
+  const source = (c.req.query('source') || 'all').trim();
+  if (!ALLOWED_LIBRARY_SOURCES.has(source)) {
+    return c.json({ detail: '无效的文献来源筛选参数' }, 400);
+  }
 
   // 确保 library_papers 包含 seminar_id 字段（按连接缓存，避免每次读请求重复执行 DDL）
   await ensureLibrarySeminarIdColumn(c.env.DB);

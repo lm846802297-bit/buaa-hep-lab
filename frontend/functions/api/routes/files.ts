@@ -57,6 +57,20 @@ const SAFE_EXT_MIME_MAP: Record<string, string> = {
 };
 
 const MAX_REPAIR_PDF_OBJ_ID = 50000;
+export const MAX_FILENAME_LENGTH = 255;
+
+export function sanitizeUploadFilename(rawName: unknown): string {
+  const cleaned = String(rawName || 'attachment').replace(/[\x00-\x1f\x7f]/g, '').trim();
+  if (!cleaned) return 'attachment';
+  if (cleaned.length <= MAX_FILENAME_LENGTH) return cleaned;
+  const dotIdx = cleaned.lastIndexOf('.');
+  if (dotIdx > 0 && cleaned.length - dotIdx <= 16) {
+    const ext = cleaned.slice(dotIdx);
+    const stem = cleaned.slice(0, Math.max(1, MAX_FILENAME_LENGTH - ext.length));
+    return `${stem}${ext}`;
+  }
+  return cleaned.slice(0, MAX_FILENAME_LENGTH);
+}
 
 export function detectSafeBinaryMime(bytes: Uint8Array): string | null {
   if (bytes.length >= 5 &&
@@ -218,7 +232,7 @@ export async function uploadAttachment(c: Context<{ Bindings: Env; Variables: { 
     return c.json({ detail: '未找到上传的文件' }, 400);
   }
   const file = rawFile;
-  const safeFilename = String(file.name || 'attachment').replace(/[\r\n]/g, '').trim() || 'attachment';
+  const safeFilename = sanitizeUploadFilename(file.name);
 
   const maxBytes = uploadLimit(c.env);
   if (!file.size || file.size > maxBytes) {
@@ -372,7 +386,7 @@ app.get('/:id', authMiddleware, async (c) => {
   const isActiveOrUnsafe = ACTIVE_UNSAFE_MIME_TYPES.has(rawContentType) || ACTIVE_UNSAFE_EXT_RE.test(meta.filename || '');
   const isSafeInlineImage = !isActiveOrUnsafe && isSafeInlineImageMime(rawContentType);
   const isPdf = !isActiveOrUnsafe && rawContentType === 'application/pdf';
-  const contentType = isActiveOrUnsafe ? 'application/octet-stream' : rawContentType;
+  const contentType = (!isActiveOrUnsafe && ALLOWED_TYPES.has(rawContentType)) ? rawContentType : 'application/octet-stream';
 
   if (isPdf && responseBody instanceof Uint8Array) {
     responseBody = repairPdfIfTruncated(responseBody);

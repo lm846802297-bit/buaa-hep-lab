@@ -20,6 +20,12 @@ const MAX_CATEGORY_NAME_LENGTH = 40;
 const MAX_BOOK_TITLE_LENGTH = 300;
 const MAX_BOOK_AUTHORS_LENGTH = 500;
 const MAX_BOOK_DESC_LENGTH = 5000;
+const MAX_ORDER_NUM = 100000;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+
+function clampOrderNum(value: number): number {
+  return Math.max(-MAX_ORDER_NUM, Math.min(MAX_ORDER_NUM, Math.trunc(value)));
+}
 
 const DEFAULT_CATEGORIES = [
   { id: 1, name: '教材', is_default: true },
@@ -48,6 +54,7 @@ app.post('/categories', adminOnlyMiddleware, async (c) => {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name) return c.json({ detail: '分类名称不能为空' }, 400);
   if (name.length > MAX_CATEGORY_NAME_LENGTH) return c.json({ detail: `分类名称长度不能超过 ${MAX_CATEGORY_NAME_LENGTH} 个字符` }, 400);
+  if (CONTROL_CHAR_RE.test(name)) return c.json({ detail: '分类名称包含非法控制字符' }, 400);
   if (name === '全部') return c.json({ detail: '不能添加名为「全部」的分类' }, 400);
 
   const existing = await c.env.DB.prepare('SELECT id FROM resource_categories WHERE name = ?').bind(name).first();
@@ -68,6 +75,7 @@ app.delete('/categories/:name', adminOnlyMiddleware, async (c) => {
   const decodedName = safeDecodeURIComponent(c.req.param('name'));
   if (decodedName === null || !decodedName.trim()) return c.json({ detail: '无效的分类名称' }, 400);
   const name = decodedName.trim();
+  if (name.length > MAX_CATEGORY_NAME_LENGTH) return c.json({ detail: `分类名称长度不能超过 ${MAX_CATEGORY_NAME_LENGTH} 个字符` }, 400);
   const cat = await c.env.DB.prepare('SELECT * FROM resource_categories WHERE name = ?').bind(name).first<any>();
   if (!cat) return c.json({ detail: '分类不存在' }, 404);
   if (cat.is_default) return c.json({ detail: '系统内置分类不允许删除' }, 400);
@@ -83,6 +91,9 @@ app.delete('/categories/:name', adminOnlyMiddleware, async (c) => {
 
 app.get('/books', async (c) => {
   const category = c.req.query('category');
+  if (category && category.length > MAX_CATEGORY_NAME_LENGTH) {
+    return c.json({ detail: `分类名称长度不能超过 ${MAX_CATEGORY_NAME_LENGTH} 个字符` }, 400);
+  }
   const rawQ = (c.req.query('q') || '').trim().toLowerCase();
   if (rawQ.length > MAX_RESOURCE_SEARCH_LENGTH) {
     return c.json({ detail: `搜索关键词长度不能超过 ${MAX_RESOURCE_SEARCH_LENGTH} 个字符` }, 400);
@@ -159,7 +170,7 @@ app.post('/books', async (c) => {
   const parsedOrderNum = typeof body.order_num === 'number'
     ? body.order_num
     : (typeof body.order_num === 'string' && body.order_num.trim() !== '' ? Number(body.order_num) : 0);
-  const order_num = Number.isFinite(parsedOrderNum) ? parsedOrderNum : 0;
+  const order_num = Number.isFinite(parsedOrderNum) ? clampOrderNum(parsedOrderNum) : 0;
 
   await ensureResourceUpdatedAtColumn(c.env.DB);
   const res = await c.env.DB.prepare(
@@ -229,7 +240,7 @@ app.put('/books/:id', async (c) => {
     ? body.order_num
     : (typeof body.order_num === 'string' && body.order_num.trim() !== '' ? Number(body.order_num) : Number.NaN);
   const order_num = body.order_num !== undefined && Number.isFinite(parsedOrderNum)
-    ? parsedOrderNum
+    ? clampOrderNum(parsedOrderNum)
     : existing.order_num;
 
   await c.env.DB.prepare(
