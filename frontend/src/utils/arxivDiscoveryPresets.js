@@ -404,6 +404,58 @@ export function buildArxivHtmlUrl(arxivId) {
   return `https://arxiv.org/html/${baseId}`
 }
 
+export function buildAlphaXivUrl(arxivId) {
+  const raw = String(arxivId || '').trim()
+  if (!raw || /^(?:doi|url):/i.test(raw)) return ''
+  const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
+  if (!baseId || !CANONICAL_ARXIV_ID_RE.test(baseId)) return ''
+  return `https://www.alphaxiv.org/abs/${baseId}`
+}
+
+function cleanRisValue(str) {
+  return String(str || '').replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export function buildArxivRis(paper) {
+  const baseId = String(paper?.arxiv_id || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+  const title = cleanRisValue(paper?.title || (baseId ? `arXiv:${baseId}` : 'Untitled'))
+  const authors = Array.isArray(paper?.authors) && paper.authors.length
+    ? paper.authors.map((a) => cleanRisValue(a)).filter(Boolean)
+    : ['Unknown Author']
+  const pubDate = cleanRisValue(paper?.published_date || '')
+  const year = pubDate.slice(0, 4) || String(new Date().getFullYear())
+  const risDate = /^\d{4}-\d{2}-\d{2}$/.test(pubDate) ? pubDate.replace(/-/g, '/') : year
+  const absUrl = cleanRisValue(paper?.source_url || (baseId ? `https://arxiv.org/abs/${baseId}` : ''))
+  const pdfUrl = cleanRisValue(paper?.pdf_url || (baseId ? `https://arxiv.org/pdf/${baseId}.pdf` : ''))
+  const abstract = cleanRisValue(paper?.abstract || '')
+  const keywords = Array.from(new Set([
+    paper?.primary_category,
+    ...(Array.isArray(paper?.categories) ? paper.categories : []),
+    ...(Array.isArray(paper?.matched_directions) ? paper.matched_directions : []),
+    ...(Array.isArray(paper?.matched_keywords) ? paper.matched_keywords : []),
+  ].map((k) => cleanRisValue(k)).filter(Boolean)))
+
+  const lines = ['TY  - JOUR', `TI  - ${title}`]
+  for (const author of authors) lines.push(`AU  - ${author}`)
+  lines.push(`PY  - ${year}`)
+  lines.push(`DA  - ${risDate}`)
+  lines.push('JO  - arXiv preprint')
+  if (baseId) lines.push(`N1  - arXiv:${baseId}`)
+  if (abstract) lines.push(`AB  - ${abstract}`)
+  if (absUrl) lines.push(`UR  - ${absUrl}`)
+  if (pdfUrl) lines.push(`L1  - ${pdfUrl}`)
+  for (const kw of keywords) lines.push(`KW  - ${kw}`)
+  lines.push('ER  - ')
+  return lines.join('\n')
+}
+
+export function buildArxivRisCollection(papers) {
+  if (!Array.isArray(papers) || !papers.length) return ''
+  const entries = papers.filter((p) => p && (p.arxiv_id || p.title)).map((p) => buildArxivRis(p))
+  if (!entries.length) return ''
+  return `${entries.join('\n\n')}\n`
+}
+
 export function buildArxivIdsList(papers) {
   if (!Array.isArray(papers) || !papers.length) return ''
   const seen = new Set()
@@ -429,6 +481,8 @@ export function buildArxivMarkdownDigest(papers) {
     const title = escapeBibtexValue(paper.title || `arXiv:${baseId}`)
     const absUrl = escapeBibtexValue(paper.source_url || (baseId ? `https://arxiv.org/abs/${baseId}` : ''))
     const pdfUrl = escapeBibtexValue(paper.pdf_url || (baseId ? `https://arxiv.org/pdf/${baseId}.pdf` : ''))
+    const htmlUrl = buildArxivHtmlUrl(baseId)
+    const alphaXivUrl = buildAlphaXivUrl(baseId)
     const inspireUrl = buildInspireSearchUrl(baseId)
     const authors = Array.isArray(paper.authors) && paper.authors.length
       ? (paper.authors.length <= 4 ? paper.authors.join(', ') : `${paper.authors.slice(0, 4).join(', ')} et al.`)
@@ -446,6 +500,8 @@ export function buildArxivMarkdownDigest(papers) {
     const linkParts = [
       absUrl ? `[arXiv](${absUrl})` : '',
       pdfUrl ? `[PDF](${pdfUrl})` : '',
+      htmlUrl ? `[HTML](${htmlUrl})` : '',
+      alphaXivUrl ? `[alphaXiv](${alphaXivUrl})` : '',
       inspireUrl ? `[INSPIRE](${inspireUrl})` : '',
     ].filter(Boolean)
 

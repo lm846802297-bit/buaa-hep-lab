@@ -1,5 +1,4 @@
 import { ref, computed } from 'vue'
-import { accountApi } from '../api/client'
 
 export const HOME_CUSTOM_LAYOUT_ACTIVE_KEY = 'laborbit_home_custom_layout_active_v3'
 export const HOME_GRID_STORAGE_KEY = 'laborbit_home_grid_layout_v3'
@@ -168,42 +167,19 @@ export function toggleHomeEditMode() {
 export async function syncHomeGridLayoutFromCloud(options = {}) {
   const { uploadLocalIfCloudEmpty = false } = options
   if (!isUserLoggedIn()) return null
-
-  try {
-    const res = await accountApi.getHomeLayout()
-    if (res && res.has_custom_layout && res.layout) {
-      hasCustomLayout.value = true
-      applyParsedLayout(res.layout)
-      try {
-        localStorage.setItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY, 'true')
-        localStorage.setItem(HOME_GRID_STORAGE_KEY, JSON.stringify(res.layout))
-        window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, { detail: res.layout }))
-      } catch {}
-      return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
-    } else if (res && !res.has_custom_layout) {
-      if (uploadLocalIfCloudEmpty && hasCustomLayout.value) {
-        await accountApi.saveHomeLayout({
-          slot1: slot1Config.value,
-          rightGrid: rightGridConfig.value,
-          updatedAt: Date.now(),
-        })
-      } else if (!uploadLocalIfCloudEmpty && hasCustomLayout.value) {
-        hasCustomLayout.value = false
-        slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
-        rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
-        try {
-          localStorage.removeItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY)
-          localStorage.removeItem(HOME_GRID_STORAGE_KEY)
-          window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, {
-            detail: { slot1: slot1Config.value, rightGrid: rightGridConfig.value },
-          }))
-        } catch {}
-      }
-    }
-  } catch {
-    // 静默降级：网络故障或离线环境不阻断页面渲染
-  }
-  return null
+  const { runHomeGridCloudSync } = await import('./homeGridCloudSync')
+  return runHomeGridCloudSync({
+    uploadLocalIfCloudEmpty,
+    hasCustomLayout,
+    slot1Config,
+    rightGridConfig,
+    DEFAULT_SLOT1_LAYOUT,
+    DEFAULT_RIGHT_GRID_LAYOUT,
+    HOME_CUSTOM_LAYOUT_ACTIVE_KEY,
+    HOME_GRID_STORAGE_KEY,
+    HOME_GRID_CHANGED_EVENT,
+    applyParsedLayout,
+  })
 }
 
 let hasBoundGridWindowListeners = false

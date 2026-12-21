@@ -15,6 +15,9 @@ const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/Hom
 const HomeBentoSlot1 = defineAsyncComponent(() => import('../components/HomeBentoSlot1.vue'))
 const HomeBentoDragOverlay = defineAsyncComponent(() => import('../components/HomeBentoDragOverlay.vue'))
 const HomeFrontierSection = defineAsyncComponent(() => import('../components/HomeFrontierSection.vue'))
+const HomeWeekSection = defineAsyncComponent(() => import('../components/HomeWeekSection.vue'))
+const HomeClassicRightCards = defineAsyncComponent(() => import('../components/HomeClassicRightCards.vue'))
+const HomeEditModeBarActions = defineAsyncComponent(() => import('../components/HomeEditModeBarActions.vue'))
 const PersonalAgenda = defineAsyncComponent(() => import('../components/PersonalAgenda.vue'))
 const SeminarReminders = defineAsyncComponent(() => import('../components/SeminarReminders.vue'))
 const NoticeMarquee = defineAsyncComponent(() => import('../components/NoticeMarquee.vue'))
@@ -27,6 +30,7 @@ const { siteConfig } = useSiteConfig()
 const isMidAutumn = computed(() => isMidAutumnFestival())
 const isNationalDay = computed(() => isNationalDayHoliday())
 const holidayLookup = ref(null)
+const homeConferencesMod = ref(null)
 function getHoliday(dateStr) {
   return holidayLookup.value ? holidayLookup.value(dateStr) : ''
 }
@@ -187,26 +191,19 @@ const homeWeekDrag = createLazyWeekDrag({
   threshold: 45
 })
 
-let focusTimer = null
+const weekSectionRef = ref(null)
 function goToThisWeek() {
   const todayVal = today.value
   const todayMon = monday(todayVal)
   const currentMon = monday(focus.value)
   if (todayMon === currentMon) {
-    selectedRailDay.value = todayVal
-    focusedDay.value = todayVal
-    if (focusTimer) clearTimeout(focusTimer)
-    focusTimer = setTimeout(() => { focusedDay.value = null }, 1500)
-    nextTick(() => {
-      const el = document.getElementById(`forecast-day-${todayVal}`)
-      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    })
+    weekSectionRef.value?.focusDay(todayVal)
     return
   }
   const diff = new Date(`${todayMon}T00:00:00Z`).getTime() - new Date(`${currentMon}T00:00:00Z`).getTime()
   homeWeekDrag.slideTransition(diff > 0 ? 1 : -1, () => {
     focus.value = todayVal
-    selectedRailDay.value = todayVal
+    weekSectionRef.value?.selectRailDay(todayVal)
   })
 }
 const weather = ref({ loading: true, temperature: null, high: null, low: null, feels: null, humidity: null, wind: null, rain: null, label: '正在获取实时天气' })
@@ -350,6 +347,7 @@ function handleArxivUnreadState(e) {
 onMounted(() => {
   load()
   import('../utils/holidays').then(({ getHoliday: lookup }) => { if (alive) holidayLookup.value = lookup }).catch(() => {})
+  import('../utils/homeConferences').then((mod) => { if (alive) homeConferencesMod.value = mod }).catch(() => {})
   syncHomeGridLayoutFromCloud()
   const initialArxiv = getCachedArxivUnread()
   unreadArxivCount.value = initialArxiv.unreadCount
@@ -408,7 +406,6 @@ onBeforeUnmount(() => {
   weatherAbortCtrl?.abort()
   weatherAbortCtrl = null
   clearInterval(clock)
-  if (focusTimer) clearTimeout(focusTimer)
   window.removeEventListener('resize', setupLiquidGlass)
   window.removeEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
   window.removeEventListener('agenda-updated', onAgendaUpdated)
@@ -433,29 +430,8 @@ const upcomingSeminars = computed(() => {
 const week = computed(() => Array.from({ length: 7 }, (_, i) => addDays(monday(focus.value), i)))
 const weekReady = computed(() => state.seminars === 'ready' && state.talks === 'ready')
 const deduplicatedTalks = computed(() => {
-  const result = []
-  const seen = []
-  for (const t of (data.talks || [])) {
-    const isConference = t.event_type === 'conference' || (t.end_date && t.end_date !== t.date)
-    const normTitle = (t.title || '').replace(/^[【\[](?:学术报告|通知|讲座|报告|天体物理中心)[\]】]\s*/i, '').replace(/[\s\W_]/g, '').toLowerCase()
-    const normSpeaker = (t.speaker || '').replace(/[\s\W_]/g, '').toLowerCase()
-    const isDup = seen.some(st => {
-      if (st.date !== t.date) return false
-      if (st.isConference !== isConference) return false
-      if (normTitle && st.normTitle && (normTitle === st.normTitle || normTitle.includes(st.normTitle) || st.normTitle.includes(normTitle))) return true
-      if (normSpeaker && st.normSpeaker && (normSpeaker === st.normSpeaker || (normSpeaker.length >= 2 && (normSpeaker.includes(st.normSpeaker) || st.normSpeaker.includes(normSpeaker))))) return true
-      return false
-    })
-    if (!isDup) {
-      seen.push({ date: t.date, isConference, normTitle, normSpeaker })
-      result.push({
-        ...t,
-        type: isConference ? 'conference' : 'talk',
-        is_conference: isConference
-      })
-    }
-  }
-  return result
+  const mod = homeConferencesMod.value
+  return mod ? mod.deduplicateTalks(data.talks) : []
 })
 const daysEvents = day => {
   const daySeminars = (data.seminars || []).filter(s => s.status !== 'cancelled' && s.date === day).map(s => ({ ...s, type: 'seminar', title: s.topic }))
@@ -466,247 +442,33 @@ const daysEvents = day => {
   })
   return [...daySeminars, ...dayTalks].sort((a, b) => (a.time || '').localeCompare(b.time || ''))
 }
-const events = computed(() => [
-  ...(data.seminars || []).filter(s => s.status !== 'cancelled').map(s => ({ ...s, type: 'seminar', title: s.topic })),
-  ...deduplicatedTalks.value
-])
-/**
- * 某项会议存在 3 个时间节点：摘要投递截止时间、注册报名截止时间（含早鸟）和会议开始时间。
- * 一项会议是否出现在首页，以及在首页出现的顺序，按这三个日期中未过期的最早时间计算。
- * （这三项日期任意一项已过时之后就不再用以作为在首页显示的依据）
- */
-function getConferencePriorityInfo(conf, todayVal) {
-  const candidates = []
-
-  // 1. 摘要投递截止时间（未过时）
-  if (conf.abstract_deadline && conf.abstract_deadline >= todayVal) {
-    candidates.push({
-      date: conf.abstract_deadline,
-      type: 'abstract',
-      label: '摘要投递',
-      badgeLabel: '摘要'
-    })
-  }
-
-  // 2. 注册报名截止时间 / 早鸟优惠截止时间（未过时）
-  const regDates = []
-  if (conf.early_bird_deadline && conf.early_bird_deadline >= todayVal) {
-    regDates.push({
-      date: conf.early_bird_deadline,
-      type: 'early_bird',
-      label: '早鸟优惠',
-      badgeLabel: '早鸟'
-    })
-  }
-  if (conf.registration_deadline && conf.registration_deadline >= todayVal) {
-    regDates.push({
-      date: conf.registration_deadline,
-      type: 'registration',
-      label: '注册报名',
-      badgeLabel: '报名'
-    })
-  }
-  if (regDates.length > 0) {
-    regDates.sort((a, b) => a.date.localeCompare(b.date))
-    candidates.push(regDates[0])
-  }
-
-  // 3. 会议开始时间（未过时）
-  if (conf.date && conf.date >= todayVal) {
-    candidates.push({
-      date: conf.date,
-      type: 'start',
-      label: '会议开幕',
-      badgeLabel: '开幕'
-    })
-  } else if ((conf.end_date || conf.date) && (conf.end_date || conf.date) >= todayVal) {
-    candidates.push({
-      date: conf.end_date || conf.date,
-      type: 'ongoing',
-      label: '进行中',
-      badgeLabel: '进行中'
-    })
-  }
-
-  if (candidates.length === 0) {
-    return null
-  }
-
-  candidates.sort((a, b) => a.date.localeCompare(b.date))
-  const earliest = candidates[0]
-
-  return {
-    priorityDate: earliest.date,
-    priorityType: earliest.type,
-    priorityLabel: earliest.label,
-    badgeLabel: earliest.badgeLabel
-  }
-}
-
 const upcomingConferences = computed(() => {
+  const mod = homeConferencesMod.value
+  if (!mod) return []
   const todayVal = today.value || shanghaiToday()
-  const list = []
-
-  for (const t of deduplicatedTalks.value) {
-    const isConf = t.event_type === 'conference' || (t.end_date && t.end_date !== t.date)
-    if (!isConf) continue
-
-    const priorityInfo = getConferencePriorityInfo(t, todayVal)
-    if (!priorityInfo) continue
-
-    list.push({
-      ...t,
-      _priority: priorityInfo
-    })
-  }
-
-  // 优先级高的排在左边（最早的有效时间节点在前）
-  list.sort((a, b) => {
-    const pComp = a._priority.priorityDate.localeCompare(b._priority.priorityDate)
-    if (pComp !== 0) return pComp
-    const dComp = (a.date || '').localeCompare(b.date || '')
-    if (dComp !== 0) return dComp
-    return a.id - b.id
-  })
-
-  // 首页最多展示 4 张会议卡片
-  return list.slice(0, 4)
+  return mod.computeUpcomingConferences(deduplicatedTalks.value, todayVal).slice(0, 4)
 })
-
 function formatHomeConfDate(conf) {
-  if (!conf?.date) return ''
-  const todayYear = (today.value || shanghaiToday()).slice(0, 4)
-  const start = conf.date
-  const end = conf.end_date || conf.date
-  const [sy, sm, sd] = start.split('-')
-  const [ey, em, ed] = end.split('-')
-
-  // 若不是本年度会议，加上两位年份前缀（如 '27.01.15）
-  const yearPrefix = sy !== todayYear ? `'${sy.slice(2)}.` : ''
-
-  if (start === end) {
-    return `${yearPrefix}${sm}.${sd}`
-  }
-  if (sy === ey && sm === em) {
-    return `${yearPrefix}${sm}.${sd} - ${ed}`
-  }
-  return `${yearPrefix}${sm}.${sd} - ${em}.${ed}`
+  const mod = homeConferencesMod.value
+  return mod ? mod.formatHomeConfDateValue(conf, today.value || shanghaiToday()) : ''
 }
-
 function getHomeConfDeadlineBadge(conf) {
-  const todayVal = today.value || shanghaiToday()
-  const priority = conf._priority || getConferencePriorityInfo(conf, todayVal)
-  if (!priority) return null
-
-  const targetDate = priority.priorityDate
-  const [y1, m1, d1] = targetDate.split('-').map(Number)
-  const [y2, m2, d2] = todayVal.split('-').map(Number)
-  const diff = Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / (1000 * 60 * 60 * 24))
-
-  // 如果优先级依据是截止日期（摘要或报名）
-  if (priority.priorityType === 'abstract' || priority.priorityType === 'early_bird' || priority.priorityType === 'registration') {
-    const prefix = priority.badgeLabel
-    if (diff <= 7) {
-      return {
-        text: diff === 0 ? `${prefix}今天截止` : diff === 1 ? `${prefix}明天截止` : `${prefix}仅剩 ${diff} 天`,
-        isUrgent: true
-      }
-    }
-    const shortDate = `${targetDate.slice(5, 7)}.${targetDate.slice(8, 10)}`
-    return {
-      text: `${prefix} ${shortDate} 截止`,
-      isUrgent: false
-    }
-  }
-
-  // 如果优先级依据是会议开幕时间
-  if (priority.priorityType === 'start') {
-    if (diff <= 7) {
-      return {
-        text: diff === 0 ? '今天开幕' : diff === 1 ? '明天开幕' : `${diff} 天后开幕`,
-        isUrgent: true
-      }
-    }
-  } else if (priority.priorityType === 'ongoing') {
-    return {
-      text: '正在举行',
-      isUrgent: true
-    }
-  }
-
-  return null
+  const mod = homeConferencesMod.value
+  return mod ? mod.getHomeConfDeadlineBadgeValue(conf, today.value || shanghaiToday()) : null
 }
 const weekEvents = computed(() => week.value.flatMap(day => daysEvents(day)))
-const emptyWeekExpanded = ref(false)
 const weekUnavailable = computed(() => state.seminars === 'error' || state.talks === 'error')
-const isEmptyWeek = computed(() => weekReady.value && weekEvents.value.length === 0)
-const showWeekGrid = computed(() => !isEmptyWeek.value || emptyWeekExpanded.value)
-watch(() => week.value[0], () => { emptyWeekExpanded.value = false })
 const weekTalks = computed(() => weekEvents.value.filter(e => e.type === 'talk' || e.type === 'conference').length)
 const weekday = value => new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
 
-const showPastDays = ref(false)
-const selectedRailDay = ref(today.value)
-const focusedDay = ref(null)
-
-const isCurrentWeek = computed(() => monday(focus.value) === monday(today.value))
-const pastDays = computed(() => isCurrentWeek.value ? week.value.filter(day => day < today.value) : [])
-const pastDaysCount = computed(() => pastDays.value.length)
-const pastEventsCount = computed(() => pastDays.value.reduce((sum, d) => sum + daysEvents(d).length, 0))
-const pastDaysRangeText = computed(() => {
-  if (!pastDaysCount.value) return ''
-  const first = weekday(pastDays.value[0])
-  const last = weekday(pastDays.value[pastDays.value.length - 1])
-  const range = pastDaysCount.value === 1 ? first : `${first}至${last}`
-  const eventText = pastEventsCount.value > 0 ? ` · 含 ${pastEventsCount.value} 场安排` : ''
-  return `${range} · ${pastDaysCount.value}天${eventText}`
-})
-
-watch(focus, newFocus => {
-  showPastDays.value = false
-  focusedDay.value = null
-  selectedRailDay.value = (monday(newFocus) === monday(today.value)) ? today.value : week.value[0]
-})
-
-function onRailDayClick(day) {
-  selectedRailDay.value = day
-  if (isCurrentWeek.value && day < today.value) {
-    showPastDays.value = true
-  }
-  focusedDay.value = day
-  if (focusTimer) clearTimeout(focusTimer)
-  focusTimer = setTimeout(() => {
-    focusedDay.value = null
-  }, 1500)
-  nextTick(() => {
-    const el = document.getElementById(`forecast-day-${day}`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  })
-}
-
 const prettyDate = computed(() => new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC' }).format(new Date(`${today.value}T12:00:00Z`)))
 const count = (key, unit) => state[key] === 'ready' ? `${data[key].length} ${unit}` : state[key] === 'error' ? '暂不可用' : '读取中…'
-const quickLinks = computed(() => [
-  { to: '/arxiv', icon: 'file-text', label: '文献推荐', note: '发现值得一起读的论文', count: count('papers', '篇') },
-  { to: '/mailbox', icon: 'envelope', label: '学术邮箱', note: '查收学术邮件与研讨通知', count: 'POP3 / IMAP' },
-  { to: '/library', icon: 'book-open', label: '文献库', note: '让每次讨论留下记录', count: count('library', '篇') },
-  { to: '/resources', icon: 'database', label: '教材与资料', note: '常用专著、讲义与代码', count: count('books', '册') },
-  { to: '/learning', icon: 'book-open', label: '学习与计算', note: '7 篇理论专题、权威来源与复现记录', count: '7 篇专题' },
-  { to: '/guide', icon: 'compass', label: '科研项目导航', note: '6 阶段实战路线、离线验证与研究档案', count: '3 条路线' },
-])
 function openHepDrawer(tab = 'units') {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab } }))
   }
 }
 const calendarLink = date => ({ path: '/seminars', query: { view: 'week', date } })
-function onDayClick(e, day) {
-  if (homeWeekDrag.isDragging.value || Math.abs(homeWeekDrag.dragOffset.value) > 12) {
-    e.preventDefault()
-    e.stopPropagation()
-    return
-  }
-}
 
 // 首页 7 大业务卡片与 6 级几何尺寸系统网格排布状态（只读首屏轻量化；进入编辑或变更排布时再按需加载完整拖拽引擎）
 const {
@@ -958,24 +720,11 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
     <!-- 桌面排版编辑工具栏 (浮动居顶) -->
     <transition name="edit-bar-slide">
       <div v-if="isHomeEditMode" class="home-edit-mode-bar">
-        <div class="edit-bar-info">
-          <span class="edit-pill">桌面排版编辑模式</span>
-          <span class="edit-hint">按住卡片可自由拖拽换位</span>
-        </div>
-        <div class="edit-bar-actions">
-          <button type="button" class="edit-btn add-btn" @click="showAddDrawer = true">
-            <AppIcon name="plus" :size="15" />
-            <span>添加卡片</span>
-          </button>
-          <button type="button" class="edit-btn reset-btn" title="一键清除自定义，恢复最理想的经典尺寸与排版" @click="handleResetLayout">
-            <AppIcon name="refresh" :size="14" />
-            <span>恢复经典排版</span>
-          </button>
-          <button type="button" class="edit-btn finish-btn" @click="toggleHomeEditMode">
-            <AppIcon name="check" :size="15" />
-            <span>完成</span>
-          </button>
-        </div>
+        <HomeEditModeBarActions
+          @open-add="showAddDrawer = true"
+          @reset-layout="handleResetLayout"
+          @finish="toggleHomeEditMode"
+        />
       </div>
     </transition>
 
@@ -1027,122 +776,26 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
           </div>
         </div>
         <PersonalAgenda />
-        <section class="home-week" aria-label="每周科研日程">
-          <header class="home-section-heading">
-            <div>
-              <span class="eyebrow">YOUR WEEK, AT A GLANCE</span>
-              <h2>{{ monday(focus) === monday(today) ? '本周日程' : '每周日程' }}<span>{{ weekReady ? `${weekEvents.length} 场安排 · ${weekTalks} 场报告` : '组会与报告' }}</span></h2>
-            </div>
-            <div class="home-week-controls">
-              <SeminarReminders />
-              <button type="button" class="icon-button" aria-label="上一周" title="上一周（亦可按住日程左右拖动）" @click="homeWeekDrag.slidePrev()"><AppIcon name="left" :size="17" /></button>
-              <button type="button" class="button small ghost" @click="goToThisWeek">本周</button>
-              <button type="button" class="icon-button" aria-label="下一周" title="下一周（亦可按住日程左右拖动）" @click="homeWeekDrag.slideNext()"><AppIcon name="right" :size="17" /></button>
-            </div>
-          </header>
-          <p class="home-week-range">{{ week[0] }} — {{ week[6] }} · 北京时间</p>
-          <div v-if="isEmptyWeek || weekUnavailable" class="home-week-summary">
-            <p role="status">{{ weekUnavailable ? '部分日程暂时无法读取，请打开完整日程查看。' : '所选周暂无安排。' }}</p>
-            <button v-if="isEmptyWeek" type="button" class="button small ghost" :aria-expanded="showWeekGrid" aria-controls="home-week-days" @click="emptyWeekExpanded = !emptyWeekExpanded">
-              {{ showWeekGrid ? '收起七天日历' : '展开七天日历' }}
-            </button>
-            <router-link :to="calendarLink(week[0])" class="button small ghost">查看完整日程</router-link>
-          </div>
-          <div
-            v-show="showWeekGrid"
-            id="home-week-days"
-            :ref="homeWeekDrag.containerRef"
-            class="home-week-slider-wrapper"
-            :class="{ 'is-dragging': homeWeekDrag.isDragging.value }"
-            @pointerdown="homeWeekDrag.onPointerDown"
-            @wheel="homeWeekDrag.onWheel"
-            @click.capture="homeWeekDrag.handleCaptureClick"
-          >
-            <div
-              v-if="homeWeekDrag.isDragging.value"
-              class="home-week-drag-indicator left"
-              :class="{ active: homeWeekDrag.dragDirection.value === 'prev' && homeWeekDrag.isThresholdMet.value }"
-              :style="{ opacity: Math.min(1, Math.max(0, homeWeekDrag.dragOffset.value / 35)) }"
-            >
-              <AppIcon name="left" :size="15" />
-              <span>{{ homeWeekDrag.isThresholdMet.value && homeWeekDrag.dragDirection.value === 'prev' ? '释放查看上周' : '上一周' }}</span>
-            </div>
-
-            <div
-              v-if="homeWeekDrag.isDragging.value"
-              class="home-week-drag-indicator right"
-              :class="{ active: homeWeekDrag.dragDirection.value === 'next' && homeWeekDrag.isThresholdMet.value }"
-              :style="{ opacity: Math.min(1, Math.max(0, -homeWeekDrag.dragOffset.value / 35)) }"
-            >
-              <span>{{ homeWeekDrag.isThresholdMet.value && homeWeekDrag.dragDirection.value === 'next' ? '释放查看下周' : '下一周' }}</span>
-              <AppIcon name="right" :size="15" />
-            </div>
-
-            <div
-              :ref="homeWeekDrag.trackRef"
-              class="home-week-slider-track"
-              :style="homeWeekDrag.trackStyle.value"
-            >
-              <!-- 手机端 7 日横向快速导航条 -->
-              <div class="home-week-mobile-rail" aria-label="周日程快速跳转">
-                <div class="mobile-rail-track">
-                  <button
-                    v-for="day in week"
-                    :key="'rail-' + day"
-                    type="button"
-                    class="rail-item"
-                    :class="{ 'is-today': day === today, active: selectedRailDay === day }"
-                    :aria-label="`${day} ${weekday(day)}`"
-                    @click="onRailDayClick(day)"
-                  >
-                    <span class="r-name">{{ weekday(day).slice(-1) }}</span>
-                    <span class="r-num">{{ day.slice(8) }}</span>
-                    <span v-if="daysEvents(day).length" class="r-dot"></span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- 手机端 已过日程折叠开关（仅在本周且已过天数大于0时显示） -->
-              <button
-                v-if="isCurrentWeek && pastDaysCount > 0"
-                type="button"
-                class="past-days-toggle-btn"
-                :class="{ expanded: showPastDays }"
-                :aria-expanded="showPastDays"
-                @click="showPastDays = !showPastDays"
-              >
-                <div class="toggle-left">
-                  <AppIcon name="clock" :size="14" />
-                  <span>{{ showPastDays ? '收起已过日程' : '查看已过日程' }} ({{ pastDaysRangeText }})</span>
-                </div>
-                <AppIcon name="down" :size="14" class="toggle-arrow" />
-              </button>
-
-              <div class="forecast-week-grid">
-                <router-link
-                  v-for="day in week"
-                  :id="'forecast-day-' + day"
-                  :key="day"
-                  :to="calendarLink(day)"
-                  class="forecast-day"
-                  :class="{
-                    today: day === today,
-                    scheduled: daysEvents(day).length,
-                    'is-past-day': isCurrentWeek && day < today,
-                    'show-past': showPastDays,
-                    'is-focused': focusedDay === day
-                  }"
-                  :aria-label="`${day} ${weekday(day)}，查看日程`"
-                  @click="onDayClick($event, day)"
-                >
-                  <span class="day-name">{{ weekday(day) }}</span><span class="day-number">{{ day.slice(8) }}<span v-if="day === today" class="today-dot"></span></span>
-                  <div class="day-markers" aria-hidden="true"><span v-for="e in daysEvents(day).slice(0, 3)" :key="`${e.type}-${e.id}`" :class="e.type"></span></div>
-                  <span class="day-summary" :class="{ 'is-holiday': !daysEvents(day).length && getHoliday(day) }">{{ !weekReady ? '—' : daysEvents(day).length ? `${daysEvents(day).length} 场安排` : (getHoliday(day) || '暂无安排') }}</span>
-                </router-link>
-              </div>
-            </div>
-          </div>
-        </section>
+        <HomeWeekSection
+          ref="weekSectionRef"
+          :today="today"
+          :focus="focus"
+          :week="week"
+          :week-ready="weekReady"
+          :week-unavailable="weekUnavailable"
+          :week-events="weekEvents"
+          :week-talks="weekTalks"
+          :days-events="daysEvents"
+          :weekday="weekday"
+          :get-holiday="getHoliday"
+          :calendar-link="calendarLink"
+          :home-week-drag="homeWeekDrag"
+          @go-this-week="goToThisWeek"
+        >
+          <template #reminders>
+            <SeminarReminders />
+          </template>
+        </HomeWeekSection>
 
         <!-- 近期学术会议模块（置于本周日程下侧） -->
         <!-- 模式 A：原生经典 1 号位 (34be100 近期学术会议) -->
@@ -1224,49 +877,19 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
         :class="{ 'liquid-glass-active': liquidGlassActive }"
         aria-label="近期组会与工作区入口"
       >
-        <router-link
-          :to="next ? { path: '/seminars', query: { seminar: next.id } } : '/seminars'"
-          class="glass-card next-meeting liquid-glass-card"
-          :class="{ 'next-meeting-compact': state.seminars === 'ready' && !next }"
-        >
-          <div class="next-heading"><span><AppIcon name="calendar" :size="18" />下一场组会</span><AppIcon name="external" :size="18" /></div>
-          <template v-if="state.seminars === 'ready' && next">
-            <div class="next-date"><span>{{ next.date.slice(8) }}</span><div>{{ Number(next.date.slice(5, 7)) }} 月<small>{{ weekday(next.date) }} · {{ next.time }}</small></div></div>
-            <h2>{{ next.topic }}</h2><p class="next-presenter">主讲 · {{ next.presenter_name }}</p>
-            <div class="next-meta"><p><AppIcon name="location" :size="16" />{{ next.location || '地点待补充' }}</p><p><AppIcon name="user" :size="16" />文献分享 · {{ next.presentations?.map(p => p.presenter_name).join('、') || '暂未安排' }}</p></div>
-          </template>
-          <p v-else-if="state.seminars === 'ready'" class="next-empty-message">暂无已排定的组会</p>
-          <div v-else class="next-empty"><AppIcon name="calendar" :size="36" /><h2>{{ state.seminars === 'loading' ? '正在读取排期' : '暂时无法读取' }}</h2><p>可进入组会页面查看</p></div>
-          <span v-if="next || state.seminars !== 'ready'" class="next-bottom">查看组会议程<AppIcon name="right" :size="17" /></span>
-        </router-link>
-        <section
-          class="glass-card weather-card liquid-glass-card"
-          data-config='{"button":false}'
-          aria-label="天气模块"
-        >
-          <div class="next-heading"><span>今日天气</span><span class="weather-place">{{ weatherLocation }} · {{ weather.label }}</span></div>
-          <div class="weather-reading"><div><strong>{{ weather.temperature === null ? '—' : `${weather.temperature}°` }}</strong><span>{{ weather.temperature === null ? '无法获取实时数据' : `体感 ${weather.feels}°` }}</span></div><strong class="weather-range">{{ weather.low === null || weather.high === null ? '—' : `${weather.low}°—${weather.high}°` }}</strong></div>
-          <div class="weather-meta"><span>湿度 {{ weather.humidity === null ? '—' : `${weather.humidity}%` }}</span><span>风速 {{ weather.wind === null ? '—' : `${weather.wind} km/h` }}</span><span>降水概率 {{ weather.rain === null ? '—' : `${weather.rain}%` }}</span></div>
-        </section>
-        <router-link
-          v-for="item in quickLinks.slice(2)"
-          :key="item.to"
-          :to="item.to"
-          class="glass-card quick-destination liquid-glass-card"
-        >
-          <div><span class="destination-label"><AppIcon :name="item.icon" :size="17" />{{ item.label }}</span><p>{{ item.note }}</p></div><span class="destination-count">{{ item.count }}<AppIcon name="external" :size="16" /></span>
-        </router-link>
-        <div class="secondary-quick-links">
-          <router-link
-            v-for="item in quickLinks.slice(0, 2)"
-            :key="item.to"
-            :to="item.to"
-            class="glass-card quick-destination liquid-glass-card"
-            @click="item.to === '/arxiv' && markArxivFeedViewed()"
-          >
-            <div><span class="destination-label"><AppIcon :name="item.icon" :size="17" />{{ item.label }}</span><p>{{ item.note }}</p></div><span class="destination-count"><span v-if="item.to === '/arxiv' && unreadArxivCount > 0" class="home-arxiv-badge" :class="{ 'is-gold': hasDirectArxiv, 'is-red': !hasDirectArxiv }">{{ unreadArxivCount > 99 ? '99+' : unreadArxivCount }}</span>{{ item.count }}<AppIcon name="external" :size="16" /></span>
-          </router-link>
-        </div>
+        <HomeClassicRightCards
+          :next="next"
+          :seminars-state="state.seminars"
+          :weekday="weekday"
+          :weather="weather"
+          :weather-location="weatherLocation"
+          :papers-count="count('papers', '篇')"
+          :library-count="count('library', '篇')"
+          :books-count="count('books', '册')"
+          :unread-arxiv-count="unreadArxivCount"
+          :has-direct-arxiv="hasDirectArxiv"
+          @mark-arxiv="markArxivFeedViewed"
+        />
       </aside>
 
       <!-- 模式 B：自定义 Bento 网格右栏 -->

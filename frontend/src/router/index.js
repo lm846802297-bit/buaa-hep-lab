@@ -82,7 +82,6 @@ const routes = [
 
 import { isDemoMode, initDemoAuth } from '../mock/isDemo'
 import { isHubEnabled } from '../utils/siteMode'
-import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -160,7 +159,9 @@ router.afterEach(to => {
   robots.content = isPublic ? 'index,follow' : 'noindex,nofollow'
   if (isPublic) {
     const activeLang = document.documentElement?.dataset?.publicLocale || 'zh'
-    syncPublicHeadMeta({ path: to.path, locale: activeLang })
+    import('../utils/publicHeadMeta')
+      .then(({ syncPublicHeadMeta }) => syncPublicHeadMeta({ path: to.path, locale: activeLang }))
+      .catch(() => {})
   } else {
     document.title = '组内科研协作 | BUAA HEP Hub'
   }
