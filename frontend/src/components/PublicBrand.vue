@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
-import { usePublicLocale } from '../composables/usePublicLocale'
+import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 
 const props = defineProps({
   href: { type: String, default: '#top' },
@@ -12,7 +12,7 @@ const props = defineProps({
   },
 })
 
-const { isEn, t } = usePublicLocale()
+const { isEn, t } = usePublicHomeLocale()
 const displayName = computed(() => (isEn.value ? t('brand.name') : publicBrandIdentity.name))
 const displayFocus = computed(() => (isEn.value ? t('brand.academicFocus') : publicBrandIdentity.academicFocus))
 const homeLabel = computed(() => (isEn.value ? t('brand.homeAriaLabel') : `${publicBrandIdentity.name}首页`))

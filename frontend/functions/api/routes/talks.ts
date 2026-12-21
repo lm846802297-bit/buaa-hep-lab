@@ -576,7 +576,18 @@ function splitTalkSegments(text: string): { header: string; segments: string[] }
   return { header: '', segments: [normalized] };
 }
 
-function parseSingleTalkFields(text: string, fallback: { date?: string; time?: string; location?: string; speaker?: string } = {}) {
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  return (
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day
+  );
+}
+
+export function parseSingleTalkFields(text: string, fallback: { date?: string; time?: string; location?: string; speaker?: string } = {}) {
   // 1. 报告题目提取
   let title = '';
   const titleMatch = text.match(/(?:做题为|题为|题目为|题目是|报告题目|报告主题|报告名称)\s*[：:\s]*[《“]([^》”\n\r]+)[》”]/)
@@ -624,12 +635,21 @@ function parseSingleTalkFields(text: string, fallback: { date?: string; time?: s
   let date = fallback.date || '';
   const fullDateMatch = text.match(/(\d{4})[-/年\.](\d{1,2})[-/月\.](\d{1,2})(?:日)?/);
   if (fullDateMatch) {
-    date = `${fullDateMatch[1]}-${fullDateMatch[2].padStart(2, '0')}-${fullDateMatch[3].padStart(2, '0')}`;
+    const y = parseInt(fullDateMatch[1], 10);
+    const m = parseInt(fullDateMatch[2], 10);
+    const d = parseInt(fullDateMatch[3], 10);
+    if (isValidCalendarDate(y, m, d)) {
+      date = `${fullDateMatch[1]}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
   } else if (!date) {
     const shortDateMatch = text.match(/(\d{1,2})月(\d{1,2})日/);
     if (shortDateMatch) {
       const year = new Date().getFullYear();
-      date = `${year}-${shortDateMatch[1].padStart(2, '0')}-${shortDateMatch[2].padStart(2, '0')}`;
+      const m = parseInt(shortDateMatch[1], 10);
+      const d = parseInt(shortDateMatch[2], 10);
+      if (isValidCalendarDate(year, m, d)) {
+        date = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
     }
   }
 
@@ -638,12 +658,15 @@ function parseSingleTalkFields(text: string, fallback: { date?: string; time?: s
   const afternoonMatch = text.match(/(?:下午|晚上)\s*(\d{1,2})(?:[:：](\d{2})|点(?:半|(\d{2})分?)?)?/);
   if (afternoonMatch) {
     let hour = parseInt(afternoonMatch[1], 10);
-    if (hour < 12) hour += 12;
-    let min = '00';
-    if (afternoonMatch[2]) min = afternoonMatch[2];
-    else if (afternoonMatch[0].includes('半')) min = '30';
-    else if (afternoonMatch[3]) min = afternoonMatch[3].padStart(2, '0');
-    time = `${String(hour).padStart(2, '0')}:${min}`;
+    if (hour >= 1 && hour < 12) hour += 12;
+    let minStr = '00';
+    if (afternoonMatch[2]) minStr = afternoonMatch[2];
+    else if (afternoonMatch[0].includes('半')) minStr = '30';
+    else if (afternoonMatch[3]) minStr = afternoonMatch[3].padStart(2, '0');
+    const minNum = parseInt(minStr, 10);
+    if (hour >= 0 && hour < 24 && minNum >= 0 && minNum < 60) {
+      time = `${String(hour).padStart(2, '0')}:${String(minNum).padStart(2, '0')}`;
+    }
   } else {
     const timeMatch = text.match(/(?<!\d)(\d{1,2})[:：](\d{2})\s*(AM|PM)?|(?<!\d)(\d{1,2})[点时](?:(\d{1,2})分?)?/i);
     if (timeMatch) {
