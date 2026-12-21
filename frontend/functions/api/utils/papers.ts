@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from './params';
+import { fetchWithTimeout, parsePositiveIntId } from './params';
 
 const EXTERNAL_PAPER_FETCH_TIMEOUT_MS = 10000;
 
@@ -345,12 +345,15 @@ export async function resolveOrCreateSeminarPaper(
   const inputStr = String(input).trim();
   if (!inputStr || inputStr === 'null' || inputStr === 'undefined') return null;
 
-  // 1. 如果传入的是已存在的纯数字 paper_id
+  // 1. 如果传入的是已存在的纯数字 paper_id（使用严格正整数校验，拒绝 0 或超大不安全整数）
   if (/^\d+$/.test(inputStr)) {
-    const existing = await db.prepare('SELECT id, arxiv_id FROM arxiv_papers WHERE id = ?').bind(parseInt(inputStr, 10)).first<{ id: number; arxiv_id: string }>();
-    if (existing) {
-      await db.prepare('UPDATE library_papers SET from_seminar = 1 WHERE arxiv_id = ?').bind(existing.arxiv_id).run();
-      return existing.id;
+    const numericPaperId = parsePositiveIntId(inputStr);
+    if (numericPaperId !== null) {
+      const existing = await db.prepare('SELECT id, arxiv_id FROM arxiv_papers WHERE id = ?').bind(numericPaperId).first<{ id: number; arxiv_id: string }>();
+      if (existing) {
+        await db.prepare('UPDATE library_papers SET from_seminar = 1 WHERE arxiv_id = ?').bind(existing.arxiv_id).run();
+        return existing.id;
+      }
     }
   }
 

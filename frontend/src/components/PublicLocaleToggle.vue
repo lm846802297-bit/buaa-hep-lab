@@ -1,5 +1,5 @@
 <script setup>
-import { usePublicLocale } from '../composables/usePublicLocale'
+import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 
 const props = defineProps({
   variant: {
@@ -9,7 +9,7 @@ const props = defineProps({
   },
 })
 
-const { locale, toggleLocale, t } = usePublicLocale()
+const { locale, toggleLocale, t } = usePublicHomeLocale()
 </script>
 
 <template>

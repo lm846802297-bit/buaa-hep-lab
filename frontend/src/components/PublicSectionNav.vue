@@ -1,11 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { usePublicLocale } from '../composables/usePublicLocale'
+import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { isHubEnabled } from '../utils/siteMode'
 
 defineProps({ keepArtClear: Boolean })
 
-const { t } = usePublicLocale()
+const { t } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
 
 const baseSections = [

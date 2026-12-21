@@ -83,7 +83,27 @@ function getShanghaiToday(): string {
   return `${year}-${month}-${day}`;
 }
 
-function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startDate: string; endDate: string } {
+function isValidNoticeCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  return (
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day
+  );
+}
+
+function clampDayForYear(year: number, monthStr: string, dayStr: string): string {
+  const m = parseInt(monthStr, 10);
+  const d = parseInt(dayStr, 10);
+  if (isValidNoticeCalendarDate(year, m, d)) return dayStr;
+  if (m === 2 && d === 29) return '28';
+  const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return String(Math.min(Math.max(d, 1), lastDay)).padStart(2, '0');
+}
+
+export function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startDate: string; endDate: string } {
   const today = getShanghaiToday();
   const currentYear = parseInt(today.slice(0, 4), 10) || 2026;
 
@@ -92,18 +112,25 @@ function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startD
     const clean = d.replace(/[/.]/g, '-').trim();
     const m = clean.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (m) {
+      const y = parseInt(m[1], 10);
+      const mon = parseInt(m[2], 10);
+      const day = parseInt(m[3], 10);
+      if (!isValidNoticeCalendarDate(y, mon, day)) return null;
       return {
-        y: parseInt(m[1], 10),
-        m: m[2].padStart(2, '0'),
-        day: m[3].padStart(2, '0')
+        y,
+        m: String(mon).padStart(2, '0'),
+        day: String(day).padStart(2, '0')
       };
     }
     const md = clean.match(/(?:^|[^\d])(\d{1,2})[-月](\d{1,2})/);
     if (md) {
+      const mon = parseInt(md[1], 10);
+      const day = parseInt(md[2], 10);
+      if (!isValidNoticeCalendarDate(currentYear, mon, day)) return null;
       return {
         y: currentYear,
-        m: md[1].padStart(2, '0'),
-        day: md[2].padStart(2, '0')
+        m: String(mon).padStart(2, '0'),
+        day: String(day).padStart(2, '0')
       };
     }
     return null;
@@ -114,6 +141,7 @@ function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startD
 
   if (start && start.y < currentYear) {
     start.y = currentYear;
+    start.day = clampDayForYear(start.y, start.m, start.day);
   }
   const startDateStr = start ? `${start.y}-${start.m}-${start.day}` : today;
 
@@ -121,12 +149,15 @@ function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startD
   if (end) {
     if (end.y < currentYear) {
       end.y = currentYear;
+      end.day = clampDayForYear(end.y, end.m, end.day);
     }
     if (start && end.y < start.y) {
       end.y = start.y;
+      end.day = clampDayForYear(end.y, end.m, end.day);
     }
     if (start && parseInt(end.m, 10) < parseInt(start.m, 10) && `${end.y}-${end.m}-${end.day}` < startDateStr) {
       end.y = start.y + 1;
+      end.day = clampDayForYear(end.y, end.m, end.day);
     }
     endDateStr = `${end.y}-${end.m}-${end.day}`;
     if (endDateStr < startDateStr) {

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PublicSectionNav from './PublicSectionNav.vue'
 import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
-import { usePublicLocale } from '../composables/usePublicLocale'
+import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { lab } from '../content/labProfile'
 import PublicBrand from './PublicBrand.vue'
 import { publicBrandIdentity } from '../content/brandIdentity'
@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onDocumentPointerDown)
 })
 const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisual()
-const { isEn, t, openPublicSearch } = usePublicLocale()
+const { isEn, t, openPublicSearch } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 </script>

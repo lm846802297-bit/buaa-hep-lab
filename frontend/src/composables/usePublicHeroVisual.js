@@ -1,5 +1,5 @@
 import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue'
-import { usePublicLocale } from './usePublicLocale'
+import { usePublicLocaleState } from './publicLocaleState'
 
 export const HERO_VISUAL_MODE_KEY = 'labhub_public_hero_visual_mode'
 
@@ -29,7 +29,7 @@ export const publicHeroVisualModes = [
 ]
 
 export function usePublicHeroVisual() {
-  const { isEn } = usePublicLocale()
+  const { isEn } = usePublicLocaleState()
   const heroVisualMode = ref('blueprint')
   const activeHeroVisual = computed(() => {
     const mode = publicHeroVisualModes.find(item => item.id === heroVisualMode.value) || publicHeroVisualModes[0]

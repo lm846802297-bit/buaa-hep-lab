@@ -373,6 +373,24 @@
             导出精读 .bib
           </button>
           <button
+            v-if="savedOnlyFilter && filteredItems.length > 0"
+            type="button"
+            class="button small secondary export-saved-ris-btn"
+            title="将当前「稍后精读」清单导出为独立 .ris 引文文件（兼容 EndNote / Zotero / Mendeley）"
+            @click="handleExportSavedRis"
+          >
+            导出精读 .ris
+          </button>
+          <button
+            v-if="savedOnlyFilter && filteredItems.length > 0"
+            type="button"
+            class="button small secondary copy-saved-digest-btn"
+            title="复制当前「稍后精读」清单为 Markdown 阅读笔记"
+            @click="handleCopySavedDigest"
+          >
+            {{ copiedSavedDigest ? '已复制精读清单' : '复制精读清单' }}
+          </button>
+          <button
             v-if="savedOnlyFilter && savedPaperIds.length > 0"
             type="button"
             class="clear-tag-filter-btn"
@@ -829,6 +847,8 @@ const copiedSelectedIds = ref(false)
 let copiedSelectedIdsTimer = null
 const copiedSelectedBibtex = ref(false)
 let copiedSelectedBibtexTimer = null
+const copiedSavedDigest = ref(false)
+let copiedSavedDigestTimer = null
 
 let discoveryRequestId = 0
 
@@ -1030,6 +1050,39 @@ function handleExportSavedBibtex() {
     notify(`已导出 ${list.length} 篇稍后精读论文的 BibTeX 文件`, 'success')
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+}
+
+function handleExportSavedRis() {
+  const list = filteredItems.value.filter((paper) => isPaperSaved(paper?.arxiv_id))
+  if (!list.length) return
+  const content = buildArxivRisCollection(list)
+  if (!content) return
+  const dateTag = new Date().toISOString().slice(0, 10)
+  triggerTextDownload(content, `arxiv-reading-list-${dateTag}.ris`, 'application/x-research-info-systems;charset=utf-8')
+  notify(`已导出 ${list.length} 篇稍后精读论文的 RIS 引文`, 'success')
+}
+
+async function handleCopySavedDigest() {
+  const list = filteredItems.value.filter((paper) => isPaperSaved(paper?.arxiv_id))
+  if (!list.length) return
+  const digest = buildArxivMarkdownDigest(list, {
+    heading: `稍后精读清单（${list.length} 篇）`,
+    directions: activeDirections.value.map((d) => d.label),
+    keywords: customKeywords.value,
+  })
+  if (!digest) return
+  try {
+    await copyPlainText(digest)
+    copiedSavedDigest.value = true
+    if (copiedSavedDigestTimer) clearTimeout(copiedSavedDigestTimer)
+    copiedSavedDigestTimer = setTimeout(() => {
+      copiedSavedDigest.value = false
+      copiedSavedDigestTimer = null
+    }, 2000)
+    notify(`已复制 ${list.length} 篇稍后精读论文的 Markdown 清单`, 'success')
+  } catch {
+    notify('复制精读清单失败，请检查浏览器剪贴板权限', 'error')
   }
 }
 
@@ -1734,6 +1787,10 @@ onBeforeUnmount(() => {
   if (copiedSelectedBibtexTimer) {
     clearTimeout(copiedSelectedBibtexTimer)
     copiedSelectedBibtexTimer = null
+  }
+  if (copiedSavedDigestTimer) {
+    clearTimeout(copiedSavedDigestTimer)
+    copiedSavedDigestTimer = null
   }
   if (undoDismissTimer) {
     clearTimeout(undoDismissTimer)

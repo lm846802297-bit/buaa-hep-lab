@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, nextTick, watch } from 'vue'
-import { usePublicLocale } from '../composables/usePublicLocale'
+import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/PublicHomeHero.vue'
 import { lab, advisorProfile, collaborators, directions, featuredPublications, totalPublicationsCount, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/publicHomeData'
@@ -10,13 +10,13 @@ import {
   publicationCategoryLabelsEn,
   resourceCategoryLabelsEn,
   resourceDescriptionsEn,
-} from '../content/publicI18n'
+} from '../content/publicHomeI18n'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications } from '../utils/publicationFilter'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
-const { isEn, locale, t } = usePublicLocale()
+const { isEn, locale, t } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 
