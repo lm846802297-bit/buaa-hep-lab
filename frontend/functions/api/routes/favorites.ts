@@ -3,6 +3,8 @@ import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { parsePositiveIntId, safeDecodeURIComponent } from '../utils/params';
 
+const MAX_FAVORITE_TARGET_LENGTH = 200;
+
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
@@ -239,6 +241,9 @@ app.put('/:kind/:target{.*}', async (c) => {
   if (!target) {
     return c.json({ detail: '收藏目标不能为空' }, 400);
   }
+  if (target.length > MAX_FAVORITE_TARGET_LENGTH) {
+    return c.json({ detail: `收藏目标标识不能超过 ${MAX_FAVORITE_TARGET_LENGTH} 个字符` }, 400);
+  }
 
   if (kind === 'paper') {
     let paper = await findLibraryPaperByTarget(c.env.DB, target);
@@ -302,6 +307,9 @@ app.delete('/:kind/:target{.*}', async (c) => {
   }
   if (!target) {
     return c.json({ detail: '收藏目标不能为空' }, 400);
+  }
+  if (target.length > MAX_FAVORITE_TARGET_LENGTH) {
+    return c.json({ detail: `收藏目标标识不能超过 ${MAX_FAVORITE_TARGET_LENGTH} 个字符` }, 400);
   }
 
   const deleteTargets = new Set<string>([target]);

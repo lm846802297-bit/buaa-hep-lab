@@ -12,6 +12,10 @@ const ALLOWED_SEMINAR_STATUSES = new Set(['upcoming', 'completed', 'cancelled'])
 const MAX_SEMINAR_PRESENTATIONS = 30;
 const MAX_CHECK_ARXIV_IDS = 20;
 const MAX_BATCH_LOCATION_LENGTH = 300;
+const MAX_SEMINAR_TOPIC_LENGTH = 300;
+const MAX_SEMINAR_ABSTRACT_LENGTH = 8000;
+const MAX_SEMINAR_PRESENTER_LENGTH = 200;
+const MAX_SEMINAR_NOTES_LENGTH = 2000;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function normalizeIsoDate(raw: unknown): string {
@@ -778,6 +782,18 @@ app.post('', seminarManagerMiddleware, async (c) => {
   if (!date || !topic || !presenter_name) {
     return c.json({ detail: '日期、主题与主讲人均为必填项' }, 400);
   }
+  if (topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
+    return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
+  }
+  if (presenter_name.length > MAX_SEMINAR_PRESENTER_LENGTH) {
+    return c.json({ detail: `主讲人姓名长度不能超过 ${MAX_SEMINAR_PRESENTER_LENGTH} 字符` }, 400);
+  }
+  if (location.length > MAX_BATCH_LOCATION_LENGTH) {
+    return c.json({ detail: `会议号或地点长度不能超过 ${MAX_BATCH_LOCATION_LENGTH} 字符` }, 400);
+  }
+  if (notes.length > MAX_SEMINAR_NOTES_LENGTH) {
+    return c.json({ detail: `备注长度不能超过 ${MAX_SEMINAR_NOTES_LENGTH} 字符` }, 400);
+  }
   const normalizedDate = normalizeIsoDate(date);
   if (!normalizedDate) {
     return c.json({ detail: '组会日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
@@ -905,6 +921,21 @@ app.put('/:id', async (c) => {
     return c.json({ detail: '无效的组会状态' }, 400);
   }
   const abstract = body.abstract !== undefined ? (body.abstract ?? '') : existing.abstract;
+  if (typeof topic === 'string' && topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
+    return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
+  }
+  if (typeof presenter_name === 'string' && presenter_name.length > MAX_SEMINAR_PRESENTER_LENGTH) {
+    return c.json({ detail: `主讲人姓名长度不能超过 ${MAX_SEMINAR_PRESENTER_LENGTH} 字符` }, 400);
+  }
+  if (typeof location === 'string' && location.length > MAX_BATCH_LOCATION_LENGTH) {
+    return c.json({ detail: `会议号或地点长度不能超过 ${MAX_BATCH_LOCATION_LENGTH} 字符` }, 400);
+  }
+  if (typeof notes === 'string' && notes.length > MAX_SEMINAR_NOTES_LENGTH) {
+    return c.json({ detail: `备注长度不能超过 ${MAX_SEMINAR_NOTES_LENGTH} 字符` }, 400);
+  }
+  if (typeof abstract === 'string' && abstract.length > MAX_SEMINAR_ABSTRACT_LENGTH) {
+    return c.json({ detail: `报告摘要长度不能超过 ${MAX_SEMINAR_ABSTRACT_LENGTH} 字符` }, 400);
+  }
 
   const hasRawPresenterId = body.presenter_id !== undefined && body.presenter_id !== null && String(body.presenter_id).trim() !== '';
   let presenter_id: number | null = hasRawPresenterId ? parsePositiveIntId(body.presenter_id) : null;
@@ -1324,6 +1355,9 @@ app.put('/:id/topic', async (c) => {
   if (!topic) {
     return c.json({ detail: '汇报主题不能为空' }, 400);
   }
+  if (topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
+    return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
+  }
 
   const existing = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id).first<any>();
   if (!existing) {
@@ -1356,6 +1390,12 @@ app.put('/:id/abstract', async (c) => {
   }
   const abstract = (body.abstract || '').trim();
   const topic = body.topic !== undefined ? (body.topic || '').trim() : undefined;
+  if (abstract.length > MAX_SEMINAR_ABSTRACT_LENGTH) {
+    return c.json({ detail: `报告摘要长度不能超过 ${MAX_SEMINAR_ABSTRACT_LENGTH} 字符` }, 400);
+  }
+  if (topic !== undefined && topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
+    return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
+  }
 
   const existing = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id).first<any>();
   if (!existing) {
