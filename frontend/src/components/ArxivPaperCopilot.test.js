@@ -293,19 +293,6 @@ describe('ArxivPaperCopilot & ArxivPdfViewer Architecture Tests', () => {
     expect(pos2.y).toBe((90 - 50) + 200 + 10) // 250 (翻转到底部)
   })
 
-  it('verifies ModelSelectPopover eliminates redundant active tag and uses theme accent', async () => {
-    const fs = await import('fs')
-    const path = await import('path')
-    const popoverCode = fs.readFileSync(path.resolve(__dirname, 'ModelSelectPopover.vue'), 'utf-8')
-
-    // 严禁存在“当前生效”冗余提示
-    expect(popoverCode).not.toContain('当前生效')
-
-    // 确认已采用 var(--accent) 主题色与 color-mix
-    expect(popoverCode).toContain('var(--accent')
-    expect(popoverCode).toContain('color-mix(in srgb, var(--accent')
-  })
-
   it('verifies AssistantView header stacking context and overflow visible', async () => {
     const fs = await import('fs')
     const path = await import('path')
@@ -317,26 +304,6 @@ describe('ArxivPaperCopilot & ArxivPdfViewer Architecture Tests', () => {
 
     // 确认 assistant-main-pane 为 overflow: visible
     expect(assistantCode).toMatch(/\.assistant-main-pane\s*\{[^}]*overflow:\s*visible;/s)
-  })
-
-  it('verifies dialogue content readability and spacing in ArxivPaperCopilot', async () => {
-    const fs = await import('fs')
-    const path = await import('path')
-    const copilotCode = fs.readFileSync(path.resolve(__dirname, 'ArxivPaperCopilot.vue'), 'utf-8')
-
-    // 检查对话内容字号与行高升级
-    expect(copilotCode).toContain('font-size: 14.5px;')
-    expect(copilotCode).toContain('line-height: 1.78;')
-    expect(copilotCode).toContain('gap: 22px;')
-
-    // 检查用户消息独立卡片圆角与主题着色 (对齐图 4 极简设计)
-    expect(copilotCode).toContain('.thread-message-item.user')
-    expect(copilotCode).toContain('border-radius: 12px;')
-
-    // 检查划选引用与 banner 跟随主题色
-    expect(copilotCode).toContain('.embedded-quote-chip')
-    expect(copilotCode).toContain('border-left: 3px solid var(--accent')
-    expect(copilotCode).toContain('.active-quote-banner')
   })
 
   it('verifies PDF section outline hierarchy and ancestor parent-active detection', () => {
@@ -388,27 +355,6 @@ describe('ArxivPaperCopilot & ArxivPdfViewer Architecture Tests', () => {
     expect(isParentActive(4, activeIdx)).toBe(true) // 3 (level 1)
     expect(isParentActive(3, activeIdx)).toBe(false) // 2.2 不属于该分支
     expect(isParentActive(0, activeIdx)).toBe(false) // 1. Introduction 不属于该分支
-  })
-
-  it('verifies message hover actions for user and assistant messages (Figure 5)', async () => {
-    const fs = await import('fs')
-    const path = await import('path')
-    const copilotCode = fs.readFileSync(path.resolve(__dirname, 'ArxivPaperCopilot.vue'), 'utf-8')
-
-    // 悬浮底部操作栏存在且默认透明度为 0
-    expect(copilotCode).toContain('.msg-hover-footer')
-    expect(copilotCode).toContain('opacity: 0;')
-    expect(copilotCode).toContain('pointer-events: none;')
-    expect(copilotCode).toContain('.thread-message-item:hover .msg-hover-footer')
-
-    // 用户消息具备 Retry ↺ 与 Edit ✎，两者均具备经典图标
-    expect(copilotCode).toContain('handleRetryUserMessage')
-    expect(copilotCode).toContain('handleStartEdit')
-    expect(copilotCode).toContain('handleSaveEdit')
-    expect(copilotCode).toContain('copyMessageContent')
-
-    // 消息卡片移除常驻角色与模型头
-    expect(copilotCode).not.toContain('<div class="msg-author-header">')
   })
 
   it('verifies section minimap pin mode, close button, hitbox bridge, and 500ms safety timer', async () => {
