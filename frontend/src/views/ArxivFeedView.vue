@@ -92,7 +92,7 @@
         </div>
       </div>
     </SpotlightCard>
-    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></section>
+    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><div class="feed-toolbar-right"><div v-if="scope !== 'discover' && visibleFeed.length" class="arxiv-export-bar" role="group" aria-label="批量导出当前文献流"><button type="button" class="button small ghost" @click="handleExportFeedBibtex" title="导出当前筛选文献为 BibTeX (.bib)"><AppIcon name="download" :size="13" /> 导出 BibTeX</button><button type="button" class="button small ghost" @click="handleExportFeedCsv" title="导出当前筛选文献为 CSV 表格"><AppIcon name="download" :size="13" /> 导出 CSV</button><button type="button" class="button small ghost" @click="handleCopyFeedMarkdown" title="复制当前筛选文献为 Markdown 阅读摘要"><AppIcon :name="copiedFeedMarkdown ? 'check' : 'copy'" :size="13" /> {{ copiedFeedMarkdown ? '已复制 MD' : '复制 Markdown' }}</button></div><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></div></section>
     <ArxivDiscoveryPanel v-if="scope === 'discover'" :pushed-zotero-keys="zoteroPushedKeys" @share-paper="handlePrefillFromDiscovery" @batch-share-papers="handleBatchPrefillFromDiscovery" @discuss-paper="handleDiscussPaper" @push-zotero="openZoteroPushModal" />
     <LoadingState v-else-if="loading" message="正在更新文献流" />
     <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button type="button" class="button button-quiet" @click="loadFeed">重试</button></section>
@@ -986,6 +986,44 @@ function handleExportRis(paper) {
   }
 }
 
+const copiedFeedMarkdown = ref(false)
+let feedExportCopyTimer = null
+
+function currentScopeLabel() {
+  return scopes.find((opt) => opt.id === scope.value)?.label || '全部可见'
+}
+
+async function handleExportFeedBibtex() {
+  if (!visibleFeed.value.length) return
+  const { arxivFeedBibtex, triggerTextDownload } = await import('../utils/arxivExport')
+  const bib = arxivFeedBibtex(visibleFeed.value)
+  if (!bib) return
+  triggerTextDownload(`buaa-hep-arxiv-${scope.value}.bib`, bib, 'application/x-bibtex;charset=utf-8')
+  notify(`已导出 ${visibleFeed.value.length} 篇文献的 BibTeX 引文`)
+}
+
+async function handleExportFeedCsv() {
+  if (!visibleFeed.value.length) return
+  const { arxivFeedCsv, triggerTextDownload } = await import('../utils/arxivExport')
+  triggerTextDownload(`buaa-hep-arxiv-${scope.value}.csv`, arxivFeedCsv(visibleFeed.value), 'text/csv;charset=utf-8')
+  notify(`已导出 ${visibleFeed.value.length} 篇文献为 CSV 表格`)
+}
+
+async function handleCopyFeedMarkdown() {
+  if (!visibleFeed.value.length) return
+  try {
+    const { arxivFeedMarkdown } = await import('../utils/arxivExport')
+    const md = arxivFeedMarkdown(visibleFeed.value, { scopeLabel: currentScopeLabel() })
+    await navigator.clipboard.writeText(md)
+    copiedFeedMarkdown.value = true
+    if (feedExportCopyTimer) clearTimeout(feedExportCopyTimer)
+    feedExportCopyTimer = setTimeout(() => { copiedFeedMarkdown.value = false }, 2200)
+    notify(`已复制 ${visibleFeed.value.length} 篇文献的 Markdown 摘要`)
+  } catch {
+    notify('复制失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
 async function handlePushToZotero() {
   const paper = zoteroModalPaper.value
   if (!paper) return
@@ -1177,6 +1215,7 @@ let scrollHighlightTimer = null
 let clearHighlightTimer = null
 
 onBeforeUnmount(() => {
+  if (feedExportCopyTimer) { clearTimeout(feedExportCopyTimer); feedExportCopyTimer = null }
   if (zoteroCloseTimer) { clearTimeout(zoteroCloseTimer); zoteroCloseTimer = null }
   if (scrollHighlightTimer) { clearTimeout(scrollHighlightTimer); scrollHighlightTimer = null }
   if (clearHighlightTimer) { clearTimeout(clearHighlightTimer); clearHighlightTimer = null }
@@ -1591,7 +1630,10 @@ function handleRecommendBodyClick(paper, event) {
 .remove-batch-item-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background-color 0.15s; }
 .remove-batch-item-btn:hover { color: var(--danger); background: rgba(255, 77, 79, 0.1); }
 .inline-error { margin: 12px 0 0; color: var(--danger); font-size: 13px; }
-.feed-toolbar { margin: 28px 0 13px; }
+.feed-toolbar { margin: 28px 0 13px; gap: 12px; flex-wrap: wrap; }
+.feed-toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.arxiv-export-bar { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.arxiv-export-bar .button.small { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; font-size: 12px; }
 .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
 .segmented::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 .segmented button { padding: 7px 11px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; }

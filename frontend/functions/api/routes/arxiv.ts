@@ -11,6 +11,8 @@ const MAX_PAPER_JOURNAL_LENGTH = 200;
 const MAX_PAPER_CATEGORY_LENGTH = 80;
 const MAX_PAPER_AUTHORS_JSON_LENGTH = 8000;
 const ALLOWED_RECOMMEND_VISIBILITIES = new Set(['public', 'direct']);
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -72,6 +74,9 @@ function getBeijingDateFromTimestamp(timestampStr: string): string {
 app.post('/preview', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const input = readOptionalString(body.url_or_id);
+  if (MULTILINE_CONTROL_CHAR_RE.test(input)) {
+    return c.json({ detail: '输入包含无效控制字符' }, 400);
+  }
 
   // 1. 若输入中包含多篇 arXiv 编号或链接，批量抓取并返回
   const allArxivIds = extractAllArxivIds(input);
@@ -348,6 +353,17 @@ app.post('/recommend', async (c) => {
   }
   if (!ALLOWED_RECOMMEND_VISIBILITIES.has(visibility)) {
     return c.json({ detail: '无效的可见范围，仅支持 public 或 direct' }, 400);
+  }
+  const hasInvalidAuthorCtrl = Array.isArray(body.authors)
+    ? body.authors.some((a: unknown) => typeof a === 'string' && CONTROL_CHAR_RE.test(a))
+    : (typeof body.authors === 'string' && CONTROL_CHAR_RE.test(body.authors));
+  if (
+    [arxiv_id, title, primary_category, published_date, journal].some((v) => CONTROL_CHAR_RE.test(v)) ||
+    hasInvalidAuthorCtrl ||
+    MULTILINE_CONTROL_CHAR_RE.test(abstract) ||
+    MULTILINE_CONTROL_CHAR_RE.test(recommend_comment)
+  ) {
+    return c.json({ detail: '论文推荐字段包含无效控制字符' }, 400);
   }
   if (
     arxiv_id.length > MAX_ARXIV_ID_LENGTH ||
@@ -690,6 +706,15 @@ app.put('/interests', async (c) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return c.json({ detail: '无效的兴趣配置参数' }, 400);
   }
+  for (const field of ['directions', 'categories', 'keywords', 'exclude_keywords'] as const) {
+    const rawList = (body as Record<string, unknown>)[field];
+    if (Array.isArray(rawList) && rawList.some((item) => typeof item === 'string' && CONTROL_CHAR_RE.test(item))) {
+      return c.json({ detail: '兴趣配置包含无效控制字符' }, 400);
+    }
+    if (typeof rawList === 'string' && MULTILINE_CONTROL_CHAR_RE.test(rawList)) {
+      return c.json({ detail: '兴趣配置包含无效控制字符' }, 400);
+    }
+  }
   const normalized = normalizeInterestPreferences(body);
   if (normalized.directions.length === 0 && normalized.categories.length === 0 && normalized.keywords.length === 0) {
     return c.json({ detail: '请至少选择一个研究方向、arXiv 分类或自定义关键词' }, 400);
@@ -1010,6 +1035,9 @@ app.put('/:id', async (c) => {
     if (comment.length > MAX_PAPER_COMMENT_LENGTH) {
       return c.json({ detail: `推荐理由不能超过 ${MAX_PAPER_COMMENT_LENGTH} 字符` }, 400);
     }
+    if (MULTILINE_CONTROL_CHAR_RE.test(comment)) {
+      return c.json({ detail: '推荐理由包含无效控制字符' }, 400);
+    }
     updates.push('recommend_comment = ?');
     binds.push(comment);
   }
@@ -1021,6 +1049,9 @@ app.put('/:id', async (c) => {
     if (trimmedTitle.length > MAX_PAPER_TITLE_LENGTH) {
       return c.json({ detail: `文献标题不能超过 ${MAX_PAPER_TITLE_LENGTH} 字符` }, 400);
     }
+    if (CONTROL_CHAR_RE.test(trimmedTitle)) {
+      return c.json({ detail: '文献标题包含无效控制字符' }, 400);
+    }
     updates.push('title = ?');
     binds.push(trimmedTitle);
   }
@@ -1029,6 +1060,9 @@ app.put('/:id', async (c) => {
     if (j.length > MAX_PAPER_JOURNAL_LENGTH) {
       return c.json({ detail: `期刊名称不能超过 ${MAX_PAPER_JOURNAL_LENGTH} 字符` }, 400);
     }
+    if (CONTROL_CHAR_RE.test(j)) {
+      return c.json({ detail: '期刊名称包含无效控制字符' }, 400);
+    }
     updates.push('journal = ?');
     binds.push(j);
   }
@@ -1036,6 +1070,9 @@ app.put('/:id', async (c) => {
     const abs = readOptionalString(body.abstract);
     if (abs.length > MAX_PAPER_ABSTRACT_LENGTH) {
       return c.json({ detail: `文献摘要不能超过 ${MAX_PAPER_ABSTRACT_LENGTH} 字符` }, 400);
+    }
+    if (MULTILINE_CONTROL_CHAR_RE.test(abs)) {
+      return c.json({ detail: '文献摘要包含无效控制字符' }, 400);
     }
     updates.push('abstract = ?');
     binds.push(abs);
@@ -1247,6 +1284,9 @@ app.post('/:id/comments', async (c) => {
   }
   if (content.length > 500) {
     return c.json({ detail: '讨论内容过长，请精简在 500 字以内' }, 400);
+  }
+  if (MULTILINE_CONTROL_CHAR_RE.test(content)) {
+    return c.json({ detail: '讨论内容包含无效控制字符' }, 400);
   }
 
   const paper = await c.env.DB.prepare('SELECT id, recommended_by_id FROM arxiv_papers WHERE id = ?').bind(paperId).first<any>();
