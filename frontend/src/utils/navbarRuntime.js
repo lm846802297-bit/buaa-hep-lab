@@ -191,3 +191,76 @@ export function mountMobileNavbarRuntime({
   }
 }
 
+const PEEK_STORAGE_KEY = 'labhub_sidebar_peeked'
+const PIN_GUIDE_STORAGE_KEY = 'labhub_pin_guided'
+
+export function createNavbarGuideController({ props, isHovered, isPeeking, showPinGuide }) {
+  let leaveTimer = null
+  let peekTimer = null
+  let peekRetractTimer = null
+
+  function checkPinGuideState() {
+    if (typeof window === 'undefined') return
+    const hasPinGuided = localStorage.getItem(PIN_GUIDE_STORAGE_KEY) === 'true'
+    showPinGuide.value = !hasPinGuided && !props.pinned
+  }
+
+  function initNewUserGuides() {
+    if (typeof window === 'undefined') return
+    checkPinGuideState()
+    if (window.innerWidth <= 768 || props.pinned) return
+    const hasPeeked = localStorage.getItem(PEEK_STORAGE_KEY) === 'true'
+    if (!hasPeeked) {
+      peekTimer = setTimeout(() => {
+        if (!isHovered.value && !props.pinned) {
+          isPeeking.value = true
+          peekRetractTimer = setTimeout(() => {
+            isPeeking.value = false
+            try { localStorage.setItem(PEEK_STORAGE_KEY, 'true') } catch {}
+          }, 1800)
+        } else {
+          try { localStorage.setItem(PEEK_STORAGE_KEY, 'true') } catch {}
+        }
+      }, 600)
+    }
+  }
+
+  function handleMouseEnter() {
+    if (peekRetractTimer) {
+      clearTimeout(peekRetractTimer)
+      peekRetractTimer = null
+    }
+    isPeeking.value = false
+    try { localStorage.setItem(PEEK_STORAGE_KEY, 'true') } catch {}
+    if (leaveTimer) {
+      clearTimeout(leaveTimer)
+      leaveTimer = null
+    }
+    isHovered.value = true
+    checkPinGuideState()
+  }
+
+  function handleMouseLeave() {
+    if (leaveTimer) clearTimeout(leaveTimer)
+    leaveTimer = setTimeout(() => {
+      isHovered.value = false
+    }, 220)
+  }
+
+  function markPinned() {
+    isPeeking.value = false
+    showPinGuide.value = false
+    try { localStorage.setItem(PIN_GUIDE_STORAGE_KEY, 'true') } catch {}
+  }
+
+  function dispose() {
+    if (leaveTimer) clearTimeout(leaveTimer)
+    if (peekTimer) clearTimeout(peekTimer)
+    if (peekRetractTimer) clearTimeout(peekRetractTimer)
+    leaveTimer = null
+    peekTimer = null
+    peekRetractTimer = null
+  }
+
+  return { checkPinGuideState, initNewUserGuides, handleMouseEnter, handleMouseLeave, markPinned, dispose }
+}

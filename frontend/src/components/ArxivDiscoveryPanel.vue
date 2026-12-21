@@ -364,6 +364,15 @@
             稍后精读 ({{ savedInItemsCount }})
           </button>
           <button
+            v-if="savedOnlyFilter && filteredItems.length > 0"
+            type="button"
+            class="button small secondary export-saved-bib-btn"
+            title="将当前「稍后精读」清单导出为独立 .bib 引文文件"
+            @click="handleExportSavedBibtex"
+          >
+            导出精读 .bib
+          </button>
+          <button
             v-if="savedOnlyFilter && savedPaperIds.length > 0"
             type="button"
             class="clear-tag-filter-btn"
@@ -475,6 +484,14 @@
           </button>
           <button type="button" class="button small secondary" @click="handleBatchSaveSelected">
             批量加入精读 ({{ selectedPapers.length }})
+          </button>
+          <button
+            v-if="selectedSavedCount > 0"
+            type="button"
+            class="button small secondary"
+            @click="handleBatchUnsaveSelected"
+          >
+            批量移出精读 ({{ selectedSavedCount }})
           </button>
           <button type="button" class="button small secondary" @click="handleCopySelectedDigest">
             {{ copiedSelectedDigest ? '已复制选中清单' : '复制选中清单' }}
@@ -707,6 +724,7 @@ import {
   loadSavedDiscoveryIds,
   toggleSavedDiscoveryId,
   batchSaveDiscoveryIds,
+  batchRemoveSavedDiscoveryIds,
   clearSavedDiscoveryIds,
   buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
@@ -970,6 +988,49 @@ function handleBatchSaveSelected() {
       : '所选论文均已在稍后精读清单中',
     res.addedCount > 0 ? 'success' : 'info',
   )
+}
+
+const selectedSavedCount = computed(() => {
+  const set = savedPaperIdSet.value
+  if (!set.size) return 0
+  return selectedPapers.value.filter((p) => set.has(normalizeCardArxivId(p?.arxiv_id))).length
+})
+
+function handleBatchUnsaveSelected() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const res = batchRemoveSavedDiscoveryIds(savedPaperIds.value, list.map((p) => p?.arxiv_id))
+  savedPaperIds.value = res.ids
+  if (savedOnlyFilter.value && savedInItemsCount.value === 0) {
+    savedOnlyFilter.value = false
+  }
+  notify(
+    res.removedCount > 0
+      ? `已将 ${res.removedCount} 篇论文移出稍后精读清单`
+      : '所选论文均不在稍后精读清单中',
+    res.removedCount > 0 ? 'info' : 'info',
+  )
+}
+
+function handleExportSavedBibtex() {
+  const list = filteredItems.value.filter((paper) => isPaperSaved(paper?.arxiv_id))
+  if (!list.length) return
+  const content = buildArxivBibtexCollection(list)
+  if (!content) return
+  const dateTag = new Date().toISOString().slice(0, 10)
+  const blob = new Blob([content], { type: 'application/x-bibtex;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  try {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `arxiv-reading-list-${dateTag}.bib`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    notify(`已导出 ${list.length} 篇稍后精读论文的 BibTeX 文件`, 'success')
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }
 
 function handleClearSavedReadingList() {

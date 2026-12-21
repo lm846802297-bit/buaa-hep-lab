@@ -82,84 +82,44 @@ const router = useRouter()
 const user = ref(getInitialUser())
 const route = useRoute()
 
-// 鼠标悬停激活展开状态与新用户微导引状态
+// 鼠标悬停激活展开状态与新用户微导引状态（延迟托管至 navbarRuntime）
 const isHovered = ref(false)
 const isPeeking = ref(false)
 const showPinGuide = ref(false)
-const PEEK_STORAGE_KEY = 'labhub_sidebar_peeked'
-const PIN_GUIDE_STORAGE_KEY = 'labhub_pin_guided'
 
-let leaveTimer = null
-let peekTimer = null
-let peekRetractTimer = null
+let guideController = null
 let noticeRefreshTimer = null
 
-function checkPinGuideState() {
-  if (typeof window === 'undefined') return
-  const hasPinGuided = localStorage.getItem(PIN_GUIDE_STORAGE_KEY) === 'true'
-  showPinGuide.value = !hasPinGuided && !props.pinned
-}
-
-function initNewUserGuides() {
-  if (typeof window === 'undefined') return
-  checkPinGuideState()
-  if (window.innerWidth <= 768) return
-  if (props.pinned) return
-
-  const hasPeeked = localStorage.getItem(PEEK_STORAGE_KEY) === 'true'
-  if (!hasPeeked) {
-    peekTimer = setTimeout(() => {
-      if (!isHovered.value && !props.pinned) {
-        isPeeking.value = true
-        peekRetractTimer = setTimeout(() => {
-          isPeeking.value = false
-          try { localStorage.setItem(PEEK_STORAGE_KEY, 'true') } catch {}
-        }, 1800)
-      } else {
-        try { localStorage.setItem(PEEK_STORAGE_KEY, 'true') } catch {}
-      }
-    }, 600)
-  }
-}
-
 function handleMouseEnter() {
-  if (peekRetractTimer) {
-    clearTimeout(peekRetractTimer)
-    peekRetractTimer = null
+  if (guideController) {
+    guideController.handleMouseEnter()
+  } else {
+    isPeeking.value = false
+    isHovered.value = true
   }
-  isPeeking.value = false
-  try { localStorage.setItem(PEEK_STORAGE_KEY, 'true') } catch {}
-  if (leaveTimer) {
-    clearTimeout(leaveTimer)
-    leaveTimer = null
-  }
-  isHovered.value = true
-  checkPinGuideState()
 }
 
 function handleMouseLeave() {
-  if (leaveTimer) clearTimeout(leaveTimer)
-  leaveTimer = setTimeout(() => {
+  if (guideController) {
+    guideController.handleMouseLeave()
+  } else {
     isHovered.value = false
-  }, 220)
+  }
 }
 
 function togglePin() {
   const nextPinned = !props.pinned
   emit('update:pinned', nextPinned)
   if (nextPinned) {
-    try { localStorage.setItem(PIN_GUIDE_STORAGE_KEY, 'true') } catch {}
-    showPinGuide.value = false
+    guideController ? guideController.markPinned() : (showPinGuide.value = false)
   }
 }
 
 watch(() => props.pinned, (val) => {
   if (val) {
-    isPeeking.value = false
-    showPinGuide.value = false
-    try { localStorage.setItem(PIN_GUIDE_STORAGE_KEY, 'true') } catch {}
+    guideController ? guideController.markPinned() : ((isPeeking.value = false), (showPinGuide.value = false))
   } else {
-    checkPinGuideState()
+    guideController?.checkPinGuideState?.()
   }
 })
 
@@ -215,15 +175,16 @@ async function refreshUser() {
 
 onMounted(() => {
   import('../utils/navbarRuntime')
-    .then(({ mountDesktopNavbarRuntime }) => {
+    .then(({ mountDesktopNavbarRuntime, createNavbarGuideController }) => {
       if (navbarUnmounted) return
+      guideController = createNavbarGuideController({ props, isHovered, isPeeking, showPinGuide })
       navbarRuntime = mountDesktopNavbarRuntime({
         unreadNoticesCount,
         unreadArxivCount,
         hasDirectArxiv,
         unreadResourceCount,
         refreshUser,
-        initNewUserGuides,
+        initNewUserGuides: guideController.initNewUserGuides,
       })
     })
     .catch(() => {})
@@ -233,9 +194,8 @@ onBeforeUnmount(() => {
   navbarUnmounted = true
   navbarRuntime?.dispose?.()
   navbarRuntime = null
-  if (leaveTimer) clearTimeout(leaveTimer)
-  if (peekTimer) clearTimeout(peekTimer)
-  if (peekRetractTimer) clearTimeout(peekRetractTimer)
+  guideController?.dispose?.()
+  guideController = null
   if (noticeRefreshTimer) {
     clearTimeout(noticeRefreshTimer)
     noticeRefreshTimer = null

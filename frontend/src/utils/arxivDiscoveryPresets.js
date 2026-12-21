@@ -762,6 +762,21 @@ export function batchSaveDiscoveryIds(ids, toAdd, storage) {
   return { ids: persisted, addedCount: additions.length }
 }
 
+export function batchRemoveSavedDiscoveryIds(ids, toRemove, storage) {
+  const current = Array.isArray(ids) ? ids.map(normalizeDiscoverySavedId).filter(Boolean) : []
+  const removeSet = new Set((Array.isArray(toRemove) ? toRemove : []).map(normalizeDiscoverySavedId).filter(Boolean))
+  if (!removeSet.size || !current.length) {
+    return { ids: current, removedCount: 0 }
+  }
+  const next = current.filter((id) => !removeSet.has(id))
+  const removedCount = current.length - next.length
+  if (!removedCount) {
+    return { ids: current, removedCount: 0 }
+  }
+  const persisted = saveSavedDiscoveryIds(next, storage)
+  return { ids: persisted, removedCount }
+}
+
 export function clearSavedDiscoveryIds(storage) {
   const store = resolveStorage(storage)
   if (store) {

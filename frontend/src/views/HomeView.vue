@@ -4,19 +4,9 @@ import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import SilentLizardButton from '../components/SilentLizardButton.vue'
 
-const ARXIV_UNREAD_EVENT = 'laborbit-arxiv-unread-updated'
-let arxivUnreadModPromise = null
-function loadArxivUnreadMod() {
-  if (!arxivUnreadModPromise) {
-    arxivUnreadModPromise = import('../utils/arxivUnread').catch(() => {
-      arxivUnreadModPromise = null
-      return null
-    })
-  }
-  return arxivUnreadModPromise
-}
+let dashboardRuntime = null
 function markArxivFeedViewed() {
-  loadArxivUnreadMod().then((mod) => mod?.markArxivFeedViewed?.()).catch(() => {})
+  import('../utils/homeDashboardRuntime').then((m) => m.triggerMarkArxivFeedViewed()).catch(() => {})
 }
 import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars, DEMO_FROZEN_TIME_MS } from '../utils/scheduleCore'
 import { isMidAutumnFestival } from '../utils/midAutumn'
@@ -176,22 +166,11 @@ const data = reactive({ papers: [], seminars: [], library: [], books: [], talks:
 const mailboxEmails = ref([])
 const state = reactive(Object.fromEntries(Object.keys(data).map(key => [key, 'loading'])))
 let alive = true, clock
-async function load() {
-  const { arxivApi, libraryApi, resourceApi, seminarApi, talkApi } = await import('../api/client')
-  if (!alive) return
-  const api = { papers: () => arxivApi.getFeed('all'), seminars: seminarApi.getSeminars, library: () => libraryApi.list('', 'all'), books: resourceApi.getBooks, talks: talkApi.list }
-  await Promise.all(Object.keys(api).map(async key => {
-    state[key] = 'loading'
-    try {
-      const res = await api[key]()
-      if (!alive) return
-      if (!Array.isArray(res)) throw new Error('Invalid response')
-      data[key] = res; state[key] = 'ready'
-    } catch { if (alive) state[key] = 'error' }
-  }))
-  nextTick(() => {
-    liquidGlassInstance?.markChanged()
-  })
+function load() {
+  if (dashboardRuntime) return dashboardRuntime.reloadFeeds()
+  return import('../utils/homeDashboardRuntime')
+    .then((m) => m.loadHomeDashboardFeeds({ data, state, loadClient: () => import('../api/client'), isAlive: () => alive, onAfterLoad: markGlassChanged }))
+    .catch(() => {})
 }
 // Initialize ybouane/liquidglass on demand: Desktop liquid mode loads the WebGL engine lazily; mobile/frosted modes never download it
 const setupLiquidGlass = () => {
@@ -260,57 +239,33 @@ watch(currentGlassStyle, (val) => {
 
 const unreadArxivCount = ref(0)
 const hasDirectArxiv = ref(false)
-
-function handleArxivUnreadState(e) {
-  if (e?.detail) {
-    unreadArxivCount.value = Number(e.detail.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(e.detail.hasDirect)
-    return
-  }
-  loadArxivUnreadMod().then((mod) => {
-    const summary = mod?.getCachedArxivUnread?.()
-    if (!alive || !summary) return
-    unreadArxivCount.value = Number(summary.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(summary.hasDirect)
-  })
-}
+const glassEvents = ['local-bg-changed', 'atmosphere-media-ready', 'bg-dim-changed']
 
 onMounted(() => {
-  load()
-  import('../utils/holidays').then(({ getHoliday: lookup }) => { if (alive) holidayLookup.value = lookup }).catch(() => {})
-  import('../utils/homeConferences').then((mod) => { if (alive) homeConferencesMod.value = mod }).catch(() => {})
-  syncHomeGridLayoutFromCloud()
-  window.addEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
-  loadArxivUnreadMod().then(async (mod) => {
-    if (!alive || !mod) return
-    const initialArxiv = mod.getCachedArxivUnread()
-    unreadArxivCount.value = initialArxiv.unreadCount
-    hasDirectArxiv.value = initialArxiv.hasDirect
-    const s = await mod.refreshArxivUnread()
-    if (!alive || !s) return
-    unreadArxivCount.value = s.unreadCount
-    hasDirectArxiv.value = s.hasDirect
-  }).catch(() => {})
-
-  import('../api/client')
-    .then(({ mailboxApi }) => mailboxApi.getEmails({ refresh: false }))
-    .then(res => {
-      if (alive && Array.isArray(res)) mailboxEmails.value = res
-    })
-    .catch(() => {})
-
   weatherAbortCtrl = new AbortController()
-  import('../utils/homeWeather')
-    .then(({ fetchHomeWeather }) => fetchHomeWeather({
-      institution: siteConfig.institution,
-      todayStr: shanghaiToday(),
-      signal: weatherAbortCtrl?.signal,
-    }))
-    .then((result) => {
-      if (!alive || !result) return
-      weather.value = result
-      nextTick(() => {
-        liquidGlassInstance?.markChanged()
+  import('../utils/homeDashboardRuntime')
+    .then(({ mountHomeDashboardRuntime }) => {
+      if (!alive) return
+      dashboardRuntime = mountHomeDashboardRuntime({
+        data,
+        state,
+        mailboxEmails,
+        weather,
+        weatherAbortCtrl,
+        unreadArxivCount,
+        hasDirectArxiv,
+        holidayLookup,
+        homeConferencesMod,
+        siteConfig,
+        shanghaiToday,
+        syncHomeGridLayoutFromCloud,
+        loadClient: () => import('../api/client'),
+        loadHolidays: () => import('../utils/holidays'),
+        loadConferences: () => import('../utils/homeConferences'),
+        loadWeather: () => import('../utils/homeWeather'),
+        onAfterLoad: markGlassChanged,
+        onWeatherUpdated: markGlassChanged,
+        isAlive: () => alive,
       })
     })
     .catch(() => {})
@@ -320,15 +275,11 @@ onMounted(() => {
     today.value = shanghaiToday()
   }, 60000)
 
-  nextTick(() => {
-    setupLiquidGlass()
-  })
+  nextTick(setupLiquidGlass)
   window.addEventListener('resize', setupLiquidGlass)
   window.addEventListener('agenda-updated', onAgendaUpdated)
-  window.addEventListener('local-bg-changed', markGlassChanged)
-  window.addEventListener('atmosphere-media-ready', markGlassChanged)
   window.addEventListener('glass-style-changed', onGlassStyleChanged)
-  window.addEventListener('bg-dim-changed', markGlassChanged)
+  glassEvents.forEach((ev) => window.addEventListener(ev, markGlassChanged))
   document.addEventListener('visibilitychange', handleClockVisibilityChange)
 })
 function handleClockVisibilityChange() {
@@ -340,14 +291,13 @@ onBeforeUnmount(() => {
   alive = false
   weatherAbortCtrl?.abort()
   weatherAbortCtrl = null
+  dashboardRuntime?.dispose?.()
+  dashboardRuntime = null
   clearInterval(clock)
   window.removeEventListener('resize', setupLiquidGlass)
-  window.removeEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
   window.removeEventListener('agenda-updated', onAgendaUpdated)
-  window.removeEventListener('local-bg-changed', markGlassChanged)
-  window.removeEventListener('atmosphere-media-ready', markGlassChanged)
   window.removeEventListener('glass-style-changed', onGlassStyleChanged)
-  window.removeEventListener('bg-dim-changed', markGlassChanged)
+  glassEvents.forEach((ev) => window.removeEventListener(ev, markGlassChanged))
   document.removeEventListener('visibilitychange', handleClockVisibilityChange)
   homeWeekDrag.dispose()
   cleanupDragListeners()
@@ -532,32 +482,26 @@ watch(isHomeEditMode, (editing) => {
   }
 }, { immediate: true })
 
+let bentoPointerDownHandler = null
 function onCardPointerDown(e, item, isSlot1 = false) {
   if (!isHomeEditMode.value || e.button !== 0) return
-  if (bentoDragController) {
-    bentoDragController.onCardPointerDown(e, item, isSlot1)
-    return
-  }
-  if (e.target.closest('button')) return
+  if (bentoDragController) return bentoDragController.onCardPointerDown(e, item, isSlot1)
+  if (bentoPointerDownHandler) return bentoPointerDownHandler(e, item, isSlot1)
   let releasedBeforeLoad = false
   const markReleased = () => { releasedBeforeLoad = true }
   window.addEventListener('pointerup', markReleased, { once: true })
   window.addEventListener('pointercancel', markReleased, { once: true })
-  const currentTarget = e.currentTarget
-  const snapshotEvent = {
-    button: e.button,
-    target: e.target,
-    currentTarget,
-    clientX: e.clientX,
-    clientY: e.clientY,
-    preventDefault: () => e.preventDefault(),
-  }
-  ensureBentoDragController()
-    .then((ctrl) => {
-      if (alive && isHomeEditMode.value && !releasedBeforeLoad && ctrl) {
-        ctrl.onCardPointerDown(snapshotEvent, item, isSlot1)
-      }
+  import('../utils/homeDashboardRuntime')
+    .then(({ createHomeBentoPointerDownHandler }) => {
+      bentoPointerDownHandler = createHomeBentoPointerDownHandler({
+        isHomeEditMode,
+        isAlive: () => alive,
+        getController: () => bentoDragController,
+        ensureController: ensureBentoDragController,
+      })
+      if (!releasedBeforeLoad) bentoPointerDownHandler(e, item, isSlot1)
     })
+    .catch(() => {})
     .finally(() => {
       window.removeEventListener('pointerup', markReleased)
       window.removeEventListener('pointercancel', markReleased)

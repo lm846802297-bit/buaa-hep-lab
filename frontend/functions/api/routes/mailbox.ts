@@ -99,10 +99,10 @@ async function cleanupOrphanPosters(db: D1Database, filesBucket: any, fileUrls: 
           "SELECT id FROM user_cached_emails WHERE poster_url = ? OR attachments LIKE ? ESCAPE '\\' OR body_html LIKE ? ESCAPE '\\'"
         ).bind(fileUrl, fileLike, fileLike).first().catch(() => null),
         db.prepare(
-          "SELECT id FROM notices WHERE attachments LIKE ? OR content LIKE ?"
+          "SELECT id FROM notices WHERE attachments LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\'"
         ).bind(fileLike, fileLike).first().catch(() => null),
         db.prepare(
-          "SELECT id FROM pending_schedule_imports WHERE attachments LIKE ? OR poster_url = ?"
+          "SELECT id FROM pending_schedule_imports WHERE attachments LIKE ? ESCAPE '\\' OR poster_url = ?"
         ).bind(fileLike, fileUrl).first().catch(() => null),
       ]);
       if (talkRef || semPresRef || semSchedRef || emailRef || noticeRef || pendingImportRef) continue;
@@ -117,6 +117,20 @@ async function cleanupOrphanPosters(db: D1Database, filesBucket: any, fileUrls: 
       console.warn('Error cleaning orphan poster/attachment file:', e);
     }
   }
+}
+
+function formatImapSafeError(err: unknown, prefix: string): string {
+  const raw = String((err as any)?.message || err || '').toLowerCase();
+  if (raw.includes('timeout') || raw.includes('timed out') || raw.includes('超时')) {
+    return `${prefix}: 连接超时，请检查服务器地址、端口及网络连通性`;
+  }
+  if (raw.includes('auth') || raw.includes('login') || raw.includes('password') || raw.includes('credential') || raw.includes('no ') || raw.includes('认证') || raw.includes('登录')) {
+    return `${prefix}: 认证失败，请核对邮箱账号及客户端授权码/密码`;
+  }
+  if (raw.includes('tls') || raw.includes('ssl') || raw.includes('cert')) {
+    return `${prefix}: SSL/TLS 握手失败，请核对端口与加密选项`;
+  }
+  return `${prefix}: 服务器连接异常，请稍后重试或核对邮箱配置`;
 }
 
 // 保留 8.5 个自然日周期（完整覆盖前置 7 个自然日与当天跨时区邮件）
@@ -584,12 +598,13 @@ app.get('/sync-stream', authMiddleware, async (c) => {
         })
       });
     } catch (err: any) {
+      console.error('IMAP sync-stream error:', err);
       await client.close();
       await stream.writeSSE({
         data: JSON.stringify({
           type: 'error',
           percent: 100,
-          message: `IMAP 直连同步失败: ${err.message || String(err)}`
+          message: formatImapSafeError(err, 'IMAP 直连同步失败')
         })
       });
     }
@@ -766,12 +781,13 @@ app.post('/test', async (c) => {
         count: exists,
       });
     } catch (err: any) {
+      console.error('IMAP connection test error:', err);
       await client.close();
-      const errMsg = err.message || String(err);
+      const safeMsg = formatImapSafeError(err, 'IMAP 连接失败');
       return c.json({
         success: false,
-        detail: `IMAP 连接失败: ${errMsg}`,
-        message: `IMAP 连接失败: ${errMsg}`,
+        detail: safeMsg,
+        message: safeMsg,
       }, 400);
     }
   } catch (err: any) {

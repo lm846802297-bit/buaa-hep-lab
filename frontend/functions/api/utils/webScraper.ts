@@ -717,6 +717,17 @@ export async function scrapeUrlDeep(targetUrl: string, allowedHosts: readonly st
       }
     }
   } catch (err: any) {
+    console.error('Web scrape failed:', err);
+    const msg = typeof err?.message === 'string' ? err.message.trim() : '';
+    const isKnownPolicyMsg = /^(请输入格式正确的|仅支持|不允许|仅允许|目标域名|网页响应超过|重定向|不支持|该地址|网址)/.test(msg);
+    const lower = msg.toLowerCase();
+    const safeReason = isKnownPolicyMsg
+      ? msg
+      : (lower.includes('abort') || lower.includes('timeout') || lower.includes('超时'))
+        ? '请求超时，目标站点响应过慢'
+        : (lower.includes('http 4') || lower.includes('http 5') || lower.includes('403') || lower.includes('404'))
+          ? '目标网页拒绝访问或页面不存在'
+          : '网络连接超时或目标页面无法访问';
     return {
       success: false,
       url: validUrl,
@@ -726,7 +737,7 @@ export async function scrapeUrlDeep(targetUrl: string, allowedHosts: readonly st
       poster_candidates: [],
       best_poster_url: '',
       registration_url: '',
-      error: `抓取网页失败: ${err.message || '网络连接超时或无法访问'}`
+      error: `抓取网页失败: ${safeReason}`
     };
   }
 
