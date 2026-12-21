@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, readOptionalString, sanitizeSafeUrl, sanitizeAttachmentJson } from '../utils/params';
+import { normalizeIsoDate, parsePositiveIntId, readOptionalString, sanitizeSafeUrl, sanitizeAttachmentJson } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, canManageSeminars } from '../middleware/auth';
 import { scrapeUrlDeep } from '../utils/webScraper';
@@ -14,12 +14,7 @@ const MAX_PENDING_RAW_TEXT_LENGTH = 50000;
 const MAX_PENDING_PARSED_DATA_LENGTH = 100000;
 const ALLOWED_IMPORT_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
 
-function normalizeIsoDate(value: unknown): string {
-  const s = readOptionalString(value);
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
-}
-
-function sanitizeOrderedDateRange(startValue: unknown, endValue: unknown): { startDate: string; endDate: string } {
+export function sanitizeOrderedDateRange(startValue: unknown, endValue: unknown): { startDate: string; endDate: string } {
   const startDate = normalizeIsoDate(startValue);
   let endDate = normalizeIsoDate(endValue);
   if (startDate && endDate && endDate < startDate) {

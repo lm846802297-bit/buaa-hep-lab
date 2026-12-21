@@ -12,6 +12,71 @@ const ZOTERO_API_VERSION = '3';
 const ZOTERO_USER_AGENT = 'LabOrbit/1.0 (https://lab-orbit.pages.dev)';
 const ZOTERO_FETCH_TIMEOUT_MS = 12000;
 
+export const ZOTERO_LIMITS = {
+  maxTitleLength: 1000,
+  maxAbstractLength: 20000,
+  maxJournalLength: 300,
+  maxDateLength: 64,
+  maxAuthors: 100,
+  maxAuthorNameLength: 200,
+  maxTags: 50,
+  maxTagLength: 100,
+  maxNoteLength: 15000,
+  maxCollectionKeyLength: 32,
+} as const;
+
+export function sanitizeZoteroCollectionKey(raw: unknown): string | null {
+  const trimmed = readOptionalString(raw);
+  if (!trimmed) return '';
+  if (trimmed.length > ZOTERO_LIMITS.maxCollectionKeyLength || !/^[A-Za-z0-9]+$/.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
+export function sanitizeZoteroCreators(rawAuthors: unknown): Array<{ creatorType: 'author'; firstName: string; lastName: string }> {
+  let list: unknown[] = [];
+  if (typeof rawAuthors === 'string') {
+    list = rawAuthors.split(',').map((s) => s.trim()).filter(Boolean);
+  } else if (Array.isArray(rawAuthors)) {
+    list = rawAuthors;
+  }
+  return list
+    .filter((authorName): authorName is string => typeof authorName === 'string')
+    .map((authorName) => authorName.trim().slice(0, ZOTERO_LIMITS.maxAuthorNameLength))
+    .filter(Boolean)
+    .slice(0, ZOTERO_LIMITS.maxAuthors)
+    .map((trimmed) => {
+      const parts = trimmed.split(/\s+/);
+      if (parts.length >= 2) {
+        const lastName = parts.pop() || '';
+        const firstName = parts.join(' ');
+        return { creatorType: 'author' as const, firstName, lastName };
+      }
+      return { creatorType: 'author' as const, firstName: '', lastName: trimmed };
+    });
+}
+
+export function sanitizeZoteroTags(rawTags: unknown, isArxivPreprint: boolean): Array<{ tag: string }> {
+  const extraRaw = Array.isArray(rawTags)
+    ? rawTags.filter((t: unknown): t is string => typeof t === 'string')
+    : (typeof rawTags === 'string' && rawTags.trim() ? rawTags.split(/[,，\n]/) : []);
+  const seen = new Set<string>();
+  const out: Array<{ tag: string }> = [];
+  const pushTag = (raw: string) => {
+    const cleaned = raw.trim().slice(0, ZOTERO_LIMITS.maxTagLength);
+    if (!cleaned) return;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key) || out.length >= ZOTERO_LIMITS.maxTags) return;
+    seen.add(key);
+    out.push({ tag: cleaned });
+  };
+  pushTag('LabOrbit');
+  if (isArxivPreprint) pushTag('arXiv');
+  for (const tag of extraRaw) pushTag(tag);
+  return out;
+}
+
 interface ZoteroUserConfig {
   zotero_user_id: string;
   zotero_api_key: string;
@@ -54,7 +119,10 @@ app.put('/config', async (c) => {
     ? body.user_id.trim()
     : (typeof body.user_id === 'number' && Number.isFinite(body.user_id) ? String(body.user_id) : '');
   const apiKey = typeof body.api_key === 'string' ? body.api_key.trim() : '';
-  const defaultCollection = typeof body.default_collection === 'string' ? body.default_collection.trim() : '';
+  const defaultCollection = sanitizeZoteroCollectionKey(body.default_collection);
+  if (defaultCollection === null) {
+    return c.json({ detail: '默认收藏夹标识格式无效，仅允许字母与数字' }, 400);
+  }
 
   const parsedZoteroUserId = parsePositiveIntId(userId);
   if (parsedZoteroUserId === null) {
@@ -204,23 +272,20 @@ app.post('/push', async (c) => {
     : rawArxiv.replace(/^arXiv:/i, '').replace(/v\d+$/i, '').trim();
   const rawDoi = readOptionalString(body.doi) || (isSyntheticDoi ? rawArxiv.slice(4).trim() : '');
   const cleanDoi = rawDoi.replace(/^https?:\/\/doi\.org\//i, '').trim();
-  const title = decodeHtmlEntities(readOptionalString(body.title) || cleanId || cleanDoi);
-  const abstract = decodeHtmlEntities(readOptionalString(body.abstract));
-  const publishedDate = readOptionalString(body.published_date) || readOptionalString(body.published);
-  const journal = readOptionalString(body.journal);
-  const collectionKey = readOptionalString(body.collection_key) || readOptionalString(cfg.zotero_default_collection);
+  const title = decodeHtmlEntities(readOptionalString(body.title) || cleanId || cleanDoi).slice(0, ZOTERO_LIMITS.maxTitleLength);
+  const abstract = decodeHtmlEntities(readOptionalString(body.abstract)).slice(0, ZOTERO_LIMITS.maxAbstractLength);
+  const publishedDate = (readOptionalString(body.published_date) || readOptionalString(body.published)).slice(0, ZOTERO_LIMITS.maxDateLength);
+  const journal = readOptionalString(body.journal).slice(0, ZOTERO_LIMITS.maxJournalLength);
+  const requestedCollectionKey = sanitizeZoteroCollectionKey(body.collection_key);
+  if (requestedCollectionKey === null) {
+    return c.json({ detail: 'Zotero 收藏夹标识格式无效，仅允许字母与数字' }, 400);
+  }
+  const fallbackCollectionKey = sanitizeZoteroCollectionKey(cfg.zotero_default_collection) || '';
+  const collectionKey = requestedCollectionKey || fallbackCollectionKey;
   const setAsDefault = Boolean(body.set_as_default_collection);
 
   if (!title) {
     return c.json({ detail: '文献标题不能为空' }, 400);
-  }
-
-  // 1. 拆分作者列表
-  let rawAuthors = body.authors;
-  if (typeof rawAuthors === 'string') {
-    rawAuthors = rawAuthors.split(',').map((s: string) => s.trim()).filter(Boolean);
-  } else if (!Array.isArray(rawAuthors)) {
-    rawAuthors = [];
   }
 
   const safeSourceUrl = sanitizeSafeUrl(body.source_url);
@@ -228,19 +293,8 @@ app.post('/push', async (c) => {
     return c.json({ detail: '文献链接格式无效，仅支持 http(s) 网址' }, 400);
   }
 
-  const creators = (rawAuthors as unknown[])
-    .filter((authorName): authorName is string => typeof authorName === 'string')
-    .map((authorName) => authorName.trim())
-    .filter(Boolean)
-    .map((trimmed) => {
-      const parts = trimmed.split(/\s+/);
-      if (parts.length >= 2) {
-        const lastName = parts.pop() || '';
-        const firstName = parts.join(' ');
-        return { creatorType: 'author', firstName, lastName };
-      }
-      return { creatorType: 'author', firstName: '', lastName: trimmed };
-    });
+  // 1. 拆分并限幅作者列表
+  const creators = sanitizeZoteroCreators(body.authors);
 
   const syntheticSafeUrl = isSyntheticUrl ? (sanitizeSafeUrl(rawArxiv.slice(4).trim()) || '') : '';
   const isArxivPreprint = Boolean(cleanId);
@@ -264,15 +318,7 @@ app.post('/push', async (c) => {
       'Source: LabOrbit'
     ].filter(Boolean).join('\n'),
     collections: collectionKey ? [collectionKey] : [],
-    tags: [
-      { tag: 'LabOrbit' },
-      isArxivPreprint ? { tag: 'arXiv' } : null,
-      ...(Array.isArray(body.tags)
-        ? body.tags.filter((t: unknown): t is string => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean).map((t: string) => ({ tag: t }))
-        : (typeof body.tags === 'string' && body.tags.trim()
-            ? body.tags.split(/[,，\n]/).map((s: string) => s.trim()).filter(Boolean).map((t: string) => ({ tag: t }))
-            : []))
-    ].filter(Boolean)
+    tags: sanitizeZoteroTags(body.tags, isArxivPreprint)
   };
 
   if (isArxivPreprint) {
@@ -305,7 +351,8 @@ app.post('/push', async (c) => {
 
     if (!itemResp.ok) {
       const errText = await itemResp.text().catch(() => '');
-      return c.json({ detail: `创建 Zotero 文献条目失败 (HTTP ${itemResp.status})：${errText}` }, 502);
+      console.error('Zotero upstream HTTP error:', itemResp.status, errText.slice(0, 500));
+      return c.json({ detail: `创建 Zotero 文献条目失败 (HTTP ${itemResp.status})，请检查目标收藏夹权限或稍后重试` }, 502);
     }
 
     const itemResult = await itemResp.json() as any;
@@ -313,7 +360,8 @@ app.post('/push', async (c) => {
     const successList = Object.values(successful) as any[];
     if (!successList.length) {
       const failed = itemResult.failed || {};
-      return c.json({ detail: `Zotero 条目保存未被接受：${JSON.stringify(failed)}` }, 400);
+      console.error('Zotero item rejected by upstream:', JSON.stringify(failed).slice(0, 500));
+      return c.json({ detail: 'Zotero 条目保存未被接受，请检查目标收藏夹及文献字段后重试' }, 400);
     }
     parentItemKey = successList[0].key;
   } catch (err: any) {
@@ -352,17 +400,17 @@ app.post('/push', async (c) => {
   }
 
   // 4. 附加富文本笔记 (包含学术中文翻译、推荐理由与用户研读笔记)
-  const titleZh = String(body.title_zh || body.translation?.title || '').trim();
-  const abstractZh = String(body.abstract_zh || body.translation?.abstract || '').trim();
+  const titleZh = String(body.title_zh || body.translation?.title || '').trim().slice(0, ZOTERO_LIMITS.maxTitleLength);
+  const abstractZh = String(body.abstract_zh || body.translation?.abstract || '').trim().slice(0, ZOTERO_LIMITS.maxAbstractLength);
   const shouldIncludeTrans = body.include_translation !== undefined ? Boolean(body.include_translation) : true;
   const hasZh = Boolean(shouldIncludeTrans && (titleZh || abstractZh));
 
   const shouldIncludeComment = body.include_comment !== undefined
     ? Boolean(body.include_comment)
     : (body.include_recommend_comment !== undefined ? Boolean(body.include_recommend_comment) : true);
-  const recComment = String(body.recommend_comment || '').trim();
+  const recComment = String(body.recommend_comment || '').trim().slice(0, ZOTERO_LIMITS.maxNoteLength);
   const hasRec = Boolean(shouldIncludeComment && recComment);
-  const customNote = String(body.custom_note || '').trim();
+  const customNote = String(body.custom_note || '').trim().slice(0, ZOTERO_LIMITS.maxNoteLength);
   const hasCustomNote = Boolean(customNote);
 
   if ((hasZh || hasRec || hasCustomNote) && parentItemKey) {

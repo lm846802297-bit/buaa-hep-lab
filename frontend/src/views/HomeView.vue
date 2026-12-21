@@ -25,7 +25,7 @@ const SeminarReminders = defineAsyncComponent(() => import('../components/Semina
 const NoticeMarquee = defineAsyncComponent(() => import('../components/NoticeMarquee.vue'))
 import { useHomeGridState } from '../composables/homeGridState'
 import { useSiteConfig } from '../composables/useSiteConfig'
-import { isDemoMode } from '../mock/isDemo'
+import { isDemoMode } from '../mock/isDemoFlag'
 
 const router = useRouter()
 const { siteConfig } = useSiteConfig()

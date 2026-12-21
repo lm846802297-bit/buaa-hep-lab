@@ -391,6 +391,24 @@
             {{ copiedSavedDigest ? '已复制精读清单' : '复制精读清单' }}
           </button>
           <button
+            v-if="savedOnlyFilter && filteredItems.length > 0"
+            type="button"
+            class="button small secondary download-saved-digest-btn"
+            title="将当前「稍后精读」清单下载为独立 .md 阅读笔记文件"
+            @click="handleDownloadSavedDigest"
+          >
+            下载精读 .md
+          </button>
+          <button
+            v-if="savedOnlyFilter && filteredItems.length > 0"
+            type="button"
+            class="button small secondary copy-saved-ids-btn"
+            title="复制当前「稍后精读」清单中所有论文的 arXiv 编号"
+            @click="handleCopySavedIds"
+          >
+            {{ copiedSavedIds ? '已复制精读编号' : '复制精读编号' }}
+          </button>
+          <button
             v-if="savedOnlyFilter && savedPaperIds.length > 0"
             type="button"
             class="clear-tag-filter-btn"
@@ -849,6 +867,8 @@ const copiedSelectedBibtex = ref(false)
 let copiedSelectedBibtexTimer = null
 const copiedSavedDigest = ref(false)
 let copiedSavedDigestTimer = null
+const copiedSavedIds = ref(false)
+let copiedSavedIdsTimer = null
 
 let discoveryRequestId = 0
 
@@ -1068,8 +1088,6 @@ async function handleCopySavedDigest() {
   if (!list.length) return
   const digest = buildArxivMarkdownDigest(list, {
     heading: `稍后精读清单（${list.length} 篇）`,
-    directions: activeDirections.value.map((d) => d.label),
-    keywords: customKeywords.value,
   })
   if (!digest) return
   try {
@@ -1083,6 +1101,37 @@ async function handleCopySavedDigest() {
     notify(`已复制 ${list.length} 篇稍后精读论文的 Markdown 清单`, 'success')
   } catch {
     notify('复制精读清单失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+function handleDownloadSavedDigest() {
+  const list = filteredItems.value.filter((paper) => isPaperSaved(paper?.arxiv_id))
+  if (!list.length) return
+  const digest = buildArxivMarkdownDigest(list, {
+    heading: `稍后精读清单（${list.length} 篇）`,
+  })
+  if (!digest) return
+  const dateTag = new Date().toISOString().slice(0, 10)
+  triggerTextDownload(digest, `arxiv-reading-list-${dateTag}.md`, 'text/markdown;charset=utf-8')
+  notify(`已下载 ${list.length} 篇稍后精读论文的 Markdown 清单`, 'success')
+}
+
+async function handleCopySavedIds() {
+  const list = filteredItems.value.filter((paper) => isPaperSaved(paper?.arxiv_id))
+  if (!list.length) return
+  const idsText = buildArxivIdsList(list)
+  if (!idsText) return
+  try {
+    await copyPlainText(idsText)
+    copiedSavedIds.value = true
+    if (copiedSavedIdsTimer) clearTimeout(copiedSavedIdsTimer)
+    copiedSavedIdsTimer = setTimeout(() => {
+      copiedSavedIds.value = false
+      copiedSavedIdsTimer = null
+    }, 2000)
+    notify(`已复制 ${idsText.split('\n').length} 条稍后精读 arXiv 编号`, 'success')
+  } catch {
+    notify('复制精读编号失败，请检查浏览器剪贴板权限', 'error')
   }
 }
 
@@ -1791,6 +1840,10 @@ onBeforeUnmount(() => {
   if (copiedSavedDigestTimer) {
     clearTimeout(copiedSavedDigestTimer)
     copiedSavedDigestTimer = null
+  }
+  if (copiedSavedIdsTimer) {
+    clearTimeout(copiedSavedIdsTimer)
+    copiedSavedIdsTimer = null
   }
   if (undoDismissTimer) {
     clearTimeout(undoDismissTimer)

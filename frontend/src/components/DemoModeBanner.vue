@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { isDemoMode, switchDemoRole } from '../mock/isDemo'
+import { isDemoMode } from '../mock/isDemoFlag'
 import { useTutorialState } from '../composables/tutorialState'
 
 const route = useRoute()
@@ -45,9 +45,10 @@ function handleStartTutorial() {
   openTutorial({ role: currentUser.value?.role || 'admin', mandatory: false })
 }
 
-function handleToggleRole() {
+async function handleToggleRole() {
   const currentRole = currentUser.value?.role || 'admin'
   const nextRole = currentRole === 'admin' ? 'member' : 'admin'
+  const { switchDemoRole } = await import('../mock/isDemo')
   const updated = switchDemoRole(nextRole)
   currentUser.value = updated
   window.location.reload()

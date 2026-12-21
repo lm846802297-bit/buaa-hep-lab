@@ -1,4 +1,4 @@
-import { isDemoMode } from '../mock/isDemo'
+import { isDemoMode } from '../mock/isDemoFlag'
 import { DEMO_BASE_DATE_STR } from '../mock/demoConstants.js'
 
 export const DEMO_FROZEN_DATE_STR = DEMO_BASE_DATE_STR

@@ -16,7 +16,7 @@ const SystemTutorialModal = defineAsyncComponent(() => import('./components/Syst
 const DemoModeBanner = defineAsyncComponent(() => import('./components/DemoModeBanner.vue'))
 import { enterPage, leavePage } from './composables/motion'
 import { usePublicLocaleState } from './composables/publicLocaleState'
-import { isDemoMode } from './mock/isDemo'
+import { isDemoMode } from './mock/isDemoFlag'
 import { applyThemeToDOM, currentBgType, currentColorScheme } from './composables/themeRuntime'
 
 const WorkspaceSession = defineAsyncComponent(() => import('./components/WorkspaceSession.vue'))
@@ -41,6 +41,11 @@ const isHome = computed(() => route.path === '/hub')
 const isAssistant = computed(() => route.path === '/assistant')
 const isDemo = computed(() => isDemoMode())
 const isExcludedRoute = computed(() => isPublic.value || ['/setup', '/login', '/quick-share'].includes(route.path))
+const shouldMountWorldlineEffects = computed(() => isPublic.value || (!isExcludedRoute.value && currentColorScheme.value === 'worldline-console'))
+const worldlineEffectsLoaded = ref(false)
+watch(shouldMountWorldlineEffects, active => {
+  if (active) worldlineEffectsLoaded.value = true
+}, { immediate: true })
 
 const isPinned = ref(localStorage.getItem('sidebar_pinned') === 'true')
 
@@ -106,7 +111,7 @@ function onUpdatePinned(val) {
 <template>
   <div class="app-shell" :class="{ 'is-home': isHome, 'has-sidebar': showNavbar, 'sidebar-collapsed': !isPinned && showNavbar }">
     <WorkspaceSession v-if="showNavbar" />
-    <WorldlineEffects />
+    <template v-if="worldlineEffectsLoaded"><WorldlineEffects /></template>
     <PublicSearchModal v-if="isPublic && searchModalLoaded" />
     <ForecastAtmosphere v-if="!isPublic && currentBgType !== 'paper'" />
     <MidAutumnMooncakes v-if="!isPublic" />
