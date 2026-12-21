@@ -95,7 +95,15 @@
     </section>
 
     <!-- 资料卡片矩阵 -->
-    <section v-else class="book-grid">
+    <template v-else>
+      <div class="resource-export-bar">
+        <span class="muted">共 {{ sortedBooks.length }} 项资料</span>
+        <div class="resource-export-actions">
+          <button type="button" class="button small secondary" @click="handleDownloadResourcesCsv">导出 CSV</button>
+          <button type="button" class="button small secondary" @click="handleCopyResourcesMarkdown">复制 Markdown</button>
+        </div>
+      </div>
+      <section class="book-grid">
       <article 
         v-for="book in sortedBooks" 
         :key="book.id" 
@@ -276,6 +284,7 @@
         </div>
       </article>
     </section>
+    </template>
 
     <!-- 添加/编辑资料对话框 -->
     <BaseDialog 
@@ -489,6 +498,7 @@ import KindBobcatEdit from '../components/KindBobcatEdit.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import { confirmAction, notify } from '../composables/feedback'
 import { compareTitle } from '../utils/titleSort'
+import { resourcesCsv, resourcesMarkdown } from '../utils/resourceExport'
 
 const { unreadResourceCount, preferredCategory, refresh: refreshUnread, markBookAsViewed, isBookUnread } = useResourceUnread()
 
@@ -649,6 +659,34 @@ onBeforeUnmount(() => {
     timer = null
   }
 })
+
+function handleDownloadResourcesCsv() {
+  const csv = resourcesCsv(sortedBooks.value)
+  if (!csv) return
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-resources.csv'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  notify(`已导出 ${sortedBooks.value.length} 项资料 CSV`, 'info')
+}
+
+async function handleCopyResourcesMarkdown() {
+  const md = resourcesMarkdown(sortedBooks.value, selectedCategory.value)
+  if (!md) return
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(md)
+    }
+    notify(`已复制 ${sortedBooks.value.length} 项资料 Markdown 清单`, 'info')
+  } catch {
+    notify('复制受限，请检查剪贴板权限', 'warning')
+  }
+}
 
 function copyDetailDescription() {
   const text = activeDetailBook.value?.description || activeDetailBook.value?.title || ''
@@ -1070,6 +1108,22 @@ const handleDeleteCategory = async (name) => {
 }
 
 
+
+.resource-export-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+
+.resource-export-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 .book-grid {
   display: grid;
