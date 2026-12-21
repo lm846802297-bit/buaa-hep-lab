@@ -1,0 +1,32 @@
+// Compact hydration helper for curated public publications.
+// Preserves exact canonical object shape while eliminating repeated default fields in bundles.
+export function hydratePublicPublication(raw) {
+  const tags = raw.tags || []
+  const status = raw.status ?? 'published'
+  return {
+    id: raw.id,
+    year: raw.year,
+    category: raw.category,
+    categories: raw.categories ?? [raw.category],
+    tags,
+    tag: raw.tag ?? tags.join(' · '),
+    title: raw.title,
+    authors: raw.authors,
+    journal: raw.journal ?? '',
+    doi: raw.doi ?? '',
+    summary: raw.summary,
+    summaryEn: raw.summaryEn,
+    arxivSubmitted: raw.arxivSubmitted,
+    status,
+    source_url: raw.source_url ?? `https://arxiv.org/abs/${raw.id}`,
+    inspire_url: raw.inspire_url,
+    last_verified_at: raw.last_verified_at ?? '2026-10-20',
+    citation_title: raw.citation_title ?? raw.title,
+    featured: raw.featured ?? true,
+    primary_class: raw.primary_class ?? 'hep-ph',
+  }
+}
+
+export function hydratePublicPublications(items) {
+  return items.map(item => (item && item.source_url ? item : hydratePublicPublication(item)))
+}

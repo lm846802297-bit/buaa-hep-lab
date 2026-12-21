@@ -50,16 +50,21 @@ export const DEFAULT_CUSTOM_COLOR_SCHEME = {
   autoDerive: true
 }
 
+function safeGetStorage(key) {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
 function getInitialPublicColorScheme() {
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+  const saved = safeGetStorage(PUBLIC_COLOR_SCHEME_KEY)
+  if (saved && !PUBLIC_COLOR_SCHEME_IDS.has(saved)) {
     try {
-      const saved = localStorage.getItem(PUBLIC_COLOR_SCHEME_KEY)
-      if (saved && !PUBLIC_COLOR_SCHEME_IDS.has(saved) && typeof localStorage.removeItem === 'function') {
-        localStorage.removeItem(PUBLIC_COLOR_SCHEME_KEY)
-      }
-    } catch (e) {
-      console.warn('Failed to normalize public color scheme in localStorage:', e)
-    }
+      localStorage.removeItem?.(PUBLIC_COLOR_SCHEME_KEY)
+    } catch {}
   }
   return DEFAULT_PUBLIC_COLOR_SCHEME
 }
@@ -104,88 +109,43 @@ export function migratePreviousDefaultUsers() {
 
 migratePreviousDefaultUsers()
 
+const VALID_BG_TYPES = new Set(['paper', 'galaxy', 'vanta-fog', 'clouds-static', 'custom-local'])
+
 function getInitialBgDim() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_BG_DIM
-  try {
-    const saved = localStorage.getItem(BG_DIM_KEY)
-    if (saved !== null) {
-      const num = parseInt(saved, 10)
-      if (!isNaN(num) && num >= 0 && num <= 100) {
-        return num
-      }
-    }
-  } catch (e) {
-    console.warn('Failed to read bg dim from localStorage:', e)
+  const saved = safeGetStorage(BG_DIM_KEY)
+  if (saved !== null) {
+    const num = parseInt(saved, 10)
+    if (!isNaN(num) && num >= 0 && num <= 100) return num
   }
   return DEFAULT_BG_DIM
 }
 
 export const currentBgDim = ref(getInitialBgDim())
-
-function getInitialBgVideoPaused() {
-  if (typeof window === 'undefined') return false
-  try {
-    return localStorage.getItem(BG_VIDEO_PAUSED_KEY) === 'true'
-  } catch (e) {
-    return false
-  }
-}
-
-export const isBgVideoPaused = ref(getInitialBgVideoPaused())
-
-
+export const isBgVideoPaused = ref(safeGetStorage(BG_VIDEO_PAUSED_KEY) === 'true')
 
 function getInitialGlassStyle() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_GLASS_STYLE
-  try {
-    const saved = localStorage.getItem(GLASS_STYLE_KEY)
-    if (saved === 'liquid' || saved === 'frosted' || saved === 'solid') {
-      return saved
-    }
-  } catch (e) {
-    console.warn('Failed to read glass style from localStorage:', e)
-  }
-  return DEFAULT_GLASS_STYLE
+  const saved = safeGetStorage(GLASS_STYLE_KEY)
+  return (saved === 'liquid' || saved === 'frosted' || saved === 'solid') ? saved : DEFAULT_GLASS_STYLE
 }
 
 export const currentGlassStyle = ref(getInitialGlassStyle())
 
-
-
 function getInitialColorScheme() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_COLOR_SCHEME
-  try {
-    const saved = localStorage.getItem(COLOR_SCHEME_KEY)
-    if (SUPPORTED_COLOR_SCHEME_IDS.has(saved)) {
-      return saved
-    }
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY)
-    if (legacy === 'earth-orbit') return 'classic-cyan'
-    if (legacy === 'custom') return 'custom'
-    if (legacy === 'galaxy') return 'nebula-purple'
-    if (legacy === 'vanta-fog' || legacy === 'clouds-static') return 'classic-cyan'
-  } catch (e) {
-    console.warn('Failed to read color scheme from localStorage:', e)
-  }
+  const saved = safeGetStorage(COLOR_SCHEME_KEY)
+  if (SUPPORTED_COLOR_SCHEME_IDS.has(saved)) return saved
+  const legacy = safeGetStorage(LEGACY_STORAGE_KEY)
+  if (legacy === 'custom') return 'custom'
+  if (legacy === 'galaxy') return 'nebula-purple'
+  if (legacy === 'earth-orbit' || legacy === 'vanta-fog' || legacy === 'clouds-static') return 'classic-cyan'
   return DEFAULT_COLOR_SCHEME
 }
 
 function getInitialBgType() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_BG_TYPE
-  try {
-    const saved = localStorage.getItem(BG_TYPE_KEY)
-    if (saved === 'paper' || saved === 'galaxy' || saved === 'vanta-fog' || saved === 'clouds-static' || saved === 'custom-local') {
-      return saved
-    }
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY)
-    if (legacy === 'galaxy' || legacy === 'vanta-fog' || legacy === 'clouds-static') {
-      return legacy
-    }
-    if (legacy === 'earth-orbit') return 'clouds-static'
-    if (legacy === 'custom-local') return 'custom-local'
-  } catch (e) {
-    console.warn('Failed to read bg type from localStorage:', e)
-  }
+  const saved = safeGetStorage(BG_TYPE_KEY)
+  if (VALID_BG_TYPES.has(saved)) return saved
+  const legacy = safeGetStorage(LEGACY_STORAGE_KEY)
+  if (legacy === 'earth-orbit') return 'clouds-static'
+  if (legacy && VALID_BG_TYPES.has(legacy) && legacy !== 'paper') return legacy
   return DEFAULT_BG_TYPE
 }
 
@@ -277,11 +237,9 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
     actualScheme = DEFAULT_COLOR_SCHEME
   }
 
-  actualBg = (actualBg === 'paper' || actualBg === 'galaxy' || actualBg === 'vanta-fog' || actualBg === 'clouds-static' || actualBg === 'custom-local')
-    ? actualBg
-    : DEFAULT_BG_TYPE
+  actualBg = VALID_BG_TYPES.has(actualBg) ? actualBg : DEFAULT_BG_TYPE
 
-  const legacyTheme = actualScheme === 'worldline-console' ? 'worldline-console' : (actualScheme === 'quiet-research' && actualBg === 'paper' ? 'paper' : (actualScheme === 'nebula-purple' ? 'galaxy' : (actualScheme === 'custom' ? 'custom' : (actualBg === 'vanta-fog' ? 'vanta-fog' : 'clouds-static'))))
+  const legacyTheme = resolveLegacyTheme(actualScheme, actualBg)
 
   doc.setAttribute('data-color-scheme', actualScheme)
   doc.setAttribute('data-bg-type', actualBg)
@@ -292,30 +250,26 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
 
   if (doc.style) {
     if (actualScheme === 'custom') {
-      const palette = customPaletteOverride || readStoredCustomPalette()
-      doc.style.setProperty('--bg', palette.baseColor)
-      doc.style.setProperty('--panel', palette.panelColor)
-      doc.style.setProperty('--panel-solid', palette.panelHex || '#0d203d')
-      doc.style.setProperty('--surface', palette.surfaceColor)
-      doc.style.setProperty('--raised', palette.raised || 'rgba(255, 255, 255, 0.1)')
-      doc.style.setProperty('--glass', palette.glass || 'rgba(0, 0, 0, 0.3)')
-      doc.style.setProperty('--text', '#f8fafc')
-      doc.style.setProperty('--soft', palette.soft || '#cbd5e1')
-      doc.style.setProperty('--muted', palette.muted || '#94a3b8')
-      doc.style.setProperty('--accent', palette.primaryColor)
-      doc.style.setProperty('--accent-strong', palette.accentStrong || palette.primaryColor)
-      doc.style.setProperty('--accent-ink', palette.accentInk || '#000000')
-      doc.style.setProperty('--line', palette.lineColor)
-      doc.style.setProperty('--focus', palette.primaryColor)
-      doc.style.backgroundColor = palette.baseColor
+      const p = customPaletteOverride || readStoredCustomPalette()
+      const vals = [
+        p.baseColor, p.panelColor, p.panelHex || '#0d203d', p.surfaceColor,
+        p.raised || 'rgba(255, 255, 255, 0.1)', p.glass || 'rgba(0, 0, 0, 0.3)',
+        '#f8fafc', p.soft || '#cbd5e1', p.muted || '#94a3b8', p.primaryColor,
+        p.accentStrong || p.primaryColor, p.accentInk || '#000000', p.lineColor, p.primaryColor,
+      ]
+      CUSTOM_CSS_VARS.forEach((v, idx) => doc.style.setProperty(v, vals[idx]))
+      doc.style.backgroundColor = p.baseColor
     } else {
-      CUSTOM_CSS_VARS.forEach(v => {
-        if (typeof doc.style.removeProperty === 'function') {
-          doc.style.removeProperty(v)
-        }
-      })
-      const baseBg = actualScheme === 'quiet-research' ? '#F7F5F0' : (actualScheme === 'worldline-console' ? (actualBg === 'paper' ? '#F4F1E9' : '#07111d') : (actualScheme === 'obsidian-gray' ? '#090d16' : (actualScheme === 'nebula-purple' ? '#03020a' : '#081f28')))
-      doc.style.backgroundColor = baseBg
+      if (typeof doc.style.removeProperty === 'function') {
+        CUSTOM_CSS_VARS.forEach(v => doc.style.removeProperty(v))
+      }
+      const baseBgMap = {
+        'quiet-research': '#F7F5F0',
+        'worldline-console': actualBg === 'paper' ? '#F4F1E9' : '#07111d',
+        'obsidian-gray': '#090d16',
+        'nebula-purple': '#03020a',
+      }
+      doc.style.backgroundColor = baseBgMap[actualScheme] || '#081f28'
     }
 
     if (actualBg === 'clouds-static') {

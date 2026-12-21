@@ -9,6 +9,20 @@ import { uploadLimit } from '../utils/uploadPolicy';
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 const ensuredSystemSettingsDbs = new WeakSet<D1Database>();
 
+const SYSTEM_SETTING_LIMITS: Record<string, { label: string; maxLen: number }> = {
+  lab_name: { label: '课题组全称', maxLen: 120 },
+  lab_short_name: { label: '课题组缩写', maxLen: 40 },
+  site_slogan: { label: '站点标语', maxLen: 240 },
+  site_title: { label: '站点标题', maxLen: 120 },
+  institution: { label: '所属单位', maxLen: 160 },
+  default_location: { label: '默认地点', maxLen: 240 },
+  ai_system_prompt: { label: '系统提示词', maxLen: 4000 },
+};
+const MAX_SETUP_ADMIN_NAME_LEN = 80;
+const MAX_SETUP_EMAIL_LEN = 254;
+const MAX_SETUP_INVITE_CODE_LEN = 64;
+const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 async function ensureSystemSettingsSchema(db: D1Database) {
   if (ensuredSystemSettingsDbs.has(db)) return;
   try {
@@ -48,12 +62,6 @@ async function getSettingsMap(db: D1Database, keys: string[]): Promise<Record<st
     // Graceful fallback when table is unavailable
   }
   return result;
-}
-
-async function setSetting(db: D1Database, key: string, value: string) {
-  await db.prepare(
-    'INSERT INTO system_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-  ).bind(key, value).run();
 }
 
 app.get('/status', async (c) => {
@@ -170,6 +178,29 @@ app.post('/setup', async (c) => {
   if (!inviteCode) {
     return c.json({ detail: '初始成员注册邀请码不能为空' }, 400);
   }
+  if (adminEmail.length > MAX_SETUP_EMAIL_LEN || !EMAIL_FORMAT_RE.test(adminEmail)) {
+    return c.json({ detail: '管理员邮箱格式无效，请输入正确的电子邮箱地址' }, 400);
+  }
+  if (adminName.length > MAX_SETUP_ADMIN_NAME_LEN || adminRealName.length > MAX_SETUP_ADMIN_NAME_LEN) {
+    return c.json({ detail: `管理员姓名长度不能超过 ${MAX_SETUP_ADMIN_NAME_LEN} 个字符` }, 400);
+  }
+  if (inviteCode.length > MAX_SETUP_INVITE_CODE_LEN) {
+    return c.json({ detail: `初始邀请码长度不能超过 ${MAX_SETUP_INVITE_CODE_LEN} 个字符` }, 400);
+  }
+  const setupSettingValues: Record<string, string> = {
+    lab_name: labName,
+    lab_short_name: labShortName,
+    site_slogan: siteSlogan,
+    site_title: siteTitle,
+    institution,
+    default_location: defaultLocation,
+  };
+  for (const [key, val] of Object.entries(setupSettingValues)) {
+    const limit = SYSTEM_SETTING_LIMITS[key];
+    if (limit && val.length > limit.maxLen) {
+      return c.json({ detail: `${limit.label}长度不能超过 ${limit.maxLen} 个字符` }, 400);
+    }
+  }
 
   // Claim initialization and create all records in one D1 transaction.
   // The unique settings key prevents two concurrent first administrators.
@@ -237,13 +268,31 @@ app.get('/settings', authMiddleware, adminOnlyMiddleware, async (c) => {
 app.put('/settings', authMiddleware, adminOnlyMiddleware, async (c) => {
   await ensureSystemSettingsSchema(c.env.DB);
   const body = await c.req.json().catch(() => ({}));
-  if (typeof body.lab_name === 'string') await setSetting(c.env.DB, 'lab_name', body.lab_name.trim());
-  if (typeof body.lab_short_name === 'string') await setSetting(c.env.DB, 'lab_short_name', body.lab_short_name.trim());
-  if (typeof body.site_slogan === 'string') await setSetting(c.env.DB, 'site_slogan', body.site_slogan.trim());
-  if (typeof body.site_title === 'string') await setSetting(c.env.DB, 'site_title', body.site_title.trim());
-  if (typeof body.institution === 'string') await setSetting(c.env.DB, 'institution', body.institution.trim());
-  if (typeof body.default_location === 'string') await setSetting(c.env.DB, 'default_location', body.default_location.trim());
-  if (typeof body.ai_system_prompt === 'string') await setSetting(c.env.DB, 'ai_system_prompt', body.ai_system_prompt.trim());
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ detail: '系统设置请求体无效' }, 400);
+  }
+  const updates: Array<[string, string]> = [];
+  for (const [key, spec] of Object.entries(SYSTEM_SETTING_LIMITS)) {
+    const raw = (body as Record<string, unknown>)[key];
+    if (raw === undefined || raw === null) continue;
+    if (typeof raw !== 'string') {
+      return c.json({ detail: `${spec.label}必须为字符串` }, 400);
+    }
+    const trimmed = raw.trim();
+    if (trimmed.length > spec.maxLen) {
+      return c.json({ detail: `${spec.label}长度不能超过 ${spec.maxLen} 个字符` }, 400);
+    }
+    updates.push([key, trimmed]);
+  }
+  if (updates.length > 0) {
+    await c.env.DB.batch(
+      updates.map(([key, value]) =>
+        c.env.DB.prepare(
+          'INSERT INTO system_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+        ).bind(key, value)
+      )
+    );
+  }
 
   return c.json({ message: '系统设置已更新' });
 });

@@ -5,6 +5,11 @@ import { parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
+const MAX_FEEDBACK_TITLE_LEN = 200;
+const MAX_FEEDBACK_CONTENT_LEN = 8000;
+const MAX_FEEDBACK_PAGE_LEN = 300;
+const MAX_FEEDBACK_REPLY_LEN = 8000;
+
 app.use('*', authMiddleware);
 
 async function attachRepliesToIssues(db: D1Database, issues: any[]) {
@@ -60,6 +65,15 @@ app.post('', async (c) => {
 
   if (!title || !content) {
     return c.json({ detail: '标题与内容均不能为空' }, 400);
+  }
+  if (title.length > MAX_FEEDBACK_TITLE_LEN) {
+    return c.json({ detail: `反馈标题长度不能超过 ${MAX_FEEDBACK_TITLE_LEN} 个字符` }, 400);
+  }
+  if (content.length > MAX_FEEDBACK_CONTENT_LEN) {
+    return c.json({ detail: `反馈内容长度不能超过 ${MAX_FEEDBACK_CONTENT_LEN} 个字符` }, 400);
+  }
+  if (page.length > MAX_FEEDBACK_PAGE_LEN) {
+    return c.json({ detail: `页面路径长度不能超过 ${MAX_FEEDBACK_PAGE_LEN} 个字符` }, 400);
   }
 
   const res = await c.env.DB.prepare(
@@ -119,6 +133,9 @@ app.post('/:id/replies', adminOnlyMiddleware, async (c) => {
   const content = (body.content || '').trim();
 
   if (!content) return c.json({ detail: '回复内容不能为空' }, 400);
+  if (content.length > MAX_FEEDBACK_REPLY_LEN) {
+    return c.json({ detail: `回复内容长度不能超过 ${MAX_FEEDBACK_REPLY_LEN} 个字符` }, 400);
+  }
   const parent = await c.env.DB.prepare('SELECT id FROM issue_feedback WHERE id = ?').bind(feedbackId).first();
   if (!parent) return c.json({ detail: '未找到对应的反馈记录' }, 404);
 

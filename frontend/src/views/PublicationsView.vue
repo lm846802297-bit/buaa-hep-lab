@@ -10,8 +10,10 @@ import {
   citationText,
   filterPublications,
   matchesAuthorFilter,
+  publicationArxivIds,
   publicationBibtex,
   publicationCsv,
+  publicationMarkdown,
   publicationRis,
   singlePublicationBibtex,
 } from '../utils/publications'
@@ -226,6 +228,29 @@ async function copyFilteredBibtex() {
   try {
     await navigator.clipboard.writeText(publicationBibtex(visiblePapers.value))
     copyMessage.value = `${t('publicationsPage.copiedFilteredBib')}${visiblePapers.value.length}${t('publicationsPage.copiedFilteredBibUnit')}`
+    markCopiedAction('filtered:bibtex')
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyFilteredMarkdown() {
+  if (!visiblePapers.value.length) return
+  try {
+    await navigator.clipboard.writeText(publicationMarkdown(visiblePapers.value, locale.value))
+    copyMessage.value = `${t('publicationsPage.copiedFilteredMarkdown')}${visiblePapers.value.length}${t('publicationsPage.copiedFilteredMarkdownUnit')}`
+    markCopiedAction('filtered:markdown')
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyFilteredArxivIds() {
+  if (!visiblePapers.value.length) return
+  try {
+    await navigator.clipboard.writeText(publicationArxivIds(visiblePapers.value))
+    copyMessage.value = `${t('publicationsPage.copiedFilteredIds')}${visiblePapers.value.length}${t('publicationsPage.copiedFilteredIdsUnit')}`
+    markCopiedAction('filtered:ids')
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
@@ -388,10 +413,29 @@ watch(locale, updateTitle)
         <button
           type="button"
           class="button secondary"
+          :class="{ 'is-copied': copiedActionKey === 'filtered:bibtex' }"
           :disabled="!visiblePapers.length"
           @click="copyFilteredBibtex"
         >
-          {{ t('publicationsPage.copyFilteredBib') }}
+          {{ copiedActionKey === 'filtered:bibtex' ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('publicationsPage.copyFilteredBib') }}
+        </button>
+        <button
+          type="button"
+          class="button secondary copy-filtered-md-btn"
+          :class="{ 'is-copied': copiedActionKey === 'filtered:markdown' }"
+          :disabled="!visiblePapers.length"
+          @click="copyFilteredMarkdown"
+        >
+          {{ copiedActionKey === 'filtered:markdown' ? (isEn ? 'Copied Markdown ✓' : '已复制 Markdown ✓') : t('publicationsPage.copyFilteredMarkdown') }}
+        </button>
+        <button
+          type="button"
+          class="button secondary copy-filtered-ids-btn"
+          :class="{ 'is-copied': copiedActionKey === 'filtered:ids' }"
+          :disabled="!visiblePapers.length"
+          @click="copyFilteredArxivIds"
+        >
+          {{ copiedActionKey === 'filtered:ids' ? (isEn ? 'Copied IDs ✓' : '已复制编号 ✓') : t('publicationsPage.copyFilteredIds') }}
         </button>
         <button
           type="button"
