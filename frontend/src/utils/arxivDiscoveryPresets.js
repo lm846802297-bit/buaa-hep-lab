@@ -336,3 +336,53 @@ export function buildArxivBibtexCollection(papers) {
   if (!entries.length) return ''
   return `% Exported from LabOrbit Personalized arXiv Recommendations (${entries.length} entries)\n\n${entries.join('\n\n')}\n`
 }
+export function matchesDiscoveryTagFilter(paper, tag) {
+  if (!tag || !tag.kind || !tag.value) return true
+  if (!paper) return false
+  const val = String(tag.value).trim()
+  if (!val) return true
+  const valLower = val.toLowerCase()
+
+  if (tag.kind === 'direction') {
+    const dirs = Array.isArray(paper.matched_directions) ? paper.matched_directions : []
+    return dirs.some((d) => String(d).trim().toLowerCase() === valLower)
+  }
+
+  if (tag.kind === 'category') {
+    const cats = [
+      paper.primary_category,
+      ...(Array.isArray(paper.categories) ? paper.categories : []),
+      ...(Array.isArray(paper.matched_categories) ? paper.matched_categories : []),
+    ].filter(Boolean)
+    return cats.some((c) => String(c).trim().toLowerCase() === valLower)
+  }
+
+  if (tag.kind === 'keyword') {
+    const matchedKws = Array.isArray(paper.matched_keywords) ? paper.matched_keywords : []
+    if (matchedKws.some((k) => String(k).trim().toLowerCase() === valLower)) return true
+    const fullLower = `${paper.title || ''} ${paper.abstract || ''}`.toLowerCase()
+    return textMatchesTerm(fullLower, valLower)
+  }
+
+  return true
+}
+
+export function isWithinRecencyWindow(publishedDate, windowDays, referenceDateMs = Date.now()) {
+  const days = Number(windowDays) || 0
+  if (days <= 0) return true
+  const raw = String(publishedDate || '').trim()
+  if (!raw) return false
+
+  let publishedMs = Number.NaN
+  const ymd = raw.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (ymd) {
+    publishedMs = Date.UTC(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]))
+  } else {
+    publishedMs = Date.parse(raw)
+  }
+  if (!Number.isFinite(publishedMs)) return false
+
+  const refMs = Number.isFinite(referenceDateMs) ? referenceDateMs : Date.now()
+  // Allow +1 day slack across UTC/EST/UTC+8 arXiv announcement boundaries.
+  return (refMs - publishedMs) <= (days * 86400000) && (publishedMs - refMs) <= 86400000
+}
