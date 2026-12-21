@@ -83,20 +83,20 @@ async function cleanupOrphanPosters(db: D1Database, filesBucket: any, fileUrls: 
   for (const fileId of cleanedFileIds) {
     const fileUrl = `/api/files/${fileId}`;
     try {
-      const fileLike = `%${fileId}%`;
+      const fileLike = `%${escapeLikePattern(fileId)}%`;
       // 并行检查所有可能引用该附件的业务表（含通知与待审核日程导入），防止误删仍被引用的附件
       const [talkRef, semPresRef, semSchedRef, emailRef, noticeRef, pendingImportRef] = await Promise.all([
         db.prepare(
-          "SELECT id FROM observatory_talks WHERE poster_url = ? OR handbook_url = ? OR notes LIKE ?"
+          "SELECT id FROM observatory_talks WHERE poster_url = ? OR handbook_url = ? OR notes LIKE ? ESCAPE '\\'"
         ).bind(fileUrl, fileUrl, fileLike).first().catch(() => null),
         db.prepare(
           "SELECT id FROM seminar_presentations WHERE slides_url = ?"
         ).bind(fileUrl).first().catch(() => null),
         db.prepare(
-          "SELECT id FROM seminar_schedules WHERE notes LIKE ?"
+          "SELECT id FROM seminar_schedules WHERE notes LIKE ? ESCAPE '\\'"
         ).bind(fileLike).first().catch(() => null),
         db.prepare(
-          "SELECT id FROM user_cached_emails WHERE poster_url = ? OR attachments LIKE ? OR body_html LIKE ?"
+          "SELECT id FROM user_cached_emails WHERE poster_url = ? OR attachments LIKE ? ESCAPE '\\' OR body_html LIKE ? ESCAPE '\\'"
         ).bind(fileUrl, fileLike, fileLike).first().catch(() => null),
         db.prepare(
           "SELECT id FROM notices WHERE attachments LIKE ? OR content LIKE ?"

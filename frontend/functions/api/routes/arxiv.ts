@@ -736,7 +736,7 @@ app.get('/discover', async (c) => {
       notice: fetched.notice,
     });
   } catch (err: any) {
-    return c.json({ detail: err?.message || '获取个性化 arXiv 推荐失败，请稍后重试' }, 502);
+    return c.json({ detail: '获取个性化 arXiv 推荐失败，请稍后重试' }, 502);
   }
 });
 
@@ -1335,7 +1335,7 @@ app.get('/proxy-markdown/:id', async (c) => {
     }
     return c.json({ error: `alphaXiv returned ${res.status}` }, res.status as any);
   } catch (e: any) {
-    return c.json({ error: e.message || 'Failed to fetch markdown' }, 502);
+    return c.json({ error: 'Failed to fetch markdown' }, 502);
   }
 });
 
@@ -1362,7 +1362,7 @@ app.get('/proxy-pdf/:id', async (c) => {
     }
     return c.json({ error: `arXiv returned ${res.status}` }, res.status as any);
   } catch (e: any) {
-    return c.json({ error: e.message || 'Failed to fetch PDF' }, 502);
+    return c.json({ error: 'Failed to fetch PDF' }, 502);
   }
 });
 

@@ -390,6 +390,15 @@
           >
             导出 .bib
           </button>
+          <button
+            v-if="filteredItems.length"
+            type="button"
+            class="button small secondary export-ris-btn"
+            title="导出当前筛选出的所有推荐论文为 .ris 文件（兼容 EndNote / Zotero / Mendeley）"
+            @click="handleExportAllRis"
+          >
+            导出 .ris
+          </button>
         </div>
         <div
           v-if="availableCategoryOptions.length >= 2"
@@ -458,6 +467,9 @@
           </button>
           <button type="button" class="button small secondary" @click="handleExportSelectedBibtex">
             导出选中 .bib
+          </button>
+          <button type="button" class="button small secondary" @click="handleExportSelectedRis">
+            导出选中 .ris
           </button>
           <button
             type="button"
@@ -594,6 +606,16 @@
               HTML
             </a>
             <a
+              v-if="buildAlphaXivUrl(paper.arxiv_id)"
+              class="button small secondary"
+              :href="buildAlphaXivUrl(paper.arxiv_id)"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="在 alphaXiv 打开该论文的 AI 解读与社区讨论页"
+            >
+              alphaXiv
+            </a>
+            <a
               v-if="buildInspireSearchUrl(paper.arxiv_id)"
               class="button small secondary"
               :href="buildInspireSearchUrl(paper.arxiv_id)"
@@ -641,8 +663,10 @@ import {
   buildArxivBibtex,
   buildArxivBibtexCollection,
   buildInspireSearchUrl,
+  buildAlphaXivUrl,
   buildArxivHtmlUrl,
   buildArxivIdsList,
+  buildArxivRisCollection,
   buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
   isWithinRecencyWindow,
@@ -1100,8 +1124,6 @@ async function handleCopySelectedDigest() {
     await copyPlainText(digest)
     copiedSelectedDigest.value = true
     if (copiedSelectedDigestTimer) clearTimeout(copiedSelectedDigestTimer)
-  if (copiedSelectedIdsTimer) clearTimeout(copiedSelectedIdsTimer)
-  if (copiedSelectedBibtexTimer) clearTimeout(copiedSelectedBibtexTimer)
     copiedSelectedDigestTimer = setTimeout(() => {
       copiedSelectedDigest.value = false
       copiedSelectedDigestTimer = null
@@ -1174,6 +1196,24 @@ function handleExportSelectedBibtex() {
   document.body.removeChild(link)
   setTimeout(() => URL.revokeObjectURL(url), 1000)
   notify(`已导出选中的 ${list.length} 篇 BibTeX`, 'success')
+}
+
+function handleExportSelectedRis() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const content = buildArxivRisCollection(list)
+  if (!content) return
+  triggerTextDownload(content, `arxiv-selected-${list.length}.ris`, 'application/x-research-info-systems;charset=utf-8')
+  notify(`已导出选中的 ${list.length} 篇 RIS 引文`, 'success')
+}
+
+function handleExportAllRis() {
+  const list = filteredItems.value
+  if (!list.length) return
+  const content = buildArxivRisCollection(list)
+  if (!content) return
+  triggerTextDownload(content, `arxiv-recommendations-${list.length}.ris`, 'application/x-research-info-systems;charset=utf-8')
+  notify(`已导出 ${list.length} 篇推荐文献 RIS 引文`, 'success')
 }
 
 async function handleBatchDismissSelected() {
@@ -1513,6 +1553,14 @@ onBeforeUnmount(() => {
   if (copiedSelectedDigestTimer) {
     clearTimeout(copiedSelectedDigestTimer)
     copiedSelectedDigestTimer = null
+  }
+  if (copiedSelectedIdsTimer) {
+    clearTimeout(copiedSelectedIdsTimer)
+    copiedSelectedIdsTimer = null
+  }
+  if (copiedSelectedBibtexTimer) {
+    clearTimeout(copiedSelectedBibtexTimer)
+    copiedSelectedBibtexTimer = null
   }
   if (undoDismissTimer) {
     clearTimeout(undoDismissTimer)
