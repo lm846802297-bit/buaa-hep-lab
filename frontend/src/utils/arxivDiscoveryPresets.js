@@ -386,3 +386,50 @@ export function isWithinRecencyWindow(publishedDate, windowDays, referenceDateMs
   // Allow +1 day slack across UTC/EST/UTC+8 arXiv announcement boundaries.
   return (refMs - publishedMs) <= (days * 86400000) && (publishedMs - refMs) <= 86400000
 }
+export function buildInspireSearchUrl(arxivId) {
+  const raw = String(arxivId || '').trim()
+  if (!raw || /^(?:doi|url):/i.test(raw)) return ''
+  const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
+  if (!baseId) return ''
+  return `https://inspirehep.net/literature?q=${encodeURIComponent(`eprint:${baseId}`)}`
+}
+
+export function buildArxivMarkdownDigest(papers) {
+  if (!Array.isArray(papers) || !papers.length) return ''
+  const valid = papers.filter((p) => p && (p.arxiv_id || p.title))
+  if (!valid.length) return ''
+  const lines = [`# arXiv 推荐文献清单（${valid.length} 篇）`, '']
+  valid.forEach((paper, idx) => {
+    const baseId = String(paper.arxiv_id || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+    const title = escapeBibtexValue(paper.title || `arXiv:${baseId}`)
+    const absUrl = escapeBibtexValue(paper.source_url || (baseId ? `https://arxiv.org/abs/${baseId}` : ''))
+    const pdfUrl = escapeBibtexValue(paper.pdf_url || (baseId ? `https://arxiv.org/pdf/${baseId}.pdf` : ''))
+    const inspireUrl = buildInspireSearchUrl(baseId)
+    const authors = Array.isArray(paper.authors) && paper.authors.length
+      ? (paper.authors.length <= 4 ? paper.authors.join(', ') : `${paper.authors.slice(0, 4).join(', ')} et al.`)
+      : 'Unknown Author'
+    const metaParts = [
+      paper.match_score ? `匹配 ${paper.match_score}%` : '',
+      paper.primary_category || '',
+      baseId ? `arXiv:${baseId}` : '',
+      paper.published_date || '',
+    ].filter(Boolean)
+    const tags = [
+      ...(Array.isArray(paper.matched_directions) ? paper.matched_directions : []),
+      ...(Array.isArray(paper.matched_keywords) ? paper.matched_keywords.map((k) => `#${k}`) : []),
+    ]
+    const linkParts = [
+      absUrl ? `[arXiv](${absUrl})` : '',
+      pdfUrl ? `[PDF](${pdfUrl})` : '',
+      inspireUrl ? `[INSPIRE](${inspireUrl})` : '',
+    ].filter(Boolean)
+
+    lines.push(`${idx + 1}. **${absUrl ? `[${title}](${absUrl})` : title}**`)
+    lines.push(`   - 作者：${authors}`)
+    if (metaParts.length) lines.push(`   - 信息：${metaParts.join(' · ')}`)
+    if (tags.length) lines.push(`   - 匹配标签：${tags.join(' / ')}`)
+    if (linkParts.length) lines.push(`   - 链接：${linkParts.join(' | ')}`)
+    lines.push('')
+  })
+  return lines.join('\n')
+}

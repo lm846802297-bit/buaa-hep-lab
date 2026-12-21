@@ -290,6 +290,15 @@
           <button
             v-if="filteredItems.length"
             type="button"
+            class="button small secondary copy-digest-btn"
+            title="复制当前筛选出的推荐论文为 Markdown 阅读清单"
+            @click="handleCopyMarkdownDigest"
+          >
+            {{ copiedDigest ? '已复制清单' : '复制清单' }}
+          </button>
+          <button
+            v-if="filteredItems.length"
+            type="button"
             class="button small secondary export-bib-btn"
             title="导出当前筛选出的所有推荐论文为 .bib 文件"
             @click="handleExportAllBibtex"
@@ -398,6 +407,16 @@
             >
               PDF
             </a>
+            <a
+              v-if="buildInspireSearchUrl(paper.arxiv_id)"
+              class="button small secondary"
+              :href="buildInspireSearchUrl(paper.arxiv_id)"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="在 INSPIRE-HEP 检索该论文的引用数与期刊信息"
+            >
+              INSPIRE
+            </a>
             <button type="button" class="button small secondary" @click="handleCopyBibtex(paper)">
               {{ copiedBibtexId === paper.arxiv_id ? '已复制 BibTeX' : '复制 BibTeX' }}
             </button>
@@ -434,6 +453,8 @@ import {
   DEFAULT_ARXIV_INTERESTS,
   buildArxivBibtex,
   buildArxivBibtexCollection,
+  buildInspireSearchUrl,
+  buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
   isWithinRecencyWindow,
 } from '../utils/arxivDiscoveryPresets'
@@ -504,6 +525,8 @@ const hideInFeed = ref(false)
 const activeTagFilter = ref(null)
 const copiedBibtexId = ref('')
 let copiedBibtexTimer = null
+const copiedDigest = ref(false)
+let copiedDigestTimer = null
 
 let discoveryRequestId = 0
 
@@ -628,6 +651,36 @@ async function handleCopyBibtex(paper) {
     notify(`已复制 arXiv:${paper.arxiv_id} 的 BibTeX 引用`)
   } catch {
     notify('复制 BibTeX 失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+async function handleCopyMarkdownDigest() {
+  const list = filteredItems.value
+  if (!list.length) return
+  const markdown = buildArxivMarkdownDigest(list)
+  if (!markdown) return
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(markdown)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = markdown
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    copiedDigest.value = true
+    if (copiedDigestTimer) clearTimeout(copiedDigestTimer)
+    copiedDigestTimer = setTimeout(() => {
+      copiedDigest.value = false
+    }, 2200)
+    notify(`已复制 ${list.length} 篇推荐论文的 Markdown 阅读清单`)
+  } catch {
+    notify('复制 Markdown 清单失败，请检查浏览器剪贴板权限', 'error')
   }
 }
 
@@ -861,6 +914,10 @@ onBeforeUnmount(() => {
   if (copiedBibtexTimer) {
     clearTimeout(copiedBibtexTimer)
     copiedBibtexTimer = null
+  }
+  if (copiedDigestTimer) {
+    clearTimeout(copiedDigestTimer)
+    copiedDigestTimer = null
   }
 })
 </script>
