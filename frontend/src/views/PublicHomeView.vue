@@ -40,6 +40,11 @@ const localizedFeaturedPublications = computed(() => {
   ))
 })
 const visiblePapers = computed(() => filterPublications(localizedFeaturedPublications.value, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
+const recentHighlights = computed(() =>
+  [...featuredPublications]
+    .sort((a, b) => String(b.arxivSubmitted || b.year || '').localeCompare(String(a.arxivSubmitted || a.year || '')))
+    .slice(0, 3),
+)
 
 const localizedDirections = computed(() => directions.map(d => {
   if (!isEn.value) return d
@@ -237,6 +242,19 @@ async function downloadBibtex() {
         </div>
       </div>
       <p class="section-description">{{ t('home.publicationsDesc') }}</p>
+      <div v-if="recentHighlights.length" class="recent-milestones-strip" role="region" :aria-label="t('home.recentMilestonesTitle')">
+        <div class="recent-milestones-head">
+          <span class="recent-milestones-eyebrow">{{ t('home.recentMilestonesEyebrow') }} · {{ t('home.recentMilestonesTitle') }}</span>
+          <router-link to="/publications" class="recent-milestones-more">{{ t('home.recentMilestonesMore') }} →</router-link>
+        </div>
+        <ul class="recent-milestones-list">
+          <li v-for="item in recentHighlights" :key="item.id" class="recent-milestone-item">
+            <span class="recent-milestone-date">{{ item.arxivSubmitted || item.year }}</span>
+            <a :href="item.source_url" target="_blank" rel="noopener noreferrer" class="recent-milestone-title">{{ item.title }}</a>
+            <span class="recent-milestone-venue">{{ item.journal || `arXiv:${item.id}` }}</span>
+          </li>
+        </ul>
+      </div>
       <div class="publication-controls"><div class="segmented" :aria-label="t('publicationsPage.categoryAria')"><button v-for="item in localizedCategories" :key="item.id" type="button" :aria-pressed="filter === item.id" :class="{ selected: filter === item.id }" @click="filter = item.id">{{ item.label }}</button></div><label class="paper-search"><span class="sr-only">{{ t('home.searchSrLabel') }}</span><input v-model="query" type="search" :placeholder="t('home.searchPlaceholder')" @keydown.escape="query = ''"/></label></div>
       <div class="publication-options"><label>{{ t('home.yearLabel') }} <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')"><option value="all">{{ t('home.allYears') }}</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>{{ t('home.sortLabel') }} <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')"><option value="newest">{{ t('home.sortNewest') }}</option><option value="oldest">{{ t('home.sortOldest') }}</option></select></label><p role="status" aria-live="polite">{{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ featuredPublications.length }} {{ t('home.showingUnit') }}<button v-if="visiblePapers.length && (filter !== 'all' || selectedYear !== 'all' || query.trim())" type="button" class="home-clear-filters-btn" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button> · <router-link to="/publications" class="archive-inline-link">{{ isEn ? `All ${totalPublicationsCount} papers` : `全部 ${totalPublicationsCount} 篇论文` }} →</router-link></p></div>
       <p v-if="copyMessage" class="citation-status" role="status" aria-live="polite">{{ copyMessage }}</p>
@@ -1033,5 +1051,22 @@ h1.hero-title span { color:var(--accent); }
   color: var(--accent);
   background: var(--raised);
   font-weight: 600;
+}
+
+.recent-milestones-strip { margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.recent-milestones-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.recent-milestones-eyebrow { font-size: 11px; letter-spacing: .1em; color: var(--accent); font-weight: 600; }
+.recent-milestones-more { font-size: 12px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+.recent-milestones-more:hover { text-decoration: underline; }
+.recent-milestones-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.recent-milestone-item { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: 13px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.recent-milestone-item:first-child { padding-top: 0; border-top: none; }
+.recent-milestone-date { font-family: var(--mono, monospace); font-size: 12px; color: var(--muted); }
+.recent-milestone-title { color: var(--text); text-decoration: none; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-milestone-title:hover { color: var(--accent); text-decoration: underline; }
+.recent-milestone-venue { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 720px) {
+  .recent-milestone-item { grid-template-columns: 1fr; gap: 2px; }
+  .recent-milestone-title { white-space: normal; }
 }
 </style>

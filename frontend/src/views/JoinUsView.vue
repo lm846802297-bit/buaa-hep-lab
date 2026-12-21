@@ -19,7 +19,7 @@ function buildInquiryTemplate() {
       'Dear Prof. [Faculty Name],',
       '',
       'I am [Your Name], currently a [Year / Degree, e.g., 3rd-year Physics Undergraduate / MSc Student] at [Institution].',
-      'I am writing to express my interest in [Undergraduate Research / MSc or PhD Application / Visiting Exchange] with your group on [Dark Matter / Neutrinos / Collider Phenomenology / Phase Transitions & GWs / Quantum Metrology].',
+      'I am writing to express my interest in [Undergraduate Research / MSc or PhD Application / Postdoctoral Fellowship / Visiting Exchange] with your group on [Dark Matter / Neutrinos / Collider Phenomenology / Phase Transitions & GWs / Quantum Metrology].',
       '',
       'Preparation & Reading Notes:',
       '- Completed coursework: [Quantum Mechanics, QFT, Statistical Mechanics, Computational Physics]',
@@ -36,7 +36,7 @@ function buildInquiryTemplate() {
     '尊敬的[导师姓名]老师：',
     '',
     '您好！我是[所在高校与年级/专业，如：XX大学物理学院大三本科生/硕士生][你的姓名]。',
-    '我对课题组在[暗物质 / 中微子 / 希格斯与对撞机 / 相变引力波 / 量子精密测量]方向的工作非常感兴趣，希望能申请[本科科研训练 / 硕博推免报考 / 学术访问交流]。',
+    '我对课题组在[暗物质 / 中微子 / 希格斯与对撞机 / 相变引力波 / 量子精密测量]方向的工作非常感兴趣，希望能申请[本科科研训练 / 硕博推免报考 / 博士后合作研究 / 学术访问交流]。',
     '',
     '课程与文献准备情况：',
     '- 核心课程与基础：[量子力学、电动力学、统计物理、量子场论等]',
@@ -103,6 +103,17 @@ const tracks = computed(() => (isEn.value ? [
   },
   {
     code: '03',
+    tag: 'POSTDOCTORAL FELLOWS',
+    title: 'Postdoctoral Research & Collaboration',
+    summary: 'Independent and collaborative research spanning dark matter phenomenology, neutrino probes, collider searches, cosmological phase transitions, gravitational waves, and quantum metrology.',
+    prep: [
+      'PhD in theoretical or phenomenological high-energy physics, astroparticle physics, or closely related fields',
+      'Prepare a concise research statement, CV, publication list (INSPIRE-HEP / ORCID), and 1–2 concrete collaboration directions',
+      'Check official university postdoctoral fellowship announcements and contact faculty via verified institutional channels below',
+    ],
+  },
+  {
+    code: '04',
     tag: 'COLLABORATION & VISITS',
     title: 'Visiting Scholars & Academic Exchange',
     summary: 'We welcome seminars, joint phenomenology studies, and cross-institutional collaborations across collider, astroparticle, and cosmological probes.',
@@ -137,6 +148,17 @@ const tracks = computed(() => (isEn.value ? [
   },
   {
     code: '03',
+    tag: 'POSTDOCTORAL FELLOWS',
+    title: '博士后研究与联合课题',
+    summary: '欢迎高能理论与粒子唯象方向博士毕业生围绕暗物质、中微子、对撞机新物理、早期宇宙相变引力波与量子精密测量开展独立或联合研究。',
+    prep: [
+      '具有粒子物理理论/唯象学、天体粒子物理或相近领域的博士学位（或即将答辩）',
+      '建议准备简明研究计划（Research Statement）、个人履历与 INSPIRE-HEP / ORCID 论文清单',
+      '博士后招收政策与申请流程请以高校官方招聘通告及下方经核验的官方教师主页渠道为准',
+    ],
+  },
+  {
+    code: '04',
     tag: 'COLLABORATION & VISITS',
     title: '访问交流与科研合作',
     summary: '欢迎高能理论、唯象学与实验相关方向的同行开展学术报告、专题研讨与跨校联合研究。',
@@ -145,6 +167,50 @@ const tracks = computed(() => (isEn.value ? [
       '关注本站公开学术活动目录中的国内外高能物理会议与研讨会信息',
       '请通过下方经核验的高校官方教师主页渠道进行正式联系与学术交流',
     ],
+  },
+]))
+
+const joinFaqs = computed(() => (isEn.value ? [
+  {
+    q: 'Do I need to finish Quantum Field Theory before contacting the group as an undergraduate?',
+    a: 'Not necessarily. Solid foundations in quantum mechanics, electrodynamics, statistical mechanics, and Python/Mathematica numerical fluency are sufficient to start guided reading and phenomenology exercises through our five Topic Guides.',
+  },
+  {
+    q: 'How should I choose starter papers before sending an academic inquiry?',
+    a: 'Start with the 29 featured papers on the homepage or filter our 108-paper Publications Archive by research direction. Reading 1–2 recent papers thoroughly and formulating concrete physics questions is much more effective than skimming dozens of abstracts.',
+  },
+  {
+    q: 'Which computational toolchains are most helpful for phenomenology projects?',
+    a: 'Python (NumPy, SciPy, Matplotlib) and Mathematica (FeynCalc / Package-X) form the daily core, complemented by MadGraph5_aMC@NLO, FeynRules, Pythia, HEPData, or finite-temperature effective potential solvers depending on the track. See our /tools page for curated links.',
+  },
+  {
+    q: 'Where can I find official admissions timelines, quotas, or postdoctoral fellowship terms?',
+    a: 'In compliance with our verified public-content policy, this site never mirrors unverified quotas, deadlines, or stipend figures. Always refer to the official School of Physics / Graduate School portals and the verified faculty homepages linked below.',
+  },
+  {
+    q: 'How can external researchers propose a seminar talk or joint study?',
+    a: 'Browse our Research Topics and recent arXiv publications to identify overlap, then reach out through the official institutional faculty channels listed below with a brief talk title, abstract, or collaboration outline.',
+  },
+] : [
+  {
+    q: '本科生联系课题组前，是否必须已经修完《量子场论》？',
+    a: '不必强求。只要具备扎实的量子力学、电动力学、统计物理基础以及 Python / Mathematica 数值计算能力，即可依托本站五份公开专题导读，从基础阅读与唯象数值练习循序渐进切入。',
+  },
+  {
+    q: '发信联系前，应该如何挑选和精读课题组论文？',
+    a: '建议先浏览首页 29 篇近期代表成果，或在论文库中按感兴趣的方向筛选 1–2 篇近期论文进行精读；带着具体的物理问题或方法思考沟通，远比泛泛浏览大量摘要更有效。',
+  },
+  {
+    q: '粒子唯象研究日常最常用哪些计算与工具链？',
+    a: '核心以 Python（NumPy / SciPy / Matplotlib）与 Mathematica（FeynCalc 等符号计算）为主，视方向配合 MadGraph5_aMC@NLO、FeynRules、HEPData 或有限温有效势数值工具；详细索引与 8 项复现清单见「工具清单」页。',
+  },
+  {
+    q: '正式推免、博士申请考核或博士后招收的时间节点与名额在哪里查询？',
+    a: '遵循本站公开信息白名单原则，此处不汇总未经核验的名额、截止日期或津贴标准；请务必以所在高校研究生院、物理学院官方招生通告及下方经核验的官方教师主页渠道为准。',
+  },
+  {
+    q: '校外同行如何联系开展学术报告（Seminar）或联合研究？',
+    a: '欢迎结合本站公开研究方向与近期 arXiv / INSPIRE-HEP 论文，直接通过下方官方教师主页渠道联系，并附上简短的报告题目、摘要或合作研究设想。',
   },
 ]))
 
@@ -230,8 +296,20 @@ watch(locale, updateTitle)
       </div>
     </section>
 
+    <section class="join-faq-section" :aria-label="t('joinPage.faqHeading')">
+      <p class="eyebrow">03 / FREQUENTLY ASKED QUESTIONS</p>
+      <h2>{{ t('joinPage.faqHeading') }}</h2>
+      <p class="section-intro">{{ t('joinPage.faqIntro') }}</p>
+      <div class="join-faq-list">
+        <details v-for="(item, idx) in joinFaqs" :key="item.q" class="join-faq-item" :open="idx === 0">
+          <summary>{{ item.q }}</summary>
+          <p>{{ item.a }}</p>
+        </details>
+      </div>
+    </section>
+
     <section class="contact-section" :aria-label="t('joinPage.contactHeading')">
-      <p class="eyebrow">03 / OFFICIAL ACADEMIC CHANNELS</p>
+      <p class="eyebrow">04 / OFFICIAL ACADEMIC CHANNELS</p>
       <h2>{{ t('joinPage.contactHeading') }}</h2>
       <p class="section-intro">{{ t('joinPage.contactPolicy') }}</p>
       <div class="contact-template-bar">
@@ -565,5 +643,37 @@ section h2 {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+.join-faq-section {
+  margin-top: 44px;
+}
+
+.join-faq-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.join-faq-item {
+  border: 1px solid var(--line, rgba(24, 34, 48, 0.14));
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  padding: 14px 18px;
+}
+
+.join-faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.join-faq-item p {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--soft, var(--muted));
 }
 </style>
