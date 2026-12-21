@@ -22,8 +22,6 @@ const years = [...new Set(featuredPublications.map(p => p.year))].sort((a, b) =>
 const reviewNow = ref(new Date())
 const publicationReviews = computed(() => Object.fromEntries(featuredPublications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value, undefined, locale.value)])))
 const resourceReview = computed(() => publicationReviewStatus(publicResourceCheckedAt, reviewNow.value, undefined, locale.value))
-const visiblePapers = computed(() => filterPublications(featuredPublications, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
-
 const enHomeContent = shallowRef(null)
 async function ensureEnHomeContent() {
   if (enHomeContent.value) return enHomeContent.value
@@ -32,6 +30,17 @@ async function ensureEnHomeContent() {
   return mod
 }
 watch(isEn, enabled => { if (enabled) void ensureEnHomeContent() }, { immediate: true })
+
+const localizedFeaturedPublications = computed(() => {
+  const summaries = enHomeContent.value?.featuredPublicationSummariesEn
+  if (!isEn.value || !summaries) return featuredPublications
+  return featuredPublications.map(paper => (
+    !paper.summaryEn && summaries[paper.id]
+      ? { ...paper, summaryEn: summaries[paper.id] }
+      : paper
+  ))
+})
+const visiblePapers = computed(() => filterPublications(localizedFeaturedPublications.value, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
 
 const localizedDirections = computed(() => directions.map(d => {
   if (!isEn.value) return d

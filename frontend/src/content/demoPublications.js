@@ -28,7 +28,6 @@ export const demoPublications = hydratePublicPublications([
     "journal": "Phys.Rev.D 112 (2025) 115014",
     "doi": "10.1103/9myr-9xx5",
     "summary": "研究纯非弹性标量暗物质模型在对撞机和引力波观测途径中的互补信号。",
-    "summaryEn": "Studies complementary collider searches and gravitational-wave observatory probes of purely inelastic scalar dark matter.",
     "arxivSubmitted": "2025-08-18",
     "inspire_url": "https://inspirehep.net/literature/2962219"
   },
@@ -57,7 +56,6 @@ export const demoPublications = hydratePublicPublications([
     "journal": "Phys.Rev.D 113 (2026) 095006",
     "doi": "10.1103/29kg-f6jb",
     "summary": "研究标量介导惰性中微子模型的引力波与对撞机位移顶点互补信号。",
-    "summaryEn": "Explores complementary gravitational-wave and displaced-vertex collider signatures for scalar-mediated sterile neutrino models.",
     "arxivSubmitted": "2025-09-28",
     "inspire_url": "https://inspirehep.net/literature/2974387"
   },
@@ -80,7 +78,6 @@ export const demoPublications = hydratePublicPublications([
     "journal": "Phys.Rev.D 113 (2026) 055041",
     "doi": "10.1103/mrm8-qv1j",
     "summary": "研究太阳中微子作为源产生的轴矢量轻子第五力及其唯象学约束。",
-    "summaryEn": "Analyzes an axial-vector leptophilic fifth force sourced by solar neutrinos and derives phenomenological constraints across precision experiments.",
     "arxivSubmitted": "2025-10-23",
     "inspire_url": "https://inspirehep.net/literature/3072560"
   },
@@ -107,7 +104,6 @@ export const demoPublications = hydratePublicPublications([
     "journal": "Phys.Rev.Lett. 135 (2025) 241804",
     "doi": "10.1103/3m4t-pk9b",
     "summary": "研究对撞机测量达到量子精度极限的条件，并通过案例讨论可用信息与可达精度。",
-    "summaryEn": "Examines conditions for approaching the ultimate quantum precision limit at colliders and illustrates accessible information and precision through case studies.",
     "arxivSubmitted": "2025-06-12",
     "inspire_url": "https://inspirehep.net/literature/2933814"
   },
@@ -135,7 +131,6 @@ export const demoPublications = hydratePublicPublications([
     "journal": "Phys.Rev.D 111 (2025) 075001",
     "doi": "10.1103/PhysRevD.111.075001",
     "summary": "研究未来 μ 子对撞机中长寿命惰性中微子的搜索潜力。",
-    "summaryEn": "Evaluates the discovery potential for long-lived sterile neutrinos at future muon colliders.",
     "arxivSubmitted": "2024-09-25",
     "inspire_url": "https://inspirehep.net/literature/2833950"
   },
@@ -158,7 +153,6 @@ export const demoPublications = hydratePublicPublications([
     "journal": "Phys.Rev.D 114 (2026) 015022",
     "doi": "10.1103/3c9n-gfvj",
     "summary": "研究具有非对角味耦合的超轻标量暗物质，以及时域观测和味物理检验的互补性。",
-    "summaryEn": "Investigates ultralight scalar dark matter with off-diagonal flavor couplings and maps complementary constraints from time-domain observations and precision flavor physics.",
     "arxivSubmitted": "2026-03-18",
     "inspire_url": "https://inspirehep.net/literature/3131006"
   },
@@ -183,7 +177,6 @@ export const demoPublications = hydratePublicPublications([
       "Xiao-Ping Wang"
     ],
     "summary": "研究利用 b 夸克与 W 玻色子自旋关联检验异常 Wtb 耦合的方法，并估算 HL-LHC 条件下的统计灵敏度。",
-    "summaryEn": "Investigates anomalous Wtb couplings via b-quark and W-boson spin correlations in top-quark pair production and estimates statistical sensitivity at the HL-LHC.",
     "arxivSubmitted": "2026-10-04",
     "status": "preprint",
     "inspire_url": "https://inspirehep.net/literature/3211613",

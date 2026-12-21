@@ -119,6 +119,20 @@ async function cleanupOrphanPosters(db: D1Database, filesBucket: any, fileUrls: 
   }
 }
 
+function formatSmtpSafeError(err: unknown, prefix: string): string {
+  const raw = String((err as any)?.message || err || '');
+  if (/timeout|timed out|超时/i.test(raw)) {
+    return `${prefix}：连接服务器超时，请确认主机、端口与 SSL 配置`;
+  }
+  if (/535|auth|login|credential|password|授权码|认证/i.test(raw)) {
+    return `${prefix}：账号或授权码认证失败，请核对发信账号与客户端授权码`;
+  }
+  if (/tls|ssl|handshake|certificate/i.test(raw)) {
+    return `${prefix}：TLS/SSL 安全连接建立失败，请核对端口与加密方式`;
+  }
+  return `${prefix}，请检查服务器地址、端口及客户端授权码`;
+}
+
 function formatImapSafeError(err: unknown, prefix: string): string {
   const raw = String((err as any)?.message || err || '').toLowerCase();
   if (raw.includes('timeout') || raw.includes('timed out') || raw.includes('超时')) {
@@ -747,6 +761,14 @@ app.post('/test', async (c) => {
 
     if (!serverHost || !username) {
       return c.json({ success: false, detail: '请填写完整的服务器地址与用户名', message: '请填写完整的服务器地址与用户名' }, 400);
+    }
+    if (
+      username.length > MAX_MAIL_CREDENTIAL_LENGTH ||
+      hasHeaderControlChars(username) ||
+      password.length > MAX_MAIL_CREDENTIAL_LENGTH ||
+      hasHeaderControlChars(password)
+    ) {
+      return c.json({ success: false, detail: '邮箱账号或密码格式无效或长度超出限制', message: '邮箱账号或密码格式无效或长度超出限制' }, 400);
     }
     const validatedHost = validatePublicMailHost(serverHost);
     if (!validatedHost) {
@@ -1482,6 +1504,14 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
     if (!host || !username) {
       return c.json({ success: false, message: '请填写完整的 SMTP 服务器地址与用户名' }, 400);
     }
+    if (
+      username.length > MAX_MAIL_CREDENTIAL_LENGTH ||
+      hasHeaderControlChars(username) ||
+      password.length > MAX_MAIL_CREDENTIAL_LENGTH ||
+      hasHeaderControlChars(password)
+    ) {
+      return c.json({ success: false, message: 'SMTP 账号或授权码格式无效或长度超出限制' }, 400);
+    }
     const validatedHost = validatePublicMailHost(host);
     if (!validatedHost) {
       return c.json({ success: false, message: 'SMTP 服务器地址必须为合法的公开域名（不允许 IP 地址、localhost 或内网域名）' }, 400);
@@ -1527,10 +1557,11 @@ app.post('/test-smtp', adminOnlyMiddleware, async (c) => {
         message: `SMTP 服务器连接与授权码认证成功！(${validatedHost}:${port})`
       });
     } catch (connErr: any) {
+      console.error('SMTP connection test error:', connErr);
       await client.close();
       return c.json({
         success: false,
-        message: `SMTP 连接或授权码认证失败: ${connErr.message || String(connErr)}`
+        message: formatSmtpSafeError(connErr, 'SMTP 连接或授权码认证失败')
       }, 400);
     }
   } catch (err: any) {
