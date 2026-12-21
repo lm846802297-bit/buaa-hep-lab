@@ -45,6 +45,10 @@ export function extractAllArxivIds(input: string): string[] {
   return ids;
 }
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 export function extractDoi(input: string): string | null {
   if (!input) return null;
   const match = input.match(/(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/);
@@ -458,14 +462,15 @@ export async function resolveOrCreateSeminarPaper(
   if (doi) {
     const doiClean = doi.trim();
     const doiKey = `doi:${doiClean}`;
+    const doiLike = `%doi.org/${escapeLikePattern(doiClean)}%`;
 
     const existingPaper = await db.prepare(
-      'SELECT id, arxiv_id FROM arxiv_papers WHERE arxiv_id = ? OR source_url LIKE ? LIMIT 1'
-    ).bind(doiKey, `%doi.org/${doiClean}%`).first<{ id: number; arxiv_id: string }>();
+      "SELECT id, arxiv_id FROM arxiv_papers WHERE arxiv_id = ? OR source_url LIKE ? ESCAPE '\\' LIMIT 1"
+    ).bind(doiKey, doiLike).first<{ id: number; arxiv_id: string }>();
 
     const existingLib = await db.prepare(
-      'SELECT id, arxiv_id, title, authors, abstract, primary_category, published_date, pdf_url, journal, source_url FROM library_papers WHERE arxiv_id = ? OR source_url LIKE ? LIMIT 1'
-    ).bind(doiKey, `%doi.org/${doiClean}%`).first<any>();
+      "SELECT id, arxiv_id, title, authors, abstract, primary_category, published_date, pdf_url, journal, source_url FROM library_papers WHERE arxiv_id = ? OR source_url LIKE ? ESCAPE '\\' LIMIT 1"
+    ).bind(doiKey, doiLike).first<any>();
 
     if (existingPaper) {
       if (existingLib) {
@@ -920,19 +925,21 @@ export async function unarchiveSeminarPresentationArxiv(
 
     const otherSeminarId = otherSeminarMap.get(cleanLower);
 
+    const versionLike = `${escapeLikePattern(cleanId)}v%`;
+
     // 若其他组会仍在分享该文献，更新其 seminar_id，不删除
     if (otherSeminarId) {
       await db.prepare(
         `UPDATE arxiv_papers 
          SET seminar_id = ? 
-         WHERE (arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ?) AND seminar_id = ?`
-      ).bind(otherSeminarId, cleanId, `arXiv:${cleanId}`, cleanLower, `${cleanId}v%`, seminarId).run().catch(() => {});
+         WHERE (arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ? ESCAPE '\\') AND seminar_id = ?`
+      ).bind(otherSeminarId, cleanId, `arXiv:${cleanId}`, cleanLower, versionLike, seminarId).run().catch(() => {});
 
       await db.prepare(
         `UPDATE library_papers 
          SET seminar_id = ? 
-         WHERE (arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ?) AND seminar_id = ?`
-      ).bind(otherSeminarId, cleanId, `arXiv:${cleanId}`, cleanLower, `${cleanId}v%`, seminarId).run().catch(() => {});
+         WHERE (arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ? ESCAPE '\\') AND seminar_id = ?`
+      ).bind(otherSeminarId, cleanId, `arXiv:${cleanId}`, cleanLower, versionLike, seminarId).run().catch(() => {});
 
       continue;
     }
@@ -941,8 +948,8 @@ export async function unarchiveSeminarPresentationArxiv(
     const { results: matchedArxiv } = await db.prepare(
       `SELECT id, seminar_id, recommend_comment, recommended_by_id 
        FROM arxiv_papers 
-       WHERE arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ?`
-    ).bind(cleanId, `arXiv:${cleanId}`, cleanLower, `${cleanId}v%`).all<any>();
+       WHERE arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ? ESCAPE '\\'`
+    ).bind(cleanId, `arXiv:${cleanId}`, cleanLower, versionLike).all<any>();
 
     let deletedArxivCount = 0;
     for (const paper of (matchedArxiv || [])) {
@@ -971,8 +978,8 @@ export async function unarchiveSeminarPresentationArxiv(
     const { results: matchedLibrary } = await db.prepare(
       `SELECT id, seminar_id, from_recommendation, from_seminar 
        FROM library_papers 
-       WHERE arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ?`
-    ).bind(cleanId, `arXiv:${cleanId}`, cleanLower, `${cleanId}v%`).all<any>();
+       WHERE arxiv_id = ? OR arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ? ESCAPE '\\'`
+    ).bind(cleanId, `arXiv:${cleanId}`, cleanLower, versionLike).all<any>();
 
     let deletedLibraryCount = 0;
     for (const lib of (matchedLibrary || [])) {

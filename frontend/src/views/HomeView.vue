@@ -228,30 +228,8 @@ const setupLiquidGlass = () => {
     })
 }
 
-const onAgendaUpdated = () => {
-  nextTick(() => {
-    setupLiquidGlass()
-    liquidGlassInstance?.markChanged()
-  })
-}
-
-const onLocalBgChanged = () => {
-  nextTick(() => {
-    liquidGlassInstance?.markChanged()
-  })
-}
-
-const onAtmosphereMediaReady = () => {
-  nextTick(() => {
-    liquidGlassInstance?.markChanged()
-  })
-}
-
-const onBgDimChanged = () => {
-  nextTick(() => {
-    liquidGlassInstance?.markChanged()
-  })
-}
+const markGlassChanged = () => { nextTick(() => { liquidGlassInstance?.markChanged() }) }
+const onAgendaUpdated = () => { nextTick(() => { setupLiquidGlass(); liquidGlassInstance?.markChanged() }) }
 
 watch([currentBgType, currentColorScheme], () => {
   nextTick(() => {
@@ -347,10 +325,10 @@ onMounted(() => {
   })
   window.addEventListener('resize', setupLiquidGlass)
   window.addEventListener('agenda-updated', onAgendaUpdated)
-  window.addEventListener('local-bg-changed', onLocalBgChanged)
-  window.addEventListener('atmosphere-media-ready', onAtmosphereMediaReady)
+  window.addEventListener('local-bg-changed', markGlassChanged)
+  window.addEventListener('atmosphere-media-ready', markGlassChanged)
   window.addEventListener('glass-style-changed', onGlassStyleChanged)
-  window.addEventListener('bg-dim-changed', onBgDimChanged)
+  window.addEventListener('bg-dim-changed', markGlassChanged)
   document.addEventListener('visibilitychange', handleClockVisibilityChange)
 })
 function handleClockVisibilityChange() {
@@ -366,10 +344,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', setupLiquidGlass)
   window.removeEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
   window.removeEventListener('agenda-updated', onAgendaUpdated)
-  window.removeEventListener('local-bg-changed', onLocalBgChanged)
-  window.removeEventListener('atmosphere-media-ready', onAtmosphereMediaReady)
+  window.removeEventListener('local-bg-changed', markGlassChanged)
+  window.removeEventListener('atmosphere-media-ready', markGlassChanged)
   window.removeEventListener('glass-style-changed', onGlassStyleChanged)
-  window.removeEventListener('bg-dim-changed', onBgDimChanged)
+  window.removeEventListener('bg-dim-changed', markGlassChanged)
   document.removeEventListener('visibilitychange', handleClockVisibilityChange)
   homeWeekDrag.dispose()
   cleanupDragListeners()
@@ -621,28 +599,28 @@ function onEmptyCellClick(col, row) {
 }
 
 async function handleAddWidget({ widgetId, size }) {
-  let preferredPos = null
-  if (size === 'medium-wide') {
-    preferredPos = { slot1Index: targetSlot1Index.value ?? 1 }
-  } else if (targetPlacementCell.value) {
-    preferredPos = targetPlacementCell.value
-  }
-  const engine = await ensureGridEditEngine()
-  engine?.addWidgetToLayout(widgetId, size, preferredPos)
-  targetPlacementCell.value = null
-  targetSlot1Index.value = null
-  nextTick(() => {
-    setupLiquidGlass()
-    liquidGlassInstance?.markChanged()
+  const [engine, { applyHomeWidgetAddition }] = await Promise.all([
+    ensureGridEditEngine(),
+    import('../utils/homeBentoEditHelper'),
+  ])
+  applyHomeWidgetAddition({
+    engine,
+    widgetId,
+    size,
+    targetPlacementCell,
+    targetSlot1Index,
+    onAfterMutation: () => nextTick(() => { setupLiquidGlass(); liquidGlassInstance?.markChanged() }),
   })
 }
 
 async function handleResetLayout() {
-  const engine = await ensureGridEditEngine()
-  engine?.resetHomeGridLayout()
-  nextTick(() => {
-    setupLiquidGlass()
-    liquidGlassInstance?.markChanged()
+  const [engine, { applyHomeLayoutReset }] = await Promise.all([
+    ensureGridEditEngine(),
+    import('../utils/homeBentoEditHelper'),
+  ])
+  applyHomeLayoutReset({
+    engine,
+    onAfterMutation: () => nextTick(() => { setupLiquidGlass(); liquidGlassInstance?.markChanged() }),
   })
 }
 

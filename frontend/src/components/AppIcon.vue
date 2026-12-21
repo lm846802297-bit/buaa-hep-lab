@@ -1,6 +1,22 @@
 <script setup>
-import { computed } from 'vue'
-import { PHOSPHOR_REGULAR_PATHS, PHOSPHOR_FILL_PATHS } from './icons/phosphorPaths'
+import { computed, shallowRef } from 'vue'
+import { PHOSPHOR_CORE_PATHS, PHOSPHOR_FILL_PATHS } from './icons/phosphorPaths'
+
+const extraPhosphorPaths = shallowRef(null)
+let extraPhosphorPromise = null
+
+function ensureExtraPhosphorPaths() {
+  if (extraPhosphorPaths.value) return
+  if (!extraPhosphorPromise) {
+    extraPhosphorPromise = import('./icons/phosphorExtraPaths')
+      .then((mod) => {
+        extraPhosphorPaths.value = mod.PHOSPHOR_EXTRA_PATHS || {}
+      })
+      .catch(() => {
+        extraPhosphorPromise = null
+      })
+  }
+}
 import IconWorkbench from './icons/IconWorkbench.vue'
 import IconFeedPaper from './icons/IconFeedPaper.vue'
 import IconPaperLibrary from './icons/IconPaperLibrary.vue'
@@ -124,7 +140,17 @@ const svgPath = computed(() => {
   if (props.weight === 'fill' && PHOSPHOR_FILL_PATHS[key]) {
     return PHOSPHOR_FILL_PATHS[key]
   }
-  return PHOSPHOR_REGULAR_PATHS[key] || PHOSPHOR_REGULAR_PATHS.PhArticle
+  if (PHOSPHOR_CORE_PATHS[key]) {
+    return PHOSPHOR_CORE_PATHS[key]
+  }
+  const extra = extraPhosphorPaths.value
+  if (extra && extra[key]) {
+    return extra[key]
+  }
+  if (!extra) {
+    ensureExtraPhosphorPaths()
+  }
+  return PHOSPHOR_CORE_PATHS.PhArticle
 })
 </script>
 <template>

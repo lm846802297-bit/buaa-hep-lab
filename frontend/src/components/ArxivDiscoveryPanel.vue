@@ -363,6 +363,15 @@
           >
             稍后精读 ({{ savedInItemsCount }})
           </button>
+          <button
+            v-if="savedOnlyFilter && savedPaperIds.length > 0"
+            type="button"
+            class="clear-tag-filter-btn"
+            title="清空本地「稍后精读」清单"
+            @click="handleClearSavedReadingList"
+          >
+            清空精读
+          </button>
           <span class="discovery-result-count">显示 {{ filteredItems.length }} / {{ items.length }} 篇</span>
           <button
             v-if="filteredItems.length"
@@ -463,6 +472,9 @@
           <span class="selection-count-badge">已选 {{ selectedPapers.length }} 篇</span>
           <button type="button" class="button small primary" @click="handleBatchShareSelected">
             批量分享到组内 ({{ selectedPapers.length }})
+          </button>
+          <button type="button" class="button small secondary" @click="handleBatchSaveSelected">
+            批量加入精读 ({{ selectedPapers.length }})
           </button>
           <button type="button" class="button small secondary" @click="handleCopySelectedDigest">
             {{ copiedSelectedDigest ? '已复制选中清单' : '复制选中清单' }}
@@ -694,6 +706,8 @@ import {
   buildArxivRisCollection,
   loadSavedDiscoveryIds,
   toggleSavedDiscoveryId,
+  batchSaveDiscoveryIds,
+  clearSavedDiscoveryIds,
   buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
   isWithinRecencyWindow,
@@ -943,6 +957,25 @@ function toggleSavePaper(paper) {
     savedOnlyFilter.value = false
   }
   notify(res.saved ? `已加入稍后精读清单（arXiv:${paper?.arxiv_id || ''}）` : `已移出稍后精读清单（arXiv:${paper?.arxiv_id || ''}）`)
+}
+
+function handleBatchSaveSelected() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const res = batchSaveDiscoveryIds(savedPaperIds.value, list.map((p) => p?.arxiv_id))
+  savedPaperIds.value = res.ids
+  notify(
+    res.addedCount > 0
+      ? `已将 ${res.addedCount} 篇论文加入稍后精读清单`
+      : '所选论文均已在稍后精读清单中',
+    res.addedCount > 0 ? 'success' : 'info',
+  )
+}
+
+function handleClearSavedReadingList() {
+  savedPaperIds.value = clearSavedDiscoveryIds()
+  savedOnlyFilter.value = false
+  notify('已清空本地稍后精读清单', 'info')
 }
 
 function resetResultFilters() {

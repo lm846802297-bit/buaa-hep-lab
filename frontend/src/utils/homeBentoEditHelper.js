@@ -16,3 +16,28 @@ export function buildHomeBentoDragController({
     onAfterLayoutMutation,
   })
 }
+
+export function applyHomeWidgetAddition({
+  engine,
+  widgetId,
+  size,
+  targetPlacementCell,
+  targetSlot1Index,
+  onAfterMutation,
+}) {
+  let preferredPos = null
+  if (size === 'medium-wide') {
+    preferredPos = { slot1Index: targetSlot1Index.value ?? 1 }
+  } else if (targetPlacementCell.value) {
+    preferredPos = targetPlacementCell.value
+  }
+  engine?.addWidgetToLayout(widgetId, size, preferredPos)
+  targetPlacementCell.value = null
+  targetSlot1Index.value = null
+  onAfterMutation?.()
+}
+
+export function applyHomeLayoutReset({ engine, onAfterMutation }) {
+  engine?.resetHomeGridLayout()
+  onAfterMutation?.()
+}

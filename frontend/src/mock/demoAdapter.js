@@ -70,6 +70,7 @@ export async function resetDemoStorage() {
   const demoData = await ensureDemoStorageInitialized()
   localStorage.removeItem('demo_arxiv_interests')
   localStorage.removeItem('demo_arxiv_dismissed')
+  localStorage.removeItem('laborbit_arxiv_discovery_saved_v1')
   localStorage.setItem('labhub_user', JSON.stringify(demoData.DEMO_MEMBERS[0]))
   localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
   window.location.reload()
@@ -107,21 +108,6 @@ function parseJsonBody(config) {
  */
 export async function demoAxiosAdapter(config) {
   const demoData = await ensureDemoStorageInitialized()
-  const {
-    DEMO_MEMBERS,
-    DEMO_SITE_CONFIG,
-    DEMO_SEMINARS,
-    DEMO_ARXIV_PAPERS,
-    DEMO_NOTICES,
-    DEMO_RESOURCES_CATEGORIES,
-    DEMO_BOOKS,
-    DEMO_LIBRARY_PAPERS,
-    DEMO_PENDING_IMPORTS,
-    DEMO_TALKS,
-    DEMO_EMAILS,
-    DEMO_FEEDBACK_ITEMS,
-    DEMO_FAVORITES
-  } = demoData
 
   const fullUrl = (config.url || '').replace(/^\/api/, '/api')
   const [cleanUrl, queryString] = fullUrl.split('?')
@@ -147,7 +133,7 @@ export async function demoAxiosAdapter(config) {
 
   // 4. arXiv 文献订阅流与按方向推荐 (Arxiv Papers & Discovery)
   if (cleanUrl.startsWith('/api/arxiv')) {
-    const papers = getStored(STORAGE_KEYS.PAPERS, DEMO_ARXIV_PAPERS)
+    const papers = getStored(STORAGE_KEYS.PAPERS, demoData.DEMO_ARXIV_PAPERS)
 
     if (cleanUrl === '/api/arxiv/unread-summary') {
       return respond({ unreadCount: 0, hasDirect: false })
@@ -168,7 +154,7 @@ export async function demoAxiosAdapter(config) {
     const { handleExtendedArxivDemoRoute } = await import('./demoExtendedHandlers')
     const arxivExtendedRes = handleExtendedArxivDemoRoute({
       cleanUrl, method, body, respond, STORAGE_KEYS, getStored, setStored, DEMO_TODAY, papers,
-      demoData: { DEMO_MEMBERS },
+      demoData: { DEMO_MEMBERS: demoData.DEMO_MEMBERS },
       discoveryPresets,
     })
     if (arxivExtendedRes) return arxivExtendedRes
@@ -176,8 +162,8 @@ export async function demoAxiosAdapter(config) {
 
   // 7. 学术资源分类管理 (Resources Categories — 删除分类时同步迁移关联书籍)
   if (cleanUrl === '/api/resources/categories' || cleanUrl.startsWith('/api/resources/categories/')) {
-    let categories = getStored(STORAGE_KEYS.RESOURCES_CATEGORIES, DEMO_RESOURCES_CATEGORIES)
-    let books = getStored(STORAGE_KEYS.BOOKS, DEMO_BOOKS)
+    let categories = getStored(STORAGE_KEYS.RESOURCES_CATEGORIES, demoData.DEMO_RESOURCES_CATEGORIES)
+    let books = getStored(STORAGE_KEYS.BOOKS, demoData.DEMO_BOOKS)
 
     if (cleanUrl === '/api/resources/categories') {
       if (method === 'get') return respond(categories)
@@ -213,20 +199,7 @@ export async function demoAxiosAdapter(config) {
   const { handleExtendedDemoRoute } = await import('./demoExtendedHandlers')
   const extendedRes = handleExtendedDemoRoute({
     cleanUrl, method, body, getParam, respond, STORAGE_KEYS, getStored, setStored, DEMO_TODAY,
-    demoData: {
-      DEMO_MEMBERS,
-      DEMO_SITE_CONFIG,
-      DEMO_SEMINARS,
-      DEMO_ARXIV_PAPERS,
-      DEMO_NOTICES,
-      DEMO_BOOKS,
-      DEMO_LIBRARY_PAPERS,
-      DEMO_PENDING_IMPORTS,
-      DEMO_TALKS,
-      DEMO_EMAILS,
-      DEMO_FEEDBACK_ITEMS,
-      DEMO_FAVORITES
-    }
+    demoData,
   })
   if (extendedRes) return extendedRes
 

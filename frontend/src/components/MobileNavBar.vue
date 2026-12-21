@@ -2,71 +2,16 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
-const ARXIV_UNREAD_EVENT = 'laborbit-arxiv-unread-updated'
-const RESOURCE_UNREAD_EVENT = 'resource-unread-updated'
-
 const route = useRoute()
 const unreadArxivCount = ref(0)
 const hasDirectArxiv = ref(false)
 const unreadResourceCount = ref(0)
 const preferredCategory = ref('')
-
-let arxivUnreadModPromise = null
-function loadArxivUnreadMod() {
-  if (!arxivUnreadModPromise) {
-    arxivUnreadModPromise = import('../utils/arxivUnread').catch(() => {
-      arxivUnreadModPromise = null
-      return null
-    })
-  }
-  return arxivUnreadModPromise
-}
+let mobileRuntime = null
+let mobileUnmounted = false
 
 function markArxivFeedViewed() {
-  loadArxivUnreadMod().then((mod) => mod?.markArxivFeedViewed?.()).catch(() => {})
-}
-
-function refreshResourceUnread() {
-  import('../composables/resourceUnread')
-    .then(async (mod) => {
-      const res = await mod?.refreshResourceUnread?.()
-      if (res) {
-        unreadResourceCount.value = Number(res.unreadCount || 0)
-        preferredCategory.value = res.preferredCategory || ''
-      }
-    })
-    .catch(() => {})
-}
-
-function handleArxivUnreadState(e) {
-  if (e?.detail) {
-    unreadArxivCount.value = Number(e.detail.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(e.detail.hasDirect)
-    return
-  }
-  loadArxivUnreadMod().then((mod) => {
-    const summary = mod?.getCachedArxivUnread?.()
-    if (!summary) return
-    unreadArxivCount.value = Number(summary.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(summary.hasDirect)
-  })
-}
-
-async function refreshUnreadArxivState() {
-  try {
-    const mod = await loadArxivUnreadMod()
-    if (!mod) return
-    const summary = await mod.refreshArxivUnread()
-    unreadArxivCount.value = Number(summary.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(summary.hasDirect)
-  } catch {}
-}
-
-function handleResourceUnreadState(e) {
-  if (e?.detail) {
-    unreadResourceCount.value = Number(e.detail.count || 0)
-    preferredCategory.value = e.detail.category || ''
-  }
+  import('../utils/navbarRuntime').then((m) => m.triggerMarkArxivFeedViewed()).catch(() => {})
 }
 
 function getMobileDestination(item) {
@@ -81,29 +26,28 @@ watch(() => route.path, (newPath) => {
     markArxivFeedViewed()
   }
   if (newPath === '/resources') {
-    refreshResourceUnread()
+    mobileRuntime?.refreshResourceUnread?.()
   }
 })
 
 onMounted(() => {
-  loadArxivUnreadMod().then((mod) => {
-    const initialArxiv = mod?.getCachedArxivUnread?.()
-    if (initialArxiv) {
-      unreadArxivCount.value = initialArxiv.unreadCount
-      hasDirectArxiv.value = initialArxiv.hasDirect
-    }
-    refreshUnreadArxivState()
-  })
-  refreshResourceUnread()
-  window.addEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
-  window.addEventListener('arxiv-feed-updated', refreshUnreadArxivState)
-  window.addEventListener(RESOURCE_UNREAD_EVENT, handleResourceUnreadState)
+  import('../utils/navbarRuntime')
+    .then(({ mountMobileNavbarRuntime }) => {
+      if (mobileUnmounted) return
+      mobileRuntime = mountMobileNavbarRuntime({
+        unreadArxivCount,
+        hasDirectArxiv,
+        unreadResourceCount,
+        preferredCategory,
+      })
+    })
+    .catch(() => {})
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
-  window.removeEventListener('arxiv-feed-updated', refreshUnreadArxivState)
-  window.removeEventListener(RESOURCE_UNREAD_EVENT, handleResourceUnreadState)
+  mobileUnmounted = true
+  mobileRuntime?.dispose?.()
+  mobileRuntime = null
 })
 
 const navItems = [

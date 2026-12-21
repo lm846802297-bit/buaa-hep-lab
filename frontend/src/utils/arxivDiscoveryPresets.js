@@ -744,3 +744,34 @@ export function toggleSavedDiscoveryId(ids, arxivId, storage) {
   const persisted = saveSavedDiscoveryIds(next, storage)
   return { ids: persisted, saved: !exists }
 }
+
+export function batchSaveDiscoveryIds(ids, toAdd, storage) {
+  const current = Array.isArray(ids) ? ids.map(normalizeDiscoverySavedId).filter(Boolean) : []
+  const existingSet = new Set(current)
+  const additions = []
+  for (const raw of (Array.isArray(toAdd) ? toAdd : [])) {
+    const id = normalizeDiscoverySavedId(raw)
+    if (!id || existingSet.has(id)) continue
+    existingSet.add(id)
+    additions.push(id)
+  }
+  if (!additions.length) {
+    return { ids: current, addedCount: 0 }
+  }
+  const persisted = saveSavedDiscoveryIds([...additions, ...current], storage)
+  return { ids: persisted, addedCount: additions.length }
+}
+
+export function clearSavedDiscoveryIds(storage) {
+  const store = resolveStorage(storage)
+  if (store) {
+    try {
+      if (typeof store.removeItem === 'function') {
+        store.removeItem(ARXIV_DISCOVERY_SAVED_KEY)
+      } else {
+        store.setItem(ARXIV_DISCOVERY_SAVED_KEY, '[]')
+      }
+    } catch {}
+  }
+  return []
+}
