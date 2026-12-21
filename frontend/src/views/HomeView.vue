@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
-import SilentLizardButton from '../components/SilentLizardButton.vue'
+const SilentLizardButton = defineAsyncComponent(() => import('../components/SilentLizardButton.vue'))
 
 let dashboardRuntime = null
 function markArxivFeedViewed() {
@@ -103,26 +103,26 @@ function createLazyWeekDrag(options) {
 
   const run = (fn) => ensureLoaded().then((inst) => { if (inst && !disposed) fn(inst) })
 
+  const lazyCtx = { ensureLoaded, isDisposed: () => disposed }
   return {
     ...refs,
     onPointerDown(e) {
       if (realInst) return realInst.onPointerDown(e)
-      if (runtimeMod) return runtimeMod.dispatchLazyPointerDown(e, { ensureLoaded, isDisposed: () => disposed })
+      if (runtimeMod) return runtimeMod.dispatchLazyPointerDown(e, lazyCtx)
       import('../utils/homeWeekDragRuntime')
         .then((rt) => {
           runtimeMod = rt
-          if (!disposed) rt.dispatchLazyPointerDown(e, { ensureLoaded, isDisposed: () => disposed })
+          if (!disposed) rt.dispatchLazyPointerDown(e, lazyCtx)
         })
         .catch(() => {})
     },
     onWheel(e) {
       if (realInst) return realInst.onWheel(e)
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 4) return
-      run((inst) => inst.onWheel(e))
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) >= 4) run((inst) => inst.onWheel(e))
     },
-    handleCaptureClick(e) { realInst?.handleCaptureClick(e) },
-    slidePrev() { return realInst ? realInst.slidePrev() : run((inst) => inst.slidePrev()) },
-    slideNext() { return realInst ? realInst.slideNext() : run((inst) => inst.slideNext()) },
+    handleCaptureClick: (e) => realInst?.handleCaptureClick(e),
+    slidePrev: () => (realInst ? realInst.slidePrev() : run((inst) => inst.slidePrev())),
+    slideNext: () => (realInst ? realInst.slideNext() : run((inst) => inst.slideNext())),
     slideTransition(direction, callback) {
       if (realInst) return realInst.slideTransition(direction, callback)
       ensureLoaded().then((inst) => {
@@ -133,8 +133,7 @@ function createLazyWeekDrag(options) {
     dispose() {
       disposed = true
       dragScope?.stop()
-      dragScope = null
-      realInst = null
+      dragScope = realInst = null
     },
   }
 }
@@ -209,33 +208,13 @@ const setupLiquidGlass = () => {
 
 const markGlassChanged = () => { nextTick(() => { liquidGlassInstance?.markChanged() }) }
 const onAgendaUpdated = () => { nextTick(() => { setupLiquidGlass(); liquidGlassInstance?.markChanged() }) }
-
-watch([currentBgType, currentColorScheme], () => {
-  nextTick(() => {
-    liquidGlassInstance?.markChanged()
-  })
-})
-
-const onGlassStyleChanged = (e) => {
-  const style = e?.detail?.style || currentGlassStyle.value
-  if (style === 'liquid') {
-    nextTick(() => {
-      setupLiquidGlass()
-    })
-  } else {
-    destroyLiquidGlass()
-  }
+const syncGlassStyle = (style) => {
+  if (style === 'liquid') nextTick(setupLiquidGlass)
+  else destroyLiquidGlass()
 }
-
-watch(currentGlassStyle, (val) => {
-  if (val === 'liquid') {
-    nextTick(() => {
-      setupLiquidGlass()
-    })
-  } else {
-    destroyLiquidGlass()
-  }
-})
+watch([currentBgType, currentColorScheme], markGlassChanged)
+const onGlassStyleChanged = (e) => syncGlassStyle(e?.detail?.style || currentGlassStyle.value)
+watch(currentGlassStyle, syncGlassStyle)
 
 const unreadArxivCount = ref(0)
 const hasDirectArxiv = ref(false)

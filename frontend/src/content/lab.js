@@ -13,11 +13,14 @@ import {
   totalPublicationsCount,
 } from './publicHomeData.js'
 import { hydratePublicPublications } from './publicationHydrate.js'
-import { featuredPublicationSummariesEn } from './publicHomeEnContent.js'
+import { featuredPublicationSummariesEn, featuredPublicationCitationTitles } from './publicHomeEnContent.js'
 
 for (const paper of featuredPublications) {
   if (!paper.summaryEn && featuredPublicationSummariesEn[paper.id]) {
     paper.summaryEn = featuredPublicationSummariesEn[paper.id]
+  }
+  if (featuredPublicationCitationTitles[paper.id]) {
+    paper.citation_title = featuredPublicationCitationTitles[paper.id]
   }
 }
 export {

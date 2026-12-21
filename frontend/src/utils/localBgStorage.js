@@ -282,3 +282,32 @@ export async function removeLocalBackground() {
     return false
   }
 }
+
+function safeRevokeUrl(url) {
+  if (!url) return
+  try {
+    URL.revokeObjectURL(url)
+  } catch {}
+}
+
+/**
+ * 同步加载本地背景媒体，并在文件未变化时复用既有 objectURL，避免重复挂载与内存泄漏
+ */
+export async function syncLocalBackgroundMedia(currentMedia) {
+  const result = await getLocalBackground()
+  if (!result) {
+    safeRevokeUrl(currentMedia?.url)
+    return null
+  }
+  if (
+    currentMedia &&
+    currentMedia.name === result.name &&
+    currentMedia.size === result.size &&
+    currentMedia.type === result.type
+  ) {
+    safeRevokeUrl(result.url)
+    return currentMedia
+  }
+  safeRevokeUrl(currentMedia?.url)
+  return result
+}

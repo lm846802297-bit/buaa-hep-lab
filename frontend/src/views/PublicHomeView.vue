@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, nextTick, watch } from 'vue'
 import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
-import PublicHomeHero from '../components/PublicHomeHero.vue'
+import PublicHomeHero from '../components/WorldlinePublicHomeHero.vue'
 import { lab, advisorProfile, collaborators, directions, featuredPublications, totalPublicationsCount, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/publicHomeData'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications } from '../utils/publicationFilter'
@@ -66,6 +66,11 @@ const localizedCollaborators = computed(() => collaborators.map((person, index) 
   const en = enHomeContent.value?.peopleTranslationsEn?.[`academic-guidance-${index + 1}`]
   return en ? { ...person, ...en } : person
 }))
+const aboutPeople = computed(() => [
+  { ...localizedAdvisor.value, linkLabel: t('home.buaaHomepage'), papersTo: '/publications?author=xpwang' },
+  ...localizedCollaborators.value.map(person => ({ ...person, linkLabel: t('home.pkuHomepage'), papersTo: '/publications?author=jialiu' })),
+])
+const collabModules = [['01', 'home.collabModule1', 'SEMINARS'], ['02', 'home.collabModule2', 'LITERATURE'], ['03', 'home.collabModule3', 'RESOURCES']]
 
 const heroStripItems = computed(() => t('hero.strip') || [])
 
@@ -93,27 +98,19 @@ function markCopiedAction(key) {
   copiedActionTimer = setTimeout(() => { copiedActionKey.value = '' }, 2200)
 }
 
-async function copyCitation(paper) {
+async function copyPaperField(paper, kind) {
   try {
-    const { citationText } = await import('../utils/publications')
-    await navigator.clipboard.writeText(citationText(paper, locale.value))
-    copyMessage.value = `${t('home.copiedCitation')}${paper.id}`
-    markCopiedAction(`${paper.id}:citation`)
+    const mod = await import('../utils/publications')
+    const text = kind === 'citation' ? mod.citationText(paper, locale.value) : mod.singlePublicationBibtex(paper)
+    await navigator.clipboard.writeText(text)
+    copyMessage.value = `${t(kind === 'citation' ? 'home.copiedCitation' : 'home.copiedBibtex')}${paper.id}`
+    markCopiedAction(`${paper.id}:${kind}`)
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
 }
-
-async function copyBibtex(paper) {
-  try {
-    const { singlePublicationBibtex } = await import('../utils/publications')
-    await navigator.clipboard.writeText(singlePublicationBibtex(paper))
-    copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
-    markCopiedAction(`${paper.id}:bibtex`)
-  } catch {
-    copyMessage.value = t('home.copyFailed')
-  }
-}
+const copyCitation = (paper) => copyPaperField(paper, 'citation')
+const copyBibtex = (paper) => copyPaperField(paper, 'bibtex')
 
 onBeforeUnmount(() => {
   if (copiedActionTimer) clearTimeout(copiedActionTimer)
@@ -272,31 +269,22 @@ async function downloadBibtex() {
     <section id="about" class="public-section about-section">
       <div><span class="eyebrow">05 / ABOUT THE GROUP</span><h2>{{ t('home.aboutTitleLine1') }}<br>{{ t('home.aboutTitleLine2') }}</h2><p>{{ isEn ? t('home.aboutLead') : `依托${lab.institution}，聚焦${lab.field}。我们在理论研究、文献研读与学术讨论中，探索新的物理可能性。` }}</p></div>
       <div class="about-details">
-        <div class="academic-partner" role="group" :aria-label="`${localizedAdvisor.groupRole}：${localizedAdvisor.name}`">
-          <span>{{ localizedAdvisor.groupRole }}</span>
-          <strong>{{ localizedAdvisor.name }} <small> / {{ localizedAdvisor.english }}</small></strong>
-          <p class="partner-affiliation">{{ localizedAdvisor.institution }} · {{ localizedAdvisor.title }}</p>
-          <p>{{ localizedAdvisor.intro }}</p>
-          <p class="partner-topics">{{ t('home.topicsPrefix') }}{{ localizedAdvisor.topics.join(isEn ? ', ' : '、') }}</p>
-          <a :href="localizedAdvisor.source" target="_blank" rel="noopener noreferrer">{{ t('home.buaaHomepage') }} ↗</a>
-          <router-link to="/publications?author=xpwang">{{ t('home.viewSelectedPapers') }} →</router-link>
-        </div>
-        <div v-for="person in localizedCollaborators" :key="person.source" class="academic-partner" role="group" :aria-label="`${person.groupRole}：${person.name}`">
+        <div v-for="person in aboutPeople" :key="person.source" class="academic-partner" role="group" :aria-label="`${person.groupRole}：${person.name}`">
           <span>{{ person.groupRole }}</span>
           <strong>{{ person.name }} <small> / {{ person.english }}</small></strong>
           <p class="partner-affiliation">{{ person.institution }} · {{ person.title }}</p>
           <p>{{ person.intro }}</p>
           <p class="partner-topics">{{ t('home.topicsPrefix') }}{{ person.topics.join(isEn ? ', ' : '、') }}</p>
-          <p v-for="highlight in person.highlights" :key="highlight">{{ highlight }}</p>
-          <a :href="person.source" target="_blank" rel="noopener noreferrer">{{ t('home.pkuHomepage') }} ↗</a>
-          <router-link to="/publications?author=jialiu">{{ t('home.viewSelectedPapers') }} →</router-link>
+          <p v-for="highlight in person.highlights || []" :key="highlight">{{ highlight }}</p>
+          <a :href="person.source" target="_blank" rel="noopener noreferrer">{{ person.linkLabel }} ↗</a>
+          <router-link :to="person.papersTo">{{ t('home.viewSelectedPapers') }} →</router-link>
         </div>
         <div><span>{{ t('home.researchFieldLabel') }}</span><strong>{{ isEn ? t('brand.field') : lab.field }}</strong></div>
         <p>{{ t('home.moreMembersNote') }}</p>
       </div>
     </section>
 
-    <section v-if="hubEnabled || hubExternalUrl" id="collaboration" class="public-section collaboration-section"><div><span class="eyebrow">RESEARCH, TOGETHER</span><h2>{{ t('home.collabTitle') }}</h2><p>{{ t('home.collabDesc') }}</p><router-link v-if="hubEnabled" to="/hub" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></router-link><a v-else-if="hubExternalUrl" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></a></div><div class="hub-module-list"><span><i>01</i> {{ t('home.collabModule1') }} <small>SEMINARS</small></span><span><i>02</i> {{ t('home.collabModule2') }} <small>LITERATURE</small></span><span><i>03</i> {{ t('home.collabModule3') }} <small>RESOURCES</small></span><p>{{ t('home.collabNote') }}</p></div></section>
+    <section v-if="hubEnabled || hubExternalUrl" id="collaboration" class="public-section collaboration-section"><div><span class="eyebrow">RESEARCH, TOGETHER</span><h2>{{ t('home.collabTitle') }}</h2><p>{{ t('home.collabDesc') }}</p><router-link v-if="hubEnabled" to="/hub" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></router-link><a v-else-if="hubExternalUrl" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" class="button primary">{{ t('home.enterHub') }} <span aria-hidden="true">↗</span></a></div><div class="hub-module-list"><span v-for="[num, key, tag] in collabModules" :key="num"><i>{{ num }}</i> {{ t(key) }} <small>{{ tag }}</small></span><p>{{ t('home.collabNote') }}</p></div></section>
     <footer class="public-footer"><span>{{ isEn ? t('brand.name') : lab.shortName }}<small>{{ isEn ? t('brand.labName') : lab.name }}<template v-if="lab.provisional">（{{ t('brand.provisional') }}）</template></small></span><span>{{ t('home.footerAffiliation') }} · <router-link to="/publications">{{ t('nav.publicationsFull') }}</router-link> · <router-link to="/people">{{ t('nav.people') }}</router-link> · <router-link to="/events">{{ t('nav.events') }}</router-link> · <router-link to="/tools">{{ t('nav.tools') }}</router-link> · <router-link to="/guide">{{ t('nav.projectGuide') }}</router-link> · <router-link to="/join">{{ t('nav.join') }}</router-link> · <a href="/rss.xml" target="_blank" rel="noopener noreferrer">RSS</a> · <a href="/buaa-hep-events.ics" download="buaa-hep-events.ics">ICS</a></span><a href="#top">{{ t('nav.top') }} ↑</a></footer>
   </div>
 </template>

@@ -1,4 +1,10 @@
+import { featuredPublicationCitationTitles } from '../content/publicHomeEnContent.js'
 export { matchesAuthorFilter, filterPublications } from './publicationFilter'
+
+function resolveCitationTitle(paper) {
+  if (paper?.citation_title && paper.citation_title !== paper.title) return paper.citation_title
+  return featuredPublicationCitationTitles[paper?.id] || paper?.citation_title || paper?.title || ''
+}
 
 export function citationText(paper, locale = 'zh') {
   const preprintLabel = locale === 'en' ? 'Preprint' : '预印本'
@@ -7,7 +13,7 @@ export function citationText(paper, locale = 'zh') {
 
 export function singlePublicationBibtex(paper) {
   const fields = {
-    title: paper.citation_title || paper.title,
+    title: resolveCitationTitle(paper),
     author: paper.authors.join(' and '),
     year: paper.year,
     ...(paper.journal ? { journal: paper.journal } : {}),
@@ -28,7 +34,7 @@ export function publicationBibtex(papers) {
 export function singlePublicationRis(paper) {
   const lines = [
     `TY  - ${paper.status === 'preprint' ? 'UNPB' : 'JOUR'}`,
-    `TI  - ${paper.citation_title || paper.title}`,
+    `TI  - ${resolveCitationTitle(paper)}`,
     ...(paper.authors || []).map(author => `AU  - ${author}`),
     `PY  - ${paper.year}`,
   ]

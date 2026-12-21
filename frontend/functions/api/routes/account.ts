@@ -32,6 +32,24 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 const MAX_PROFILE_NAME_LEN = 80;
 const MAX_PROFILE_BIO_LEN = 1000;
 const MAX_EMAIL_LEN = 254;
+const MAX_PASSWORD_INPUT_LEN = 256;
+const MAX_LAYOUT_DEPTH = 12;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const FORBIDDEN_LAYOUT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasUnsafeLayoutStructure(value: unknown, depth = 0): boolean {
+  if (depth > MAX_LAYOUT_DEPTH) return true;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasUnsafeLayoutStructure(item, depth + 1));
+  }
+  if (value && typeof value === 'object') {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      if (FORBIDDEN_LAYOUT_KEYS.has(key)) return true;
+      if (hasUnsafeLayoutStructure((value as Record<string, unknown>)[key], depth + 1)) return true;
+    }
+  }
+  return false;
+}
 
 app.use('*', authMiddleware);
 
@@ -51,6 +69,9 @@ app.put('/profile', async (c) => {
 
   if ((realName || '').length > MAX_PROFILE_NAME_LEN || (nickname || '').length > MAX_PROFILE_NAME_LEN) {
     return c.json({ detail: `姓名与昵称长度均不能超过 ${MAX_PROFILE_NAME_LEN} 个字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(realName || '') || CONTROL_CHAR_RE.test(nickname || '')) {
+    return c.json({ detail: '姓名与昵称不能包含控制字符' }, 400);
   }
   if ((bio || '').length > MAX_PROFILE_BIO_LEN) {
     return c.json({ detail: `个人简介长度不能超过 ${MAX_PROFILE_BIO_LEN} 个字符` }, 400);
@@ -85,6 +106,9 @@ app.put('/credentials', protectAuthAttempts('credentials'), async (c) => {
 
   if (!current_password) {
     return c.json({ detail: '请提供当前密码以验证身份' }, 400);
+  }
+  if (current_password.length > MAX_PASSWORD_INPUT_LEN) {
+    return c.json({ detail: '当前密码错误，无法更改凭据' }, 400);
   }
 
   let match = false;
@@ -276,7 +300,7 @@ app.get('/home-layout', async (c) => {
 app.put('/home-layout', async (c) => {
   const user = c.get('user');
   const layout = await c.req.json().catch(() => null);
-  if (!layout || typeof layout !== 'object' || Array.isArray(layout)) {
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout) || hasUnsafeLayoutStructure(layout)) {
     return c.json({ detail: '无效的首页布局数据' }, 400);
   }
 

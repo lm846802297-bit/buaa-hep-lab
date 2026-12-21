@@ -18,7 +18,7 @@ export function hydratePublicPublication(raw, d) {
     arxivSubmitted: raw.arxivSubmitted,
     status: raw.status ?? 'published',
     source_url: raw.source_url ?? `https://arxiv.org/abs/${raw.id}`,
-    inspire_url: raw.inspire_url,
+    inspire_url: raw.inspire_url ?? (raw.inspire ? `https://inspirehep.net/literature/${raw.inspire}` : undefined),
     last_verified_at: raw.last_verified_at ?? d?.last_verified_at ?? '2026-10-20',
     citation_title: raw.citation_title ?? raw.title,
     featured: raw.featured ?? d?.featured ?? true,

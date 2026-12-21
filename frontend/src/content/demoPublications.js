@@ -29,7 +29,7 @@ export const demoPublications = hydratePublicPublications([
     "doi": "10.1103/9myr-9xx5",
     "summary": "研究纯非弹性标量暗物质模型在对撞机和引力波观测途径中的互补信号。",
     "arxivSubmitted": "2025-08-18",
-    "inspire_url": "https://inspirehep.net/literature/2962219"
+    "inspire": "2962219"
   },
   {
     "id": "2509.23925",
@@ -57,7 +57,7 @@ export const demoPublications = hydratePublicPublications([
     "doi": "10.1103/29kg-f6jb",
     "summary": "研究标量介导惰性中微子模型的引力波与对撞机位移顶点互补信号。",
     "arxivSubmitted": "2025-09-28",
-    "inspire_url": "https://inspirehep.net/literature/2974387"
+    "inspire": "2974387"
   },
   {
     "id": "2510.20672",
@@ -79,7 +79,7 @@ export const demoPublications = hydratePublicPublications([
     "doi": "10.1103/mrm8-qv1j",
     "summary": "研究太阳中微子作为源产生的轴矢量轻子第五力及其唯象学约束。",
     "arxivSubmitted": "2025-10-23",
-    "inspire_url": "https://inspirehep.net/literature/3072560"
+    "inspire": "3072560"
   },
   {
     "id": "2506.10673",
@@ -105,7 +105,7 @@ export const demoPublications = hydratePublicPublications([
     "doi": "10.1103/3m4t-pk9b",
     "summary": "研究对撞机测量达到量子精度极限的条件，并通过案例讨论可用信息与可达精度。",
     "arxivSubmitted": "2025-06-12",
-    "inspire_url": "https://inspirehep.net/literature/2933814"
+    "inspire": "2933814"
   },
   {
     "id": "2409.17243",
@@ -132,7 +132,7 @@ export const demoPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.111.075001",
     "summary": "研究未来 μ 子对撞机中长寿命惰性中微子的搜索潜力。",
     "arxivSubmitted": "2024-09-25",
-    "inspire_url": "https://inspirehep.net/literature/2833950"
+    "inspire": "2833950"
   },
   {
     "id": "2603.17237",
@@ -154,7 +154,7 @@ export const demoPublications = hydratePublicPublications([
     "doi": "10.1103/3c9n-gfvj",
     "summary": "研究具有非对角味耦合的超轻标量暗物质，以及时域观测和味物理检验的互补性。",
     "arxivSubmitted": "2026-03-18",
-    "inspire_url": "https://inspirehep.net/literature/3131006"
+    "inspire": "3131006"
   },
   {
     "id": "2610.04971",
@@ -179,8 +179,7 @@ export const demoPublications = hydratePublicPublications([
     "summary": "研究利用 b 夸克与 W 玻色子自旋关联检验异常 Wtb 耦合的方法，并估算 HL-LHC 条件下的统计灵敏度。",
     "arxivSubmitted": "2026-10-04",
     "status": "preprint",
-    "inspire_url": "https://inspirehep.net/literature/3211613",
-    "citation_title": "Probing anomalous $Wtb$ couplings through $bW$ spin correlations in top-quark pair production at the HL-LHC"
+    "inspire": "3211613"
   }
 ])
 

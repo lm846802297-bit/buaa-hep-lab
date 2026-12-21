@@ -142,3 +142,13 @@ export const featuredPublicationSummariesEn = {
   "2104.06421": "Connects collider searches and gravitational-wave probes to test lepton-portal dark matter models.",
   "2102.10118": "Analyzes phenomenological challenges and experimental constraints facing a QCD axion around the 10 MeV mass scale."
 }
+
+export const featuredPublicationCitationTitles = {
+  "2611.35653": "High-Energy Nuclear Recoils from $2\\to3$ Dark Matter Scattering",
+  "2608.27258": "An Axial $U_A(1)_{L_\\mu-L_\\tau}$: UV Completion and Experimental Searches",
+  "2608.07995": "Flavor--Kinetic Entanglement Production from Decay and Scattering at Finite Density",
+  "2405.02084": "Muon $(g-2)$, long-range muon spin force, and neutrino oscillations",
+  "2210.09335": "The ALP explanation to muon $(g-2)$ and its test at future Tera-$Z$ and Higgs factories",
+  "2110.14665": "A $\\nu$ scalar in the early universe and $(g-2)_{\\mu}$",
+  "2610.04971": "Probing anomalous $Wtb$ couplings through $bW$ spin correlations in top-quark pair production at the HL-LHC"
+}

@@ -41,9 +41,11 @@ app.get('/earth-orbit', async (c) => {
       return null;
     }
 
+    const expectedLen = chunkRelEnd - chunkRelStart + 1;
     const buf = await chunkRes.arrayBuffer();
     if (chunkRes.status === 206) {
-      return new Uint8Array(buf);
+      const part = new Uint8Array(buf);
+      return part.byteLength > expectedLen ? part.subarray(0, expectedLen) : part;
     }
     const fullArr = new Uint8Array(buf);
     return fullArr.subarray(chunkRelStart, chunkRelEnd + 1);
@@ -71,16 +73,22 @@ app.get('/earth-orbit', async (c) => {
     offset += slice.byteLength;
   }
 
-  const status = rangeHeader ? 206 : 200;
+  const isPartial = Boolean(rangeHeader) || totalLen < TOTAL_SIZE;
+  const status = isPartial ? 206 : 200;
+  const headers: Record<string, string> = {
+    'Content-Type': 'video/mp4',
+    'Content-Length': String(totalLen),
+    'Accept-Ranges': 'bytes',
+    'Vary': 'Range',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=31536000, immutable'
+  };
+  if (isPartial) {
+    headers['Content-Range'] = 'bytes ' + start + '-' + (start + totalLen - 1) + '/' + TOTAL_SIZE;
+  }
   return new Response(combined, {
     status,
-    headers: {
-      'Content-Type': 'video/mp4',
-      'Content-Length': String(totalLen),
-      'Content-Range': 'bytes ' + start + '-' + (start + totalLen - 1) + '/' + TOTAL_SIZE,
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': 'public, max-age=31536000, immutable'
-    }
+    headers
   });
 });
 
