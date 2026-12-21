@@ -93,7 +93,7 @@
       </div>
     </SpotlightCard>
     <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></section>
-    <ArxivDiscoveryPanel v-if="scope === 'discover'" :pushed-zotero-keys="zoteroPushedKeys" @share-paper="handlePrefillFromDiscovery" @discuss-paper="handleDiscussPaper" @push-zotero="openZoteroPushModal" />
+    <ArxivDiscoveryPanel v-if="scope === 'discover'" :pushed-zotero-keys="zoteroPushedKeys" @share-paper="handlePrefillFromDiscovery" @batch-share-papers="handleBatchPrefillFromDiscovery" @discuss-paper="handleDiscussPaper" @push-zotero="openZoteroPushModal" />
     <LoadingState v-else-if="loading" message="正在更新文献流" />
     <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button type="button" class="button button-quiet" @click="loadFeed">重试</button></section>
     <section v-else-if="!visibleFeed.length" class="empty-state"><AppIcon name="file-text" :size="28" /><h2>这里还没有文献</h2><p>从上方录入一篇值得组内讨论的论文。</p></section>
@@ -1263,6 +1263,43 @@ function handlePrefillFromDiscovery(paper) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   notify('已填入上方快速归档面板，可直接选择可见范围并发布给课题组')
+}
+function handleBatchPrefillFromDiscovery(papers) {
+  const list = Array.isArray(papers) ? papers.filter((p) => p && p.arxiv_id) : []
+  if (!list.length) return
+  if (list.length === 1) {
+    handlePrefillFromDiscovery(list[0])
+    return
+  }
+  const normalized = list.map((paper) => ({
+    arxiv_id: paper.arxiv_id,
+    title: paper.title,
+    authors: Array.isArray(paper.authors) ? paper.authors : [],
+    abstract: paper.abstract || '',
+    primary_category: paper.primary_category || '',
+    published_date: paper.published_date || '',
+    pdf_url: paper.pdf_url || `https://arxiv.org/pdf/${paper.arxiv_id}.pdf`,
+    source_url: paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`,
+    journal: '',
+  }))
+  showInput.value = true
+  inputUrlOrId.value = normalized.map((p) => p.arxiv_id).join(', ')
+  previewError.value = ''
+  previewData.value = {
+    ...normalized[0],
+    is_batch: true,
+    papers: normalized,
+  }
+  if (!recommendComment.value.trim()) {
+    const dirs = [...new Set(list.flatMap((p) => Array.isArray(p.matched_directions) ? p.matched_directions : []))]
+    recommendComment.value = dirs.length
+      ? `个性化 arXiv 批量精选（匹配方向：${dirs.slice(0, 4).join(' / ')}）`
+      : `个性化 arXiv 批量精选（共 ${normalized.length} 篇）`
+  }
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  notify(`已将 ${normalized.length} 篇精选论文填入上方批量归档面板，可直接选择可见范围并一键发布`)
 }
 const handlePreview = async () => {
   previewing.value = true

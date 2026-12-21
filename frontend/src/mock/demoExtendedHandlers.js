@@ -14,8 +14,107 @@ export function handleExtendedArxivDemoRoute({
   DEMO_TODAY,
   papers,
   demoData,
+  discoveryPresets,
 }) {
   const { DEMO_MEMBERS } = demoData
+    if (cleanUrl === '/api/arxiv/interests' && discoveryPresets) {
+      const { ARXIV_DIRECTION_PRESETS, ARXIV_COMMON_CATEGORIES } = discoveryPresets
+      const defaultPrefs = {
+        directions: ['dark_matter', 'phase_transition_gw'],
+        categories: ['hep-ph', 'astro-ph.CO', 'gr-qc'],
+        keywords: ['axion', 'gravitational wave'],
+        exclude_keywords: [],
+        max_results: 15,
+        configured: true,
+        updated_at: DEMO_TODAY,
+      }
+      if (method === 'put') {
+        const nextPrefs = {
+          directions: Array.isArray(body.directions) ? body.directions : [],
+          categories: Array.isArray(body.categories) ? body.categories : [],
+          keywords: Array.isArray(body.keywords) ? body.keywords : [],
+          exclude_keywords: Array.isArray(body.exclude_keywords) ? body.exclude_keywords : [],
+          max_results: Number(body.max_results) || 15,
+          configured: true,
+          updated_at: new Date().toISOString(),
+        }
+        setStored('demo_arxiv_interests', nextPrefs)
+        return respond({ preferences: nextPrefs, presets: ARXIV_DIRECTION_PRESETS, common_categories: ARXIV_COMMON_CATEGORIES })
+      }
+      const savedPrefs = getStored('demo_arxiv_interests', defaultPrefs)
+      const dismissed = getStored('demo_arxiv_dismissed', [])
+      return respond({
+        preferences: savedPrefs,
+        presets: ARXIV_DIRECTION_PRESETS,
+        common_categories: ARXIV_COMMON_CATEGORIES,
+        dismissed_count: Array.isArray(dismissed) ? dismissed.length : 0,
+      })
+    }
+
+    if (cleanUrl.startsWith('/api/arxiv/discover/dismiss/') && method === 'delete') {
+      const rawParam = cleanUrl.slice('/api/arxiv/discover/dismiss/'.length)
+      let decoded = rawParam
+      try { decoded = decodeURIComponent(rawParam) } catch { /* keep raw */ }
+      const baseId = String(decoded || '').replace(/^arXiv:/i, '').replace(/v\d+$/i, '').trim()
+      const dismissed = new Set(getStored('demo_arxiv_dismissed', []))
+      const removed = baseId ? dismissed.delete(baseId.toLowerCase()) : false
+      setStored('demo_arxiv_dismissed', Array.from(dismissed))
+      return respond({ success: true, arxiv_id: baseId, removed })
+    }
+
+    if (cleanUrl === '/api/arxiv/discover/dismiss') {
+      if (method === 'delete') {
+        setStored('demo_arxiv_dismissed', [])
+        return respond({ success: true })
+      }
+      const dismissed = new Set(getStored('demo_arxiv_dismissed', []))
+      const baseId = String(body.arxiv_id || '').replace(/^arXiv:/i, '').replace(/v\d+$/i, '').trim()
+      if (baseId) dismissed.add(baseId.toLowerCase())
+      setStored('demo_arxiv_dismissed', Array.from(dismissed))
+      return respond({ success: true, arxiv_id: baseId })
+    }
+
+    if (cleanUrl.startsWith('/api/arxiv/discover') && discoveryPresets) {
+      const {
+        ARXIV_DIRECTION_PRESETS,
+        ARXIV_COMMON_CATEGORIES,
+        DEMO_DISCOVERY_CANDIDATES,
+        scoreDiscoveryPaper,
+      } = discoveryPresets
+      const defaultPrefs = {
+        directions: ['dark_matter', 'phase_transition_gw'],
+        categories: ['hep-ph', 'astro-ph.CO', 'gr-qc'],
+        keywords: ['axion', 'gravitational wave'],
+        exclude_keywords: [],
+        max_results: 15,
+        configured: true,
+        updated_at: DEMO_TODAY,
+      }
+      const prefs = getStored('demo_arxiv_interests', defaultPrefs)
+      const dismissed = new Set((getStored('demo_arxiv_dismissed', []) || []).map((s) => String(s).toLowerCase()))
+      const existingIds = new Set(
+        (papers || []).map((p) => String(p.arxiv_id || '').replace(/^arXiv:/i, '').replace(/v\d+$/i, '').toLowerCase()).filter(Boolean)
+      )
+      const scored = DEMO_DISCOVERY_CANDIDATES
+        .filter((item) => !dismissed.has(item.arxiv_id.toLowerCase()))
+        .map((item) => scoreDiscoveryPaper(item, prefs, existingIds))
+        .filter(Boolean)
+        .sort((a, b) => (b.match_score - a.match_score) || String(b.published_date || '').localeCompare(String(a.published_date || '')))
+        .slice(0, prefs.max_results || 15)
+      return respond({
+        items: scored,
+        preferences: prefs,
+        presets: ARXIV_DIRECTION_PRESETS,
+        common_categories: ARXIV_COMMON_CATEGORIES,
+        dismissed_count: dismissed.size,
+        total_candidates: DEMO_DISCOVERY_CANDIDATES.length,
+        source: 'demo',
+        cached: false,
+        fetched_at: new Date().toISOString(),
+        notice: '当前为 Demo 演示模式，展示基于所选方向与关键词实时评分的 arXiv 推荐效果。',
+      })
+    }
+
     if (cleanUrl === '/api/arxiv/preview') {
       return respond({
         title: 'High-Precision Cosmological Inference from JWST Deep Field Galaxy Clustering',
@@ -171,6 +270,72 @@ export function handleExtendedDemoRoute({
     DEMO_FEEDBACK_ITEMS,
     DEMO_FAVORITES
   } = demoData
+  // 2b. 学术资料库书籍 CRUD (Resources Books)
+  if (cleanUrl.startsWith('/api/resources/books') || cleanUrl === '/api/resources/pdf') {
+    let books = getStored(STORAGE_KEYS.BOOKS, DEMO_BOOKS)
+    if (cleanUrl === '/api/resources/books') {
+      if (method === 'get') {
+        const cat = getParam('category')
+        const q = (getParam('q') || '').toLowerCase().trim()
+        let result = [...books]
+        if (cat && cat !== '全部') {
+          result = result.filter(b => b.category === cat)
+        }
+        if (q) {
+          result = result.filter(b => (b.title || '').toLowerCase().includes(q) || (b.authors || '').toLowerCase().includes(q) || (b.description || '').toLowerCase().includes(q))
+        }
+        return respond(result)
+      }
+      if (method === 'post') {
+        const newBook = {
+          id: Date.now(),
+          created_by_id: getStored('labhub_user', DEMO_MEMBERS[0]).id,
+          title: body.title || '新学术资料',
+          authors: body.authors || '',
+          category: body.category || '教材',
+          description: body.description || '',
+          cover_url: body.cover_url || '',
+          url: body.url || '',
+          tutorial_url: body.tutorial_url || '',
+          exercise_url: body.exercise_url || '',
+          github_url: body.github_url || '',
+          favorite_count: 0,
+          is_favorited: false,
+          created_at: new Date().toISOString()
+        }
+        books.unshift(newBook)
+        setStored(STORAGE_KEYS.BOOKS, books)
+        return respond(newBook)
+      }
+    }
+    const mBookId = cleanUrl.match(/\/api\/resources\/books\/(\d+)$/)
+    if (mBookId) {
+      const bId = parseInt(mBookId[1], 10)
+      const book = books.find(b => b.id === bId)
+      const actor = getStored('labhub_user', DEMO_MEMBERS[0])
+      if (method === 'put' || method === 'delete') {
+        if (!book) return respond({ detail: '资料条目不存在' }, 404)
+        if (actor.role !== 'admin' && book.created_by_id !== actor.id) return respond({ detail: '只有资料创建者或管理员可以修改或删除' }, 403)
+      }
+      if (method === 'put') {
+        const target = books.find(b => b.id === bId)
+        if (target) {
+          Object.assign(target, body)
+          setStored(STORAGE_KEYS.BOOKS, books)
+          return respond(target)
+        }
+      }
+      if (method === 'delete') {
+        books = books.filter(b => b.id !== bId)
+        setStored(STORAGE_KEYS.BOOKS, books)
+        return respond({ success: true })
+      }
+    }
+    if (cleanUrl === '/api/resources/pdf') {
+      return respond({ url: 'https://example.com/demo_doc.pdf', filename: 'demo_doc.pdf' })
+    }
+  }
+
   // 3. 组会排期 (Seminars)
   if (cleanUrl.startsWith('/api/seminars')) {
     let seminars = getStored(STORAGE_KEYS.SEMINARS, DEMO_SEMINARS)

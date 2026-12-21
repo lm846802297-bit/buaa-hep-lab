@@ -63,6 +63,13 @@ async function ensureNoticeRatingsTable(db: D1Database) {
   }
 }
 
+const ALLOWED_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
+const MAX_NOTICE_BATCH_SIZE = 100;
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 function getShanghaiToday(): string {
   const parts = new Intl.DateTimeFormat('zh-CN', {
     timeZone: 'Asia/Shanghai',
@@ -108,7 +115,7 @@ function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startD
   if (start && start.y < currentYear) {
     start.y = currentYear;
   }
-  const startDateStr = start ? `${start.y}-${start.m}-${start.day}` : (startDateRaw ? startDateRaw.slice(0, 10) : today);
+  const startDateStr = start ? `${start.y}-${start.m}-${start.day}` : today;
 
   let endDateStr = '';
   if (end) {
@@ -122,6 +129,9 @@ function sanitizeNoticeDates(startDateRaw: string, endDateRaw: string): { startD
       end.y = start.y + 1;
     }
     endDateStr = `${end.y}-${end.m}-${end.day}`;
+    if (endDateStr < startDateStr) {
+      endDateStr = startDateStr;
+    }
   }
 
   return { startDate: startDateStr, endDate: endDateStr };
@@ -167,8 +177,8 @@ app.get('', async (c) => {
   }
 
   if (keyword) {
-    query += ' AND (title LIKE ? OR content LIKE ? OR source_email_subject LIKE ?)';
-    const kw = `%${keyword}%`;
+    query += " AND (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\' OR source_email_subject LIKE ? ESCAPE '\\')";
+    const kw = `%${escapeLikePattern(keyword)}%`;
     params.push(kw, kw, kw);
   }
 
@@ -184,35 +194,45 @@ app.get('', async (c) => {
   const bound = params.length > 0 ? stmt.bind(...params) : stmt;
   const { results } = await bound.all();
 
+  if (!results || results.length === 0) {
+    return c.json([]);
+  }
+
   await ensureNoticeRatingsTable(c.env.DB);
   const user = c.get('user');
   const ratingCountsMap: Record<number, Record<string, number>> = {};
   const userRatingsMap: Record<number, string> = {};
+  const noticeIds = (results as any[]).map((n) => Number(n.id)).filter((n) => Number.isInteger(n) && n > 0);
 
   try {
-    const { results: ratingRows } = await c.env.DB.prepare(`
-      SELECT notice_id, rating, COUNT(*) as cnt 
-      FROM notice_ratings 
-      GROUP BY notice_id, rating
-    `).all();
-    if (ratingRows && Array.isArray(ratingRows)) {
-      for (const r of ratingRows as any[]) {
-        if (!ratingCountsMap[r.notice_id]) {
-          ratingCountsMap[r.notice_id] = { 'super-happy': 0, 'neutral': 0, 'super-sad': 0 };
-        }
-        ratingCountsMap[r.notice_id][r.rating] = Number(r.cnt) || 0;
-      }
-    }
-
-    if (user && user.id) {
-      const { results: myRows } = await c.env.DB.prepare(`
-        SELECT notice_id, rating 
+    for (let i = 0; i < noticeIds.length; i += 80) {
+      const chunk = noticeIds.slice(i, i + 80);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const { results: ratingRows } = await c.env.DB.prepare(`
+        SELECT notice_id, rating, COUNT(*) as cnt 
         FROM notice_ratings 
-        WHERE user_id = ?
-      `).bind(user.id).all();
-      if (myRows && Array.isArray(myRows)) {
-        for (const mr of myRows as any[]) {
-          userRatingsMap[mr.notice_id] = mr.rating;
+        WHERE notice_id IN (${placeholders})
+        GROUP BY notice_id, rating
+      `).bind(...chunk).all();
+      if (ratingRows && Array.isArray(ratingRows)) {
+        for (const r of ratingRows as any[]) {
+          if (!ratingCountsMap[r.notice_id]) {
+            ratingCountsMap[r.notice_id] = { 'super-happy': 0, 'neutral': 0, 'super-sad': 0 };
+          }
+          ratingCountsMap[r.notice_id][r.rating] = Number(r.cnt) || 0;
+        }
+      }
+
+      if (user && user.id) {
+        const { results: myRows } = await c.env.DB.prepare(`
+          SELECT notice_id, rating 
+          FROM notice_ratings 
+          WHERE user_id = ? AND notice_id IN (${placeholders})
+        `).bind(user.id, ...chunk).all();
+        if (myRows && Array.isArray(myRows)) {
+          for (const mr of myRows as any[]) {
+            userRatingsMap[mr.notice_id] = mr.rating;
+          }
         }
       }
     }
@@ -366,6 +386,9 @@ app.post('', async (c) => {
   const content = readOptionalString(body.content);
   const category = readOptionalString(body.category, 'general') || 'general';
   const importance = readOptionalString(body.importance, 'normal') || 'normal';
+  if (!ALLOWED_NOTICE_IMPORTANCES.has(importance)) {
+    return c.json({ detail: '无效的通知重要程度级别' }, 400);
+  }
   const { startDate, endDate } = sanitizeNoticeDates(body.start_date, body.end_date);
   const attachments = sanitizeAttachmentJson(body.attachments);
   if (attachments === null) {
@@ -399,7 +422,7 @@ app.post('', async (c) => {
   const normTitle = normalizeNoticeTitle(title);
   if (normTitle.length >= 4) {
     const { results: recentNotices } = await c.env.DB.prepare(
-      "SELECT id, title FROM notices WHERE end_date = '' OR end_date >= ? LIMIT 100"
+      "SELECT id, title FROM notices WHERE end_date IS NULL OR end_date = '' OR end_date >= ? ORDER BY id DESC LIMIT 100"
     ).bind(getShanghaiToday()).all();
 
     const matched = (recentNotices || []).find((n: any) => normalizeNoticeTitle(n.title) === normTitle);
@@ -444,11 +467,14 @@ app.post('/batch', async (c) => {
   if (rawList.length === 0) {
     return c.json({ inserted_count: 0, skipped_count: 0, error_count: 0, total: 0, inserted_items: [] });
   }
+  if (rawList.length > MAX_NOTICE_BATCH_SIZE) {
+    return c.json({ detail: `单次最多批量导入 ${MAX_NOTICE_BATCH_SIZE} 条通知` }, 400);
+  }
 
   // 1. 预先加载所有已存在的 source_email_uid 与最近有效通知标题
   const [{ results: existingUids }, { results: activeNotices }] = await Promise.all([
     c.env.DB.prepare("SELECT source_email_uid FROM notices WHERE source_email_uid != ''").all(),
-    c.env.DB.prepare("SELECT id, title FROM notices WHERE end_date = '' OR end_date >= ? LIMIT 300").bind(getShanghaiToday()).all()
+    c.env.DB.prepare("SELECT id, title FROM notices WHERE end_date IS NULL OR end_date = '' OR end_date >= ? ORDER BY id DESC LIMIT 300").bind(getShanghaiToday()).all()
   ]);
 
   const uidSet = new Set((existingUids || []).map((r: any) => String(r.source_email_uid).trim()));
@@ -468,7 +494,8 @@ app.post('/batch', async (c) => {
     const title = readOptionalString(item.title);
     const content = readOptionalString(item.content);
     const category = readOptionalString(item.category, 'general') || 'general';
-    const importance = readOptionalString(item.importance, 'normal') || 'normal';
+    const rawImportance = readOptionalString(item.importance, 'normal') || 'normal';
+    const importance = ALLOWED_NOTICE_IMPORTANCES.has(rawImportance) ? rawImportance : 'normal';
     const { startDate, endDate } = sanitizeNoticeDates(item.start_date, item.end_date);
     const attachments = sanitizeAttachmentJson(item.attachments);
     if (attachments === null) {
@@ -573,6 +600,9 @@ app.put('/:id', async (c) => {
   const content = body.content !== undefined ? readOptionalString(body.content) : existing.content;
   const category = body.category !== undefined ? (readOptionalString(body.category, 'general') || 'general') : existing.category;
   const importance = body.importance !== undefined ? (readOptionalString(body.importance, 'normal') || 'normal') : existing.importance;
+  if (importance && !ALLOWED_NOTICE_IMPORTANCES.has(importance)) {
+    return c.json({ detail: '无效的通知重要程度级别' }, 400);
+  }
   
   const rawStart = body.start_date !== undefined ? readOptionalString(body.start_date) : (existing.start_date ?? '');
   const rawEnd = body.end_date !== undefined ? readOptionalString(body.end_date) : (existing.end_date ?? '');

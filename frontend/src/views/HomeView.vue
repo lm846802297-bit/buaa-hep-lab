@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, defineAsyncComponent } from 'vue'
+import { computed, effectScope, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import SilentLizardButton from '../components/SilentLizardButton.vue'
@@ -10,7 +10,6 @@ import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars } from '../ut
 import { getHoliday } from '../utils/holidays'
 import { isMidAutumnFestival } from '../utils/midAutumn'
 import { isNationalDayHoliday } from '../utils/nationalDay'
-import { useWeekDrag } from '../composables/useWeekDrag'
 import { currentBgType, currentColorScheme, currentGlassStyle } from '../composables/themeRuntime'
 const HomeWidgetRenderer = defineAsyncComponent(() => import('../components/widgets/HomeWidgetRenderer.vue'))
 const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/HomeWidgetAddDrawer.vue'))
@@ -51,7 +50,133 @@ function destroyLiquidGlass() {
   liquidGlassActive.value = false
 }
 
-const homeWeekDrag = useWeekDrag({
+function createLazyWeekDrag(options) {
+  const containerRef = ref(null)
+  const trackRef = ref(null)
+  const isDragging = ref(false)
+  const dragOffset = ref(0)
+  const dragDirection = ref(null)
+  const isThresholdMet = ref(false)
+  const trackStyle = ref({})
+
+  let realInst = null
+  let loadPromise = null
+  let dragScope = null
+  let disposed = false
+
+  function ensureLoaded() {
+    if (disposed) return Promise.resolve(null)
+    if (realInst) return Promise.resolve(realInst)
+    if (!loadPromise) {
+      loadPromise = import('../composables/useWeekDrag')
+        .then(({ useWeekDrag }) => {
+          if (disposed) return null
+          dragScope = effectScope(true)
+          realInst = dragScope.run(() => {
+            const inst = useWeekDrag(options)
+            watchEffect(() => { inst.containerRef.value = containerRef.value })
+            watchEffect(() => { inst.trackRef.value = trackRef.value })
+            watchEffect(() => {
+              isDragging.value = inst.isDragging.value
+              dragOffset.value = inst.dragOffset.value
+              dragDirection.value = inst.dragDirection.value
+              isThresholdMet.value = inst.isThresholdMet.value
+              trackStyle.value = inst.trackStyle.value
+            })
+            return inst
+          })
+          return realInst
+        })
+        .catch(() => {
+          loadPromise = null
+          return null
+        })
+    }
+    return loadPromise
+  }
+
+  function onPointerDown(e) {
+    if (realInst) {
+      realInst.onPointerDown(e)
+      return
+    }
+    if (typeof window === 'undefined') return
+    let releasedBeforeLoad = false
+    const markReleased = () => { releasedBeforeLoad = true }
+    window.addEventListener('pointerup', markReleased, { once: true })
+    window.addEventListener('pointercancel', markReleased, { once: true })
+    ensureLoaded().then((inst) => {
+      window.removeEventListener('pointerup', markReleased)
+      window.removeEventListener('pointercancel', markReleased)
+      if (inst && !disposed && !releasedBeforeLoad) {
+        inst.onPointerDown(e)
+      }
+    })
+  }
+
+  function onWheel(e) {
+    if (realInst) {
+      realInst.onWheel(e)
+      return
+    }
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 4) return
+    ensureLoaded().then((inst) => {
+      if (inst && !disposed) inst.onWheel(e)
+    })
+  }
+
+  function handleCaptureClick(e) {
+    realInst?.handleCaptureClick(e)
+  }
+
+  function slidePrev() {
+    if (realInst) return realInst.slidePrev()
+    ensureLoaded().then((inst) => {
+      if (inst && !disposed) inst.slidePrev()
+    })
+  }
+
+  function slideNext() {
+    if (realInst) return realInst.slideNext()
+    ensureLoaded().then((inst) => {
+      if (inst && !disposed) inst.slideNext()
+    })
+  }
+
+  function slideTransition(direction, callback) {
+    if (realInst) return realInst.slideTransition(direction, callback)
+    ensureLoaded().then((inst) => {
+      if (inst && !disposed) inst.slideTransition(direction, callback)
+      else if (!disposed) callback?.()
+    })
+  }
+
+  function dispose() {
+    disposed = true
+    dragScope?.stop()
+    dragScope = null
+    realInst = null
+  }
+
+  return {
+    containerRef,
+    trackRef,
+    isDragging,
+    dragOffset,
+    dragDirection,
+    isThresholdMet,
+    trackStyle,
+    onPointerDown,
+    onWheel,
+    handleCaptureClick,
+    slidePrev,
+    slideNext,
+    slideTransition,
+    dispose,
+  }
+}
+
+const homeWeekDrag = createLazyWeekDrag({
   onPrev: () => { focus.value = addDays(focus.value, -7) },
   onNext: () => { focus.value = addDays(focus.value, 7) },
   threshold: 45
@@ -286,6 +411,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('glass-style-changed', onGlassStyleChanged)
   window.removeEventListener('bg-dim-changed', onBgDimChanged)
   document.removeEventListener('visibilitychange', handleClockVisibilityChange)
+  homeWeekDrag.dispose()
   cleanupDragListeners()
   destroyLiquidGlass()
 })
