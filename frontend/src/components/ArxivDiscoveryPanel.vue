@@ -206,6 +206,31 @@
       <span>{{ notice }}</span>
     </p>
 
+    <div v-if="lastDismissed" class="discovery-undo-banner" role="status" aria-live="polite">
+      <span class="discovery-undo-text">
+        已屏蔽 <strong>arXiv:{{ lastDismissed.paper.arxiv_id }}</strong>
+        <span v-if="lastDismissed.paper.title" class="discovery-undo-title">（{{ lastDismissed.paper.title }}）</span>
+      </span>
+      <div class="discovery-undo-actions">
+        <button
+          type="button"
+          class="button small secondary"
+          :disabled="undoingDismiss"
+          @click="handleUndoDismiss"
+        >
+          {{ undoingDismiss ? '撤销中…' : '撤销屏蔽' }}
+        </button>
+        <button
+          type="button"
+          class="discovery-undo-close"
+          aria-label="关闭撤销提示"
+          @click="clearUndoDismissBanner"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+
     <LoadingState v-if="loading && !items.length" message="正在按你的研究方向从 arXiv 筛选最新论文…" />
 
     <section v-else-if="loadError" class="empty-state discovery-empty">
@@ -508,6 +533,9 @@ const fetchedAt = ref('')
 const dismissedCount = ref(0)
 const dismissingId = ref('')
 const resettingDismissed = ref(false)
+const lastDismissed = ref(null)
+const undoingDismiss = ref(false)
+let undoDismissTimer = null
 const showConfig = ref(false)
 const keywordInput = ref('')
 const excludeInput = ref('')
@@ -814,8 +842,17 @@ function toggleAbstract(arxivId) {
   expandedAbstracts.value[arxivId] = !expandedAbstracts.value[arxivId]
 }
 
+function clearUndoDismissBanner() {
+  lastDismissed.value = null
+  if (undoDismissTimer) {
+    clearTimeout(undoDismissTimer)
+    undoDismissTimer = null
+  }
+}
+
 async function loadDiscovery(forceRefresh = false) {
   const reqId = ++discoveryRequestId
+  clearUndoDismissBanner()
   loading.value = true
   loadError.value = ''
   try {
@@ -882,13 +919,43 @@ async function handleDismiss(paper) {
   dismissingId.value = paper.arxiv_id
   try {
     await arxivApi.dismissDiscovery(paper.arxiv_id)
+    const idx = items.value.findIndex((item) => item.arxiv_id === paper.arxiv_id)
     items.value = items.value.filter((item) => item.arxiv_id !== paper.arxiv_id)
     dismissedCount.value += 1
-    notify('已隐藏该推荐论文')
+    lastDismissed.value = { paper, index: idx >= 0 ? idx : 0 }
+    if (undoDismissTimer) clearTimeout(undoDismissTimer)
+    undoDismissTimer = setTimeout(() => {
+      lastDismissed.value = null
+      undoDismissTimer = null
+    }, 12000)
+    notify(`已屏蔽 arXiv:${paper.arxiv_id}，可在上方点击撤销`)
   } catch (err) {
     notify(err?.message || '操作失败', 'error')
   } finally {
     dismissingId.value = ''
+  }
+}
+
+async function handleUndoDismiss() {
+  const entry = lastDismissed.value
+  if (!entry?.paper?.arxiv_id || undoingDismiss.value) return
+  undoingDismiss.value = true
+  try {
+    await arxivApi.undismissDiscovery(entry.paper.arxiv_id)
+    const exists = items.value.some((item) => item.arxiv_id === entry.paper.arxiv_id)
+    if (!exists) {
+      const next = items.value.slice()
+      const insertAt = Math.min(Math.max(0, entry.index), next.length)
+      next.splice(insertAt, 0, entry.paper)
+      items.value = next
+    }
+    dismissedCount.value = Math.max(0, dismissedCount.value - 1)
+    clearUndoDismissBanner()
+    notify(`已撤销屏蔽 arXiv:${entry.paper.arxiv_id}`)
+  } catch (err) {
+    notify(err?.message || '撤销屏蔽失败', 'error')
+  } finally {
+    undoingDismiss.value = false
   }
 }
 
@@ -897,6 +964,7 @@ async function handleResetDismissed() {
   try {
     await arxivApi.clearDismissedDiscovery()
     dismissedCount.value = 0
+    clearUndoDismissBanner()
     notify('已恢复所有屏蔽记录，正在重新加载推荐')
     await loadDiscovery(false)
   } catch (err) {
@@ -918,6 +986,10 @@ onBeforeUnmount(() => {
   if (copiedDigestTimer) {
     clearTimeout(copiedDigestTimer)
     copiedDigestTimer = null
+  }
+  if (undoDismissTimer) {
+    clearTimeout(undoDismissTimer)
+    undoDismissTimer = null
   }
 })
 </script>
@@ -1626,5 +1698,57 @@ onBeforeUnmount(() => {
 .is-zotero-pushed {
   border-color: var(--accent, #2563eb);
   color: var(--accent, #2563eb);
+}
+
+.discovery-undo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.08);
+  font-size: 0.85rem;
+}
+
+.discovery-undo-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.discovery-undo-title {
+  opacity: 0.8;
+  max-width: 36ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discovery-undo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.discovery-undo-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+}
+
+.discovery-undo-close:hover {
+  opacity: 1;
 }
 </style>

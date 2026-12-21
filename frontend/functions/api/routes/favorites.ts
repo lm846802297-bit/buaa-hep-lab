@@ -29,6 +29,58 @@ async function fetchByColumnChunks<T>(
   return rows;
 }
 
+function parsePaperAuthors(rawAuthors: unknown): string[] {
+  if (Array.isArray(rawAuthors)) {
+    return rawAuthors.filter((item): item is string => typeof item === 'string');
+  }
+  if (typeof rawAuthors !== 'string' || !rawAuthors.trim()) return [];
+  try {
+    const parsedAuthors = JSON.parse(rawAuthors);
+    return Array.isArray(parsedAuthors)
+      ? parsedAuthors.filter((item): item is string => typeof item === 'string')
+      : [rawAuthors];
+  } catch {
+    return [rawAuthors];
+  }
+}
+
+async function fetchVisibleArxivPapersByArxivId(
+  db: D1Database,
+  userId: number,
+  arxivIds: string[]
+): Promise<any[]> {
+  const unique = Array.from(new Set(arxivIds.filter(Boolean)));
+  if (!unique.length) return [];
+  const rows: any[] = [];
+  for (let i = 0; i < unique.length; i += D1_IN_CHUNK_SIZE) {
+    const chunk = unique.slice(i, i + D1_IN_CHUNK_SIZE);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const { results } = await db.prepare(
+      `SELECT ap.*
+       FROM arxiv_papers ap
+       LEFT JOIN recommendation_audiences ra ON ra.paper_id = ap.id
+       LEFT JOIN recommendation_recipients rr ON rr.paper_id = ap.id AND rr.user_id = ?
+       WHERE ap.arxiv_id IN (${placeholders})
+         AND (ra.paper_id IS NULL OR ap.recommended_by_id = ? OR rr.user_id IS NOT NULL)
+       ORDER BY ap.id DESC`
+    ).bind(userId, ...chunk, userId).all<any>();
+    if (results?.length) rows.push(...results);
+  }
+  return rows;
+}
+
+async function findLibraryPaperByTarget(db: D1Database, target: string): Promise<any | null> {
+  const numericId = parsePositiveIntId(target);
+  if (numericId !== null) {
+    return db.prepare(
+      'SELECT * FROM library_papers WHERE arxiv_id = ? OR id = ? LIMIT 1'
+    ).bind(target, numericId).first<any>();
+  }
+  return db.prepare(
+    'SELECT * FROM library_papers WHERE arxiv_id = ? LIMIT 1'
+  ).bind(target).first<any>();
+}
+
 app.get('', async (c) => {
   const user = c.get('user');
   const { results: rows } = await c.env.DB.prepare(
@@ -88,6 +140,22 @@ app.get('', async (c) => {
     }
   }
 
+  const unresolvedPaperTargets = paperTargets.filter((target) => {
+    if (paperMapByArxiv.has(target)) return false;
+    const numId = parsePositiveIntId(target);
+    return !(numId !== null && paperMapById.has(numId));
+  });
+  const fallbackArxivMap = new Map<string, any>();
+  if (unresolvedPaperTargets.length) {
+    const fallbackRows = await fetchVisibleArxivPapersByArxivId(c.env.DB, user.id, unresolvedPaperTargets);
+    for (const row of fallbackRows) {
+      const aid = typeof row?.arxiv_id === 'string' ? row.arxiv_id.trim() : '';
+      if (aid && !fallbackArxivMap.has(aid)) {
+        fallbackArxivMap.set(aid, row);
+      }
+    }
+  }
+
   const result: any[] = [];
   for (const entry of entries) {
     const kind = entry.kind;
@@ -96,35 +164,42 @@ app.get('', async (c) => {
     if (kind === 'paper') {
       const numericId = parsePositiveIntId(target);
       const paper = paperMapByArxiv.get(target) || (numericId !== null ? paperMapById.get(numericId) : null);
-      if (!paper) continue;
+      let item: any = null;
 
-      const hasDirectAccess = directSet.has(Number(paper.id));
-      if (!paper.from_recommendation && !paper.from_seminar && !hasDirectAccess) {
-        continue;
+      if (paper) {
+        const hasDirectAccess = directSet.has(Number(paper.id));
+        if (!paper.from_recommendation && !paper.from_seminar && !hasDirectAccess) {
+          continue;
+        }
+        item = {
+          ...paper,
+          authors: parsePaperAuthors(paper.authors),
+          from_direct: hasDirectAccess,
+          from_recommendation: Boolean(paper.from_recommendation),
+          arxiv_url: paper.arxiv_id && !paper.arxiv_id.startsWith('doi:') && !paper.arxiv_id.startsWith('url:')
+            ? `https://arxiv.org/abs/${paper.arxiv_id}`
+            : '',
+          doi_url: paper.source_url && paper.source_url.toLowerCase().startsWith('https://doi.org/')
+            ? paper.source_url
+            : ''
+        };
+      } else {
+        const arxivPaper = fallbackArxivMap.get(target);
+        if (!arxivPaper) continue;
+        const aid = typeof arxivPaper.arxiv_id === 'string' ? arxivPaper.arxiv_id.trim() : '';
+        item = {
+          ...arxivPaper,
+          authors: parsePaperAuthors(arxivPaper.authors),
+          from_direct: false,
+          from_recommendation: true,
+          arxiv_url: aid && !aid.startsWith('doi:') && !aid.startsWith('url:')
+            ? `https://arxiv.org/abs/${aid}`
+            : '',
+          doi_url: arxivPaper.source_url && String(arxivPaper.source_url).toLowerCase().startsWith('https://doi.org/')
+            ? arxivPaper.source_url
+            : ''
+        };
       }
-
-      let authorsList: string[] = [];
-      try {
-        const parsedAuthors = JSON.parse(paper.authors || '[]');
-        authorsList = Array.isArray(parsedAuthors)
-          ? parsedAuthors.filter((item): item is string => typeof item === 'string')
-          : (typeof paper.authors === 'string' && paper.authors ? [paper.authors] : []);
-      } catch {
-        authorsList = typeof paper.authors === 'string' && paper.authors ? [paper.authors] : [];
-      }
-
-      const item = {
-        ...paper,
-        authors: authorsList,
-        from_direct: hasDirectAccess,
-        from_recommendation: Boolean(paper.from_recommendation),
-        arxiv_url: paper.arxiv_id && !paper.arxiv_id.startsWith('doi:') && !paper.arxiv_id.startsWith('url:')
-          ? `https://arxiv.org/abs/${paper.arxiv_id}`
-          : '',
-        doi_url: paper.source_url && paper.source_url.toLowerCase().startsWith('https://doi.org/')
-          ? paper.source_url
-          : ''
-      };
 
       result.push({
         kind,
@@ -166,9 +241,7 @@ app.put('/:kind/:target{.*}', async (c) => {
   }
 
   if (kind === 'paper') {
-    let paper = await c.env.DB.prepare(
-      'SELECT * FROM library_papers WHERE arxiv_id = ? OR id = ? LIMIT 1'
-    ).bind(target, target).first<any>();
+    let paper = await findLibraryPaperByTarget(c.env.DB, target);
 
     if (paper) {
       if (!paper.from_recommendation && !paper.from_seminar) {
@@ -231,26 +304,31 @@ app.delete('/:kind/:target{.*}', async (c) => {
     return c.json({ detail: '收藏目标不能为空' }, 400);
   }
 
-  let targetId = target;
+  const deleteTargets = new Set<string>([target]);
   if (kind === 'paper') {
-    const paper = await c.env.DB.prepare(
-      'SELECT id, arxiv_id FROM library_papers WHERE arxiv_id = ? OR id = ? LIMIT 1'
-    ).bind(target, target).first<{ id: number; arxiv_id?: string | null }>();
+    const paper = await findLibraryPaperByTarget(c.env.DB, target);
     if (paper) {
-      targetId = typeof paper.arxiv_id === 'string' && paper.arxiv_id.trim()
-        ? paper.arxiv_id.trim()
-        : String(paper.id);
+      if (typeof paper.arxiv_id === 'string' && paper.arxiv_id.trim()) {
+        deleteTargets.add(paper.arxiv_id.trim());
+      }
+      if (paper.id !== undefined && paper.id !== null) {
+        deleteTargets.add(String(paper.id));
+      }
     }
   } else {
+    let targetId = target;
     const bookId = parsePositiveIntId(target);
     if (bookId !== null) {
       targetId = String(bookId);
+      deleteTargets.add(targetId);
     }
   }
 
+  const targetList = Array.from(deleteTargets);
+  const placeholders = targetList.map(() => '?').join(', ');
   await c.env.DB.prepare(
-    'DELETE FROM favorites WHERE user_id = ? AND kind = ? AND (target = ? OR target = ?)'
-  ).bind(user.id, kind, target, targetId).run();
+    `DELETE FROM favorites WHERE user_id = ? AND kind = ? AND target IN (${placeholders})`
+  ).bind(user.id, kind, ...targetList).run();
 
   return c.json({ saved: false });
 });

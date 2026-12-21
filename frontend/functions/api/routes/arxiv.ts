@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt, readOptionalString, sanitizeSafeUrl } from '../utils/params';
+import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt, readOptionalString, safeDecodeURIComponent, sanitizeSafeUrl } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
@@ -753,6 +753,23 @@ app.post('/discover/dismiss', async (c) => {
      VALUES (?, ?, datetime('now'))`
   ).bind(user.id, baseId).run();
   return c.json({ success: true, arxiv_id: baseId });
+});
+
+app.delete('/discover/dismiss/:arxivId{.*}', async (c) => {
+  const user = c.get('user');
+  const decoded = safeDecodeURIComponent(c.req.param('arxivId') || '');
+  if (decoded === null) {
+    return c.json({ detail: '无效的 arXiv 编号编码' }, 400);
+  }
+  const baseId = extractStrictBaseArxivId(decoded);
+  if (!baseId) {
+    return c.json({ detail: '无效的 arXiv 编号' }, 400);
+  }
+  await ensureArxivDiscoveryTables(c.env.DB);
+  const res = await c.env.DB.prepare(
+    'DELETE FROM user_arxiv_discovery_dismissals WHERE user_id = ? AND lower(arxiv_id) = lower(?)'
+  ).bind(user.id, baseId).run();
+  return c.json({ success: true, arxiv_id: baseId, removed: Number(res.meta?.changes || 0) > 0 });
 });
 
 app.delete('/discover/dismiss', async (c) => {

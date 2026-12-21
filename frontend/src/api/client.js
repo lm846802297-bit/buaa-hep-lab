@@ -103,6 +103,7 @@ export const arxivApi = {
   updateInterests: (data) => api.put('/api/arxiv/interests', data),
   discover: (params = {}) => api.get('/api/arxiv/discover', { params, timeout: 25000 }),
   dismissDiscovery: (arxiv_id) => api.post('/api/arxiv/discover/dismiss', { arxiv_id }),
+  undismissDiscovery: (arxiv_id) => api.delete(`/api/arxiv/discover/dismiss/${encodeURIComponent(arxiv_id)}`),
   clearDismissedDiscovery: () => api.delete('/api/arxiv/discover/dismiss'),
 }
 
