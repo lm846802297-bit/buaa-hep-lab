@@ -2,6 +2,9 @@
 import { paperLabel, paperSource, paperRead, paperReadLabel } from '../utils/papers'
 import { renderLatex } from '../utils/latex'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import LiteratureNavStrip from '../components/LiteratureNavStrip.vue'
+import { buildSeminarScheduleQuery } from '../utils/seminarHandoff'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import LoadingState from '../components/LoadingState.vue'
 import AttachmentLink from '../components/AttachmentLink.vue'
@@ -10,9 +13,10 @@ import { resourceApi } from '../api/client'
 import WaveInput from '../components/WaveInput.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import { compareTitle } from '../utils/titleSort'
-import { libraryPaperBibtex } from '../utils/libraryExport'
-import { favoritesBibtex, favoritesCsv, favoritesMarkdown, favoritesPaperItems, favoritesRis } from '../utils/favoritesExport'
+import { libraryPaperBibtex, libraryPaperLatexEu } from '../utils/libraryExport'
+import { favoritesBibtex, favoritesCsv, favoritesLatexEu, favoritesMarkdown, favoritesPaperItems, favoritesRis } from '../utils/favoritesExport'
 
+const router = useRouter()
 const { entries, error, load } = useFavorites()
 const query = ref(''), kind = ref('all'), loading = ref(true)
 const customCategories = ref([])
@@ -103,8 +107,10 @@ async function refresh() {
 
 const exportNotice = ref('')
 const copiedPaperTarget = ref('')
+const copiedLatexTarget = ref('')
 let exportNoticeTimer = null
 let copiedPaperTimer = null
+let copiedLatexTimer = null
 
 const shownPaperCount = computed(() => favoritesPaperItems(shown.value).length)
 
@@ -135,6 +141,13 @@ function handleDownloadBibtex() {
   if (!text) return
   downloadTextFile('buaa-hep-favorites.bib', text, 'application/x-bibtex;charset=utf-8')
   setExportNotice(`已导出 ${shownPaperCount.value} 篇文献 BibTeX`)
+}
+
+function handleDownloadLatexEu() {
+  const text = favoritesLatexEu(shown.value)
+  if (!text) return
+  downloadTextFile('buaa-hep-favorites-eu.tex', text, 'application/x-tex;charset=utf-8')
+  setExportNotice(`已导出 ${shownPaperCount.value} 篇文献 INSPIRE LaTeX (EU)`)
 }
 
 function handleDownloadRis() {
@@ -182,10 +195,38 @@ async function handleCopyPaperBibtex(entry) {
   }
 }
 
+async function handleCopyPaperLatexEu(entry) {
+  const tex = libraryPaperLatexEu(entry?.item)
+  if (!tex) return
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(tex)
+    }
+    copiedLatexTarget.value = String(entry.target || '')
+    if (copiedLatexTimer) clearTimeout(copiedLatexTimer)
+    copiedLatexTimer = setTimeout(() => {
+      copiedLatexTarget.value = ''
+      copiedLatexTimer = null
+    }, 1800)
+  } catch {
+    setExportNotice('复制 LaTeX 失败')
+  }
+}
+
+function handleScheduleFavoriteForSeminar(entry) {
+  const q = buildSeminarScheduleQuery({ ...(entry?.item || {}), target: entry?.target })
+  if (!q) {
+    setExportNotice('该文献缺少有效 arXiv 编号')
+    return
+  }
+  router.push({ path: '/seminars', query: q })
+}
+
 onMounted(refresh)
 onBeforeUnmount(() => {
   if (exportNoticeTimer) clearTimeout(exportNoticeTimer)
   if (copiedPaperTimer) clearTimeout(copiedPaperTimer)
+  if (copiedLatexTimer) clearTimeout(copiedLatexTimer)
 })
 const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
 </script>
@@ -198,6 +239,8 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
         <h1>我的收藏</h1>
       </div>
     </header>
+
+    <LiteratureNavStrip />
 
     <div class="collection-tools">
       <SlidingSegmented class="segmented category-segmented" aria-label="收藏分类">
@@ -229,6 +272,7 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
         <p class="muted">{{ shown.length }} 项收藏 · 仅自己可见<span v-if="exportNotice" class="export-status" role="status" aria-live="polite"> · {{ exportNotice }}</span></p>
         <div v-if="shown.length" class="favorite-actions">
           <button v-if="shownPaperCount" type="button" class="button small secondary" @click="handleDownloadBibtex">导出 BibTeX ({{ shownPaperCount }})</button>
+          <button v-if="shownPaperCount" type="button" class="button small secondary" @click="handleDownloadLatexEu">导出 .tex</button>
           <button v-if="shownPaperCount" type="button" class="button small secondary" @click="handleDownloadRis">导出 RIS</button>
           <button type="button" class="button small secondary" @click="handleDownloadCsv">导出 CSV</button>
           <button type="button" class="button small secondary" @click="handleCopyMarkdown">复制 Markdown</button>
@@ -257,6 +301,8 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
           <div class="collection-links" v-if="entry.kind === 'paper'">
             <a class="button small secondary" :href="paperRead(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(entry.item) }}</a>
             <button type="button" class="button small secondary" @click="handleCopyPaperBibtex(entry)">{{ copiedPaperTarget === String(entry.target || '') ? '已复制 BibTeX' : '复制 BibTeX' }}</button>
+            <button type="button" class="button small secondary" @click="handleCopyPaperLatexEu(entry)">{{ copiedLatexTarget === String(entry.target || '') ? '已复制 LaTeX' : '复制 LaTeX' }}</button>
+            <button v-if="entry.item?.arxiv_id || entry.target" type="button" class="button small secondary schedule-seminar-btn" @click="handleScheduleFavoriteForSeminar(entry)">安排组会分享</button>
             <a :href="paperSource(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperLabel(entry.item) }}</a>
           </div>
           <div class="collection-links" v-else>

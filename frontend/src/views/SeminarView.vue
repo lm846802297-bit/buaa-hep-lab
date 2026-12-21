@@ -1,5 +1,6 @@
 <script setup>
 import { paperLabel, paperRead, getPresentationArxivList, extractAllArxivIds } from '../utils/papers'
+import { appendArxivIdList, parseSeminarScheduleQuery } from '../utils/seminarHandoff'
 import { renderLatex, hasLatex } from '../utils/latex'
 import { refreshArxivUnread } from '../utils/arxivUnread'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
@@ -891,6 +892,46 @@ async function toggleAdjustment() {
   } else adjustmentMode.value = true
 }
 function openCreate() { if (!canManageSeminars.value) return; if (ensureNoDraft()) return; editId.value = null; form.value = emptyForm(); showEdit.value = true }
+
+function applyScheduleArxivHandoff() {
+  const handoff = parseSeminarScheduleQuery(route.query)
+  if (!handoff) return
+  const cleanQuery = { ...route.query }
+  delete cleanQuery.schedule_arxiv
+  delete cleanQuery.schedule_title
+  router.replace({ query: cleanQuery }).catch(() => {})
+
+  const meName = (currentUser.value?.real_name || currentUser.value?.name || '').trim()
+  if (canManageSeminars.value) {
+    if (ensureNoDraft()) return
+    editId.value = null
+    const draft = emptyForm()
+    draft.topic = handoff.title ? `arXiv 文献分享：${handoff.title}` : 'arXiv 文献分享'
+    draft.presentations = [{
+      presenter_id: currentUser.value?.id || null,
+      presenter_name: meName,
+      arxiv_id: handoff.arxivId,
+      slides_url: ''
+    }]
+    form.value = draft
+    showEdit.value = true
+    notify(`已预填 arXiv:${handoff.arxivId} 至新建组会排期`)
+    return
+  }
+
+  for (const item of seminars.value) {
+    if (effectiveSeminarStatus(item) !== 'upcoming') continue
+    const slot = (item.presentations || []).find((p) => canEditPresentation(p))
+    if (slot) {
+      openPresentationEdit(item, slot)
+      presentationForm.value.arxiv_id = appendArxivIdList(presentationForm.value.arxiv_id, handoff.arxivId)
+      checkSharerDuplicateArxiv()
+      notify(`已将 arXiv:${handoff.arxivId} 预填至您即将进行的组会分享槽位`)
+      return
+    }
+  }
+  notify(`已带入 arXiv:${handoff.arxivId}，请联系组会管理员为您安排排期槽位后关联。`)
+}
 function openEdit(item) {
   if (!canEditSeminar(item)) return
   if (ensureNoDraft()) return
@@ -1227,6 +1268,7 @@ onMounted(async () => {
   await load()
   refreshPendingImportsCount()
   if (route.query.seminar) selected.value = seminars.value.find(item => item.id === Number(route.query.seminar)) || null
+  applyScheduleArxivHandoff()
 })
 onBeforeUnmount(() => {
   seminarAlive = false

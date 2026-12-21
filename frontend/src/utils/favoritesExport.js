@@ -1,4 +1,4 @@
-import { libraryPaperBibtex, libraryPaperRis } from './libraryExport.js'
+import { libraryPaperBibtex, libraryPaperLatexEu, libraryPaperRis } from './libraryExport.js'
 import { paperSource } from './papers.js'
 
 function neutralizeCsvCell(value) {
@@ -43,6 +43,13 @@ export function favoritesBibtex(entries = []) {
 export function favoritesRis(entries = []) {
   return favoritesPaperItems(entries)
     .map((paper) => libraryPaperRis(paper))
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+export function favoritesLatexEu(entries = []) {
+  return favoritesPaperItems(entries)
+    .map((paper) => libraryPaperLatexEu(paper))
     .filter(Boolean)
     .join('\n\n')
 }
