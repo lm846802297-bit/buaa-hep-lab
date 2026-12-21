@@ -208,178 +208,6 @@ export async function demoAxiosAdapter(config) {
     ])
   }
 
-  // 3. 组会排期 (Seminars)
-  if (cleanUrl.startsWith('/api/seminars')) {
-    let seminars = getStored(STORAGE_KEYS.SEMINARS, DEMO_SEMINARS)
-
-    if (cleanUrl === '/api/seminars/mine/upcoming') {
-      const cur = getStored('labhub_user', DEMO_MEMBERS[0])
-      const today = DEMO_TODAY
-      const upcomingSeminars = seminars.filter(s => s.status === 'upcoming' && s.date >= today).sort((a, b) => a.date.localeCompare(b.date))
-
-      let main = null
-      let arxiv = null
-
-      for (const s of upcomingSeminars) {
-        const days_until = Math.max(0, Math.ceil((new Date(s.date) - new Date(today)) / (1000 * 60 * 60 * 24)))
-        if (!main && (s.presenter_id === cur.id || s.presenter_name?.includes(cur.real_name))) {
-          main = {
-            id: s.id,
-            date: s.date,
-            time: s.time,
-            topic: s.topic,
-            location: s.location,
-            days_until,
-            abstract_missing: !s.abstract
-          }
-        }
-        if (!arxiv && Array.isArray(s.presentations)) {
-          const pMatch = s.presentations.find(p => p.presenter_id === cur.id || p.presenter_name?.includes(cur.real_name))
-          if (pMatch) {
-            arxiv = {
-              id: s.id,
-              date: s.date,
-              time: s.time,
-              topic: s.topic,
-              location: s.location,
-              days_until,
-              papers: [pMatch.arxiv_id]
-            }
-          }
-        }
-      }
-
-      // 演示降级保底：若当前角色未被指派具体汇报，展示最近一次排期倒计时保证界面美观完整
-      if (!main && upcomingSeminars.length > 0) {
-        const s = upcomingSeminars[0]
-        const days_until = Math.max(0, Math.ceil((new Date(s.date) - new Date(today)) / (1000 * 60 * 60 * 24)))
-        main = {
-          id: s.id,
-          date: s.date,
-          time: s.time,
-          topic: s.topic,
-          location: s.location,
-          days_until,
-          abstract_missing: !s.abstract
-        }
-      }
-      if (!arxiv && upcomingSeminars.length > 0) {
-        const s = upcomingSeminars[0]
-        const days_until = Math.max(0, Math.ceil((new Date(s.date) - new Date(today)) / (1000 * 60 * 60 * 24)))
-        const pId = (s.presentations && s.presentations[0]) ? s.presentations[0].arxiv_id : '2403.08852'
-        arxiv = {
-          id: s.id,
-          date: s.date,
-          time: s.time,
-          topic: s.topic,
-          location: s.location,
-          days_until,
-          papers: [pId]
-        }
-      }
-
-      return respond({ main, arxiv })
-    }
-
-    if (cleanUrl === '/api/seminars/reminders') {
-      const needFill = seminars.filter(s => s.status === 'upcoming' && (!s.topic || !s.abstract))
-      return respond(needFill)
-    }
-
-    if (cleanUrl === '/api/seminars/mine/upcoming-presentations') {
-      const today = DEMO_TODAY
-      const cur = getStored('labhub_user', DEMO_MEMBERS[0])
-      const mine = seminars.filter(s => s.status === 'upcoming' && s.date >= today).map(s => ({
-        id: s.id,
-        date: s.date,
-        time: s.time,
-        topic: s.topic,
-        speaker: s.speaker || s.presenter_name,
-        role: 'presenter'
-      }))
-      return respond(mine)
-    }
-
-    if (cleanUrl === '/api/seminars/link-presentation-paper') {
-      return respond({ success: true, message: '已关联文献到组会' })
-    }
-
-    if (cleanUrl === '/api/seminars/settings') {
-      return respond({ day_of_week: 5, start_time: '14:30', location: '科研实验楼 5-516 会议室' })
-    }
-
-    if (cleanUrl === '/api/seminars' && method === 'get') {
-      return respond(seminars)
-    }
-
-    if (cleanUrl === '/api/seminars' && method === 'post') {
-      const cur = getStored('labhub_user', DEMO_MEMBERS[0])
-      const newSeminar = {
-        id: Date.now(),
-        date: body.date || '2026-10-16',
-        time: body.time || '14:30',
-        location: body.location || '科研实验楼 5-516 会议室',
-        presenter_name: body.presenter_name || cur.name,
-        presenter_id: body.presenter_id || cur.id,
-        topic: body.topic || '新排期研讨',
-        abstract: body.abstract || '',
-        slides_url: body.slides_url || '',
-        status: 'upcoming',
-        created_at: new Date().toISOString(),
-        presentations: body.presentations || []
-      }
-      seminars.unshift(newSeminar)
-      setStored(STORAGE_KEYS.SEMINARS, seminars)
-      return respond(newSeminar)
-    }
-
-    const mAbstract = cleanUrl.match(/\/api\/seminars\/(\d+)\/(abstract|topic)/)
-    if (mAbstract && method === 'put') {
-      const sId = parseInt(mAbstract[1], 10)
-      const target = seminars.find(s => s.id === sId)
-      if (target) {
-        if (body.abstract !== undefined) target.abstract = body.abstract
-        if (body.topic !== undefined) target.topic = body.topic
-        setStored(STORAGE_KEYS.SEMINARS, seminars)
-      }
-      return respond(target || { success: true })
-    }
-
-    const mId = cleanUrl.match(/\/api\/seminars\/(\d+)$/)
-    if (mId && method === 'put') {
-      const sId = parseInt(mId[1], 10)
-      const idx = seminars.findIndex(s => s.id === sId)
-      if (idx !== -1) {
-        seminars[idx] = { ...seminars[idx], ...body }
-        setStored(STORAGE_KEYS.SEMINARS, seminars)
-        return respond(seminars[idx])
-      }
-    }
-
-    if (mId && method === 'delete') {
-      const sId = parseInt(mId[1], 10)
-      seminars = seminars.filter(s => s.id !== sId)
-      setStored(STORAGE_KEYS.SEMINARS, seminars)
-      return respond({ success: true, message: '已删除' })
-    }
-
-    if (cleanUrl.includes('/postpone-cascade')) {
-      return respond({ success: true, message: '排期已顺延' })
-    }
-    if (cleanUrl.includes('/batch-location')) {
-      return respond({ success: true, message: '地点已批量更新' })
-    }
-    if (cleanUrl.includes('/admin/association-stats')) {
-      return respond({ total: seminars.length, matched: seminars.length, unmatched: 0 })
-    }
-    if (cleanUrl.includes('/check-arxiv-presented')) {
-      return respond({ presented: false })
-    }
-    if (cleanUrl.includes('/interest-toggle')) {
-      return respond({ interested: true })
-    }
-  }
-
   // 4. arXiv 文献订阅流 (Arxiv Papers)
   if (cleanUrl.startsWith('/api/arxiv')) {
     let papers = getStored(STORAGE_KEYS.PAPERS, DEMO_ARXIV_PAPERS)
@@ -424,6 +252,17 @@ export async function demoAxiosAdapter(config) {
         common_categories: ARXIV_COMMON_CATEGORIES,
         dismissed_count: Array.isArray(dismissed) ? dismissed.length : 0,
       })
+    }
+
+    if (cleanUrl.startsWith('/api/arxiv/discover/dismiss/') && method === 'delete') {
+      const rawParam = cleanUrl.slice('/api/arxiv/discover/dismiss/'.length)
+      let decoded = rawParam
+      try { decoded = decodeURIComponent(rawParam) } catch { /* keep raw */ }
+      const baseId = String(decoded || '').replace(/^arXiv:/i, '').replace(/v\d+$/i, '').trim()
+      const dismissed = new Set(getStored('demo_arxiv_dismissed', []))
+      const removed = baseId ? dismissed.delete(baseId.toLowerCase()) : false
+      setStored('demo_arxiv_dismissed', Array.from(dismissed))
+      return respond({ success: true, arxiv_id: baseId, removed })
     }
 
     if (cleanUrl === '/api/arxiv/discover/dismiss') {
@@ -493,81 +332,6 @@ export async function demoAxiosAdapter(config) {
       demoData: { DEMO_MEMBERS }
     })
     if (arxivExtendedRes) return arxivExtendedRes
-  }
-
-  // 5. 公共文献库 (Library)
-  if (cleanUrl === '/api/library') {
-    let lib = getStored(STORAGE_KEYS.LIBRARY, DEMO_LIBRARY_PAPERS)
-    // 保证每个 paper 的 authors 为数组，防御历史缓存数据中格式不匹配
-    lib = lib.map(p => ({
-      ...p,
-      authors: Array.isArray(p.authors) ? p.authors : (typeof p.authors === 'string' ? p.authors.split(',').map(s => s.trim()) : [])
-    }))
-    const q = (getParam('q') || '').toLowerCase().trim()
-    const src = getParam('source') || 'all'
-    if (src === 'recommendation') {
-      lib = lib.filter(p => p.from_recommendation)
-    } else if (src === 'seminar') {
-      lib = lib.filter(p => p.from_seminar)
-    } else if (src === 'direct') {
-      lib = lib.filter(p => p.from_direct)
-    }
-    if (q) {
-      lib = lib.filter(p => {
-        const titleMatch = (p.title || '').toLowerCase().includes(q)
-        const authorsMatch = (p.authors || []).some(a => a.toLowerCase().includes(q))
-        const arxivMatch = (p.arxiv_id || '').toLowerCase().includes(q)
-        const abstractMatch = (p.abstract || '').toLowerCase().includes(q)
-        return titleMatch || authorsMatch || arxivMatch || abstractMatch
-      })
-    }
-    return respond(lib)
-  }
-  if (cleanUrl.match(/\/api\/library\/(\d+)\/refresh/) && method === 'post') {
-    return respond({ success: true, message: '文献信息已补全' })
-  }
-  if (cleanUrl.match(/\/api\/library\/(\d+)$/) && method === 'delete') {
-    const pId = parseInt(cleanUrl.match(/\/api\/library\/(\d+)$/)[1], 10)
-    let lib = getStored(STORAGE_KEYS.LIBRARY, DEMO_LIBRARY_PAPERS)
-    lib = lib.filter(p => p.id !== pId)
-    setStored(STORAGE_KEYS.LIBRARY, lib)
-    return respond({ success: true })
-  }
-
-  // 6. 公文通知 (Notices)
-  if (cleanUrl.startsWith('/api/notices')) {
-    let notices = getStored(STORAGE_KEYS.NOTICES, DEMO_NOTICES)
-
-    if (cleanUrl === '/api/notices' && method === 'get') {
-      return respond(notices)
-    }
-
-    if (cleanUrl === '/api/notices' && method === 'post') {
-      const cur = getStored('labhub_user', DEMO_MEMBERS[0])
-      const newNotice = {
-        id: Date.now(),
-        title: body.title || '新通知',
-        content: body.content || '',
-        category: body.category || 'general',
-        importance: body.importance || 'normal',
-        start_date: body.start_date || DEMO_TODAY,
-        end_date: body.end_date || '',
-        created_by_name: cur.name,
-        created_at: new Date().toISOString(),
-        attachments: body.attachments || []
-      }
-      notices.unshift(newNotice)
-      setStored(STORAGE_KEYS.NOTICES, notices)
-      return respond(newNotice)
-    }
-
-    const mNoticeId = cleanUrl.match(/\/api\/notices\/(\d+)$/)
-    if (mNoticeId && method === 'delete') {
-      const nId = parseInt(mNoticeId[1], 10)
-      notices = notices.filter(n => n.id !== nId)
-      setStored(STORAGE_KEYS.NOTICES, notices)
-      return respond({ success: true })
-    }
   }
 
   // 7. 学术资源与资料库 (Resources Hub & Books)
@@ -676,7 +440,9 @@ export async function demoAxiosAdapter(config) {
     cleanUrl, method, body, getParam, respond, STORAGE_KEYS, getStored, setStored, DEMO_TODAY,
     demoData: {
       DEMO_MEMBERS,
+      DEMO_SEMINARS,
       DEMO_ARXIV_PAPERS,
+      DEMO_NOTICES,
       DEMO_BOOKS,
       DEMO_LIBRARY_PAPERS,
       DEMO_PENDING_IMPORTS,
