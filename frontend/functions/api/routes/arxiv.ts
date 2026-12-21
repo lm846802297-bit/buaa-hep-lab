@@ -3,6 +3,15 @@ import { Env, UserRow } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { fetchWithTimeout, parsePositiveIntId, parseNonNegativeInt, readOptionalString, safeDecodeURIComponent, sanitizeSafeUrl } from '../utils/params';
 
+const MAX_ARXIV_ID_LENGTH = 100;
+const MAX_PAPER_TITLE_LENGTH = 500;
+const MAX_PAPER_ABSTRACT_LENGTH = 20000;
+const MAX_PAPER_COMMENT_LENGTH = 2000;
+const MAX_PAPER_JOURNAL_LENGTH = 200;
+const MAX_PAPER_CATEGORY_LENGTH = 80;
+const MAX_PAPER_AUTHORS_JSON_LENGTH = 8000;
+const ALLOWED_RECOMMEND_VISIBILITIES = new Set(['public', 'direct']);
+
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 export function getPublicArxivId(rawId: string): string | null {
@@ -336,6 +345,20 @@ app.post('/recommend', async (c) => {
 
   if (!arxiv_id || !title) {
     return c.json({ detail: '论文标识与标题不能为空' }, 400);
+  }
+  if (!ALLOWED_RECOMMEND_VISIBILITIES.has(visibility)) {
+    return c.json({ detail: '无效的可见范围，仅支持 public 或 direct' }, 400);
+  }
+  if (
+    arxiv_id.length > MAX_ARXIV_ID_LENGTH ||
+    title.length > MAX_PAPER_TITLE_LENGTH ||
+    abstract.length > MAX_PAPER_ABSTRACT_LENGTH ||
+    recommend_comment.length > MAX_PAPER_COMMENT_LENGTH ||
+    journal.length > MAX_PAPER_JOURNAL_LENGTH ||
+    primary_category.length > MAX_PAPER_CATEGORY_LENGTH ||
+    authors.length > MAX_PAPER_AUTHORS_JSON_LENGTH
+  ) {
+    return c.json({ detail: '论文推荐字段长度超出限制' }, 400);
   }
 
   // 若分类与期刊为空且存在 arXiv 编号，自动抓取补全分类
@@ -983,24 +1006,39 @@ app.put('/:id', async (c) => {
   const binds: any[] = [];
 
   if (body.recommend_comment !== undefined) {
+    const comment = readOptionalString(body.recommend_comment);
+    if (comment.length > MAX_PAPER_COMMENT_LENGTH) {
+      return c.json({ detail: `推荐理由不能超过 ${MAX_PAPER_COMMENT_LENGTH} 字符` }, 400);
+    }
     updates.push('recommend_comment = ?');
-    binds.push(readOptionalString(body.recommend_comment));
+    binds.push(comment);
   }
   if (body.title !== undefined) {
     const trimmedTitle = readOptionalString(body.title);
     if (!trimmedTitle) {
       return c.json({ detail: '文献标题不能为空' }, 400);
     }
+    if (trimmedTitle.length > MAX_PAPER_TITLE_LENGTH) {
+      return c.json({ detail: `文献标题不能超过 ${MAX_PAPER_TITLE_LENGTH} 字符` }, 400);
+    }
     updates.push('title = ?');
     binds.push(trimmedTitle);
   }
   if (body.journal !== undefined) {
+    const j = readOptionalString(body.journal);
+    if (j.length > MAX_PAPER_JOURNAL_LENGTH) {
+      return c.json({ detail: `期刊名称不能超过 ${MAX_PAPER_JOURNAL_LENGTH} 字符` }, 400);
+    }
     updates.push('journal = ?');
-    binds.push(readOptionalString(body.journal));
+    binds.push(j);
   }
   if (body.abstract !== undefined) {
+    const abs = readOptionalString(body.abstract);
+    if (abs.length > MAX_PAPER_ABSTRACT_LENGTH) {
+      return c.json({ detail: `文献摘要不能超过 ${MAX_PAPER_ABSTRACT_LENGTH} 字符` }, 400);
+    }
     updates.push('abstract = ?');
-    binds.push(readOptionalString(body.abstract));
+    binds.push(abs);
   }
 
   if (updates.length > 0) {

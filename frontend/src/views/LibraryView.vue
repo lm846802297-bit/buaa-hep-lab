@@ -1,5 +1,6 @@
 <script setup>
 import { paperLabel, paperSource, paperRead, paperReadLabel } from '../utils/papers'
+import { libraryBibtex, libraryCsv, libraryMarkdown, libraryPaperBibtex, libraryRis } from '../utils/libraryExport'
 import { renderLatex } from '../utils/latex'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import { ref, watch, onMounted } from 'vue'
@@ -86,6 +87,54 @@ async function deletePaper(paper) {
   }
 }
 
+function triggerTextDownload(filename, content, mimeType) {
+  if (!content) return
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function exportLibraryBibtex() {
+  if (!papers.value.length) return
+  triggerTextDownload('buaa-hep-library.bib', libraryBibtex(papers.value), 'application/x-bibtex;charset=utf-8')
+  notify(`已导出 ${papers.value.length} 篇文献的 BibTeX`)
+}
+
+function exportLibraryRis() {
+  if (!papers.value.length) return
+  triggerTextDownload('buaa-hep-library.ris', libraryRis(papers.value), 'application/x-research-info-systems;charset=utf-8')
+  notify(`已导出 ${papers.value.length} 篇文献的 RIS`)
+}
+
+function exportLibraryCsv() {
+  if (!papers.value.length) return
+  triggerTextDownload('buaa-hep-library.csv', '\uFEFF' + libraryCsv(papers.value), 'text/csv;charset=utf-8')
+  notify(`已导出 ${papers.value.length} 篇文献的 CSV`)
+}
+
+async function copyLibraryMarkdown() {
+  if (!papers.value.length || !navigator?.clipboard) return
+  try {
+    await navigator.clipboard.writeText(libraryMarkdown(papers.value))
+    notify(`已复制 ${papers.value.length} 篇文献的 Markdown 清单`)
+  } catch {
+    notify('复制 Markdown 清单失败', 'error')
+  }
+}
+
+async function copyPaperBibtex(paper) {
+  if (!navigator?.clipboard) return
+  try {
+    await navigator.clipboard.writeText(libraryPaperBibtex(paper))
+    notify('已复制该文献 BibTeX')
+  } catch {
+    notify('复制 BibTeX 失败', 'error')
+  }
+}
+
 watch(source, load)
 onMounted(async () => {
   if (route.query.q) {
@@ -129,7 +178,7 @@ watch(() => route.query.q, (newQ) => {
     </form>
     <SlidingSegmented class="segmented"><button type="button" :class="{ active: source === 'all' }" @click="source = 'all'">全部文献</button><button type="button" :class="{ active: source === 'recommendation' }" @click="source = 'recommendation'">来自推荐</button><button type="button" :class="{ active: source === 'direct' }" @click="source = 'direct'">定向收录</button><button type="button" :class="{ active: source === 'seminar' }" @click="source = 'seminar'">来自组会</button></SlidingSegmented>
     <LoadingState v-if="loading" message="正在检索文献库" /><div v-else-if="error" class="error-banner">{{ error }}<button type="button" class="button secondary" @click="load">重试</button></div>
-    <template v-else><p class="muted">共 {{ papers.length }} 篇 · 同一 arXiv 文献自动合并版本</p><div v-if="!papers.length" class="library-empty">没有匹配的文献。试试其他关键词，或在推荐和组会中添加文献。</div>
+    <template v-else><div class="library-summary-bar"><p class="muted">共 {{ papers.length }} 篇 · 同一 arXiv 文献自动合并版本</p><div v-if="papers.length" class="library-export-actions"><button type="button" class="button small secondary" @click="exportLibraryBibtex">导出 .bib</button><button type="button" class="button small secondary" @click="exportLibraryRis">导出 .ris</button><button type="button" class="button small secondary" @click="exportLibraryCsv">导出 .csv</button><button type="button" class="button small secondary" @click="copyLibraryMarkdown">复制 Markdown</button></div></div><div v-if="!papers.length" class="library-empty">没有匹配的文献。试试其他关键词，或在推荐和组会中添加文献。</div>
     <article
       v-for="paper in papers"
       :key="paper.id"
@@ -198,6 +247,7 @@ watch(() => route.query.q, (newQ) => {
       <p class="abstract" v-html="renderLatex(paper.abstract || '已保存文献链接，元数据待补全。')"></p>
       <div class="paper-actions">
         <a class="button small secondary" :href="paperRead(paper)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(paper) }}</a>
+        <button class="button small secondary" type="button" title="复制该篇文献的 BibTeX 引用" @click.stop="copyPaperBibtex(paper)">复制 BibTeX</button>
         <button
           v-if="paper.recommendation_id || paper.from_recommendation"
           class="button small secondary"
@@ -224,6 +274,8 @@ watch(() => route.query.q, (newQ) => {
 </template>
 <style scoped>
 .library-page { display:grid; gap:22px; }
+.library-summary-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.library-export-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .library-search { display:flex; gap:16px; align-items:center; }
 .library-search :deep(.library-wave-box) { margin:0 !important; flex:1; }
 .library-search-btn {

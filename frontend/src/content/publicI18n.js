@@ -6,12 +6,14 @@
 import {
   SUPPORTED_LOCALES,
   publicHomeI18n,
+} from './publicHomeI18n.js'
+import {
   directionTranslationsEn,
   publicationCategoryLabelsEn,
   resourceCategoryLabelsEn,
   resourceDescriptionsEn,
   peopleTranslationsEn,
-} from './publicHomeI18n.js'
+} from './publicHomeEnContent.js'
 import { publicSubpageI18n } from './publicSubpageI18n.js'
 
 export {
