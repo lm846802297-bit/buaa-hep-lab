@@ -394,6 +394,31 @@ export function buildInspireSearchUrl(arxivId) {
   return `https://inspirehep.net/literature?q=${encodeURIComponent(`eprint:${baseId}`)}`
 }
 
+const CANONICAL_ARXIV_ID_RE = /^(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})$/i
+
+export function buildArxivHtmlUrl(arxivId) {
+  const raw = String(arxivId || '').trim()
+  if (!raw || /^(?:doi|url):/i.test(raw)) return ''
+  const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
+  if (!baseId || !CANONICAL_ARXIV_ID_RE.test(baseId)) return ''
+  return `https://arxiv.org/html/${baseId}`
+}
+
+export function buildArxivIdsList(papers) {
+  if (!Array.isArray(papers) || !papers.length) return ''
+  const seen = new Set()
+  const lines = []
+  for (const paper of papers) {
+    const raw = String(paper?.arxiv_id || '').trim()
+    if (!raw || /^(?:doi|url):/i.test(raw)) continue
+    const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
+    if (!baseId || seen.has(baseId.toLowerCase())) continue
+    seen.add(baseId.toLowerCase())
+    lines.push(`arXiv:${baseId}`)
+  }
+  return lines.join('\n')
+}
+
 export function buildArxivMarkdownDigest(papers) {
   if (!Array.isArray(papers) || !papers.length) return ''
   const valid = papers.filter((p) => p && (p.arxiv_id || p.title))

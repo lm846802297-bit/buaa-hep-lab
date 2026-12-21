@@ -260,3 +260,7 @@ export function sanitizeAttachmentJson(
   }
   return JSON.stringify(cleaned);
 }
+
+export function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, '\\$&');
+}

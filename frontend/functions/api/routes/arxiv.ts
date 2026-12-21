@@ -854,7 +854,7 @@ app.post('/mark-viewed', async (c) => {
     return c.json({ success: true, last_paper_id: maxId });
   } catch (err: any) {
     console.error('Error marking feed as viewed:', err);
-    return c.json({ success: false, detail: err.message }, 500);
+    return c.json({ success: false, detail: '标记浏览状态失败，请稍后重试' }, 500);
   }
 });
 
@@ -874,7 +874,7 @@ app.post('/mark-all-read', async (c) => {
     return c.json({ success: true });
   } catch (err: any) {
     console.error('Error marking all as read:', err);
-    return c.json({ success: false, detail: err.message }, 500);
+    return c.json({ success: false, detail: '标记全部已读失败，请稍后重试' }, 500);
   }
 });
 

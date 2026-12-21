@@ -7,12 +7,14 @@ import SilentLizardButton from '../components/SilentLizardButton.vue'
 import { arxivApi, libraryApi, mailboxApi, resourceApi, seminarApi, talkApi } from '../api/client'
 import { refreshArxivUnread, getCachedArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
 import { addDays, monday, nextSeminar, shanghaiToday, sortSeminars, DEMO_FROZEN_TIME_MS } from '../utils/scheduleCore'
-import { getHoliday } from '../utils/holidays'
 import { isMidAutumnFestival } from '../utils/midAutumn'
 import { isNationalDayHoliday } from '../utils/nationalDay'
 import { currentBgType, currentColorScheme, currentGlassStyle } from '../composables/themeRuntime'
 const HomeWidgetRenderer = defineAsyncComponent(() => import('../components/widgets/HomeWidgetRenderer.vue'))
 const HomeWidgetAddDrawer = defineAsyncComponent(() => import('../components/HomeWidgetAddDrawer.vue'))
+const HomeBentoSlot1 = defineAsyncComponent(() => import('../components/HomeBentoSlot1.vue'))
+const HomeBentoDragOverlay = defineAsyncComponent(() => import('../components/HomeBentoDragOverlay.vue'))
+const HomeFrontierSection = defineAsyncComponent(() => import('../components/HomeFrontierSection.vue'))
 const PersonalAgenda = defineAsyncComponent(() => import('../components/PersonalAgenda.vue'))
 const SeminarReminders = defineAsyncComponent(() => import('../components/SeminarReminders.vue'))
 const NoticeMarquee = defineAsyncComponent(() => import('../components/NoticeMarquee.vue'))
@@ -24,6 +26,10 @@ const router = useRouter()
 const { siteConfig } = useSiteConfig()
 const isMidAutumn = computed(() => isMidAutumnFestival())
 const isNationalDay = computed(() => isNationalDayHoliday())
+const holidayLookup = ref(null)
+function getHoliday(dateStr) {
+  return holidayLookup.value ? holidayLookup.value(dateStr) : ''
+}
 const weatherLocation = computed(() => siteConfig.institution ? siteConfig.institution : '学术园区')
 const today = ref(shanghaiToday()), focus = ref(today.value), now = ref(isDemoMode() ? DEMO_FROZEN_TIME_MS : Date.now())
 const forecastDashboardRef = ref(null)
@@ -343,6 +349,7 @@ function handleArxivUnreadState(e) {
 
 onMounted(() => {
   load()
+  import('../utils/holidays').then(({ getHoliday: lookup }) => { if (alive) holidayLookup.value = lookup }).catch(() => {})
   syncHomeGridLayoutFromCloud()
   const initialArxiv = getCachedArxivUnread()
   unreadArxivCount.value = initialArxiv.unreadCount
@@ -739,15 +746,26 @@ const gridMatrixData = computed(() => {
   return gridEditEngine.value.generateGridMatrix(rightGridConfig.value, totalGridRows.value)
 })
 
-const slot1LeftItem = computed(() => {
-  if (slot1Config.value.type !== 'medium-wide') return null
-  return slot1Config.value.items.find(it => (typeof it.slot1Index === 'number' ? it.slot1Index : slot1Config.value.items.indexOf(it)) === 0) || null
-})
-
-const slot1RightItem = computed(() => {
-  if (slot1Config.value.type !== 'medium-wide') return null
-  return slot1Config.value.items.find(it => (typeof it.slot1Index === 'number' ? it.slot1Index : slot1Config.value.items.indexOf(it)) === 1) || null
-})
+const widgetCommonProps = computed(() => ({
+  conferences: upcomingConferences.value,
+  formatConfDate: formatHomeConfDate,
+  getConfBadge: getHomeConfDeadlineBadge,
+  nextSeminar: next.value,
+  upcomingSeminars: upcomingSeminars.value,
+  seminarsState: state.seminars,
+  weekdayFn: weekday,
+  weatherData: weather.value,
+  weatherLocation: weatherLocation.value,
+  libraryCount: count('library', '篇'),
+  libraryItems: data.library,
+  resourcesCount: count('books', '册'),
+  resourcesItems: data.books,
+  arxivCount: count('papers', '篇'),
+  unreadArxivCount: unreadArxivCount.value,
+  hasDirectArxiv: hasDirectArxiv.value,
+  arxivItems: data.papers,
+  mailboxEmails: mailboxEmails.value,
+}))
 
 const showAddDrawer = ref(false)
 
@@ -1178,204 +1196,24 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
           </div>
         </section>
 
-        <!-- 模式 B：自定义 Bento 网格 1 号位 (Slot 1) -->
-        <div
+        <!-- 模式 B：自定义 Bento 网格 1 号位 (Slot 1，按需懒加载) -->
+        <HomeBentoSlot1
           v-else
-          class="home-custom-slot1-wrapper"
-          :class="{
-            'is-medium-wide-layout': slot1Config.type === 'medium-wide',
-            'is-wide-layout': slot1Config.type === 'wide'
-          }"
-        >
-          <!-- 全宽卡片 (Wide) -->
-          <template v-if="slot1Config.type === 'wide' && slot1Config.items.length > 0">
-            <div
-              v-for="item in slot1Config.items"
-              :key="item.id"
-              class="custom-slot1-item slot1-wide"
-              :class="{
-                'is-draggable': isHomeEditMode,
-                'is-currently-dragged': isPointerDragging && dragItem?.id === item.id
-              }"
-              @pointerdown="onCardPointerDown($event, item, true)"
-            >
-              <HomeWidgetRenderer
-                :widget-id="item.widgetId"
-                :size="item.size"
-                :is-edit-mode="isHomeEditMode"
-                :conferences="upcomingConferences"
-                :format-conf-date="formatHomeConfDate"
-                :get-conf-badge="getHomeConfDeadlineBadge"
-                :next-seminar="next"
-                :upcoming-seminars="upcomingSeminars"
-                :seminars-state="state.seminars"
-                :weekday-fn="weekday"
-                :weather-data="weather"
-                :weather-location="weatherLocation"
-                :library-count="count('library', '篇')"
-                :library-items="data.library"
-                :resources-count="count('books', '册')"
-                :resources-items="data.books"
-                :arxiv-count="count('papers', '篇')"
-                :unread-arxiv-count="unreadArxivCount"
-                :has-direct-arxiv="hasDirectArxiv"
-                :arxiv-items="data.papers"
-                :mailbox-emails="mailboxEmails"
-                @mark-arxiv="markArxivFeedViewed"
-              />
-            </div>
-          </template>
+          :slot1-config="slot1Config"
+          :is-home-edit-mode="isHomeEditMode"
+          :is-pointer-dragging="isPointerDragging"
+          :drag-item-id="dragItem?.id ?? null"
+          :widget-common-props="widgetCommonProps"
+          @card-pointer-down="onCardPointerDown"
+          @open-add-drawer="openAddDrawerForSlot1"
+          @mark-arxiv="markArxivFeedViewed"
+        />
 
-          <!-- 中宽双位排布 (Medium-Wide) -->
-          <template v-else-if="slot1Config.type === 'medium-wide' && (slot1LeftItem || slot1RightItem)">
-            <!-- 槽位 0 (左侧中宽) -->
-            <div
-              v-if="slot1LeftItem"
-              :key="slot1LeftItem.id"
-              class="custom-slot1-item slot1-medium-wide slot1-col-1"
-              :class="{
-                'is-draggable': isHomeEditMode,
-                'is-currently-dragged': isPointerDragging && dragItem?.id === slot1LeftItem.id
-              }"
-              @pointerdown="onCardPointerDown($event, slot1LeftItem, true)"
-            >
-              <HomeWidgetRenderer
-                :widget-id="slot1LeftItem.widgetId"
-                :size="slot1LeftItem.size"
-                :is-edit-mode="isHomeEditMode"
-                :conferences="upcomingConferences"
-                :format-conf-date="formatHomeConfDate"
-                :get-conf-badge="getHomeConfDeadlineBadge"
-                :next-seminar="next"
-                :upcoming-seminars="upcomingSeminars"
-                :seminars-state="state.seminars"
-                :weekday-fn="weekday"
-                :weather-data="weather"
-                :weather-location="weatherLocation"
-                :library-count="count('library', '篇')"
-                :library-items="data.library"
-                :resources-count="count('books', '册')"
-                :resources-items="data.books"
-                :arxiv-count="count('papers', '篇')"
-                :unread-arxiv-count="unreadArxivCount"
-                :has-direct-arxiv="hasDirectArxiv"
-                :arxiv-items="data.papers"
-                :mailbox-emails="mailboxEmails"
-                @mark-arxiv="markArxivFeedViewed"
-              />
-            </div>
-            <div
-              v-else-if="isHomeEditMode"
-              class="slot1-empty-half-slot slot1-col-1"
-              @click="openAddDrawerForSlot1(0)"
-              title="点击添加第 1 个中宽小组件"
-            >
-              <span class="empty-cell-plus">+</span>
-              <span class="empty-cell-label">添加中宽小组件</span>
-            </div>
-            <div
-              v-else
-              class="slot1-empty-spacer slot1-col-1"
-            ></div>
-
-            <!-- 槽位 1 (右侧中宽) -->
-            <div
-              v-if="slot1RightItem"
-              :key="slot1RightItem.id"
-              class="custom-slot1-item slot1-medium-wide slot1-col-2"
-              :class="{
-                'is-draggable': isHomeEditMode,
-                'is-currently-dragged': isPointerDragging && dragItem?.id === slot1RightItem.id
-              }"
-              @pointerdown="onCardPointerDown($event, slot1RightItem, true)"
-            >
-              <HomeWidgetRenderer
-                :widget-id="slot1RightItem.widgetId"
-                :size="slot1RightItem.size"
-                :is-edit-mode="isHomeEditMode"
-                :conferences="upcomingConferences"
-                :format-conf-date="formatHomeConfDate"
-                :get-conf-badge="getHomeConfDeadlineBadge"
-                :next-seminar="next"
-                :upcoming-seminars="upcomingSeminars"
-                :seminars-state="state.seminars"
-                :weekday-fn="weekday"
-                :weather-data="weather"
-                :weather-location="weatherLocation"
-                :library-count="count('library', '篇')"
-                :library-items="data.library"
-                :resources-count="count('books', '册')"
-                :resources-items="data.books"
-                :arxiv-count="count('papers', '篇')"
-                :unread-arxiv-count="unreadArxivCount"
-                :has-direct-arxiv="hasDirectArxiv"
-                :arxiv-items="data.papers"
-                :mailbox-emails="mailboxEmails"
-                @mark-arxiv="markArxivFeedViewed"
-              />
-            </div>
-            <div
-              v-else-if="isHomeEditMode"
-              class="slot1-empty-half-slot slot1-col-2"
-              @click="openAddDrawerForSlot1(1)"
-              title="点击添加第 2 个中宽小组件"
-            >
-              <span class="empty-cell-plus">+</span>
-              <span class="empty-cell-label">添加中宽小组件</span>
-            </div>
-          </template>
-
-          <div v-else-if="isHomeEditMode" class="slot1-empty-state">
-            <span class="empty-hint">1 号位已留白（可添加全宽或两个半宽卡片）</span>
-            <button type="button" class="btn-slot1-add" @click="openAddDrawerForSlot1(0)">添加 1 号位小组件</button>
-          </div>
-        </div>
-
-        <!-- 前沿学习讲义与离线物理工作台快览（经典模式） -->
-        <section
+        <!-- 前沿学习讲义与离线物理工作台快览（经典模式，异步拆包） -->
+        <HomeFrontierSection
           v-if="!isCustomLayoutActive"
-          class="glass-card home-frontier-section liquid-glass-card"
-          aria-label="前沿学习讲义与实战研究快览"
-        >
-          <div class="home-conf-heading">
-            <div class="heading-left">
-              <AppIcon name="sparkle" :size="18" />
-              <span>前沿讲义与物理计算快览</span>
-            </div>
-            <router-link to="/learning" class="conf-top-link" title="进入全部 7 篇学习与计算讲义">
-              <span>全部 7 篇专题</span>
-              <AppIcon name="right" :size="15" />
-            </router-link>
-          </div>
-
-          <div class="frontier-quick-grid">
-            <router-link to="/learning" class="frontier-mini-card">
-              <span class="frontier-tag">06 / 暗物质唯象</span>
-              <strong>热退耦冻出与直接探测反冲</strong>
-              <small>Lee-Weinberg 截断、Helm 形状因子与 v_min(E_R)</small>
-            </router-link>
-            <router-link to="/learning" class="frontier-mini-card">
-              <span class="frontier-tag">07 / 早期宇宙</span>
-              <strong>一阶相变与随机引力波谱</strong>
-              <small>热有效势、欧氏作用量 S₃/T 与 Caprini 峰频映射</small>
-            </router-link>
-            <router-link to="/guide" class="frontier-mini-card">
-              <span class="frontier-tag">实战教学 · 6 阶段</span>
-              <strong>科研项目研究导航</strong>
-              <small>暗物质 / LLP / 引力波 3 条端到端路线与离线验证</small>
-            </router-link>
-          </div>
-
-          <div class="frontier-drawer-bar">
-            <span class="frontier-bar-label">一键拉起 5 标签物理计算与实时绘图抽屉：</span>
-            <div class="frontier-bar-actions">
-              <button type="button" class="frontier-chip-btn" @click="openHepDrawer('kinematics')">暗物质反冲曲线</button>
-              <button type="button" class="frontier-chip-btn" @click="openHepDrawer('gw')">相变引力波频谱</button>
-              <button type="button" class="frontier-chip-btn" @click="openHepDrawer('collider')">对撞机 Z_A 曲线</button>
-              <button type="button" class="frontier-chip-btn" @click="openHepDrawer('units')">自然单位换算</button>
-            </div>
-          </div>
-        </section>
+          @open-hep-drawer="openHepDrawer"
+        />
       </section>
 
       <!-- 模式 A：原生经典右栏 (34be100 静态 DOM) -->
@@ -1480,84 +1318,24 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
             :widget-id="item.widgetId"
             :size="item.size"
             :is-edit-mode="isHomeEditMode"
-            :conferences="upcomingConferences"
-            :format-conf-date="formatHomeConfDate"
-            :get-conf-badge="getHomeConfDeadlineBadge"
-            :next-seminar="next"
-            :upcoming-seminars="upcomingSeminars"
-            :seminars-state="state.seminars"
-            :weekday-fn="weekday"
-            :weather-data="weather"
-            :weather-location="weatherLocation"
-            :library-count="count('library', '篇')"
-            :library-items="data.library"
-            :resources-count="count('books', '册')"
-            :resources-items="data.books"
-            :arxiv-count="count('papers', '篇')"
-            :unread-arxiv-count="unreadArxivCount"
-            :has-direct-arxiv="hasDirectArxiv"
-            :arxiv-items="data.papers"
-            :mailbox-emails="mailboxEmails"
+            v-bind="widgetCommonProps"
             @mark-arxiv="markArxivFeedViewed"
           />
         </div>
       </TransitionGroup>
     </div>
 
-    <!-- 拖拽浮动跟手卡片 (Ghost Element) -->
-    <Teleport to="body">
-      <div
-        v-if="isPointerDragging && dragItem"
-        class="bento-drag-floating-card"
-        :class="[`widget-kind-${dragItem.widgetId}`, `widget-size-${dragItem.size}`]"
-        :style="{
-          left: `${dragPointerPos.x - dragCardRect.offsetX}px`,
-          top: `${dragPointerPos.y - dragCardRect.offsetY}px`,
-          width: `${dragCardRect.width}px`,
-          height: `${dragCardRect.height}px`
-        }"
-      >
-        <HomeWidgetRenderer
-          :widget-id="dragItem.widgetId"
-          :size="dragItem.size"
-          :is-edit-mode="false"
-          :conferences="upcomingConferences"
-          :format-conf-date="formatHomeConfDate"
-          :get-conf-badge="getHomeConfDeadlineBadge"
-          :next-seminar="next"
-          :upcoming-seminars="upcomingSeminars"
-          :seminars-state="state.seminars"
-          :weekday-fn="weekday"
-          :weather-data="weather"
-          :library-count="count('library', '篇')"
-          :library-items="data.library"
-          :resources-count="count('books', '册')"
-          :resources-items="data.books"
-          :arxiv-count="count('papers', '篇')"
-          :unread-arxiv-count="unreadArxivCount"
-          :has-direct-arxiv="hasDirectArxiv"
-          :arxiv-items="data.papers"
-          :mailbox-emails="mailboxEmails"
-        />
-      </div>
-    </Teleport>
-
-    <!-- 屏幕底部“移到此处删除”悬浮胶囊区 -->
-    <Teleport to="body">
-      <Transition name="delete-zone-slide">
-        <div
-          v-if="isPointerDragging"
-          ref="deleteZoneRef"
-          class="home-drag-delete-zone"
-          :class="{ 'is-active': isOverDeleteZone }"
-        >
-          <span class="delete-icon">
-            <AppIcon name="trash" :size="20" />
-          </span>
-          <span>{{ isOverDeleteZone ? '松开即删除此小组件' : '移到此处删除' }}</span>
-        </div>
-      </Transition>
-    </Teleport>
+    <!-- 拖拽浮动跟手卡片与删除区（拖拽时按需懒加载） -->
+    <HomeBentoDragOverlay
+      v-if="isPointerDragging"
+      :is-pointer-dragging="isPointerDragging"
+      :drag-item="dragItem"
+      :drag-pointer-pos="dragPointerPos"
+      :drag-card-rect="dragCardRect"
+      :is-over-delete-zone="isOverDeleteZone"
+      :widget-common-props="widgetCommonProps"
+      @delete-zone-el="(el) => { deleteZoneRef = el }"
+    />
 
     <!-- 类似手机系统的添加小组件悬浮按钮 -->
     <transition name="fade">
@@ -1807,189 +1585,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
   font-weight: 300;
 }
 
-/* 浮动跟随指针的 3D 卡片 */
-.bento-drag-floating-card {
-  position: fixed !important;
-  z-index: 99999 !important;
-  pointer-events: none !important;
-  transform: scale(1.04) rotate(1.2deg);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 0 0 0 1.5px color-mix(in srgb, var(--accent, #b89bf8) 75%, transparent);
-  border-radius: 16px;
-  overflow: hidden;
-  opacity: 0.95;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-/* 底部“移到此处删除”悬浮胶囊区 */
-.home-drag-delete-zone {
-  position: fixed;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 99998;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 28px;
-  border-radius: 999px;
-  background: rgba(30, 20, 30, 0.85);
-  border: 1.5px dashed rgba(239, 68, 68, 0.45);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  color: #fca5a5;
-  font-size: 14px;
-  font-weight: 500;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  transition: all 0.24s cubic-bezier(0.2, 0, 0, 1);
-  pointer-events: auto;
-  user-select: none;
-}
-
-.home-drag-delete-zone.is-active {
-  background: rgba(220, 38, 38, 0.9);
-  border-color: #ef4444;
-  color: #ffffff;
-  transform: translateX(-50%) scale(1.1);
-  box-shadow: 0 16px 40px rgba(239, 68, 68, 0.5), 0 0 20px rgba(239, 68, 68, 0.35);
-}
-
-.home-drag-delete-zone .delete-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
-}
-
-.home-drag-delete-zone.is-active .delete-icon {
-  transform: rotate(-10deg) scale(1.15);
-}
-
-/* 底部删除条的进出动画 */
-.delete-zone-slide-enter-active,
-.delete-zone-slide-leave-active {
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1);
-}
-
-.delete-zone-slide-enter-from,
-.delete-zone-slide-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(40px);
-}
-
-.home-custom-slot1-wrapper {
-  margin-top: 16px;
-  width: 100%;
-}
-
-.home-custom-slot1-wrapper.is-medium-wide-layout {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 16px !important;
-  align-items: stretch !important;
-}
-
-.home-custom-slot1-wrapper.is-wide-layout {
-  display: block !important;
-  width: 100% !important;
-}
-
-.custom-slot1-item {
-  width: 100%;
-  position: relative;
-  transition: transform 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s ease, opacity 0.2s ease;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.slot1-col-1 {
-  grid-column: 1;
-}
-
-.slot1-col-2 {
-  grid-column: 2;
-}
-
-.slot1-empty-spacer {
-  min-height: 140px;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.slot1-empty-half-slot {
-  border: 1.5px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 16px;
-  min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.02);
-  color: var(--soft);
-  transition: all 0.2s ease;
-}
-
-.slot1-empty-half-slot:hover {
-  background: color-mix(in srgb, var(--accent, #b89bf8) 12%, transparent);
-  border-color: color-mix(in srgb, var(--accent, #b89bf8) 50%, transparent);
-  color: var(--accent, #b89bf8);
-}
-
-.empty-cell-label {
-  font-size: 13px;
-  color: inherit;
-}
-
-.custom-slot1-item.is-draggable {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.custom-slot1-item.is-draggable:active {
-  cursor: grabbing;
-}
-
-.custom-slot1-item.is-currently-dragged {
-  opacity: 0.35 !important;
-  filter: grayscale(0.6);
-  pointer-events: none;
-  outline: 2px dashed var(--accent, #b89bf8);
-  outline-offset: -2px;
-  border-radius: 16px;
-}
-
-.slot1-empty-state {
-  padding: 24px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
-  border-radius: 16px;
-  text-align: center;
-  color: var(--text-secondary, #94a3b8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.btn-slot1-add {
-  padding: 6px 14px;
-  font-size: 12.5px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent, #b89bf8) 20%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent, #b89bf8) 45%, transparent);
-  color: var(--accent, #b89bf8);
-  cursor: pointer;
-  transition: background 0.18s ease;
-}
-
-.btn-slot1-add:hover {
-  background: color-mix(in srgb, var(--accent, #b89bf8) 35%, transparent);
-  color: #ffffff;
-}
-
 /* 类似手机桌面“添加小组件”的悬浮按钮 */
 .floating-add-widget-fab {
   position: fixed;
@@ -2035,16 +1630,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
     display: flex !important;
     flex-direction: column !important;
     gap: 12px !important;
-  }
-  .home-custom-slot1-wrapper.is-medium-wide-layout {
-    grid-template-columns: 1fr !important;
-  }
-  .home-custom-slot1-wrapper.is-medium-wide-layout .slot1-col-1,
-  .home-custom-slot1-wrapper.is-medium-wide-layout .slot1-col-2 {
-    grid-column: auto !important;
-  }
-  .home-custom-slot1-wrapper.is-medium-wide-layout .slot1-empty-spacer {
-    display: none !important;
   }
 }
 
@@ -2186,87 +1771,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
   background: var(--raised, rgba(18, 14, 38, 0.98));
   box-shadow: 0 0 20px color-mix(in srgb, var(--accent, #b89bf8) 45%, transparent);
   transform: translateY(-50%) scale(1.08);
-}
-
-.home-frontier-section {
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.frontier-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.frontier-mini-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: inherit;
-  text-decoration: none;
-  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-}
-.frontier-mini-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(147, 197, 253, 0.55);
-  background: rgba(255, 255, 255, 0.08);
-}
-.frontier-tag {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  opacity: 0.78;
-}
-.frontier-mini-card strong {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.frontier-mini-card small {
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.78;
-}
-.frontier-drawer-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-.frontier-bar-label {
-  font-size: 12px;
-  opacity: 0.82;
-}
-.frontier-bar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.frontier-chip-btn {
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  color: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.frontier-chip-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(147, 197, 253, 0.65);
-}
-@media (max-width: 900px) {
-  .frontier-quick-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .home-conf-section {

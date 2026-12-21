@@ -331,62 +331,18 @@ export const mailboxApi = {
   clearEmails: () => api.delete('/api/mailbox/emails'),
   deleteEmail: id => api.delete(`/api/mailbox/emails/${id}`),
   syncStream: (onProgress, onDone, onError) => {
-    const token = localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token')
-    const base = API_BASE_URL.replace(/\/$/, '')
-    const url = `${base}/api/mailbox/sync-stream`
     const controller = new AbortController()
-    fetch(url, {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      signal: controller.signal
-    }).then(async (response) => {
-      if (!response.ok) {
-        let errMsg = `同步失败 (HTTP ${response.status})`
-        try {
-          const errData = await response.json()
-          if (errData.detail) errMsg = errData.detail
-        } catch {}
-        throw new Error(errMsg)
-      }
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder('utf-8')
-      let buffer = ''
-      let finished = false
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop()
-        for (const line of lines) {
-          const trimmed = line.trim()
-          if (trimmed.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(trimmed.slice(6))
-              if (data.type === 'progress') {
-                onProgress?.(data)
-              } else if (data.type === 'done') {
-                finished = true
-                onDone?.(data)
-              } else if (data.type === 'error') {
-                finished = true
-                onError?.(new Error(data.message || '邮件同步出错'))
-              }
-            } catch (e) {
-              console.warn('SSE parse error:', e)
-            }
-          }
+    import('./mailboxStream')
+      .then(({ openMailboxSyncStream }) => {
+        if (!controller.signal.aborted) {
+          openMailboxSyncStream(API_BASE_URL, onProgress, onDone, onError, controller)
         }
-      }
-      if (!finished) {
-        onDone?.({ message: '同步完成' })
-      }
-    }).catch((err) => {
-      if (err.name !== 'AbortError') {
-        onError?.(err)
-      }
-    })
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          onError?.(err)
+        }
+      })
     return () => controller.abort()
   }
 }

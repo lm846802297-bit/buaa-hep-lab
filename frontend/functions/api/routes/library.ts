@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
 import { Env, UserRow } from '../types';
 import { authMiddleware, adminOnlyMiddleware } from '../middleware/auth';
-import { parsePositiveIntId } from '../utils/params';
+import { escapeLikePattern, parsePositiveIntId } from '../utils/params';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
+const MAX_LIBRARY_SEARCH_LENGTH = 200;
+const FAVORITE_DELETE_CHUNK_SIZE = 50;
 const ensuredLibrarySeminarIdDbs = new WeakSet<D1Database>();
 
 async function ensureLibrarySeminarIdColumn(db: D1Database) {
@@ -17,6 +19,9 @@ app.use('*', authMiddleware);
 app.get('', async (c) => {
   const user = c.get('user');
   const q = (c.req.query('q') || '').trim().toLowerCase();
+  if (q.length > MAX_LIBRARY_SEARCH_LENGTH) {
+    return c.json({ detail: `搜索关键词长度不能超过 ${MAX_LIBRARY_SEARCH_LENGTH} 个字符` }, 400);
+  }
   const source = c.req.query('source') || 'all';
 
   // 确保 library_papers 包含 seminar_id 字段（按连接缓存，避免每次读请求重复执行 DDL）
@@ -54,8 +59,8 @@ app.get('', async (c) => {
   }
 
   if (q) {
-    query += ' AND (LOWER(lp.title) LIKE ? OR LOWER(lp.arxiv_id) LIKE ? OR LOWER(lp.authors) LIKE ? OR LOWER(lp.abstract) LIKE ?)';
-    const pattern = `%${q}%`;
+    query += " AND (LOWER(lp.title) LIKE ? ESCAPE '\\' OR LOWER(lp.arxiv_id) LIKE ? ESCAPE '\\' OR LOWER(lp.authors) LIKE ? ESCAPE '\\' OR LOWER(lp.abstract) LIKE ? ESCAPE '\\')";
+    const pattern = `%${escapeLikePattern(q)}%`;
     params.push(pattern, pattern, pattern, pattern);
   }
 
@@ -162,9 +167,13 @@ app.delete('/:id', adminOnlyMiddleware, async (c) => {
   favoriteTargets.delete(String(id));
   favoriteTargets.delete(arxivTarget);
   const extraTargets = Array.from(favoriteTargets);
-  const extraFavoriteDelete = extraTargets.length > 0
-    ? [c.env.DB.prepare(`DELETE FROM favorites WHERE kind = 'paper' AND target IN (${extraTargets.map(() => '?').join(',')})`).bind(...extraTargets)]
-    : [];
+  const extraFavoriteDelete: D1PreparedStatement[] = [];
+  for (let i = 0; i < extraTargets.length; i += FAVORITE_DELETE_CHUNK_SIZE) {
+    const chunk = extraTargets.slice(i, i + FAVORITE_DELETE_CHUNK_SIZE);
+    extraFavoriteDelete.push(
+      c.env.DB.prepare(`DELETE FROM favorites WHERE kind = 'paper' AND target IN (${chunk.map(() => '?').join(',')})`).bind(...chunk)
+    );
+  }
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE library_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM library_aliases WHERE library_id = ?').bind(id),

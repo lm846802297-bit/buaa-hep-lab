@@ -87,7 +87,8 @@ app.put('/config', async (c) => {
       return c.json({ detail: `Zotero API 校验未通过 (HTTP ${resp.status})` }, 400);
     }
   } catch (err: any) {
-    return c.json({ detail: `连接 Zotero 官方服务超时或失败：${err.message || '请检查网络连接'}` }, 502);
+    console.error('Zotero config verification error:', err);
+    return c.json({ detail: '连接 Zotero 官方服务超时或失败，请稍后重试' }, 502);
   }
 
   await ensureUserZoteroColumns(c.env.DB);
@@ -170,7 +171,8 @@ app.get('/collections', async (c) => {
 
     return c.json(collections);
   } catch (err: any) {
-    return c.json({ detail: `连接 Zotero 获取收藏夹失败：${err.message || '网络超时'}` }, 502);
+    console.error('Zotero collections fetch error:', err);
+    return c.json({ detail: '连接 Zotero 获取收藏夹失败，请稍后重试' }, 502);
   }
 });
 
@@ -315,7 +317,8 @@ app.post('/push', async (c) => {
     }
     parentItemKey = successList[0].key;
   } catch (err: any) {
-    return c.json({ detail: `向 Zotero 提交条目失败：${err.message || '网络连接超时'}` }, 502);
+    console.error('Zotero item push error:', err);
+    return c.json({ detail: '向 Zotero 提交条目失败，请稍后重试' }, 502);
   }
 
   // 仅在 Zotero 确认写入成功后再持久化默认收藏夹，避免失效 collectionKey 污染用户配置

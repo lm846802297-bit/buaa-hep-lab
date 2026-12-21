@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { parsePositiveIntId, safeDecodeURIComponent, sanitizeSafeUrl } from '../utils/params';
+import { escapeLikePattern, parsePositiveIntId, safeDecodeURIComponent, sanitizeSafeUrl } from '../utils/params';
 import { Env, UserRow } from '../types';
 import { authMiddleware, adminOnlyMiddleware, canManageResource } from '../middleware/auth';
 import { uploadAttachment } from './files';
@@ -14,6 +14,12 @@ async function ensureResourceUpdatedAtColumn(db: D1Database) {
 }
 
 app.use('*', authMiddleware);
+
+const MAX_RESOURCE_SEARCH_LENGTH = 200;
+const MAX_CATEGORY_NAME_LENGTH = 40;
+const MAX_BOOK_TITLE_LENGTH = 300;
+const MAX_BOOK_AUTHORS_LENGTH = 500;
+const MAX_BOOK_DESC_LENGTH = 5000;
 
 const DEFAULT_CATEGORIES = [
   { id: 1, name: '教材', is_default: true },
@@ -41,6 +47,7 @@ app.post('/categories', adminOnlyMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name) return c.json({ detail: '分类名称不能为空' }, 400);
+  if (name.length > MAX_CATEGORY_NAME_LENGTH) return c.json({ detail: `分类名称长度不能超过 ${MAX_CATEGORY_NAME_LENGTH} 个字符` }, 400);
   if (name === '全部') return c.json({ detail: '不能添加名为「全部」的分类' }, 400);
 
   const existing = await c.env.DB.prepare('SELECT id FROM resource_categories WHERE name = ?').bind(name).first();
@@ -76,7 +83,11 @@ app.delete('/categories/:name', adminOnlyMiddleware, async (c) => {
 
 app.get('/books', async (c) => {
   const category = c.req.query('category');
-  const q = (c.req.query('q') || '').trim().toLowerCase();
+  const rawQ = (c.req.query('q') || '').trim().toLowerCase();
+  if (rawQ.length > MAX_RESOURCE_SEARCH_LENGTH) {
+    return c.json({ detail: `搜索关键词长度不能超过 ${MAX_RESOURCE_SEARCH_LENGTH} 个字符` }, 400);
+  }
+  const q = rawQ;
 
   let query = `
     SELECT b.*,
@@ -95,8 +106,8 @@ app.get('/books', async (c) => {
   }
 
   if (q) {
-    query += ' AND (LOWER(b.title) LIKE ? OR LOWER(b.original_title) LIKE ? OR LOWER(b.authors) LIKE ? OR LOWER(COALESCE(b.description, \'\')) LIKE ?)';
-    const pattern = `%${q}%`;
+    query += " AND (LOWER(b.title) LIKE ? ESCAPE '\\' OR LOWER(b.original_title) LIKE ? ESCAPE '\\' OR LOWER(b.authors) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(b.description, '')) LIKE ? ESCAPE '\\')";
+    const pattern = `%${escapeLikePattern(q)}%`;
     params.push(pattern, pattern, pattern, pattern);
   }
 
@@ -128,6 +139,15 @@ app.post('/books', async (c) => {
   const authors = typeof body.authors === 'string' ? body.authors.trim() : '';
   const category = typeof body.category === 'string' && body.category.trim() ? body.category.trim() : '教材';
   const description = typeof body.description === 'string' ? body.description : '';
+  if (
+    title.length > MAX_BOOK_TITLE_LENGTH ||
+    original_title.length > MAX_BOOK_TITLE_LENGTH ||
+    authors.length > MAX_BOOK_AUTHORS_LENGTH ||
+    category.length > MAX_CATEGORY_NAME_LENGTH ||
+    description.length > MAX_BOOK_DESC_LENGTH
+  ) {
+    return c.json({ detail: '资料字段长度超出限制' }, 400);
+  }
   const cover_url = sanitizeSafeUrl(body.cover_url);
   const tutorial_url = sanitizeSafeUrl(body.tutorial_url);
   const exercise_url = sanitizeSafeUrl(body.exercise_url);
@@ -188,6 +208,15 @@ app.put('/books/:id', async (c) => {
   const description = body.description !== undefined
     ? (body.description === null ? '' : body.description)
     : (existing.description ?? '');
+  if (
+    String(title).length > MAX_BOOK_TITLE_LENGTH ||
+    String(original_title).length > MAX_BOOK_TITLE_LENGTH ||
+    String(authors).length > MAX_BOOK_AUTHORS_LENGTH ||
+    String(category).length > MAX_CATEGORY_NAME_LENGTH ||
+    String(description).length > MAX_BOOK_DESC_LENGTH
+  ) {
+    return c.json({ detail: '资料字段长度超出限制' }, 400);
+  }
   const cover_url = body.cover_url !== undefined ? sanitizeSafeUrl(body.cover_url) : (existing.cover_url ?? '');
   const tutorial_url = body.tutorial_url !== undefined ? sanitizeSafeUrl(body.tutorial_url) : (existing.tutorial_url ?? '');
   const exercise_url = body.exercise_url !== undefined ? sanitizeSafeUrl(body.exercise_url) : (existing.exercise_url ?? '');

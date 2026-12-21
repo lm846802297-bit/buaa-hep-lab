@@ -450,6 +450,12 @@
           <button type="button" class="button small secondary" @click="handleDownloadSelectedMarkdownDigest">
             导出选中 .md
           </button>
+          <button type="button" class="button small secondary" @click="handleCopySelectedArxivIds">
+            {{ copiedSelectedIds ? '已复制 IDs' : '复制选中 IDs' }}
+          </button>
+          <button type="button" class="button small secondary" @click="handleCopySelectedBibtex">
+            {{ copiedSelectedBibtex ? '已复制 BibTeX' : '复制选中 BibTeX' }}
+          </button>
           <button type="button" class="button small secondary" @click="handleExportSelectedBibtex">
             导出选中 .bib
           </button>
@@ -578,6 +584,16 @@
               PDF
             </a>
             <a
+              v-if="buildArxivHtmlUrl(paper.arxiv_id)"
+              class="button small secondary"
+              :href="buildArxivHtmlUrl(paper.arxiv_id)"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="在 arXiv HTML 网页版阅读公式与全文（支持移动端自适应）"
+            >
+              HTML
+            </a>
+            <a
               v-if="buildInspireSearchUrl(paper.arxiv_id)"
               class="button small secondary"
               :href="buildInspireSearchUrl(paper.arxiv_id)"
@@ -625,6 +641,8 @@ import {
   buildArxivBibtex,
   buildArxivBibtexCollection,
   buildInspireSearchUrl,
+  buildArxivHtmlUrl,
+  buildArxivIdsList,
   buildArxivMarkdownDigest,
   matchesDiscoveryTagFilter,
   isWithinRecencyWindow,
@@ -720,6 +738,10 @@ const selectedIds = ref([])
 const batchDismissing = ref(false)
 const copiedSelectedDigest = ref(false)
 let copiedSelectedDigestTimer = null
+const copiedSelectedIds = ref(false)
+let copiedSelectedIdsTimer = null
+const copiedSelectedBibtex = ref(false)
+let copiedSelectedBibtexTimer = null
 
 let discoveryRequestId = 0
 
@@ -1078,6 +1100,8 @@ async function handleCopySelectedDigest() {
     await copyPlainText(digest)
     copiedSelectedDigest.value = true
     if (copiedSelectedDigestTimer) clearTimeout(copiedSelectedDigestTimer)
+  if (copiedSelectedIdsTimer) clearTimeout(copiedSelectedIdsTimer)
+  if (copiedSelectedBibtexTimer) clearTimeout(copiedSelectedBibtexTimer)
     copiedSelectedDigestTimer = setTimeout(() => {
       copiedSelectedDigest.value = false
       copiedSelectedDigestTimer = null
@@ -1095,6 +1119,44 @@ function handleDownloadSelectedMarkdownDigest() {
   if (!digest) return
   triggerTextDownload(digest, `arxiv-selected-${list.length}.md`, 'text/markdown;charset=utf-8')
   notify(`已导出选中的 ${list.length} 篇文献 Markdown 清单`, 'success')
+}
+
+async function handleCopySelectedArxivIds() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const idsText = buildArxivIdsList(list)
+  if (!idsText) return
+  try {
+    await copyPlainText(idsText)
+    copiedSelectedIds.value = true
+    if (copiedSelectedIdsTimer) clearTimeout(copiedSelectedIdsTimer)
+    copiedSelectedIdsTimer = setTimeout(() => {
+      copiedSelectedIds.value = false
+      copiedSelectedIdsTimer = null
+    }, 2000)
+    notify(`已复制 ${idsText.split('\n').length} 条 arXiv 编号`, 'success')
+  } catch {
+    notify('复制失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+async function handleCopySelectedBibtex() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const content = buildArxivBibtexCollection(list)
+  if (!content) return
+  try {
+    await copyPlainText(content)
+    copiedSelectedBibtex.value = true
+    if (copiedSelectedBibtexTimer) clearTimeout(copiedSelectedBibtexTimer)
+    copiedSelectedBibtexTimer = setTimeout(() => {
+      copiedSelectedBibtex.value = false
+      copiedSelectedBibtexTimer = null
+    }, 2000)
+    notify(`已复制选中的 ${list.length} 篇 BibTeX 引用`, 'success')
+  } catch {
+    notify('复制失败，请检查浏览器剪贴板权限', 'error')
+  }
 }
 
 function handleExportSelectedBibtex() {
