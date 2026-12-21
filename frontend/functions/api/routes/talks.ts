@@ -18,6 +18,22 @@ function normalizeSpeaker(s: string): string {
   return (s || '').replace(/[\s·•（）()\[\]]/g, '').toLowerCase();
 }
 
+const ALLOWED_TALK_EVENT_TYPES = new Set(['talk', 'conference']);
+const MAX_PARSE_EMAIL_TEXT_LENGTH = 100000;
+const MAX_PARSE_EMAIL_FILE_BYTES = 2 * 1024 * 1024;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function normalizeIsoDate(raw: unknown): string {
+  const s = readOptionalString(raw).slice(0, 10);
+  if (!ISO_DATE_RE.test(s)) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) {
+    return '';
+  }
+  return s;
+}
+
 const talksColumnsEnsuredDbs = new WeakSet<D1Database>();
 const ensuredTalkScheduleInterestsDbs = new WeakSet<D1Database>();
 
@@ -192,12 +208,35 @@ app.post('', async (c) => {
   const handbook_url = sanitizeSafeUrl(body.handbook_url);
   const source = readOptionalString(body.source);
 
+  if (!ALLOWED_TALK_EVENT_TYPES.has(event_type)) {
+    return c.json({ detail: '无效的日程类型，仅支持 talk 或 conference' }, 400);
+  }
   if ([poster_url, website_url, registration_url, handbook_url].some((u) => u === null)) {
     return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
   }
+  const normalizedDate = normalizeIsoDate(date);
+  if (!normalizedDate) {
+    return c.json({ detail: '日程日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
+  }
+  const normalizedEndDate = end_date ? normalizeIsoDate(end_date) : '';
+  const normalizedAbstractStart = abstract_start_date ? normalizeIsoDate(abstract_start_date) : '';
+  const normalizedAbstractDeadline = abstract_deadline ? normalizeIsoDate(abstract_deadline) : '';
+  const normalizedEarlyBird = early_bird_deadline ? normalizeIsoDate(early_bird_deadline) : '';
+  const normalizedRegistrationDeadline = registration_deadline ? normalizeIsoDate(registration_deadline) : '';
+  if (
+    (end_date && !normalizedEndDate) ||
+    (abstract_start_date && !normalizedAbstractStart) ||
+    (abstract_deadline && !normalizedAbstractDeadline) ||
+    (early_bird_deadline && !normalizedEarlyBird) ||
+    (registration_deadline && !normalizedRegistrationDeadline)
+  ) {
+    return c.json({ detail: '日程或会议截止日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
+  }
+  const safeDate = normalizedDate;
+  const safeEndDate = normalizedEndDate && normalizedEndDate < safeDate ? safeDate : normalizedEndDate;
   if (event_type !== 'conference' && !time) {
     return c.json({ detail: '报告时间为必填项' }, 400);
   }
@@ -239,7 +278,7 @@ app.post('', async (c) => {
 
     if (!matchedExisting && normNewTitle && normNewTitle.length >= 6) {
       const { results: allTalks } = await c.env.DB.prepare(
-        "SELECT * FROM observatory_talks WHERE (event_type IS NULL OR event_type != 'conference')"
+        "SELECT * FROM observatory_talks WHERE (event_type IS NULL OR event_type != 'conference') ORDER BY id DESC LIMIT 300"
       ).all();
       for (const item of (allTalks || [])) {
         const itemNormTitle = normalizeTitle(item.title as string);
@@ -331,7 +370,7 @@ app.post('', async (c) => {
   }
 
   const effectiveTime = time || (event_type === 'conference' ? '全天' : '14:30');
-  const effectiveEndDate = end_date || (event_type === 'conference' ? date : '');
+  const effectiveEndDate = safeEndDate || (event_type === 'conference' ? safeDate : '');
 
   const res = await c.env.DB.prepare(
     `INSERT INTO observatory_talks (
@@ -340,8 +379,8 @@ app.post('', async (c) => {
       website_url, registration_url, handbook_url, source, created_by_id, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
   ).bind(
-    date, effectiveEndDate, effectiveTime, title, speaker, location, poster_url, notes, event_type,
-    city, organizer, sub_type, abstract_start_date, abstract_deadline, early_bird_deadline, registration_deadline,
+    safeDate, effectiveEndDate, effectiveTime, title, speaker, location, poster_url, notes, event_type,
+    city, organizer, sub_type, normalizedAbstractStart, normalizedAbstractDeadline, normalizedEarlyBird, normalizedRegistrationDeadline,
     website_url, registration_url, handbook_url, source, user.id
   ).run();
 
@@ -401,9 +440,31 @@ app.put('/:id', async (c) => {
   const handbook_url = body.handbook_url !== undefined ? sanitizeSafeUrl(body.handbook_url) : (((existing as any).handbook_url) || '');
   const source = body.source !== undefined ? readOptionalString(body.source) : (((existing as any).source) || '');
 
+  if (!ALLOWED_TALK_EVENT_TYPES.has(event_type)) {
+    return c.json({ detail: '无效的日程类型，仅支持 talk 或 conference' }, 400);
+  }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
   }
+  const normalizedDate = normalizeIsoDate(date);
+  if (!normalizedDate) {
+    return c.json({ detail: '日程日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
+  }
+  const normalizedEndDate = end_date ? normalizeIsoDate(end_date) : '';
+  const normalizedAbstractStart = abstract_start_date ? normalizeIsoDate(abstract_start_date) : '';
+  const normalizedAbstractDeadline = abstract_deadline ? normalizeIsoDate(abstract_deadline) : '';
+  const normalizedEarlyBird = early_bird_deadline ? normalizeIsoDate(early_bird_deadline) : '';
+  const normalizedRegistrationDeadline = registration_deadline ? normalizeIsoDate(registration_deadline) : '';
+  if (
+    (end_date && !normalizedEndDate) ||
+    (abstract_start_date && !normalizedAbstractStart) ||
+    (abstract_deadline && !normalizedAbstractDeadline) ||
+    (early_bird_deadline && !normalizedEarlyBird) ||
+    (registration_deadline && !normalizedRegistrationDeadline)
+  ) {
+    return c.json({ detail: '日程或会议截止日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
+  }
+  const safeEndDate = normalizedEndDate && normalizedEndDate < normalizedDate ? normalizedDate : normalizedEndDate;
   if ([poster_url, website_url, registration_url, handbook_url].some((u) => u === null)) {
     return c.json({ detail: '链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
@@ -416,8 +477,8 @@ app.put('/:id', async (c) => {
            website_url = ?, registration_url = ?, handbook_url = ?, source = ?, updated_at = datetime('now')
        WHERE id = ?`
     ).bind(
-      date, end_date, time, title, speaker, location, poster_url, notes, event_type,
-      city, organizer, sub_type, abstract_start_date, abstract_deadline, early_bird_deadline, registration_deadline,
+      normalizedDate, safeEndDate, time, title, speaker, location, poster_url, notes, event_type,
+      city, organizer, sub_type, normalizedAbstractStart, normalizedAbstractDeadline, normalizedEarlyBird, normalizedRegistrationDeadline,
       website_url, registration_url, handbook_url, source, id
     ).run();
 
@@ -425,7 +486,7 @@ app.put('/:id', async (c) => {
     return c.json(updated);
   } catch (err: any) {
     console.error('Failed to update observatory talk:', err);
-    return c.json({ detail: err.message || '更新日程失败' }, 500);
+    return c.json({ detail: '更新日程失败，请稍后重试' }, 500);
   }
 });
 
@@ -626,10 +687,17 @@ app.post('/parse-email', async (c) => {
   } else {
     const formBody = await c.req.parseBody().catch(() => ({} as Record<string, any>));
     if (formBody.file instanceof File) {
+      if (formBody.file.size > MAX_PARSE_EMAIL_FILE_BYTES) {
+        return c.json({ detail: '上传的邮件文件过大（最大支持 2 MB）' }, 400);
+      }
       text = await formBody.file.text();
     } else {
       text = String(formBody.text || formBody.content || '').trim();
     }
+  }
+
+  if (text.length > MAX_PARSE_EMAIL_TEXT_LENGTH) {
+    return c.json({ detail: '邮件正文过长（最大支持 100,000 字符）' }, 400);
   }
 
   if (!text) {

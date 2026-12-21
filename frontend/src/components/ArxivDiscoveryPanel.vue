@@ -354,6 +354,16 @@
           <button
             v-if="filteredItems.length"
             type="button"
+            class="button small secondary expand-abstracts-btn"
+            :aria-pressed="allFilteredAbstractsExpanded"
+            :title="allFilteredAbstractsExpanded ? '收起当前筛选结果中的所有摘要' : '展开当前筛选结果中的所有摘要'"
+            @click="toggleExpandAllAbstracts"
+          >
+            {{ allFilteredAbstractsExpanded ? '收起全部摘要' : '展开全部摘要' }}
+          </button>
+          <button
+            v-if="filteredItems.length"
+            type="button"
             class="button small secondary copy-digest-btn"
             title="复制当前筛选出的推荐论文为 Markdown 阅读清单"
             @click="handleCopyMarkdownDigest"
@@ -368,6 +378,34 @@
             @click="handleExportAllBibtex"
           >
             导出 .bib
+          </button>
+        </div>
+        <div
+          v-if="availableCategoryOptions.length >= 2"
+          class="category-pill-bar"
+          role="group"
+          aria-label="arXiv 学科分类快速筛选"
+        >
+          <span class="category-pill-label">学科分布：</span>
+          <button
+            type="button"
+            class="sort-pill"
+            :class="{ active: !selectedCategoryFilter }"
+            :aria-pressed="!selectedCategoryFilter"
+            @click="selectedCategoryFilter = ''"
+          >
+            全部 ({{ items.length }})
+          </button>
+          <button
+            v-for="opt in availableCategoryOptions"
+            :key="opt.category"
+            type="button"
+            class="sort-pill"
+            :class="{ active: selectedCategoryFilter === opt.category }"
+            :aria-pressed="selectedCategoryFilter === opt.category"
+            @click="toggleCategoryFilter(opt.category)"
+          >
+            {{ opt.category }} <span class="category-pill-count">{{ opt.count }}</span>
           </button>
         </div>
       </div>
@@ -645,6 +683,7 @@ const resultSearch = ref('')
 const sortBy = ref('score')
 const recencyDays = ref(0)
 const minScoreFilter = ref(0)
+const selectedCategoryFilter = ref('')
 const hideInFeed = ref(false)
 const activeTagFilter = ref(null)
 const copiedBibtexId = ref('')
@@ -760,10 +799,28 @@ function toggleTagFilter(tag) {
   }
 }
 
+const availableCategoryOptions = computed(() => {
+  const counts = new Map()
+  for (const paper of items.value) {
+    const cat = String(paper?.primary_category || '').trim()
+    if (!cat) continue
+    counts.set(cat, (counts.get(cat) || 0) + 1)
+  }
+  return Array.from(counts.entries())
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => (b.count - a.count) || a.category.localeCompare(b.category))
+})
+
+function toggleCategoryFilter(category) {
+  if (!category) return
+  selectedCategoryFilter.value = selectedCategoryFilter.value === category ? '' : category
+}
+
 function resetResultFilters() {
   resultSearch.value = ''
   recencyDays.value = 0
   minScoreFilter.value = 0
+  selectedCategoryFilter.value = ''
   hideInFeed.value = false
   activeTagFilter.value = null
 }
@@ -779,6 +836,9 @@ const filteredItems = computed(() => {
   const refMs = recencyReferenceMs.value
   const list = items.value.filter((paper) => {
     if (hideInFeed.value && paper.already_in_feed) return false
+    if (selectedCategoryFilter.value && String(paper.primary_category || '').trim() !== selectedCategoryFilter.value) {
+      return false
+    }
     if (minScoreFilter.value > 0 && (Number(paper.match_score) || 0) < minScoreFilter.value) {
       return false
     }
@@ -1113,8 +1173,23 @@ function formatAuthors(authors) {
   return `${authors.slice(0, 4).join(', ')} 等 ${authors.length} 位作者`
 }
 
+const allFilteredAbstractsExpanded = computed(() => {
+  if (!filteredItems.value.length) return false
+  return filteredItems.value.every((paper) => Boolean(expandedAbstracts.value[paper.arxiv_id]))
+})
+
 function toggleAbstract(arxivId) {
   expandedAbstracts.value[arxivId] = !expandedAbstracts.value[arxivId]
+}
+
+function toggleExpandAllAbstracts() {
+  if (!filteredItems.value.length) return
+  const shouldExpand = !allFilteredAbstractsExpanded.value
+  const next = { ...expandedAbstracts.value }
+  for (const paper of filteredItems.value) {
+    if (paper?.arxiv_id) next[paper.arxiv_id] = shouldExpand
+  }
+  expandedAbstracts.value = next
 }
 
 function clearUndoDismissBanner() {
@@ -1144,6 +1219,9 @@ async function loadDiscovery(forceRefresh = false) {
     }
     items.value = Array.isArray(res?.items) ? res.items : []
     pruneSelectionToItems()
+    if (selectedCategoryFilter.value && !items.value.some((p) => String(p?.primary_category || '').trim() === selectedCategoryFilter.value)) {
+      selectedCategoryFilter.value = ''
+    }
     dismissedCount.value = Number(res?.dismissed_count || 0)
     source.value = res?.source || ''
     cached.value = Boolean(res?.cached)
@@ -2093,5 +2171,30 @@ onBeforeUnmount(() => {
 .discovery-paper-card.is-selected {
   border-color: rgba(56, 189, 248, 0.55);
   box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.22);
+}
+
+.category-pill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.category-pill-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.category-pill-count {
+  opacity: 0.72;
+  font-size: 11px;
+  margin-left: 2px;
+}
+
+.expand-abstracts-btn {
+  white-space: nowrap;
 }
 </style>

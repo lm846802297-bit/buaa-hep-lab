@@ -188,63 +188,6 @@ export async function demoAxiosAdapter(config) {
     config
   })
 
-  // 1. 系统配置与健康状态
-  if (cleanUrl === '/api/system/status' || cleanUrl === '/api/system/settings') {
-    const settings = getStored(STORAGE_KEYS.SETTINGS, DEMO_SITE_CONFIG)
-    if (method === 'put') {
-      Object.assign(settings, body)
-      setStored(STORAGE_KEYS.SETTINGS, settings)
-    }
-    return respond(settings)
-  }
-  if (cleanUrl === '/api/health') {
-    return respond({ status: 'healthy', service: 'LabOrbit GitHub Pages Demo API', demo: true })
-  }
-
-  // 2. 身份认证与成员 (Auth & Members)
-  if (cleanUrl === '/api/auth/me') {
-    const user = getStored('labhub_user', DEMO_MEMBERS[0])
-    return respond(user)
-  }
-  if (cleanUrl === '/api/auth/register' && method === 'post') {
-    if (!body.email || !body.password || !body.invite_code) return respond({ detail: '邮箱、密码与邀请码为必填项' }, 400)
-    if (body.password.length < 8) return respond({ detail: '密码至少需要 8 个字符' }, 400)
-    if (body.invite_code.trim().toUpperCase() !== 'HEP-DEMO') return respond({ detail: '演示邀请码为 HEP-DEMO' }, 400)
-    const realName = (body.name || '').trim()
-    const nickname = (body.nickname || '').trim()
-    const user = { id: Date.now(), name: nickname || realName || `成员-${crypto.randomUUID().slice(0, 8)}`, real_name: realName, nickname, email: body.email.trim().toLowerCase(), role: 'student', identity: 'student', can_manage_seminars: false, tutorial_completed: false, created_at: new Date().toISOString() }
-    setStored('labhub_user', user)
-    return respond({ access_token: 'demo_jwt_token_laborbit_experience', token_type: 'bearer', user })
-  }
-  if (cleanUrl === '/api/auth/login') {
-    const email = body.email || ''
-    const found = DEMO_MEMBERS.find(m => m.email === email) || DEMO_MEMBERS[0]
-    localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
-    localStorage.setItem('labhub_user', JSON.stringify(found))
-    return respond({ access_token: 'demo_jwt_token_laborbit_experience', token_type: 'bearer', user: found })
-  }
-  if (cleanUrl === '/api/auth/heartbeat') {
-    return respond({ success: true, timestamp: new Date().toISOString() })
-  }
-  if (cleanUrl === '/api/auth/members') {
-    return respond(DEMO_MEMBERS)
-  }
-  if (cleanUrl === '/api/auth/complete-tutorial') {
-    const cur = getStored('labhub_user', DEMO_MEMBERS[0])
-    cur.is_tutorial_completed = true
-    cur.tutorial_completed = true
-    setStored('labhub_user', cur)
-    return respond({ success: true, message: '向导已完成' })
-  }
-  if (cleanUrl.startsWith('/api/auth/members/')) {
-    return respond({ success: true })
-  }
-  if (cleanUrl === '/api/auth/invite-codes') {
-    return respond([
-      { id: 1, code: 'HEP-DEMO', note: '新学期研究生入组注册', registration_role: 'member', registration_identity: 'student', is_active: true }
-    ])
-  }
-
   // 4. arXiv 文献订阅流与按方向推荐 (Arxiv Papers & Discovery)
   if (cleanUrl.startsWith('/api/arxiv')) {
     const papers = getStored(STORAGE_KEYS.PAPERS, DEMO_ARXIV_PAPERS)
@@ -315,6 +258,7 @@ export async function demoAxiosAdapter(config) {
     cleanUrl, method, body, getParam, respond, STORAGE_KEYS, getStored, setStored, DEMO_TODAY,
     demoData: {
       DEMO_MEMBERS,
+      DEMO_SITE_CONFIG,
       DEMO_SEMINARS,
       DEMO_ARXIV_PAPERS,
       DEMO_NOTICES,
