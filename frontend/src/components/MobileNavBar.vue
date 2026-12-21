@@ -2,24 +2,61 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
-import { refreshArxivUnread, getCachedArxivUnread, clearArxivUnread, markArxivFeedViewed, ARXIV_UNREAD_EVENT } from '../utils/arxivUnread'
-import { useResourceUnread, RESOURCE_UNREAD_EVENT } from '../composables/resourceUnread'
+const ARXIV_UNREAD_EVENT = 'laborbit-arxiv-unread-updated'
+const RESOURCE_UNREAD_EVENT = 'resource-unread-updated'
 
 const route = useRoute()
 const unreadArxivCount = ref(0)
 const hasDirectArxiv = ref(false)
+const unreadResourceCount = ref(0)
+const preferredCategory = ref('')
 
-const { unreadResourceCount, preferredCategory, refresh: refreshResourceUnread } = useResourceUnread()
+let arxivUnreadModPromise = null
+function loadArxivUnreadMod() {
+  if (!arxivUnreadModPromise) {
+    arxivUnreadModPromise = import('../utils/arxivUnread').catch(() => {
+      arxivUnreadModPromise = null
+      return null
+    })
+  }
+  return arxivUnreadModPromise
+}
+
+function markArxivFeedViewed() {
+  loadArxivUnreadMod().then((mod) => mod?.markArxivFeedViewed?.()).catch(() => {})
+}
+
+function refreshResourceUnread() {
+  import('../composables/resourceUnread')
+    .then(async (mod) => {
+      const res = await mod?.refreshResourceUnread?.()
+      if (res) {
+        unreadResourceCount.value = Number(res.unreadCount || 0)
+        preferredCategory.value = res.preferredCategory || ''
+      }
+    })
+    .catch(() => {})
+}
 
 function handleArxivUnreadState(e) {
-  const summary = e?.detail || getCachedArxivUnread()
-  unreadArxivCount.value = Number(summary.unreadCount || 0)
-  hasDirectArxiv.value = Boolean(summary.hasDirect)
+  if (e?.detail) {
+    unreadArxivCount.value = Number(e.detail.unreadCount || 0)
+    hasDirectArxiv.value = Boolean(e.detail.hasDirect)
+    return
+  }
+  loadArxivUnreadMod().then((mod) => {
+    const summary = mod?.getCachedArxivUnread?.()
+    if (!summary) return
+    unreadArxivCount.value = Number(summary.unreadCount || 0)
+    hasDirectArxiv.value = Boolean(summary.hasDirect)
+  })
 }
 
 async function refreshUnreadArxivState() {
   try {
-    const summary = await refreshArxivUnread()
+    const mod = await loadArxivUnreadMod()
+    if (!mod) return
+    const summary = await mod.refreshArxivUnread()
     unreadArxivCount.value = Number(summary.unreadCount || 0)
     hasDirectArxiv.value = Boolean(summary.hasDirect)
   } catch {}
@@ -49,10 +86,14 @@ watch(() => route.path, (newPath) => {
 })
 
 onMounted(() => {
-  const initialArxiv = getCachedArxivUnread()
-  unreadArxivCount.value = initialArxiv.unreadCount
-  hasDirectArxiv.value = initialArxiv.hasDirect
-  refreshUnreadArxivState()
+  loadArxivUnreadMod().then((mod) => {
+    const initialArxiv = mod?.getCachedArxivUnread?.()
+    if (initialArxiv) {
+      unreadArxivCount.value = initialArxiv.unreadCount
+      hasDirectArxiv.value = initialArxiv.hasDirect
+    }
+    refreshUnreadArxivState()
+  })
   refreshResourceUnread()
   window.addEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
   window.addEventListener('arxiv-feed-updated', refreshUnreadArxivState)

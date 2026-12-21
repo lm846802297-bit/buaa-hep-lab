@@ -776,11 +776,10 @@ app.post('/test', async (c) => {
     }
   } catch (err: any) {
     console.error('Error in POST /test:', err);
-    const errMsg = err.message || String(err);
     return c.json({
       success: false,
-      detail: `连接测试异常: ${errMsg}`,
-      message: `连接测试异常: ${errMsg}`,
+      detail: '连接测试服务异常，请稍后重试',
+      message: '连接测试服务异常，请稍后重试',
     }, 500);
   }
 });
@@ -1177,7 +1176,7 @@ app.post('/emails/:id/fetch-attachments', async (c) => {
     } catch (imapErr: any) {
       await client.close();
       console.error('IMAP error during fetch-attachments:', imapErr);
-      return c.json({ detail: `连接邮箱拉取附件失败: ${imapErr.message || String(imapErr)}` }, 500);
+      return c.json({ detail: '连接邮箱拉取附件失败，请检查邮箱配置或稍后重试' }, 500);
     }
   } catch (err: any) {
     console.error('Error in POST /emails/:id/fetch-attachments:', err);
@@ -1242,6 +1241,7 @@ app.delete('/emails/:id', async (c) => {
     return c.json({ message: '邮件已成功删除', id });
   } catch (err: any) {
     console.error('Error in DELETE /emails/:id:', err);
+    return c.json({ detail: '删除邮件失败，请稍后重试' }, 500);
   }
 });
 

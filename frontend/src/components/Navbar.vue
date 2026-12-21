@@ -3,19 +3,30 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import UserAvatar from './UserAvatar.vue'
-import { authApi, noticeApi } from '../api/client'
-import { getUnreadNoticesCount, NOTICES_READ_EVENT } from '../utils/noticeUnread'
-import {
-  refreshArxivUnread,
-  getCachedArxivUnread,
-  markArxivFeedViewed,
-  ARXIV_UNREAD_EVENT
-} from '../utils/arxivUnread'
-import {
-  hasAnyResourceUnread,
-  refreshResourceUnread,
-  RESOURCE_UNREAD_EVENT
-} from '../composables/resourceUnread'
+const NOTICES_READ_EVENT = 'labhub-notices-read'
+const ARXIV_UNREAD_EVENT = 'laborbit-arxiv-unread-updated'
+const RESOURCE_UNREAD_EVENT = 'resource-unread-updated'
+
+let arxivUnreadModPromise = null
+function loadArxivUnreadMod() {
+  if (!arxivUnreadModPromise) {
+    arxivUnreadModPromise = import('../utils/arxivUnread').catch(() => {
+      arxivUnreadModPromise = null
+      return null
+    })
+  }
+  return arxivUnreadModPromise
+}
+
+function markArxivFeedViewed() {
+  loadArxivUnreadMod().then((mod) => mod?.markArxivFeedViewed?.()).catch(() => {})
+}
+
+function refreshResourceUnread() {
+  import('../composables/resourceUnread')
+    .then((mod) => mod?.refreshResourceUnread?.())
+    .catch(() => {})
+}
 import { isAiGeneratingGlobally } from '../composables/useAiAssistantState'
 import { useSiteConfig } from '../composables/useSiteConfig'
 import { confirmAction } from '../composables/feedback'
@@ -99,6 +110,7 @@ const PIN_GUIDE_STORAGE_KEY = 'labhub_pin_guided'
 let leaveTimer = null
 let peekTimer = null
 let peekRetractTimer = null
+let noticeRefreshTimer = null
 
 function checkPinGuideState() {
   if (typeof window === 'undefined') return
@@ -197,14 +209,24 @@ function handleResourceUnreadState(e) {
 }
 
 function handleArxivUnreadState(e) {
-  const summary = e?.detail || getCachedArxivUnread()
-  unreadArxivCount.value = Number(summary.unreadCount || 0)
-  hasDirectArxiv.value = Boolean(summary.hasDirect)
+  if (e?.detail) {
+    unreadArxivCount.value = Number(e.detail.unreadCount || 0)
+    hasDirectArxiv.value = Boolean(e.detail.hasDirect)
+    return
+  }
+  loadArxivUnreadMod().then((mod) => {
+    const summary = mod?.getCachedArxivUnread?.()
+    if (!summary) return
+    unreadArxivCount.value = Number(summary.unreadCount || 0)
+    hasDirectArxiv.value = Boolean(summary.hasDirect)
+  })
 }
 
 async function refreshUnreadArxivState() {
   try {
-    const summary = await refreshArxivUnread()
+    const mod = await loadArxivUnreadMod()
+    if (!mod) return
+    const summary = await mod.refreshArxivUnread()
     unreadArxivCount.value = Number(summary.unreadCount || 0)
     hasDirectArxiv.value = Boolean(summary.hasDirect)
   } catch {}
@@ -212,9 +234,13 @@ async function refreshUnreadArxivState() {
 
 async function refreshUnreadNotices() {
   try {
+    const [{ noticeApi }, mod] = await Promise.all([
+      import('../api/client'),
+      import('../utils/noticeUnread'),
+    ])
     const list = await noticeApi.list({ active_only: true })
-    if (Array.isArray(list)) {
-      unreadNoticesCount.value = getUnreadNoticesCount(list)
+    if (Array.isArray(list) && mod?.getUnreadNoticesCount) {
+      unreadNoticesCount.value = mod.getUnreadNoticesCount(list)
     }
   } catch {}
 }
@@ -225,7 +251,11 @@ function handleNoticesReadState() {
 
 watch(() => route.path, (newPath) => {
   if (newPath === '/notices') {
-    setTimeout(refreshUnreadNotices, 300)
+    if (noticeRefreshTimer) clearTimeout(noticeRefreshTimer)
+    noticeRefreshTimer = setTimeout(() => {
+      noticeRefreshTimer = null
+      refreshUnreadNotices()
+    }, 300)
   }
   if (newPath === '/arxiv') {
     markArxivFeedViewed()
@@ -237,6 +267,7 @@ watch(() => route.path, (newPath) => {
 
 async function refreshUser() {
   try {
+    const { authApi } = await import('../api/client')
     const me = await authApi.getMe()
     user.value = me
     try {
@@ -253,10 +284,14 @@ async function refreshUser() {
 onMounted(() => {
   refreshUser()
   refreshUnreadNotices()
-  const initialArxiv = getCachedArxivUnread()
-  unreadArxivCount.value = initialArxiv.unreadCount
-  hasDirectArxiv.value = initialArxiv.hasDirect
-  refreshUnreadArxivState()
+  loadArxivUnreadMod().then((mod) => {
+    const initialArxiv = mod?.getCachedArxivUnread?.()
+    if (initialArxiv) {
+      unreadArxivCount.value = initialArxiv.unreadCount
+      hasDirectArxiv.value = initialArxiv.hasDirect
+    }
+    refreshUnreadArxivState()
+  })
   refreshResourceUnread()
   initNewUserGuides()
   window.addEventListener('account-updated', refreshUser)
@@ -277,6 +312,10 @@ onBeforeUnmount(() => {
   if (leaveTimer) clearTimeout(leaveTimer)
   if (peekTimer) clearTimeout(peekTimer)
   if (peekRetractTimer) clearTimeout(peekRetractTimer)
+  if (noticeRefreshTimer) {
+    clearTimeout(noticeRefreshTimer)
+    noticeRefreshTimer = null
+  }
 })
 
 function openCommandPalette() {
