@@ -153,3 +153,89 @@ export function publicationMarkdown(papers, locale = 'zh') {
   })
   return lines.join('\n')
 }
+
+function formatInspireAuthorInitials(name) {
+  const clean = String(name || '').trim()
+  if (!clean) return ''
+  const parts = clean.split(/\s+/)
+  if (parts.length === 1) return parts[0]
+  const last = parts[parts.length - 1]
+  const initials = parts
+    .slice(0, -1)
+    .map(part => part.split('-').filter(Boolean).map(seg => `${seg[0]}.`).join('-'))
+    .join('~')
+  return `${initials}~${last}`
+}
+
+function formatInspireAuthorList(authors) {
+  const list = Array.isArray(authors) ? authors.filter(Boolean) : []
+  if (!list.length) return ''
+  const formatted = list.map(formatInspireAuthorInitials)
+  if (formatted.length === 1) return formatted[0]
+  if (formatted.length === 2) return `${formatted[0]} and ${formatted[1]}`
+  if (formatted.length > 4) return `${formatted[0]} \\textit{et al.}`
+  return `${formatted.slice(0, -1).join(', ')} and ${formatted[formatted.length - 1]}`
+}
+
+function buildInspireTexKey(paper) {
+  const firstAuthor = Array.isArray(paper?.authors) && paper.authors.length ? String(paper.authors[0]) : 'Author'
+  const last = firstAuthor.trim().split(/\s+/).pop().replace(/[^A-Za-z]/g, '') || 'Author'
+  const year = String(paper?.year || '').replace(/[^0-9]/g, '') || '0000'
+  const idSlug = String(paper?.id || '').replace(/[^0-9A-Za-z]/g, '')
+  return `${last}:${year}${idSlug ? `_${idSlug}` : ''}`
+}
+
+function formatInspireJournalLine(journal, style) {
+  const raw = String(journal || '').trim()
+  if (!raw) return ''
+  // Match common HEP format like "Phys.Rev.D 112 (2025) 115014" or "JHEP 05 (2024) 123"
+  const m = raw.match(/^(.+?)\s+(\S+)\s+\((\d{4})\)\s+(.+)$/)
+  if (!m) return raw
+  const [, venue, vol, yr, page] = m
+  if (style === 'us') {
+    return `${venue} \\textbf{${vol}}, ${page} (${yr})`
+  }
+  return `${venue} \\textbf{${vol}} (${yr}) ${page}`
+}
+
+function buildInspireLatexEntry(paper, style = 'eu') {
+  const key = buildInspireTexKey(paper)
+  const authors = formatInspireAuthorList(paper?.authors)
+  const title = resolveCitationTitle(paper)
+  const journalLine = formatInspireJournalLine(paper?.journal, style)
+  const primaryClass = paper?.primary_class || 'hep-ph'
+  const lines = [
+    `%\\cite{${key}}`,
+    `\\bibitem{${key}}`,
+    `${authors},`,
+    `%\`\`${title},''`,
+  ]
+  if (journalLine) {
+    lines.push(`${journalLine}${paper?.doi ? '' : (paper?.id ? '' : '.')}`)
+  }
+  if (paper?.doi) {
+    lines.push(`doi:${paper.doi}`)
+  }
+  if (paper?.id) {
+    lines.push(`[arXiv:${paper.id} [${primaryClass}]].`)
+  } else if (!journalLine) {
+    lines.push(`(${paper?.year || ''}).`)
+  }
+  return lines.join('\n')
+}
+
+export function singlePublicationLatexEu(paper) {
+  return buildInspireLatexEntry(paper, 'eu')
+}
+
+export function singlePublicationLatexUs(paper) {
+  return buildInspireLatexEntry(paper, 'us')
+}
+
+export function publicationLatexEu(papers) {
+  return (papers || []).map(singlePublicationLatexEu).join('\n\n')
+}
+
+export function publicationLatexUs(papers) {
+  return (papers || []).map(singlePublicationLatexUs).join('\n\n')
+}

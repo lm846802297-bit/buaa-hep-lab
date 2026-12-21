@@ -13,9 +13,12 @@ import {
   publicationArxivIds,
   publicationBibtex,
   publicationCsv,
+  publicationLatexEu,
   publicationMarkdown,
   publicationRis,
   singlePublicationBibtex,
+  singlePublicationLatexEu,
+  singlePublicationLatexUs,
 } from '../utils/publications'
 import { publicationReviewStatus } from '../utils/publicationReview'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
@@ -102,10 +105,27 @@ function categoryTagLabel(paper) {
 
 const copiedActionKey = ref('')
 const previewBibtexId = ref('')
+const previewCitationFormat = ref('bibtex')
 let copiedActionTimer = null
 
 function toggleBibtexPreview(paperId) {
-  previewBibtexId.value = previewBibtexId.value === paperId ? '' : paperId
+  if (previewBibtexId.value === paperId) {
+    previewBibtexId.value = ''
+    return
+  }
+  previewBibtexId.value = paperId
+  previewCitationFormat.value = 'bibtex'
+}
+
+function safeHttpsUrl(url) {
+  const s = String(url || '').trim()
+  return /^https:\/\//i.test(s) ? s : ''
+}
+
+function activePreviewText(paper) {
+  if (previewCitationFormat.value === 'latex-eu') return singlePublicationLatexEu(paper)
+  if (previewCitationFormat.value === 'latex-us') return singlePublicationLatexUs(paper)
+  return singlePublicationBibtex(paper)
 }
 
 function markCopiedAction(key) {
@@ -129,6 +149,33 @@ async function copyBibtex(paper) {
     await navigator.clipboard.writeText(singlePublicationBibtex(paper))
     copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
     markCopiedAction(`${paper.id}:bibtex`)
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyLatexEu(paper) {
+  try {
+    await navigator.clipboard.writeText(singlePublicationLatexEu(paper))
+    copyMessage.value = `${t('publicationsPage.copiedLatexEu')}${paper.id}`
+    markCopiedAction(`${paper.id}:latex-eu`)
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyActivePreview(paper) {
+  const fmt = previewCitationFormat.value
+  try {
+    await navigator.clipboard.writeText(activePreviewText(paper))
+    if (fmt === 'latex-eu') {
+      copyMessage.value = `${t('publicationsPage.copiedLatexEu')}${paper.id}`
+    } else if (fmt === 'latex-us') {
+      copyMessage.value = `${t('publicationsPage.copiedLatexUs')}${paper.id}`
+    } else {
+      copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
+    }
+    markCopiedAction(`${paper.id}:preview-${fmt}`)
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
@@ -162,6 +209,17 @@ function downloadCsv() {
   const link = document.createElement('a')
   link.href = url
   link.download = 'buaa-hep-publications.csv'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function downloadLatexEu() {
+  if (!visiblePapers.value.length) return
+  const entries = publicationLatexEu(visiblePapers.value)
+  const url = URL.createObjectURL(new Blob([entries], { type: 'application/x-tex;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-publications-inspire-eu.tex'
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -229,6 +287,17 @@ async function copyFilteredBibtex() {
     await navigator.clipboard.writeText(publicationBibtex(visiblePapers.value))
     copyMessage.value = `${t('publicationsPage.copiedFilteredBib')}${visiblePapers.value.length}${t('publicationsPage.copiedFilteredBibUnit')}`
     markCopiedAction('filtered:bibtex')
+  } catch {
+    copyMessage.value = t('home.copyFailed')
+  }
+}
+
+async function copyFilteredLatexEu() {
+  if (!visiblePapers.value.length) return
+  try {
+    await navigator.clipboard.writeText(publicationLatexEu(visiblePapers.value))
+    copyMessage.value = `${t('publicationsPage.copiedFilteredLatexEu')}${visiblePapers.value.length}${t('publicationsPage.copiedFilteredLatexEuUnit')}`
+    markCopiedAction('filtered:latex-eu')
   } catch {
     copyMessage.value = t('home.copyFailed')
   }
@@ -418,6 +487,23 @@ watch(locale, updateTitle)
           @click="copyFilteredBibtex"
         >
           {{ copiedActionKey === 'filtered:bibtex' ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('publicationsPage.copyFilteredBib') }}
+        </button>
+        <button
+          type="button"
+          class="button secondary copy-filtered-latex-btn"
+          :class="{ 'is-copied': copiedActionKey === 'filtered:latex-eu' }"
+          :disabled="!visiblePapers.length"
+          @click="copyFilteredLatexEu"
+        >
+          {{ copiedActionKey === 'filtered:latex-eu' ? (isEn ? 'Copied LaTeX ✓' : '已复制 LaTeX ✓') : t('publicationsPage.copyFilteredLatexEu') }}
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          :disabled="!visiblePapers.length"
+          @click="downloadLatexEu"
+        >
+          {{ t('publicationsPage.downloadFilteredLatexEu') }} <span aria-hidden="true">↓</span>
         </button>
         <button
           type="button"
@@ -641,22 +727,57 @@ watch(locale, updateTitle)
             <a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a>
             <a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a>
             <a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a>
+            <a v-if="safeHttpsUrl(paper.code_url)" :href="safeHttpsUrl(paper.code_url)" target="_blank" rel="noopener noreferrer" class="open-science-link">{{ t('publicationsPage.openScienceCode') }} ↗</a>
+            <a v-if="safeHttpsUrl(paper.hepdata_url)" :href="safeHttpsUrl(paper.hepdata_url)" target="_blank" rel="noopener noreferrer" class="open-science-link">{{ t('publicationsPage.openScienceHepdata') }} ↗</a>
+            <a v-if="safeHttpsUrl(paper.slides_url)" :href="safeHttpsUrl(paper.slides_url)" target="_blank" rel="noopener noreferrer" class="open-science-link">{{ t('publicationsPage.openScienceSlides') }} ↗</a>
+            <a v-if="safeHttpsUrl(paper.model_url)" :href="safeHttpsUrl(paper.model_url)" target="_blank" rel="noopener noreferrer" class="open-science-link">{{ t('publicationsPage.openScienceModel') }} ↗</a>
             <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:citation` }" @click="copyCitation(paper)">{{ copiedActionKey === `${paper.id}:citation` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('home.copyCitation') }}</button>
             <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:bibtex` }" @click="copyBibtex(paper)">{{ copiedActionKey === `${paper.id}:bibtex` ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}</button>
+            <button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:latex-eu` }" @click="copyLatexEu(paper)">{{ copiedActionKey === `${paper.id}:latex-eu` ? (isEn ? 'Copied LaTeX ✓' : '已复制 LaTeX ✓') : t('publicationsPage.copyLatexEu') }}</button>
             <button
               type="button"
               class="bibtex-preview-btn"
               :aria-expanded="previewBibtexId === paper.id"
               :aria-controls="`bibtex-preview-${paper.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`"
               @click="toggleBibtexPreview(paper.id)"
-            >{{ previewBibtexId === paper.id ? (isEn ? 'Hide BibTeX' : '收起 BibTeX') : (isEn ? 'Preview BibTeX' : '预览 BibTeX') }}</button>
+            >{{ previewBibtexId === paper.id ? t('publicationsPage.hideCitation') : t('publicationsPage.previewCitation') }}</button>
           </div>
-          <pre
+          <div
             v-if="previewBibtexId === paper.id"
             :id="`bibtex-preview-${paper.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`"
-            class="paper-bibtex-preview"
-            tabindex="0"
-          ><code>{{ singlePublicationBibtex(paper) }}</code></pre>
+            class="paper-citation-drawer"
+          >
+            <div class="citation-preview-tabs" role="tablist" :aria-label="isEn ? 'Citation format' : '引用格式'">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="previewCitationFormat === 'bibtex'"
+                :class="{ selected: previewCitationFormat === 'bibtex' }"
+                @click="previewCitationFormat = 'bibtex'"
+              >BibTeX</button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="previewCitationFormat === 'latex-eu'"
+                :class="{ selected: previewCitationFormat === 'latex-eu' }"
+                @click="previewCitationFormat = 'latex-eu'"
+              >LaTeX (EU)</button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="previewCitationFormat === 'latex-us'"
+                :class="{ selected: previewCitationFormat === 'latex-us' }"
+                @click="previewCitationFormat = 'latex-us'"
+              >LaTeX (US)</button>
+              <button
+                type="button"
+                class="citation-preview-copy"
+                :class="{ 'is-copied': copiedActionKey === `${paper.id}:preview-${previewCitationFormat}` }"
+                @click="copyActivePreview(paper)"
+              >{{ copiedActionKey === `${paper.id}:preview-${previewCitationFormat}` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('publicationsPage.copyActiveCitation') }}</button>
+            </div>
+            <pre class="paper-bibtex-preview" tabindex="0"><code>{{ activePreviewText(paper) }}</code></pre>
+          </div>
         </div>
       </article>
 
@@ -1178,6 +1299,45 @@ watch(locale, updateTitle)
   color: var(--accent, #254e7a);
   background: var(--raised, rgba(37, 78, 122, 0.08));
   font-weight: 600;
+}
+
+.paper-actions a.open-science-link {
+  border-color: var(--accent, #254e7a);
+  color: var(--accent, #254e7a);
+  font-weight: 600;
+}
+
+.paper-citation-drawer {
+  margin-top: 10px;
+}
+
+.citation-preview-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.citation-preview-tabs button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border, rgba(24, 34, 48, 0.16));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.citation-preview-tabs button.selected {
+  border-color: var(--accent, #254e7a);
+  background: var(--raised, rgba(37, 78, 122, 0.1));
+  color: var(--accent, #254e7a);
+  font-weight: 600;
+}
+
+.citation-preview-tabs .citation-preview-copy {
+  margin-left: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

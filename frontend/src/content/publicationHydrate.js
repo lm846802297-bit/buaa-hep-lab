@@ -23,6 +23,10 @@ export function hydratePublicPublication(raw, d) {
     citation_title: raw.citation_title ?? raw.title,
     featured: raw.featured ?? d?.featured ?? true,
     primary_class: raw.primary_class ?? 'hep-ph',
+    ...(raw.code_url ? { code_url: raw.code_url } : {}),
+    ...(raw.hepdata_url ? { hepdata_url: raw.hepdata_url } : {}),
+    ...(raw.slides_url ? { slides_url: raw.slides_url } : {}),
+    ...(raw.model_url ? { model_url: raw.model_url } : {}),
   }
 }
 

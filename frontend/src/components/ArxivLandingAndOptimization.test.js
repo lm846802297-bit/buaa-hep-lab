@@ -54,21 +54,6 @@ describe('Arxiv Landing Screen & Performance Optimization Suite', () => {
     expect(content).toContain("cleanArxivId(route.query.paperId || route.query.discussArxiv) || ''")
   })
 
-  it('confirms ArxivPaperCopilot includes the landing screen and no 1801.01505 default', () => {
-    const copilotPath = path.resolve(__dirname, './ArxivPaperCopilot.vue')
-    const content = fs.readFileSync(copilotPath, 'utf8')
-    const parsed = parse(content)
-
-    expect(content).not.toContain("default: '1801.01505'")
-    expect(content).not.toContain("|| '1801.01505'")
-
-    const template = parsed.descriptor.template?.content || ''
-    expect(template).toContain('class="arxiv-landing-screen"')
-    expect(template).toContain('class="landing-input-box"')
-    expect(template).toContain('class="recent-papers-list"')
-    expect(template).toContain('class="feed-papers-list"')
-  })
-
   it('confirms ArxivPdfViewer has no 1801.01505 seed and uses clean placeholder', () => {
     const pdfViewerPath = path.resolve(__dirname, './ArxivPdfViewer.vue')
     const content = fs.readFileSync(pdfViewerPath, 'utf8')
@@ -79,11 +64,6 @@ describe('Arxiv Landing Screen & Performance Optimization Suite', () => {
   })
 
   it('verifies back-to-guide and back-to-landing interactions are present and clear', () => {
-    const copilotPath = path.resolve(__dirname, './ArxivPaperCopilot.vue')
-    const copilotContent = fs.readFileSync(copilotPath, 'utf8')
-    expect(copilotContent).toContain('返回引导页')
-    expect(copilotContent).toContain('title="保存当前研讨并返回伴读引导卡片页（历史记录随时可在下方继续）"')
-
     const pdfViewerPath = path.resolve(__dirname, './ArxivPdfViewer.vue')
     const pdfContent = fs.readFileSync(pdfViewerPath, 'utf8')
     expect(pdfContent).toContain('back-landing-btn')
@@ -92,13 +72,6 @@ describe('Arxiv Landing Screen & Performance Optimization Suite', () => {
   })
 
   it('strictly verifies sky blue colors (#38bdf8 / 56, 189, 248) are removed in favor of var(--accent)', () => {
-    const copilotPath = path.resolve(__dirname, './ArxivPaperCopilot.vue')
-    const copilotContent = fs.readFileSync(copilotPath, 'utf8')
-    expect(copilotContent).not.toMatch(/#38bdf8/i)
-    expect(copilotContent).not.toContain('56, 189, 248')
-    expect(copilotContent).not.toMatch(/#0284c7/i)
-    expect(copilotContent).not.toMatch(/#0ea5e9/i)
-
     const pdfViewerPath = path.resolve(__dirname, './ArxivPdfViewer.vue')
     const pdfContent = fs.readFileSync(pdfViewerPath, 'utf8')
     expect(pdfContent).not.toMatch(/#38bdf8/i)

@@ -8,6 +8,7 @@ import AppIcon from '../components/AppIcon.vue'
 import BaseDialog from '../components/BaseDialog.vue'
 import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
 const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/ZoteroCollectionTree.vue'))
+const AccountAiConfigSection = defineAsyncComponent(() => import('../components/AccountAiConfigSection.vue'))
 import { notify, confirmAction } from '../composables/feedback'
 import { useAdminMode, applyViewMode } from '../composables/useAdminMode'
 import { useTutorialState } from '../composables/tutorialState'
@@ -2478,6 +2479,7 @@ async function deleteMember(member) {
     </div>
   </form>
 </section>
+<AccountAiConfigSection />
 <section class="panel account-section">
   <div class="section-title-row">
     <h2>常用快捷入口</h2>
