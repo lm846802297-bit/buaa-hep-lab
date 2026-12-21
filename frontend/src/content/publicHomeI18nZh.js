@@ -144,6 +144,9 @@ export const publicHomeI18nZh = {
     collabNote: '工作台需登录访问 · 首次使用由管理员初始化',
     footerAffiliation: '北京航空航天大学物理学院 · 非学校官方门户',
     footerUnofficial: '课题组公开学术门户 · 非学校官方门户',
+    recentMilestonesEyebrow: 'VERIFIED RECENT OUTPUT',
+    recentMilestonesTitle: '近期核验研究动态',
+    recentMilestonesMore: '查看全部论文与 RSS',
   },
   publicationsPage: {
     categoryAria: '论文主题筛选',

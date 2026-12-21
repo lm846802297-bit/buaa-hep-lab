@@ -23,6 +23,18 @@ const { isEn, locale, t } = usePublicLocale()
 const route = useOptionalRoute()
 
 const now = ref(new Date())
+function safeHttpsUrl(url) {
+  const s = String(url || '').trim()
+  return /^https:\/\//i.test(s) ? s : ''
+}
+
+const globalHepAggregators = [
+  { id: 'inspire-seminars', name: 'INSPIRE Seminars', url: 'https://inspirehep.net/seminars' },
+  { id: 'inspire-conf', name: 'INSPIRE Conferences', url: 'https://inspirehep.net/conferences' },
+  { id: 'cern-indico', name: 'CERN Indico', url: 'https://indico.cern.ch/' },
+  { id: 'ihep-indico', name: 'IHEP Indico', url: 'https://indico.ihep.ac.cn/category/208/' },
+]
+
 const upcoming = computed(() => listPublicUpcomingEvents(publicEvents, now.value))
 const archived = computed(() => listPublicArchivedEvents(publicEvents, now.value))
 const series = computed(() => publicSeminarSeries.filter(item =>
@@ -460,7 +472,13 @@ watch(locale, updateTitle)
             <p v-if="event.speaker" class="event-speaker">{{ event.speaker }}</p>
             <p v-if="event.abstract" class="event-abstract">{{ event.abstract }}</p>
             <p v-if="event.location" class="event-location">{{ event.location }}</p>
-            <a v-if="event.source_url" :href="event.source_url" target="_blank" rel="noopener noreferrer">{{ t('eventsPage.communityOrganizer') }} ↗</a>
+            <div class="event-material-links">
+              <a v-if="event.source_url" :href="event.source_url" target="_blank" rel="noopener noreferrer">{{ t('eventsPage.communityOrganizer') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.slides_url)" :href="safeHttpsUrl(event.slides_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialSlides') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.video_url)" :href="safeHttpsUrl(event.video_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialVideo') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.indico_url)" :href="safeHttpsUrl(event.indico_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialIndico') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.paper_url)" :href="safeHttpsUrl(event.paper_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialPaper') }} ↗</a>
+            </div>
             <p class="event-review" :class="{ 'is-stale': eventReview(event).status !== 'current' }">{{ eventReview(event).label }}</p>
           </div>
         </article>
@@ -481,7 +499,13 @@ watch(locale, updateTitle)
             <h3>{{ event.title }}</h3>
             <p v-if="event.speaker" class="event-speaker">{{ event.speaker }}</p>
             <p v-if="event.abstract" class="event-abstract">{{ event.abstract }}</p>
-            <a v-if="event.source_url" :href="event.source_url" target="_blank" rel="noopener noreferrer">{{ t('eventsPage.communityOrganizer') }} ↗</a>
+            <div class="event-material-links">
+              <a v-if="event.source_url" :href="event.source_url" target="_blank" rel="noopener noreferrer">{{ t('eventsPage.communityOrganizer') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.slides_url)" :href="safeHttpsUrl(event.slides_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialSlides') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.video_url)" :href="safeHttpsUrl(event.video_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialVideo') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.indico_url)" :href="safeHttpsUrl(event.indico_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialIndico') }} ↗</a>
+              <a v-if="safeHttpsUrl(event.paper_url)" :href="safeHttpsUrl(event.paper_url)" target="_blank" rel="noopener noreferrer" class="event-material-badge">{{ t('eventsPage.materialPaper') }} ↗</a>
+            </div>
             <p class="event-review" :class="{ 'is-stale': eventReview(event).status !== 'current' }">{{ eventReview(event).label }}</p>
           </div>
         </article>
@@ -492,6 +516,20 @@ watch(locale, updateTitle)
       <p class="eyebrow">{{ t('eventsPage.communityEyebrow') }}</p>
       <h2 id="community-heading">{{ t('eventsPage.communityHeading') }}</h2>
       <p class="section-intro">{{ t('eventsPage.communityIntro') }}</p>
+
+      <div class="hep-aggregators-bar" role="region" :aria-label="t('eventsPage.aggregatorsTitle')">
+        <span class="hep-aggregators-label">{{ t('eventsPage.aggregatorsHint') }}</span>
+        <div class="hep-aggregators-links">
+          <a
+            v-for="agg in globalHepAggregators"
+            :key="agg.id"
+            :href="agg.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hep-aggregator-pill"
+          >{{ agg.name }} ↗</a>
+        </div>
+      </div>
 
       <div class="community-controls">
         <div class="pill-group" role="group" :aria-label="t('eventsPage.communityHeading')">
@@ -698,5 +736,64 @@ watch(locale, updateTitle)
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+.event-material-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.event-material-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--accent, #254e7a);
+  color: var(--accent, #254e7a);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hep-aggregators-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line, rgba(24, 34, 48, 0.14));
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+
+.hep-aggregators-label {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.hep-aggregators-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hep-aggregator-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(24, 34, 48, 0.16));
+  color: var(--accent, #254e7a);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hep-aggregator-pill:hover {
+  border-color: var(--accent, #254e7a);
+  background: var(--raised, rgba(37, 78, 122, 0.08));
 }
 </style>

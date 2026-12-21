@@ -144,6 +144,9 @@ export const publicHomeI18nEn = {
     collabNote: 'Authentication required · Initialized by workspace administrator',
     footerAffiliation: 'School of Physics, Beihang University · Unofficial Research Group Site',
     footerUnofficial: 'Public Research Group Portal · Not an official university portal',
+    recentMilestonesEyebrow: 'VERIFIED RECENT OUTPUT',
+    recentMilestonesTitle: 'Latest Verified Publications',
+    recentMilestonesMore: 'Full Archive & RSS',
   },
   publicationsPage: {
     categoryAria: 'Filter publications by topic',

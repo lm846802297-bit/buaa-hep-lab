@@ -11,6 +11,11 @@ import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 
 const { isEn, locale, t } = usePublicLocale()
 
+function safeHttpsUrl(url) {
+  const s = String(url || '').trim()
+  return /^https:\/\//i.test(s) ? s : ''
+}
+
 const people = computed(() => publicPeople
   .filter(person => person.visibility === 'public')
   .map(person => {
@@ -136,7 +141,10 @@ watch(locale, updateTitle)
           >
             {{ copiedOrcid === person.orcid ? (isEn ? 'Copied ORCID' : '已复制 ORCID') : (isEn ? 'Copy ORCID' : '复制 ORCID') }}
           </button>
-          <router-link v-if="mentorPaperCount(person) > 0" class="source-link academic-id-link" :to="mentorPublicationsLink(person)">
+          <a v-if="safeHttpsUrl(person.scholar_url)" class="source-link academic-id-link" :href="safeHttpsUrl(person.scholar_url)" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.scholarProfile') }} ↗</a>
+          <a v-if="safeHttpsUrl(person.github_url)" class="source-link academic-id-link" :href="safeHttpsUrl(person.github_url)" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.githubProfile') }} ↗</a>
+          <a v-if="safeHttpsUrl(person.cv_url)" class="source-link academic-id-link" :href="safeHttpsUrl(person.cv_url)" target="_blank" rel="noopener noreferrer">{{ t('peoplePage.cvLink') }} ↗</a>
+                    <router-link v-if="mentorPaperCount(person) > 0" class="source-link academic-id-link" :to="mentorPublicationsLink(person)">
             {{ isEn ? `Verified Papers (${mentorPaperCount(person)})` : `全部核验论文 (${mentorPaperCount(person)})` }} →
           </router-link>
         </div>
@@ -205,6 +213,8 @@ watch(locale, updateTitle)
     <aside class="directory-policy">
       <h2>{{ t('peoplePage.policyHeading') }}</h2>
       <p>{{ t('peoplePage.policyBody') }}</p>
+      <h3 class="roster-taxonomy-heading">{{ t('peoplePage.rosterTaxonomyTitle') }}</h3>
+      <p class="roster-taxonomy-body">{{ t('peoplePage.rosterTaxonomyBody') }}</p>
     </aside>
 
     <footer class="page-footer">
