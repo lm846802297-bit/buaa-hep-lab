@@ -195,25 +195,22 @@ app.post('/push', async (c) => {
     }
   }
   const rawArxiv = readOptionalString(body.arxiv_id);
-  const cleanId = rawArxiv.replace(/^arXiv:/i, '').replace(/v\d+$/, '').trim();
-  const title = decodeHtmlEntities(readOptionalString(body.title) || cleanId);
+  const isSyntheticDoi = /^doi:/i.test(rawArxiv);
+  const isSyntheticUrl = /^url:/i.test(rawArxiv);
+  const cleanId = (isSyntheticDoi || isSyntheticUrl)
+    ? ''
+    : rawArxiv.replace(/^arXiv:/i, '').replace(/v\d+$/i, '').trim();
+  const rawDoi = readOptionalString(body.doi) || (isSyntheticDoi ? rawArxiv.slice(4).trim() : '');
+  const cleanDoi = rawDoi.replace(/^https?:\/\/doi\.org\//i, '').trim();
+  const title = decodeHtmlEntities(readOptionalString(body.title) || cleanId || cleanDoi);
   const abstract = decodeHtmlEntities(readOptionalString(body.abstract));
   const publishedDate = readOptionalString(body.published_date) || readOptionalString(body.published);
   const journal = readOptionalString(body.journal);
-  const rawDoi = readOptionalString(body.doi);
-  const cleanDoi = rawDoi.replace(/^https?:\/\/doi\.org\//i, '').trim();
   const collectionKey = readOptionalString(body.collection_key) || readOptionalString(cfg.zotero_default_collection);
   const setAsDefault = Boolean(body.set_as_default_collection);
 
   if (!title) {
     return c.json({ detail: '文献标题不能为空' }, 400);
-  }
-
-  // 若用户指定将此收藏夹设为默认，更新数据库
-  if (setAsDefault && collectionKey) {
-    await c.env.DB.prepare(
-      'UPDATE users SET zotero_default_collection = ? WHERE id = ?'
-    ).bind(collectionKey, user.id).run();
   }
 
   // 1. 拆分作者列表
@@ -243,19 +240,23 @@ app.post('/push', async (c) => {
       return { creatorType: 'author', firstName: '', lastName: trimmed };
     });
 
-  // 2. 组装 Zotero 主文献条目 (preprint 类型)
+  const syntheticSafeUrl = isSyntheticUrl ? (sanitizeSafeUrl(rawArxiv.slice(4).trim()) || '') : '';
+  const isArxivPreprint = Boolean(cleanId);
+  const resolvedItemType = isArxivPreprint ? 'preprint' : (cleanDoi || journal ? 'journalArticle' : 'document');
+  const resolvedUrl = isArxivPreprint
+    ? `https://arxiv.org/abs/${cleanId}`
+    : (safeSourceUrl || (cleanDoi ? `https://doi.org/${cleanDoi}` : syntheticSafeUrl));
+
+  // 2. 组装 Zotero 主文献条目（区分 arXiv 预印本与 DOI/期刊/网页文献）
   const itemPayload: any = {
-    itemType: 'preprint',
+    itemType: resolvedItemType,
     title,
     creators,
-    genre: 'Preprint',
-    repository: 'arXiv',
-    archiveID: cleanId ? `arXiv:${cleanId}` : '',
     date: publishedDate,
-    url: cleanId ? `https://arxiv.org/abs/${cleanId}` : (safeSourceUrl || ''),
+    url: resolvedUrl,
     abstractNote: abstract,
     extra: [
-      cleanId ? `arXiv: ${cleanId}` : '',
+      isArxivPreprint ? `arXiv: ${cleanId}` : '',
       journal ? `Publication: ${journal}` : '',
       cleanDoi ? `DOI: ${cleanDoi}` : '',
       'Source: LabOrbit'
@@ -263,7 +264,7 @@ app.post('/push', async (c) => {
     collections: collectionKey ? [collectionKey] : [],
     tags: [
       { tag: 'LabOrbit' },
-      cleanId ? { tag: 'arXiv' } : null,
+      isArxivPreprint ? { tag: 'arXiv' } : null,
       ...(Array.isArray(body.tags)
         ? body.tags.filter((t: unknown): t is string => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean).map((t: string) => ({ tag: t }))
         : (typeof body.tags === 'string' && body.tags.trim()
@@ -272,7 +273,15 @@ app.post('/push', async (c) => {
     ].filter(Boolean)
   };
 
-  if (cleanDoi) {
+  if (isArxivPreprint) {
+    itemPayload.genre = 'Preprint';
+    itemPayload.repository = 'arXiv';
+    itemPayload.archiveID = `arXiv:${cleanId}`;
+  } else if (resolvedItemType === 'journalArticle' && journal) {
+    itemPayload.publicationTitle = journal;
+  }
+
+  if (cleanDoi && resolvedItemType !== 'document') {
     itemPayload.DOI = cleanDoi;
   }
 
@@ -307,6 +316,13 @@ app.post('/push', async (c) => {
     parentItemKey = successList[0].key;
   } catch (err: any) {
     return c.json({ detail: `向 Zotero 提交条目失败：${err.message || '网络连接超时'}` }, 502);
+  }
+
+  // 仅在 Zotero 确认写入成功后再持久化默认收藏夹，避免失效 collectionKey 污染用户配置
+  if (setAsDefault && collectionKey && parentItemKey) {
+    await c.env.DB.prepare(
+      'UPDATE users SET zotero_default_collection = ? WHERE id = ?'
+    ).bind(collectionKey, user.id).run();
   }
 
   // 3. 附加 PDF 链接附件 (仅当显式要求 include_pdf === true 时才附加；默认不附加，避免阻碍 Zotero 本地自动抓取真正的 PDF 全文)
