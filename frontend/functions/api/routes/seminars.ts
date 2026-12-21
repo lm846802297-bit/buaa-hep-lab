@@ -8,6 +8,27 @@ const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
 
+const ALLOWED_SEMINAR_STATUSES = new Set(['upcoming', 'completed', 'cancelled']);
+const MAX_SEMINAR_PRESENTATIONS = 30;
+const MAX_CHECK_ARXIV_IDS = 20;
+const MAX_BATCH_LOCATION_LENGTH = 300;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function normalizeIsoDate(raw: unknown): string {
+  const s = readOptionalString(raw).slice(0, 10);
+  if (!ISO_DATE_RE.test(s)) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) {
+    return '';
+  }
+  return s;
+}
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\_%]/g, '\\$&');
+}
+
 function getTodayString(): string {
   const d = new Date();
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(d);
@@ -38,16 +59,18 @@ app.get('/check-arxiv-presented', async (c) => {
     return c.json({ presented: false });
   }
 
-  for (const arxivId of arxivIds) {
+  const boundedArxivIds = arxivIds.slice(0, MAX_CHECK_ARXIV_IDS);
+  for (const arxivId of boundedArxivIds) {
     const cleanId = arxivId.replace(/v\d+$/, '');
+    const escapedCleanId = escapeLikePattern(cleanId);
 
     // 1. 检索 library_papers 中 from_seminar = 1 的记录
     const libPaper = await c.env.DB.prepare(
       `SELECT id, arxiv_id, title, seminar_id FROM library_papers
        WHERE from_seminar = 1 AND (
-         arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ? OR arxiv_id LIKE ?
+         arxiv_id = ? OR arxiv_id = ? OR arxiv_id LIKE ? ESCAPE '\\' OR arxiv_id LIKE ? ESCAPE '\\'
        ) LIMIT 1`
-    ).bind(cleanId, arxivId, `${cleanId}v%`, `arXiv:${cleanId}%`).first<any>();
+    ).bind(cleanId, arxivId, `${escapedCleanId}v%`, `arXiv:${escapedCleanId}%`).first<any>();
 
     if (libPaper) {
       // 若匹配到的正是当前正在编辑的组会排期，则不报重复
@@ -70,9 +93,9 @@ app.get('/check-arxiv-presented', async (c) => {
       `SELECT sp.id, sp.seminar_id, sp.presenter_name, sp.arxiv_id
        FROM seminar_presentations sp
        WHERE sp.arxiv_id != '' AND (
-         sp.arxiv_id = ? OR sp.arxiv_id = ? OR sp.arxiv_id LIKE ? OR sp.arxiv_id LIKE ?
+         sp.arxiv_id = ? OR sp.arxiv_id = ? OR sp.arxiv_id LIKE ? ESCAPE '\\' OR sp.arxiv_id LIKE ? ESCAPE '\\'
        ) LIMIT 1`
-    ).bind(cleanId, arxivId, `${cleanId}v%`, `%${cleanId}%`).first<any>();
+    ).bind(cleanId, arxivId, `${escapedCleanId}v%`, `%${escapedCleanId}%`).first<any>();
 
     if (pres) {
       if (currentSeminarId && pres.seminar_id && Number(pres.seminar_id) === Number(currentSeminarId)) {
@@ -755,6 +778,16 @@ app.post('', seminarManagerMiddleware, async (c) => {
   if (!date || !topic || !presenter_name) {
     return c.json({ detail: '日期、主题与主讲人均为必填项' }, 400);
   }
+  const normalizedDate = normalizeIsoDate(date);
+  if (!normalizedDate) {
+    return c.json({ detail: '组会日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
+  }
+  if (!ALLOWED_SEMINAR_STATUSES.has(status)) {
+    return c.json({ detail: '无效的组会状态' }, 400);
+  }
+  if (Array.isArray(body.presentations) && body.presentations.length > MAX_SEMINAR_PRESENTATIONS) {
+    return c.json({ detail: `单场组会最多支持 ${MAX_SEMINAR_PRESENTATIONS} 条文献分享记录` }, 400);
+  }
   if (Array.isArray(body.presentations) && body.presentations.some((p: any) => sanitizeSafeUrl(p?.slides_url) === null)) {
     return c.json({ detail: '分享课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
@@ -771,7 +804,7 @@ app.post('', seminarManagerMiddleware, async (c) => {
   const res = await c.env.DB.prepare(
     `INSERT INTO seminar_schedules (date, time, location, presenter_id, presenter_name, topic, paper_id, slides_url, notes, status, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-  ).bind(date, time, location, presenter_id, presenter_name, topic, paper_id, slides_url, notes, status).run();
+  ).bind(normalizedDate, time, location, presenter_id, presenter_name, topic, paper_id, slides_url, notes, status).run();
 
   const newId = res.meta.last_row_id as number;
 
@@ -852,15 +885,21 @@ app.put('/:id', async (c) => {
   ) {
     return c.json({ detail: '日期、主题与主讲人不能为空' }, 400);
   }
+  const safeDate = body.date !== undefined ? normalizeIsoDate(date) : existing.date;
+  if (body.date !== undefined && !safeDate) {
+    return c.json({ detail: '组会日期格式无效，须为有效的 YYYY-MM-DD 日期' }, 400);
+  }
   const notes = body.notes !== undefined ? (body.notes ?? '') : existing.notes;
   const slides_url = body.slides_url !== undefined ? sanitizeSafeUrl(body.slides_url) : (existing.slides_url ?? '');
   if (slides_url === null) {
     return c.json({ detail: '课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
+  if (Array.isArray(body.presentations) && body.presentations.length > MAX_SEMINAR_PRESENTATIONS) {
+    return c.json({ detail: `单场组会最多支持 ${MAX_SEMINAR_PRESENTATIONS} 条文献分享记录` }, 400);
+  }
   if (Array.isArray(body.presentations) && body.presentations.some((p: any) => sanitizeSafeUrl(p?.slides_url) === null)) {
     return c.json({ detail: '分享课件链接格式无效，仅支持 http(s) 网址或站内附件路径' }, 400);
   }
-  const ALLOWED_SEMINAR_STATUSES = new Set(['upcoming', 'completed', 'cancelled']);
   const status = body.status !== undefined && body.status !== null ? body.status.trim() : existing.status;
   if (body.status !== undefined && body.status !== null && !ALLOWED_SEMINAR_STATUSES.has(status)) {
     return c.json({ detail: '无效的组会状态' }, 400);
@@ -884,7 +923,7 @@ app.put('/:id', async (c) => {
     `UPDATE seminar_schedules
      SET date = ?, time = ?, location = ?, presenter_id = ?, presenter_name = ?, topic = ?, paper_id = ?, slides_url = ?, notes = ?, status = ?, abstract = ?
      WHERE id = ?`
-  ).bind(date, time, location, presenter_id, presenter_name, topic, paper_id, slides_url, notes, status, abstract, id).run();
+  ).bind(safeDate, time, location, presenter_id, presenter_name, topic, paper_id, slides_url, notes, status, abstract, id).run();
 
   if (Array.isArray(body.presentations)) {
     const { results: oldPres } = await c.env.DB.prepare(
@@ -1354,6 +1393,9 @@ app.post('/batch-location', seminarManagerMiddleware, async (c) => {
 
   if (!location) {
     return c.json({ detail: '请提供有效的会议号或地点' }, 400);
+  }
+  if (location.length > MAX_BATCH_LOCATION_LENGTH) {
+    return c.json({ detail: `会议号或地点长度不能超过 ${MAX_BATCH_LOCATION_LENGTH} 字符` }, 400);
   }
 
   let query = "UPDATE seminar_schedules SET location = ? WHERE status != 'cancelled'";
