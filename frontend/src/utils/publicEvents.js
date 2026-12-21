@@ -195,3 +195,53 @@ export function hepEventCountdown(ev, todayIso) {
   if (days === 0) return { state: 'today', days: 0 }
   return { state: 'upcoming', days }
 }
+function escapeCsvCell(value = '') {
+  const raw = String(value ?? '')
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+export function curatedHepEventsCsv(events) {
+  const items = (Array.isArray(events) ? events : []).filter(ev =>
+    ev && typeof ev.name === 'string' && ev.name.trim() !== ''
+  )
+  const header = 'name,start,end,region,type,format,city,speaker,topics,deadline,deadline_kind,funding_note,url,checked_on'
+  const rows = items.map(ev => [
+    ev.name,
+    ev.start || '',
+    ev.end || ev.start || '',
+    ev.region || '',
+    ev.type || '',
+    ev.format || '',
+    ev.city || '',
+    ev.speaker || '',
+    Array.isArray(ev.topics) ? ev.topics.join('; ') : '',
+    ev.deadline || '',
+    ev.deadlineKind || '',
+    ev.fundingNote || '',
+    ev.url || '',
+    ev.checkedOn || '',
+  ].map(escapeCsvCell).join(','))
+  return [header, ...rows].join('\n')
+}
+
+export function curatedHepEventsMarkdown(events, locale = 'zh') {
+  const isEn = locale === 'en'
+  const items = (Array.isArray(events) ? events : []).filter(ev =>
+    ev && typeof ev.name === 'string' && ev.name.trim() !== ''
+  )
+  return items.map((ev, index) => {
+    const start = String(ev.start || '').trim()
+    const end = String(ev.end || '').trim()
+    const dateRange = start && end && end !== start ? `${start} – ${end}` : (start || end)
+    const titlePart = ev.url ? `[**${ev.name.trim()}**](${ev.url})` : `**${ev.name.trim()}**`
+    const meta = [
+      dateRange,
+      ev.city ? String(ev.city).trim() : '',
+      ev.speaker ? `${isEn ? 'Speaker' : '报告人'}: ${String(ev.speaker).trim()}` : '',
+      ev.deadline ? `${isEn ? 'Deadline' : '截止'}: ${ev.deadline}` : '',
+      Array.isArray(ev.topics) && ev.topics.length ? ev.topics.join(' · ') : '',
+    ].filter(Boolean)
+    return `${index + 1}. ${titlePart}${meta.length ? ` — ${meta.join(' | ')}` : ''}`
+  }).join('\n')
+}

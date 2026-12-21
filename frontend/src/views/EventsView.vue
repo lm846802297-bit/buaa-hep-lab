@@ -12,6 +12,8 @@ import {
   buildCuratedHepIcsCalendar,
   buildGoogleCalendarUrl,
   buildPublicIcsCalendar,
+  curatedHepEventsCsv,
+  curatedHepEventsMarkdown,
   hepEventCountdown,
   listPublicArchivedEvents,
   listPublicUpcomingEvents,
@@ -32,6 +34,7 @@ const hepRegion = ref('all')
 const hepType = ref('all')
 const hepQuery = ref('')
 const copiedFilterLink = ref(false)
+const copiedMarkdown = ref(false)
 
 const todayIso = computed(() => now.value.toISOString().slice(0, 10))
 
@@ -239,6 +242,17 @@ function downloadCuratedCalendar() {
   URL.revokeObjectURL(url)
 }
 
+function downloadCuratedCsv() {
+  const content = curatedHepEventsCsv(filteredHepEvents.value)
+  if (!content) return
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-community-events.csv'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 function downloadSingleHepEvent(ev) {
   const content = buildCuratedHepIcsCalendar([ev], now.value)
   const slug = String(ev.id || ev.name || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'event'
@@ -274,6 +288,7 @@ function hepCountdownLabel(ev) {
 }
 
 let copiedFilterLinkTimer = null
+let copiedMarkdownTimer = null
 
 function applyEventsQuery(source) {
   const scopeParam = readQueryParam(source, 'scope')
@@ -297,9 +312,24 @@ async function copyEventsFilterLink() {
     await navigator.clipboard.writeText(window.location.href)
     copiedFilterLink.value = true
     if (copiedFilterLinkTimer) clearTimeout(copiedFilterLinkTimer)
+  if (copiedMarkdownTimer) clearTimeout(copiedMarkdownTimer)
     copiedFilterLinkTimer = setTimeout(() => { copiedFilterLink.value = false }, 2200)
   } catch {
     copiedFilterLink.value = false
+  }
+}
+
+async function copyCuratedMarkdown() {
+  if (typeof navigator === 'undefined' || !navigator.clipboard || filteredHepEvents.value.length === 0) return
+  const text = curatedHepEventsMarkdown(filteredHepEvents.value, locale.value)
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedMarkdown.value = true
+    if (copiedMarkdownTimer) clearTimeout(copiedMarkdownTimer)
+    copiedMarkdownTimer = setTimeout(() => { copiedMarkdown.value = false }, 2200)
+  } catch {
+    copiedMarkdown.value = false
   }
 }
 
@@ -373,6 +403,23 @@ watch(locale, updateTitle)
           @click="downloadCuratedCalendar"
         >
           {{ t('eventsPage.communityDownloadIcs') }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          :disabled="filteredHepEvents.length === 0"
+          @click="downloadCuratedCsv"
+        >
+          {{ t('eventsPage.communityDownloadCsv') }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          aria-live="polite"
+          :disabled="filteredHepEvents.length === 0"
+          @click="copyCuratedMarkdown"
+        >
+          {{ copiedMarkdown ? t('eventsPage.communityCopiedMarkdown') : t('eventsPage.communityCopyMarkdown') }}
         </button>
         <button
           type="button"

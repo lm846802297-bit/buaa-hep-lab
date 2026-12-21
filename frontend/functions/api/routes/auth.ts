@@ -116,9 +116,26 @@ function normalizeInviteCode(value: unknown) {
   return typeof value === 'string' ? value.trim().toUpperCase() : '';
 }
 
-function inviteAssignment(body: Record<string, unknown>) {
-  const registration_role: InviteRole = body.registration_role === 'admin' ? 'admin' : 'student';
-  const registration_identity: InviteIdentity = body.registration_identity === 'teacher' ? 'teacher' : 'student';
+const ALLOWED_INVITE_ROLES = new Set<InviteRole>(['student', 'admin']);
+const ALLOWED_INVITE_IDENTITIES = new Set<InviteIdentity>(['student', 'teacher']);
+
+function parseInviteAssignment(body: Record<string, unknown>):
+  | { registration_role: InviteRole; registration_identity: InviteIdentity; error?: undefined }
+  | { error: string } {
+  const rawRole = body.registration_role;
+  const rawIdentity = body.registration_identity;
+  if (rawRole !== undefined && rawRole !== null && rawRole !== '') {
+    if (typeof rawRole !== 'string' || !ALLOWED_INVITE_ROLES.has(rawRole as InviteRole)) {
+      return { error: '无效的注册角色，仅支持 student 或 admin' };
+    }
+  }
+  if (rawIdentity !== undefined && rawIdentity !== null && rawIdentity !== '') {
+    if (typeof rawIdentity !== 'string' || !ALLOWED_INVITE_IDENTITIES.has(rawIdentity as InviteIdentity)) {
+      return { error: '无效的注册身份，仅支持 student 或 teacher' };
+    }
+  }
+  const registration_role: InviteRole = rawRole === 'admin' ? 'admin' : 'student';
+  const registration_identity: InviteIdentity = rawIdentity === 'teacher' ? 'teacher' : 'student';
   return { registration_role, registration_identity };
 }
 
@@ -334,7 +351,9 @@ app.post('/invite-codes', authMiddleware, adminOnlyMiddleware, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const code = normalizeInviteCode(body.code);
   const note = typeof body.note === 'string' ? body.note.trim() : '';
-  const { registration_role, registration_identity } = inviteAssignment(body);
+  const assignment = parseInviteAssignment(body);
+  if ('error' in assignment) return c.json({ detail: assignment.error }, 400);
+  const { registration_role, registration_identity } = assignment;
   if (!code) return c.json({ detail: '邀请码不能为空' }, 400);
   if (code.length > 100 || !/^[A-Z0-9][A-Z0-9_-]*$/.test(code)) {
     return c.json({ detail: '邀请码仅可使用大写字母、数字、连字符或下划线，且不得超过 100 个字符' }, 400);
@@ -360,7 +379,9 @@ app.patch('/invite-codes/:id', authMiddleware, adminOnlyMiddleware, async (c) =>
   const id = parsePositiveIntId(c.req.param('id'));
   if (!id) return c.json({ detail: '邀请码不存在' }, 404);
   const body = await c.req.json().catch(() => ({}));
-  const { registration_role, registration_identity } = inviteAssignment(body);
+  const assignment = parseInviteAssignment(body);
+  if ('error' in assignment) return c.json({ detail: assignment.error }, 400);
+  const { registration_role, registration_identity } = assignment;
   const result = await c.env.DB.prepare(
     `UPDATE invite_codes SET registration_role = ?, registration_identity = ? WHERE id = ?`
   ).bind(registration_role, registration_identity, id).run();
