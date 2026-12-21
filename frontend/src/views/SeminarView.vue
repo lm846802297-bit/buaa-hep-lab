@@ -584,7 +584,68 @@ async function saveSettings() {
   }
 }
 onMounted(() => window.addEventListener('seminar-updated', load))
-onBeforeUnmount(() => window.removeEventListener('seminar-updated', load))
+const copiedSeminarExport = ref(false)
+let copiedSeminarExportTimer = null
+
+function seminarExportDateStamp() {
+  return shanghaiToday() || new Date().toISOString().slice(0, 10)
+}
+
+function triggerSeminarDownload(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+async function handleDownloadSeminarsCsv() {
+  if (!seminars.value.length) return notify('暂无可导出的组会排期。', 'error')
+  try {
+    const { seminarsCsv } = await import('../utils/seminarExport')
+    triggerSeminarDownload(seminarsCsv(seminars.value), `buaa-hep-seminars-${seminarExportDateStamp()}.csv`, 'text/csv;charset=utf-8')
+    notify(`已导出 ${seminars.value.length} 场组会排期 CSV。`)
+  } catch (error) {
+    notify(error?.message || '导出组会 CSV 失败。', 'error')
+  }
+}
+
+async function handleCopySeminarsMarkdown() {
+  if (!seminars.value.length) return notify('暂无可复制的组会排期。', 'error')
+  try {
+    const { seminarsMarkdown } = await import('../utils/seminarExport')
+    const md = seminarsMarkdown(seminars.value)
+    if (!navigator.clipboard?.writeText) throw new Error('当前浏览器不支持剪贴板写入')
+    await navigator.clipboard.writeText(md)
+    copiedSeminarExport.value = true
+    if (copiedSeminarExportTimer) clearTimeout(copiedSeminarExportTimer)
+    copiedSeminarExportTimer = setTimeout(() => { copiedSeminarExport.value = false }, 2200)
+    notify(`已复制 ${seminars.value.length} 场组会排期 Markdown 简报。`)
+  } catch (error) {
+    notify(error?.message || '复制组会 Markdown 失败。', 'error')
+  }
+}
+
+async function handleDownloadSeminarsIcs() {
+  if (!seminars.value.length) return notify('暂无可导出的组会日历。', 'error')
+  try {
+    const { seminarsIcs } = await import('../utils/seminarExport')
+    triggerSeminarDownload(seminarsIcs(seminars.value), `buaa-hep-seminars-${seminarExportDateStamp()}.ics`, 'text/calendar;charset=utf-8')
+    notify('已导出组会批量日历 (.ics)。')
+  } catch (error) {
+    notify(error?.message || '导出组会日历失败。', 'error')
+  }
+}
+
+onBeforeUnmount(() => {
+  window.removeEventListener('seminar-updated', load)
+  if (copiedSeminarExportTimer) {
+    clearTimeout(copiedSeminarExportTimer)
+    copiedSeminarExportTimer = null
+  }
+})
 
 const root = ref(null), rail = ref(null), seminars = ref([]), papers = ref([])
 const loading = ref(true), loadError = ref(''), saving = ref(false)
@@ -1226,7 +1287,8 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
     <LoadingState v-if="loading" message="正在读取组会时间轨道" />
     <div v-else-if="loadError" class="error-banner"><span>{{ loadError }}</span><button type="button" class="button small secondary" @click="load">重试</button></div>
     <template v-else>
-      <SlidingSegmented v-if="!adjustmentMode" class="segmented view-switch" role="tablist" aria-label="学术日程展示方式">
+      <div v-if="!adjustmentMode" class="seminar-view-bar">
+      <SlidingSegmented class="segmented view-switch" role="tablist" aria-label="学术日程展示方式">
         <button type="button"
           id="tab-timeline"
           role="tab"
@@ -1264,6 +1326,18 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
           学术会议
         </button>
       </SlidingSegmented>
+      <div v-if="seminars.length > 0" class="seminar-export-bar" role="group" aria-label="组会排期批量导出">
+        <button type="button" class="button small secondary" @click="handleDownloadSeminarsCsv">
+          <AppIcon name="download" :size="14" />导出 CSV
+        </button>
+        <button type="button" class="button small secondary" @click="handleCopySeminarsMarkdown">
+          <AppIcon :name="copiedSeminarExport ? 'check' : 'copy'" :size="14" />{{ copiedSeminarExport ? '已复制 Markdown' : '复制 Markdown' }}
+        </button>
+        <button type="button" class="button small secondary" @click="handleDownloadSeminarsIcs">
+          <AppIcon name="calendar" :size="14" />导出日历 ICS
+        </button>
+      </div>
+      </div>
       <ScheduleOverview
         v-if="!adjustmentMode && (viewMode === 'timeline' || viewMode === 'week')"
         :mode="viewMode"
@@ -2514,7 +2588,23 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+.seminar-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.seminar-export-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 @media print {
+  .seminar-export-bar,
   .seminar-toolbar,
   .seminar-actions,
   .modal-backdrop,

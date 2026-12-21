@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import PublicSectionNav from './PublicSectionNav.vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+const PublicSectionNav = defineAsyncComponent(() => import('./PublicSectionNav.vue'))
 import PublicLocaleToggle from './PublicLocaleToggle.vue'
 import { usePublicHeroVisual } from '../composables/usePublicHeroVisual'
 import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
@@ -82,6 +82,18 @@ const { heroVisualModes, heroVisualMode, activeHeroVisual } = usePublicHeroVisua
 const { isEn, t, openPublicSearch } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
+const navItems = [
+  { href: '#research', key: 'nav.research' },
+  { href: '#research-guides', key: 'nav.guides' },
+  { to: '/publications', key: 'nav.publications' },
+  { href: '#physics-resources', key: 'nav.resources' },
+  { href: '#about', key: 'nav.about' },
+  { to: '/people', key: 'nav.people' },
+  { to: '/events', key: 'nav.events' },
+  { to: '/tools', key: 'nav.tools' },
+  { to: '/guide', key: 'nav.projectGuide' },
+  { to: '/join', key: 'nav.join' },
+]
 </script>
 
 <template>
@@ -108,16 +120,10 @@ const hubExternalUrl = computed(() => getHubExternalUrl())
       <PublicBrand variant="worldline" @click="closeMenu(false)" />
       <button ref="menuToggleRef" class="worldline-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="worldline-navigation" @click="menuOpen = !menuOpen">{{ menuOpen ? t('nav.menuClose') : t('nav.menuOpen') }}</button>
       <nav id="worldline-navigation" class="worldline-navigation" :class="{ open: menuOpen }" :aria-label="t('nav.ariaLabel')">
-        <a href="#research" @click="menuOpen = false">{{ t('nav.research') }}</a>
-        <a href="#research-guides" @click="menuOpen = false">{{ t('nav.guides') }}</a>
-        <router-link to="/publications" @click="menuOpen = false">{{ t('nav.publications') }}</router-link>
-        <a href="#physics-resources" @click="menuOpen = false">{{ t('nav.resources') }}</a>
-        <a href="#about" @click="menuOpen = false">{{ t('nav.about') }}</a>
-        <router-link to="/people" @click="menuOpen = false">{{ t('nav.people') }}</router-link>
-        <router-link to="/events" @click="menuOpen = false">{{ t('nav.events') }}</router-link>
-        <router-link to="/tools" @click="menuOpen = false">{{ t('nav.tools') }}</router-link>
-        <router-link to="/guide" @click="menuOpen = false">{{ t('nav.projectGuide') }}</router-link>
-        <router-link to="/join" @click="menuOpen = false">{{ t('nav.join') }}</router-link>
+        <template v-for="item in navItems" :key="item.key">
+          <a v-if="item.href" :href="item.href" @click="menuOpen = false">{{ t(item.key) }}</a>
+          <router-link v-else :to="item.to" @click="menuOpen = false">{{ t(item.key) }}</router-link>
+        </template>
         <router-link v-if="hubEnabled" class="worldline-hub-link" to="/hub" @click="menuOpen = false">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></router-link>
         <a v-else-if="hubExternalUrl" class="worldline-hub-link" :href="hubExternalUrl" target="_blank" rel="noopener noreferrer" @click="menuOpen = false">{{ t('nav.hub') }} <span aria-hidden="true">↗</span></a>
       </nav>

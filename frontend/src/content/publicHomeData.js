@@ -196,9 +196,8 @@ export const featuredPublications = hydratePublicPublications([
     "summary": "研究 2→3 辐射型暗物质-原子核非弹性散射产生高能核反冲的机制，并讨论其与液氙直接探测实验高能事例的联系。",
     "arxivSubmitted": "2026-11-26",
     "status": "preprint",
-    "inspire_url": "https://inspirehep.net/literature/3234457",
-    "last_verified_at": "2026-12-19",
-    "citation_title": "High-Energy Nuclear Recoils from $2\\to3$ Dark Matter Scattering"
+    "inspire": "3234457",
+    "last_verified_at": "2026-12-19"
   },
   demoPublicationsById['2610.04971'],
   {
@@ -225,8 +224,7 @@ export const featuredPublications = hydratePublicPublications([
     "summary": "构建轴矢量轻子规范相互作用的紫外完备模型，研究现有实验约束和未来对撞机的检验途径。",
     "arxivSubmitted": "2026-08-27",
     "status": "preprint",
-    "inspire_url": "https://inspirehep.net/literature/3196970",
-    "citation_title": "An Axial $U_A(1)_{L_\\mu-L_\\tau}$: UV Completion and Experimental Searches"
+    "inspire": "3196970"
   },
   {
     "id": "2608.07995",
@@ -251,9 +249,8 @@ export const featuredPublications = hydratePublicPublications([
     "summary": "将散射与衰变中的量子纠缠字典拓展至有限密度环境，分析味自由度与动量自由度之间的纠缠产生规律。",
     "arxivSubmitted": "2026-08-08",
     "status": "preprint",
-    "inspire_url": "https://inspirehep.net/literature/3189089",
-    "last_verified_at": "2026-12-19",
-    "citation_title": "Flavor--Kinetic Entanglement Production from Decay and Scattering at Finite Density"
+    "inspire": "3189089",
+    "last_verified_at": "2026-12-19"
   },
   {
     "id": "2607.28346",
@@ -280,7 +277,7 @@ export const featuredPublications = hydratePublicPublications([
     "summary": "针对含不可见中微子的末态建立粗粒化 POVM 自旋层析框架，评估存在运动学歧义时重建自旋密度矩阵的可行性。",
     "arxivSubmitted": "2026-07-30",
     "status": "preprint",
-    "inspire_url": "https://inspirehep.net/literature/3184893",
+    "inspire": "3184893",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -306,7 +303,7 @@ export const featuredPublications = hydratePublicPublications([
     "summary": "提出畴壁催化暗相变形成超大质量原初黑洞的模型，并讨论其与 Little Red Dots 和 PTA 引力波信号的关联。",
     "arxivSubmitted": "2026-04-01",
     "status": "preprint",
-    "inspire_url": "https://inspirehep.net/literature/3138837"
+    "inspire": "3138837"
   },
   demoPublicationsById['2603.17237'],
   {
@@ -334,7 +331,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/jynb-w9kq",
     "summary": "以希格斯玻色子衰变末态纠缠为检验对象，研究量子信息观测量对标准模型与新物理参数推断的敏感度。",
     "arxivSubmitted": "2025-11-21",
-    "inspire_url": "https://inspirehep.net/literature/3085487",
+    "inspire": "3085487",
     "last_verified_at": "2026-12-19"
   },
   demoPublicationsById['2510.20672'],
@@ -359,7 +356,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/bb85-7kyf",
     "summary": "结合 KM3NeT 超高能中微子事例分析轻玻色子介导的中微子自相互作用及其对天体中微子能谱的吸收特征。",
     "arxivSubmitted": "2025-04-28",
-    "inspire_url": "https://inspirehep.net/literature/2916539",
+    "inspire": "2916539",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -387,7 +384,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1088/1674-1137/ae4a08",
     "summary": "研究包含马约拉纳暗物质的半轻子四费米子算符紫外实现，分析轻子味守恒与味破坏过程的一圈效应与检验。",
     "arxivSubmitted": "2024-07-08",
-    "inspire_url": "https://inspirehep.net/literature/2806150",
+    "inspire": "2806150",
     "last_verified_at": "2026-12-19"
   },
   demoPublicationsById['2508.13276'],
@@ -416,7 +413,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/958t-h23m",
     "summary": "提出以散射纠缠熵极大值诊断一阶电弱相变的可能性，非普适判据。",
     "arxivSubmitted": "2025-05-09",
-    "inspire_url": "https://inspirehep.net/literature/2919815"
+    "inspire": "2919815"
   },
   {
     "id": "2412.10724",
@@ -442,7 +439,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/r9p5-fxzb",
     "summary": "研究耦合到轻子自旋与核子的轻矢量玻色子第五力，并利用中微子振荡实验给出参数空间约束。",
     "arxivSubmitted": "2024-12-14",
-    "inspire_url": "https://inspirehep.net/literature/2859896",
+    "inspire": "2859896",
     "last_verified_at": "2026-12-19"
   },
   demoPublicationsById['2409.17243'],
@@ -478,7 +475,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1088/1361-6633/adca52",
     "summary": "利用共振耦合混合自旋量子传感体系拓展宽质量区间超轻暗物质的非引力相互作用探测灵敏度。",
     "arxivSubmitted": "2023-06-13",
-    "inspire_url": "https://inspirehep.net/literature/2668858",
+    "inspire": "2668858",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -506,7 +503,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.110.115026",
     "summary": "研究超出 WKB 近似的粒子转换，并讨论暗光子暗物质在太阳环境中的引力波产生。",
     "arxivSubmitted": "2024-07-16",
-    "inspire_url": "https://inspirehep.net/literature/2808213"
+    "inspire": "2808213"
   },
   {
     "id": "2405.02084",
@@ -532,9 +529,8 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.110.035037",
     "summary": "分析地心缪子自旋长程力对缪子反常磁矩的贡献，并讨论中微子振荡观测对该机制的互补限制。",
     "arxivSubmitted": "2024-05-03",
-    "inspire_url": "https://inspirehep.net/literature/2783235",
-    "last_verified_at": "2026-12-19",
-    "citation_title": "Muon $(g-2)$, long-range muon spin force, and neutrino oscillations"
+    "inspire": "2783235",
+    "last_verified_at": "2026-12-19"
   },
   {
     "id": "2403.07528",
@@ -556,7 +552,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1007/JHEP10(2024)026",
     "summary": "研究以暗光子为主组分、毫荷费米子为次组分的共相互作用暗物质模型及其增强单色光子发射信号。",
     "arxivSubmitted": "2024-03-12",
-    "inspire_url": "https://inspirehep.net/literature/2767780",
+    "inspire": "2767780",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -584,7 +580,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.110.015029",
     "summary": "研究类矢量轻子及其伴随轻标量在对撞机中的长寿命衰变特征与位移信号搜索灵敏度。",
     "arxivSubmitted": "2023-11-21",
-    "inspire_url": "https://inspirehep.net/literature/2725482",
+    "inspire": "2725482",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -619,7 +615,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1038/s42005-024-01713-7",
     "summary": "提出并验证突破常规共振带宽限制的加速扫描策略，对超轻暗物质参数空间给出新的实验约束。",
     "arxivSubmitted": "2023-09-28",
-    "inspire_url": "https://inspirehep.net/literature/2703879",
+    "inspire": "2703879",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -642,7 +638,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.109.055041",
     "summary": "研究散射主导条件下介质振荡放大暗扇区粒子非共振产生的物理机制及其天体与宇宙学影响。",
     "arxivSubmitted": "2023-08-31",
-    "inspire_url": "https://inspirehep.net/literature/2692839",
+    "inspire": "2692839",
     "last_verified_at": "2026-12-19"
   },
   {
@@ -668,8 +664,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.107.095016",
     "summary": "研究类轴子对缪子反常磁矩的解释及未来 Tera-Z 和希格斯工厂的检验。",
     "arxivSubmitted": "2022-10-17",
-    "inspire_url": "https://inspirehep.net/literature/2166736",
-    "citation_title": "The ALP explanation to muon $(g-2)$ and its test at future Tera-$Z$ and Higgs factories"
+    "inspire": "2166736"
   },
   {
     "id": "2111.01164",
@@ -696,7 +691,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1007/JHEP04(2022)024",
     "summary": "研究非弹性暗物质模型中长寿命共湮灭伙伴在 LHC 的信号。",
     "arxivSubmitted": "2021-11-01",
-    "inspire_url": "https://inspirehep.net/literature/1958894"
+    "inspire": "1958894"
   },
   {
     "id": "2110.14665",
@@ -718,8 +713,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1103/PhysRevD.105.L051702",
     "summary": "研究轻标量、中微子相互作用、早期宇宙约束与缪子反常磁矩之间的联系。",
     "arxivSubmitted": "2021-10-27",
-    "inspire_url": "https://inspirehep.net/literature/1954952",
-    "citation_title": "A $\\nu$ scalar in the early universe and $(g-2)_{\\mu}$"
+    "inspire": "1954952"
   },
   {
     "id": "2104.06421",
@@ -745,7 +739,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1007/JHEP06(2021)149",
     "summary": "联系对撞机与引力波途径研究轻子门户暗物质。",
     "arxivSubmitted": "2021-04-13",
-    "inspire_url": "https://inspirehep.net/literature/1858217"
+    "inspire": "1858217"
   },
   {
     "id": "2102.10118",
@@ -765,7 +759,7 @@ export const featuredPublications = hydratePublicPublications([
     "doi": "10.1007/JHEP05(2021)138",
     "summary": "分析约 10 MeV 尺度 QCD 轴子模型面临的唯象学挑战与约束。",
     "arxivSubmitted": "2021-02-19",
-    "inspire_url": "https://inspirehep.net/literature/1847786"
+    "inspire": "1847786"
   },
 ])
 export const featuredPublicationsById = Object.fromEntries(featuredPublications.map(paper => [paper.id, paper]))

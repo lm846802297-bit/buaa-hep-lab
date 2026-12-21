@@ -50,13 +50,11 @@ export const DEFAULT_CUSTOM_COLOR_SCHEME = {
   autoDerive: true
 }
 
+const hasStorage = () => typeof window !== 'undefined' && typeof localStorage !== 'undefined'
+
 function safeGetStorage(key) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
+  if (!hasStorage()) return null
+  try { return localStorage.getItem(key) } catch { return null }
 }
 
 function getInitialPublicColorScheme() {
@@ -72,21 +70,13 @@ function getInitialPublicColorScheme() {
 // Older first-paint code used labhub_* while the live theme module persists
 // laborbit_*. Copy only missing values; never overwrite a current preference.
 export function migrateLegacyStorageNamespace() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
+  if (!hasStorage()) return
   try {
     if (localStorage.getItem(LEGACY_STORAGE_NAMESPACE_MIGRATION_KEY)) return
-    const keyPairs = [
-      [COLOR_SCHEME_KEY, 'labhub_color_scheme'],
-      [BG_TYPE_KEY, 'labhub_bg_type'],
-      [LEGACY_STORAGE_KEY, 'labhub_theme_style'],
-      [CUSTOM_COLOR_SCHEME_KEY, 'labhub_custom_color_scheme'],
-      [GLASS_STYLE_KEY, 'labhub_glass_style'],
-      [BG_DIM_KEY, 'labhub_bg_dim_percent_v2'],
-      [BG_VIDEO_PAUSED_KEY, 'labhub_bg_video_paused']
-    ]
-    for (const [currentKey, legacyKey] of keyPairs) {
+    for (const suffix of ['color_scheme', 'bg_type', 'theme_style', 'custom_color_scheme', 'glass_style', 'bg_dim_percent_v2', 'bg_video_paused']) {
+      const currentKey = `laborbit_${suffix}`
       if (localStorage.getItem(currentKey) !== null) continue
-      const legacyValue = localStorage.getItem(legacyKey)
+      const legacyValue = localStorage.getItem(`labhub_${suffix}`)
       if (legacyValue !== null) localStorage.setItem(currentKey, legacyValue)
     }
     localStorage.setItem(LEGACY_STORAGE_NAMESPACE_MIGRATION_KEY, '1')
@@ -98,7 +88,7 @@ export function migrateLegacyStorageNamespace() {
 migrateLegacyStorageNamespace()
 
 export function migratePreviousDefaultUsers() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
+  if (!hasStorage()) return
   try {
     if (localStorage.getItem(DEFAULT_MIGRATION_KEY)) return
     localStorage.setItem(DEFAULT_MIGRATION_KEY, '1')
@@ -167,27 +157,10 @@ export function resolveLegacyTheme(scheme, bg) {
 
 export const currentThemeStyle = ref(resolveLegacyTheme(currentColorScheme.value, currentBgType.value))
 
-const CUSTOM_CSS_VARS = [
-  '--bg',
-  '--panel',
-  '--panel-solid',
-  '--surface',
-  '--raised',
-  '--glass',
-  '--text',
-  '--soft',
-  '--muted',
-  '--accent',
-  '--accent-strong',
-  '--accent-ink',
-  '--line',
-  '--focus'
-]
+const CUSTOM_CSS_VARS = '--bg --panel --panel-solid --surface --raised --glass --text --soft --muted --accent --accent-strong --accent-ink --line --focus'.split(' ')
 
 function readStoredCustomPalette() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
-    return { ...DEFAULT_CUSTOM_COLOR_SCHEME }
-  }
+  if (!hasStorage()) return { ...DEFAULT_CUSTOM_COLOR_SCHEME }
   try {
     const raw = localStorage.getItem(CUSTOM_COLOR_SCHEME_KEY)
     if (raw) {
@@ -212,18 +185,16 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
 
   let actualScheme = scheme
   let actualBg = bg
-  if (scheme === 'earth-orbit') {
-    actualScheme = 'classic-cyan'
-    actualBg = 'clouds-static'
-  } else if (scheme === 'galaxy') {
-    actualScheme = 'nebula-purple'
-    if (!bg || bg === 'galaxy' || bg === 'earth-orbit') actualBg = 'galaxy'
-  } else if (scheme === 'vanta-fog') {
-    actualScheme = 'classic-cyan'
-    if (!bg || bg === 'vanta-fog' || bg === 'earth-orbit') actualBg = 'vanta-fog'
-  } else if (scheme === 'clouds-static') {
-    actualScheme = 'classic-cyan'
-    if (!bg || bg === 'clouds-static' || bg === 'earth-orbit') actualBg = 'clouds-static'
+  const legacySchemeMap = {
+    'earth-orbit': ['classic-cyan', 'clouds-static', true],
+    galaxy: ['nebula-purple', 'galaxy', false],
+    'vanta-fog': ['classic-cyan', 'vanta-fog', false],
+    'clouds-static': ['classic-cyan', 'clouds-static', false],
+  }
+  const mappedLegacy = legacySchemeMap[scheme]
+  if (mappedLegacy) {
+    actualScheme = mappedLegacy[0]
+    if (mappedLegacy[2] || !bg || bg === scheme || bg === 'earth-orbit') actualBg = mappedLegacy[1]
   }
 
   // Public routes always use the Worldline Blueprint theme on warm paper,

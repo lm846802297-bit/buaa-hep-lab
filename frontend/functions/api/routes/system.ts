@@ -22,6 +22,7 @@ const MAX_SETUP_ADMIN_NAME_LEN = 80;
 const MAX_SETUP_EMAIL_LEN = 254;
 const MAX_SETUP_INVITE_CODE_LEN = 64;
 const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
 async function ensureSystemSettingsSchema(db: D1Database) {
   if (ensuredSystemSettingsDbs.has(db)) return;
@@ -195,10 +196,16 @@ app.post('/setup', async (c) => {
     institution,
     default_location: defaultLocation,
   };
+  if (CONTROL_CHAR_RE.test(adminName) || CONTROL_CHAR_RE.test(adminRealName) || CONTROL_CHAR_RE.test(inviteCode)) {
+    return c.json({ detail: '管理员姓名与初始邀请码不能包含控制字符' }, 400);
+  }
   for (const [key, val] of Object.entries(setupSettingValues)) {
     const limit = SYSTEM_SETTING_LIMITS[key];
     if (limit && val.length > limit.maxLen) {
       return c.json({ detail: `${limit.label}长度不能超过 ${limit.maxLen} 个字符` }, 400);
+    }
+    if (CONTROL_CHAR_RE.test(val)) {
+      return c.json({ detail: `${limit?.label || key}不能包含控制字符` }, 400);
     }
   }
 
@@ -281,6 +288,9 @@ app.put('/settings', authMiddleware, adminOnlyMiddleware, async (c) => {
     const trimmed = raw.trim();
     if (trimmed.length > spec.maxLen) {
       return c.json({ detail: `${spec.label}长度不能超过 ${spec.maxLen} 个字符` }, 400);
+    }
+    if (key !== 'ai_system_prompt' && CONTROL_CHAR_RE.test(trimmed)) {
+      return c.json({ detail: `${spec.label}不能包含控制字符` }, 400);
     }
     updates.push([key, trimmed]);
   }

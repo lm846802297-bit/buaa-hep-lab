@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { currentThemeStyle, currentBgType, currentBgDim, isBgVideoPaused } from '../composables/themeRuntime'
+import { currentBgType, currentBgDim, isBgVideoPaused } from '../composables/themeRuntime'
 
 const route = useRoute()
 const containerRef = ref(null)
@@ -14,28 +14,29 @@ const rawOrbitUrl = ref('')
 const isOrbitPlaying = ref(false)
 
 const basePrefix = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'
-const formattedBase = basePrefix.endsWith('/') ? basePrefix : (basePrefix + '/')
-const orbitFallbackPosterSrc = `${formattedBase}assets/forecast/earth-orbit-poster.jpg`
+const orbitFallbackPosterSrc = `${basePrefix.endsWith('/') ? basePrefix : `${basePrefix}/`}assets/forecast/earth-orbit-poster.jpg`
 
-// 1. Galaxy WebGL Engine（按需懒加载 GLSL 着色器与 OGL，默认静态云端/深空轨道背景零首屏开销）
 let galaxyController = null
 let galaxyInitToken = 0
+let vantaController = null
+let vantaInitToken = 0
+let orbitLoadToken = 0
 
-async function initGalaxy() {
-  destroyGalaxy()
-  const token = ++galaxyInitToken
-  const { createGalaxyBackground } = await import('../utils/galaxyBackgroundEngine')
-  if (token !== galaxyInitToken || !containerRef.value || currentBgType.value !== 'galaxy') return
-  const controller = await createGalaxyBackground(containerRef.value, {
+const getDynamicCtrl = () => (currentBgType.value === 'galaxy' ? galaxyController : currentBgType.value === 'vanta-fog' ? vantaController : null)
+const clearCanvasIfOther = (otherType) => {
+  if (containerRef.value && currentBgType.value !== otherType) containerRef.value.innerHTML = ''
+}
+
+async function mountDynamicBg(type, isCurrent, loadFactory, assignCtrl) {
+  const create = await loadFactory()
+  if (!isCurrent() || !containerRef.value || currentBgType.value !== type) return
+  const controller = await create(containerRef.value, {
     isLogin: route.path === '/login',
-    isStillActive: () => token === galaxyInitToken && Boolean(containerRef.value) && currentBgType.value === 'galaxy',
+    isStillActive: () => isCurrent() && Boolean(containerRef.value) && currentBgType.value === type,
   })
   if (!controller) return
-  if (token !== galaxyInitToken || currentBgType.value !== 'galaxy') {
-    controller.destroy()
-    return
-  }
-  galaxyController = controller
+  if (!isCurrent() || currentBgType.value !== type) return controller.destroy()
+  assignCtrl(controller)
 }
 
 function destroyGalaxy() {
@@ -43,32 +44,20 @@ function destroyGalaxy() {
   if (galaxyController) {
     galaxyController.destroy()
     galaxyController = null
-  } else if (containerRef.value && currentBgType.value !== 'vanta-fog') {
-    containerRef.value.innerHTML = ''
+  } else {
+    clearCanvasIfOther('vanta-fog')
   }
 }
 
-// ==========================================
-// 2. Vanta Fog Engine（按需懒加载 Three.js / Vanta 雾效引擎）
-// ==========================================
-let vantaController = null
-let vantaInitToken = 0
-
-async function initVantaFog() {
-  destroyVantaFog()
-  const token = ++vantaInitToken
-  const { createVantaFogBackground } = await import('../utils/vantaFogEngine')
-  if (token !== vantaInitToken || !containerRef.value || currentBgType.value !== 'vanta-fog') return
-  const controller = await createVantaFogBackground(containerRef.value, {
-    isLogin: route.path === '/login',
-    isStillActive: () => token === vantaInitToken && Boolean(containerRef.value) && currentBgType.value === 'vanta-fog',
-  })
-  if (!controller) return
-  if (token !== vantaInitToken || currentBgType.value !== 'vanta-fog') {
-    controller.destroy()
-    return
-  }
-  vantaController = controller
+async function initGalaxy() {
+  destroyGalaxy()
+  const token = ++galaxyInitToken
+  await mountDynamicBg(
+    'galaxy',
+    () => token === galaxyInitToken,
+    async () => (await import('../utils/galaxyBackgroundEngine')).createGalaxyBackground,
+    (ctrl) => { galaxyController = ctrl },
+  )
 }
 
 function destroyVantaFog() {
@@ -76,128 +65,78 @@ function destroyVantaFog() {
   if (vantaController) {
     vantaController.destroy()
     vantaController = null
-  } else if (containerRef.value && currentBgType.value !== 'galaxy') {
-    containerRef.value.innerHTML = ''
+  } else {
+    clearCanvasIfOther('galaxy')
   }
 }
 
-// Keep the last visible frame locally while stopping the expensive animation loop.
+async function initVantaFog() {
+  destroyVantaFog()
+  const token = ++vantaInitToken
+  await mountDynamicBg(
+    'vanta-fog',
+    () => token === vantaInitToken,
+    () => import('../utils/vantaFogEngine').then((m) => m.createVantaFogBackground),
+    (ctrl) => { vantaController = ctrl },
+  )
+}
+
 function freezeDynamicBackground() {
   if (!isBgVideoPaused.value) return
-  const type = currentBgType.value
-
   try {
     frozenBackgroundFrame.value = containerRef.value?.querySelector('canvas')?.toDataURL() || null
   } catch {}
-
-  if (type === 'galaxy') {
-    galaxyController?.pause?.()
-  } else if (type === 'vanta-fog') {
-    vantaController?.pause?.()
-  }
+  getDynamicCtrl()?.pause?.()
 }
 
 function resumeDynamicBackground() {
   frozenBackgroundFrame.value = null
   const type = currentBgType.value
-  if (type === 'galaxy') {
-    galaxyController?.resume?.()
-  } else if (type === 'vanta-fog') {
-    vantaController?.resume?.(route.path === '/login')
-  }
+  if (type === 'galaxy') galaxyController?.resume?.()
+  else if (type === 'vanta-fog') vantaController?.resume?.(route.path === '/login')
 }
 
-// ==========================================
-// 3. 统一调度与生命周期
-// ==========================================
 async function refreshLocalMedia() {
-  const { getLocalBackground } = await import('../utils/localBgStorage')
-  const result = await getLocalBackground()
-  if (!result) {
-    if (localMedia.value?.url) {
-      try {
-        URL.revokeObjectURL(localMedia.value.url)
-      } catch (e) {}
-    }
-    localMedia.value = null
-    return
-  }
-
-  // 守卫：如果已载入相同的本地媒体，立即释放新生成的 objectURL 并保持原引用，避免触发 Vue 重新挂载与死循环
-  if (
-    localMedia.value &&
-    localMedia.value.name === result.name &&
-    localMedia.value.size === result.size &&
-    localMedia.value.type === result.type
-  ) {
-    try {
-      URL.revokeObjectURL(result.url)
-    } catch (e) {}
-    return
-  }
-
-  if (localMedia.value?.url) {
-    try {
-      URL.revokeObjectURL(localMedia.value.url)
-    } catch (e) {}
-  }
-  localMedia.value = result
+  const { syncLocalBackgroundMedia } = await import('../utils/localBgStorage')
+  localMedia.value = await syncLocalBackgroundMedia(localMedia.value)
 }
 
-function handleLocalBgChanged() {
-  if (currentBgType.value === 'custom-local') {
-    refreshLocalMedia()
-  }
+const handleLocalBgChanged = () => {
+  if (currentBgType.value === 'custom-local') refreshLocalMedia()
 }
 
 function onOrbitPlaying() {
   isOrbitPlaying.value = true
-  if (isBgVideoPaused.value) {
-    defaultVideoRef.value?.pause()
-  }
+  if (isBgVideoPaused.value) defaultVideoRef.value?.pause()
   onMediaLoaded()
 }
 
 function onLocalVideoPlaying() {
-  if (isBgVideoPaused.value) {
-    localVideoRef.value?.pause()
-  }
+  if (isBgVideoPaused.value) localVideoRef.value?.pause()
   onMediaLoaded()
 }
 
-// ==========================================
-// 电源与休眠保护管理（Power & Sleep Assertion Release）
-// ==========================================
-const IDLE_TIMEOUT_MS = 3 * 60 * 1000 // 3 分钟无用户操作自动暂停视频，释放操作系统 PreventUserIdleDisplaySleep 断言
+// 3 分钟无用户操作自动暂停视频，释放操作系统 PreventUserIdleDisplaySleep 断言
+const IDLE_TIMEOUT_MS = 3 * 60 * 1000
 let idleTimer = null
 let lastActivityTime = 0
 const isUserIdle = ref(false)
 
 function getActiveVideo() {
-  if (currentBgType.value === 'earth-orbit') {
-    return defaultVideoRef.value
-  }
-  if (currentBgType.value === 'custom-local' && localMedia.value?.type === 'video') {
-    return localVideoRef.value
-  }
+  if (currentBgType.value === 'earth-orbit') return defaultVideoRef.value
+  if (currentBgType.value === 'custom-local' && localMedia.value?.type === 'video') return localVideoRef.value
   return null
 }
 
 function pauseVideoForPowerSaving() {
   const vid = getActiveVideo()
-  if (vid && !vid.paused) {
-    vid.pause()
-  }
+  if (vid && !vid.paused) vid.pause()
 }
 
 function resumeVideoPlayback() {
-  if (typeof document !== 'undefined' && document.hidden) return
-  if (isUserIdle.value) return
-  if (isBgVideoPaused.value) return
+  if ((typeof document !== 'undefined' && document.hidden) || isUserIdle.value || isBgVideoPaused.value) return
   const vid = getActiveVideo()
-  if (vid && vid.paused) {
-    vid.play().catch(() => {})
-  }
+  if (vid && vid.paused) vid.play().catch(() => {})
 }
 
 function handleVisibilityChange() {
@@ -215,7 +154,6 @@ function resetUserActivity() {
     isUserIdle.value = false
     resumeVideoPlayback()
   }
-  // 节流定时器重置（每秒最多重新安排一次定时器）
   if (now - lastActivityTime > 1000 || !idleTimer) {
     lastActivityTime = now
     if (idleTimer) clearTimeout(idleTimer)
@@ -228,27 +166,20 @@ function resetUserActivity() {
 
 const USER_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll']
 
-let orbitLoadToken = 0
-
 async function loadRawOrbit() {
   const token = ++orbitLoadToken
   try {
     const { getImmediateRawOrbitVideoUrl, getOrLoadRawOrbitVideoUrl } = await import('../utils/rawOrbitBackground')
     if (token !== orbitLoadToken || currentBgType.value !== 'earth-orbit') return
     const immediate = getImmediateRawOrbitVideoUrl()
-    if (immediate && rawOrbitUrl.value !== immediate) {
-      rawOrbitUrl.value = immediate
-    }
+    if (immediate && rawOrbitUrl.value !== immediate) rawOrbitUrl.value = immediate
     const url = await getOrLoadRawOrbitVideoUrl()
-    if (token !== orbitLoadToken || currentBgType.value !== 'earth-orbit') return
-    if (url && rawOrbitUrl.value !== url) {
+    if (token === orbitLoadToken && currentBgType.value === 'earth-orbit' && url && rawOrbitUrl.value !== url) {
       rawOrbitUrl.value = url
     }
   } catch (e) {
     console.warn('Failed to load raw orbit video:', e)
-    if (token === orbitLoadToken && !rawOrbitUrl.value) {
-      rawOrbitUrl.value = '/api/video/earth-orbit'
-    }
+    if (token === orbitLoadToken && !rawOrbitUrl.value) rawOrbitUrl.value = '/api/video/earth-orbit'
   }
 }
 
@@ -256,46 +187,29 @@ function startAtmosphere(bgType) {
   if (bgType === 'earth-orbit') {
     destroyGalaxy()
     destroyVantaFog()
-    if (containerRef.value) {
-      containerRef.value.innerHTML = ''
-    }
+    if (containerRef.value) containerRef.value.innerHTML = ''
     if (defaultVideoRef.value && !isUserIdle.value && (typeof document === 'undefined' || !document.hidden)) {
-      if (isBgVideoPaused.value) {
-        defaultVideoRef.value.pause()
-      } else {
-        defaultVideoRef.value.play().catch(() => {})
-      }
+      if (isBgVideoPaused.value) defaultVideoRef.value.pause()
+      else defaultVideoRef.value.play().catch(() => {})
     }
     loadRawOrbit()
+    return
+  }
+  orbitLoadToken += 1
+  defaultVideoRef.value?.pause()
+  if (bgType !== 'custom-local') localVideoRef.value?.pause()
+  if (!containerRef.value) return
+  if (bgType === 'vanta-fog') {
+    destroyGalaxy()
+    initVantaFog().then(freezeDynamicBackground).catch(onMediaLoaded)
+  } else if (bgType === 'galaxy') {
+    destroyVantaFog()
+    initGalaxy().then(freezeDynamicBackground).catch(onMediaLoaded)
   } else {
-    orbitLoadToken += 1
-    if (defaultVideoRef.value) {
-      defaultVideoRef.value.pause()
-    }
-    if (localVideoRef.value && bgType !== 'custom-local') {
-      localVideoRef.value.pause()
-    }
-    if (!containerRef.value) return
-    if (bgType === 'clouds-static') {
-      destroyGalaxy()
-      destroyVantaFog()
-      containerRef.value.innerHTML = ''
-    } else if (bgType === 'vanta-fog') {
-      destroyGalaxy()
-      initVantaFog()
-        .then(freezeDynamicBackground)
-        .catch(onMediaLoaded)
-    } else if (bgType === 'galaxy') {
-      destroyVantaFog()
-      initGalaxy()
-        .then(freezeDynamicBackground)
-        .catch(onMediaLoaded)
-    } else if (bgType === 'custom-local') {
-      destroyGalaxy()
-      destroyVantaFog()
-      containerRef.value.innerHTML = ''
-      refreshLocalMedia()
-    }
+    destroyGalaxy()
+    destroyVantaFog()
+    containerRef.value.innerHTML = ''
+    if (bgType === 'custom-local') refreshLocalMedia()
   }
 }
 
@@ -303,16 +217,10 @@ function stopAtmosphere() {
   orbitLoadToken += 1
   destroyGalaxy()
   destroyVantaFog()
-  if (defaultVideoRef.value) {
-    defaultVideoRef.value.pause()
-  }
-  if (localVideoRef.value) {
-    localVideoRef.value.pause()
-  }
+  defaultVideoRef.value?.pause()
+  localVideoRef.value?.pause()
   if (localMedia.value?.url) {
-    try {
-      URL.revokeObjectURL(localMedia.value.url)
-    } catch (e) {}
+    try { URL.revokeObjectURL(localMedia.value.url) } catch {}
     localMedia.value = null
   }
 }
@@ -320,9 +228,7 @@ function stopAtmosphere() {
 watch(currentBgType, (newBg) => {
   frozenBackgroundFrame.value = null
   startAtmosphere(newBg)
-  nextTick(() => {
-    onMediaLoaded()
-  })
+  nextTick(onMediaLoaded)
 })
 
 watch(isBgVideoPaused, (paused) => {
@@ -336,32 +242,28 @@ watch(isBgVideoPaused, (paused) => {
 })
 
 watch(() => route.path, (newPath) => {
-  if (currentBgType.value === 'vanta-fog') {
-    vantaController?.setRoutePath?.(newPath)
-  } else if (currentBgType.value === 'galaxy') {
-    galaxyController?.setRoutePath?.(newPath)
-  }
+  getDynamicCtrl()?.setRoutePath?.(newPath)
 }, { immediate: true })
 
 function onMediaLoaded() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('atmosphere-media-ready'))
-  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('atmosphere-media-ready'))
 }
 
 function handleRawOrbitReady(e) {
-  if (e?.detail?.url && rawOrbitUrl.value !== e.detail.url) {
-    rawOrbitUrl.value = e.detail.url
-  }
+  if (e?.detail?.url && rawOrbitUrl.value !== e.detail.url) rawOrbitUrl.value = e.detail.url
+}
+
+function bindWindowListeners(active) {
+  if (typeof window === 'undefined') return
+  const m = active ? 'addEventListener' : 'removeEventListener'
+  window[m]('local-bg-changed', handleLocalBgChanged)
+  window[m]('laborbit-raw-orbit-ready', handleRawOrbitReady)
+  USER_EVENTS.forEach((ev) => window[m](ev, resetUserActivity, active ? { passive: true } : undefined))
 }
 
 onMounted(() => {
   if (typeof window !== 'undefined') {
-    window.addEventListener('local-bg-changed', handleLocalBgChanged)
-    window.addEventListener('laborbit-raw-orbit-ready', handleRawOrbitReady)
-    USER_EVENTS.forEach(ev => {
-      window.addEventListener(ev, resetUserActivity, { passive: true })
-    })
+    bindWindowListeners(true)
     document.addEventListener('visibilitychange', handleVisibilityChange)
     resetUserActivity()
   }
@@ -370,11 +272,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') {
-    window.removeEventListener('local-bg-changed', handleLocalBgChanged)
-    window.removeEventListener('laborbit-raw-orbit-ready', handleRawOrbitReady)
-    USER_EVENTS.forEach(ev => {
-      window.removeEventListener(ev, resetUserActivity)
-    })
+    bindWindowListeners(false)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
     if (idleTimer) {
       clearTimeout(idleTimer)

@@ -9,6 +9,7 @@ const MAX_FEEDBACK_TITLE_LEN = 200;
 const MAX_FEEDBACK_CONTENT_LEN = 8000;
 const MAX_FEEDBACK_PAGE_LEN = 300;
 const MAX_FEEDBACK_REPLY_LEN = 8000;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
 app.use('*', authMiddleware);
 
@@ -74,6 +75,9 @@ app.post('', async (c) => {
   }
   if (page.length > MAX_FEEDBACK_PAGE_LEN) {
     return c.json({ detail: `页面路径长度不能超过 ${MAX_FEEDBACK_PAGE_LEN} 个字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(title) || CONTROL_CHAR_RE.test(page)) {
+    return c.json({ detail: '反馈标题与页面路径不能包含控制字符' }, 400);
   }
 
   const res = await c.env.DB.prepare(
