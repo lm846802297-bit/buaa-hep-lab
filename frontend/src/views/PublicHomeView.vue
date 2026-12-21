@@ -1,16 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, nextTick, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, nextTick, watch } from 'vue'
 import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/PublicHomeHero.vue'
 import { lab, advisorProfile, collaborators, directions, featuredPublications, totalPublicationsCount, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/publicHomeData'
-import {
-  directionTranslationsEn,
-  peopleTranslationsEn,
-  publicationCategoryLabelsEn,
-  resourceCategoryLabelsEn,
-  resourceDescriptionsEn,
-} from '../content/publicHomeI18n'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications } from '../utils/publicationFilter'
 import { publicationReviewStatus } from '../utils/publicationReview'
@@ -31,9 +24,18 @@ const publicationReviews = computed(() => Object.fromEntries(featuredPublication
 const resourceReview = computed(() => publicationReviewStatus(publicResourceCheckedAt, reviewNow.value, undefined, locale.value))
 const visiblePapers = computed(() => filterPublications(featuredPublications, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
 
+const enHomeContent = shallowRef(null)
+async function ensureEnHomeContent() {
+  if (enHomeContent.value) return enHomeContent.value
+  const mod = await import('../content/publicHomeEnContent.js')
+  enHomeContent.value = mod
+  return mod
+}
+watch(isEn, enabled => { if (enabled) void ensureEnHomeContent() }, { immediate: true })
+
 const localizedDirections = computed(() => directions.map(d => {
   if (!isEn.value) return d
-  const en = directionTranslationsEn[d.id]
+  const en = enHomeContent.value?.directionTranslationsEn?.[d.id]
   return en ? { ...d, ...en } : d
 }))
 
@@ -41,19 +43,19 @@ const localizedCategories = computed(() => [
   { id: 'all', label: t('home.allPapers') },
   ...publicationCategories.map(item => ({
     id: item.id,
-    label: isEn.value ? (publicationCategoryLabelsEn[item.id] || item.label) : item.label,
+    label: isEn.value ? (enHomeContent.value?.publicationCategoryLabelsEn?.[item.id] || item.label) : item.label,
   })),
 ])
 
 const localizedAdvisor = computed(() => {
   if (!isEn.value) return advisorProfile
-  const en = peopleTranslationsEn.advisor
+  const en = enHomeContent.value?.peopleTranslationsEn?.advisor
   return en ? { ...advisorProfile, ...en } : advisorProfile
 })
 
 const localizedCollaborators = computed(() => collaborators.map((person, index) => {
   if (!isEn.value) return person
-  const en = peopleTranslationsEn[`academic-guidance-${index + 1}`]
+  const en = enHomeContent.value?.peopleTranslationsEn?.[`academic-guidance-${index + 1}`]
   return en ? { ...person, ...en } : person
 }))
 
@@ -61,17 +63,17 @@ const heroStripItems = computed(() => t('hero.strip') || [])
 
 function paperTagLabel(paper) {
   if (!isEn.value) return paper.tag
-  return publicationCategoryLabelsEn[paper.category] || paper.tag
+  return enHomeContent.value?.publicationCategoryLabelsEn?.[paper.category] || paper.tag
 }
 
 function resourceCategoryLabel(cat) {
   if (!isEn.value) return cat
-  return resourceCategoryLabelsEn[cat] || cat
+  return enHomeContent.value?.resourceCategoryLabelsEn?.[cat] || cat
 }
 
 function resourceDesc(resource) {
   if (!isEn.value) return resource.description
-  return resourceDescriptionsEn[resource.id] || resource.description
+  return enHomeContent.value?.resourceDescriptionsEn?.[resource.id] || resource.description
 }
 
 const copiedActionKey = ref('')

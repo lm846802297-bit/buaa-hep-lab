@@ -63,6 +63,10 @@ async function ensureNoticeRatingsTable(db: D1Database) {
   }
 }
 
+const MAX_NOTICE_TITLE_LENGTH = 300;
+const MAX_NOTICE_CONTENT_LENGTH = 20000;
+const MAX_NOTICE_CATEGORY_LENGTH = 60;
+const MAX_NOTICE_SOURCE_FIELD_LENGTH = 500;
 const ALLOWED_NOTICE_IMPORTANCES = new Set(['normal', 'important', 'urgent']);
 const MAX_NOTICE_BATCH_SIZE = 100;
 
@@ -435,6 +439,22 @@ app.post('', async (c) => {
   if (!content) {
     return c.json({ detail: '通知详细内容不能为空' }, 400);
   }
+  if (title.length > MAX_NOTICE_TITLE_LENGTH) {
+    return c.json({ detail: `通知标题不能超过 ${MAX_NOTICE_TITLE_LENGTH} 字符` }, 400);
+  }
+  if (content.length > MAX_NOTICE_CONTENT_LENGTH) {
+    return c.json({ detail: `通知正文不能超过 ${MAX_NOTICE_CONTENT_LENGTH} 字符` }, 400);
+  }
+  if (category.length > MAX_NOTICE_CATEGORY_LENGTH) {
+    return c.json({ detail: `通知分类长度不能超过 ${MAX_NOTICE_CATEGORY_LENGTH} 字符` }, 400);
+  }
+  if (
+    sourceEmailUid.length > MAX_NOTICE_SOURCE_FIELD_LENGTH ||
+    sourceEmailSubject.length > MAX_NOTICE_SOURCE_FIELD_LENGTH ||
+    sourceEmailSender.length > MAX_NOTICE_SOURCE_FIELD_LENGTH
+  ) {
+    return c.json({ detail: '通知来源邮件元数据过长' }, 400);
+  }
 
   // 防重检查 1：根据 source_email_uid 精确去重
   if (sourceEmailUid) {
@@ -633,6 +653,15 @@ app.put('/:id', async (c) => {
   const importance = body.importance !== undefined ? (readOptionalString(body.importance, 'normal') || 'normal') : existing.importance;
   if (importance && !ALLOWED_NOTICE_IMPORTANCES.has(importance)) {
     return c.json({ detail: '无效的通知重要程度级别' }, 400);
+  }
+  if (!title || title.length > MAX_NOTICE_TITLE_LENGTH) {
+    return c.json({ detail: `通知标题不能为空且不能超过 ${MAX_NOTICE_TITLE_LENGTH} 字符` }, 400);
+  }
+  if (!content || content.length > MAX_NOTICE_CONTENT_LENGTH) {
+    return c.json({ detail: `通知正文不能为空且不能超过 ${MAX_NOTICE_CONTENT_LENGTH} 字符` }, 400);
+  }
+  if (category && category.length > MAX_NOTICE_CATEGORY_LENGTH) {
+    return c.json({ detail: `通知分类长度不能超过 ${MAX_NOTICE_CATEGORY_LENGTH} 字符` }, 400);
   }
   
   const rawStart = body.start_date !== undefined ? readOptionalString(body.start_date) : (existing.start_date ?? '');

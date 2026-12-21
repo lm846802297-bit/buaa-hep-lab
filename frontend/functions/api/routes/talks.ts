@@ -18,6 +18,9 @@ function normalizeSpeaker(s: string): string {
   return (s || '').replace(/[\s·•（）()\[\]]/g, '').toLowerCase();
 }
 
+const MAX_TALK_TITLE_LENGTH = 300;
+const MAX_TALK_FIELD_LENGTH = 200;
+const MAX_TALK_NOTES_LENGTH = 5000;
 const ALLOWED_TALK_EVENT_TYPES = new Set(['talk', 'conference']);
 const MAX_PARSE_EMAIL_TEXT_LENGTH = 100000;
 const MAX_PARSE_EMAIL_FILE_BYTES = 2 * 1024 * 1024;
@@ -216,6 +219,18 @@ app.post('', async (c) => {
   }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
+  }
+  if (
+    title.length > MAX_TALK_TITLE_LENGTH ||
+    speaker.length > MAX_TALK_FIELD_LENGTH ||
+    location.length > MAX_TALK_TITLE_LENGTH ||
+    city.length > MAX_TALK_FIELD_LENGTH ||
+    organizer.length > MAX_TALK_FIELD_LENGTH ||
+    sub_type.length > MAX_TALK_FIELD_LENGTH ||
+    source.length > MAX_TALK_FIELD_LENGTH ||
+    notes.length > MAX_TALK_NOTES_LENGTH
+  ) {
+    return c.json({ detail: '学术日程字段长度超出限制' }, 400);
   }
   const normalizedDate = normalizeIsoDate(date);
   if (!normalizedDate) {
@@ -445,6 +460,18 @@ app.put('/:id', async (c) => {
   }
   if (!date || !title) {
     return c.json({ detail: '日期与标题均为必填项' }, 400);
+  }
+  if (
+    title.length > MAX_TALK_TITLE_LENGTH ||
+    speaker.length > MAX_TALK_FIELD_LENGTH ||
+    location.length > MAX_TALK_TITLE_LENGTH ||
+    city.length > MAX_TALK_FIELD_LENGTH ||
+    organizer.length > MAX_TALK_FIELD_LENGTH ||
+    sub_type.length > MAX_TALK_FIELD_LENGTH ||
+    source.length > MAX_TALK_FIELD_LENGTH ||
+    notes.length > MAX_TALK_NOTES_LENGTH
+  ) {
+    return c.json({ detail: '学术日程字段长度超出限制' }, 400);
   }
   const normalizedDate = normalizeIsoDate(date);
   if (!normalizedDate) {
