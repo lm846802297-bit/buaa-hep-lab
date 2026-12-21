@@ -21,8 +21,8 @@ describe('Wave 43: Backend D1 atomicity, orphan-attachment protection, member PA
   it('protects notices and pending_schedule_imports attachments in mailbox.ts cleanupOrphanPosters and batches DELETE /config', () => {
     const src = read('../../functions/api/routes/mailbox.ts')
     expect(src).toContain('const [talkRef, semPresRef, semSchedRef, emailRef, noticeRef, pendingImportRef] = await Promise.all([')
-    expect(src).toContain('SELECT id FROM notices WHERE attachments LIKE ? OR content LIKE ?')
-    expect(src).toContain('SELECT id FROM pending_schedule_imports WHERE attachments LIKE ? OR poster_url = ?')
+    expect(src).toContain("SELECT id FROM notices WHERE attachments LIKE ? ESCAPE '\\\\' OR content LIKE ? ESCAPE '\\\\'")
+    expect(src).toContain("SELECT id FROM pending_schedule_imports WHERE attachments LIKE ? ESCAPE '\\\\' OR poster_url = ?")
     expect(src).toContain('if (talkRef || semPresRef || semSchedRef || emailRef || noticeRef || pendingImportRef) continue;')
     const delCfg = src.slice(src.indexOf("app.delete('/config'"), src.indexOf("app.get('/emails'"))
     expect(delCfg).toContain('await c.env.DB.batch([')

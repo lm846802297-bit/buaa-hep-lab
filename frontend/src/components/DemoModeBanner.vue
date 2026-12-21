@@ -3,7 +3,6 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { isDemoMode, switchDemoRole } from '../mock/isDemo'
 import { useTutorialState } from '../composables/tutorialState'
-import { confirmAction } from '../composables/feedback'
 
 const route = useRoute()
 const isDemo = computed(() => isDemoMode())
@@ -30,6 +29,7 @@ onBeforeUnmount(() => {
 })
 
 async function handleReset() {
+  const { confirmAction } = await import('../composables/feedback')
   const confirmed = await confirmAction('确定要重置所有在线演示数据至初始状态吗？这将清空您在本次体验中添加的测试数据。', {
     title: '重置演示数据',
     confirmLabel: '确认重置',
