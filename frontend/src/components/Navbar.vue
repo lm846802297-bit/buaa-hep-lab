@@ -3,34 +3,16 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import UserAvatar from './UserAvatar.vue'
-const NOTICES_READ_EVENT = 'labhub-notices-read'
-const ARXIV_UNREAD_EVENT = 'laborbit-arxiv-unread-updated'
-const RESOURCE_UNREAD_EVENT = 'resource-unread-updated'
-
-let arxivUnreadModPromise = null
-function loadArxivUnreadMod() {
-  if (!arxivUnreadModPromise) {
-    arxivUnreadModPromise = import('../utils/arxivUnread').catch(() => {
-      arxivUnreadModPromise = null
-      return null
-    })
-  }
-  return arxivUnreadModPromise
-}
-
-function markArxivFeedViewed() {
-  loadArxivUnreadMod().then((mod) => mod?.markArxivFeedViewed?.()).catch(() => {})
-}
-
-function refreshResourceUnread() {
-  import('../composables/resourceUnread')
-    .then((mod) => mod?.refreshResourceUnread?.())
-    .catch(() => {})
-}
 import { isAiGeneratingGlobally } from '../composables/useAiAssistantState'
 import { useSiteConfig } from '../composables/useSiteConfig'
-import { confirmAction } from '../composables/feedback'
 import { useTutorialState } from '../composables/tutorialState'
+
+let navbarRuntime = null
+let navbarUnmounted = false
+
+function markArxivFeedViewed() {
+  import('../utils/navbarRuntime').then((m) => m.triggerMarkArxivFeedViewed()).catch(() => {})
+}
 
 const { siteConfig } = useSiteConfig()
 const publicHomeUrl = import.meta.env.BASE_URL
@@ -204,64 +186,19 @@ const unreadArxivCount = ref(0)
 const hasDirectArxiv = ref(false)
 const unreadResourceCount = ref(0)
 
-function handleResourceUnreadState(e) {
-  unreadResourceCount.value = Number(e?.detail?.count || 0)
-}
-
-function handleArxivUnreadState(e) {
-  if (e?.detail) {
-    unreadArxivCount.value = Number(e.detail.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(e.detail.hasDirect)
-    return
-  }
-  loadArxivUnreadMod().then((mod) => {
-    const summary = mod?.getCachedArxivUnread?.()
-    if (!summary) return
-    unreadArxivCount.value = Number(summary.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(summary.hasDirect)
-  })
-}
-
-async function refreshUnreadArxivState() {
-  try {
-    const mod = await loadArxivUnreadMod()
-    if (!mod) return
-    const summary = await mod.refreshArxivUnread()
-    unreadArxivCount.value = Number(summary.unreadCount || 0)
-    hasDirectArxiv.value = Boolean(summary.hasDirect)
-  } catch {}
-}
-
-async function refreshUnreadNotices() {
-  try {
-    const [{ noticeApi }, mod] = await Promise.all([
-      import('../api/client'),
-      import('../utils/noticeUnread'),
-    ])
-    const list = await noticeApi.list({ active_only: true })
-    if (Array.isArray(list) && mod?.getUnreadNoticesCount) {
-      unreadNoticesCount.value = mod.getUnreadNoticesCount(list)
-    }
-  } catch {}
-}
-
-function handleNoticesReadState() {
-  refreshUnreadNotices()
-}
-
 watch(() => route.path, (newPath) => {
   if (newPath === '/notices') {
     if (noticeRefreshTimer) clearTimeout(noticeRefreshTimer)
     noticeRefreshTimer = setTimeout(() => {
       noticeRefreshTimer = null
-      refreshUnreadNotices()
+      navbarRuntime?.refreshUnreadNotices?.()
     }, 300)
   }
   if (newPath === '/arxiv') {
     markArxivFeedViewed()
   }
   if (newPath === '/resources') {
-    refreshResourceUnread()
+    navbarRuntime?.refreshResourceUnread?.()
   }
 })
 
@@ -270,45 +207,32 @@ async function refreshUser() {
     const { authApi } = await import('../api/client')
     const me = await authApi.getMe()
     user.value = me
-    try {
-      localStorage.setItem('labhub_user', JSON.stringify(me))
-    } catch {}
+    try { localStorage.setItem('labhub_user', JSON.stringify(me)) } catch {}
   } catch {
-    const token = localStorage.getItem('labhub_token')
-    if (!token) {
-      user.value = null
-    }
+    if (!localStorage.getItem('labhub_token')) user.value = null
   }
 }
 
 onMounted(() => {
-  refreshUser()
-  refreshUnreadNotices()
-  loadArxivUnreadMod().then((mod) => {
-    const initialArxiv = mod?.getCachedArxivUnread?.()
-    if (initialArxiv) {
-      unreadArxivCount.value = initialArxiv.unreadCount
-      hasDirectArxiv.value = initialArxiv.hasDirect
-    }
-    refreshUnreadArxivState()
-  })
-  refreshResourceUnread()
-  initNewUserGuides()
-  window.addEventListener('account-updated', refreshUser)
-  window.addEventListener(NOTICES_READ_EVENT, handleNoticesReadState)
-  window.addEventListener('notices-updated', refreshUnreadNotices)
-  window.addEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
-  window.addEventListener('arxiv-feed-updated', refreshUnreadArxivState)
-  window.addEventListener(RESOURCE_UNREAD_EVENT, handleResourceUnreadState)
+  import('../utils/navbarRuntime')
+    .then(({ mountDesktopNavbarRuntime }) => {
+      if (navbarUnmounted) return
+      navbarRuntime = mountDesktopNavbarRuntime({
+        unreadNoticesCount,
+        unreadArxivCount,
+        hasDirectArxiv,
+        unreadResourceCount,
+        refreshUser,
+        initNewUserGuides,
+      })
+    })
+    .catch(() => {})
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('account-updated', refreshUser)
-  window.removeEventListener(NOTICES_READ_EVENT, handleNoticesReadState)
-  window.removeEventListener('notices-updated', refreshUnreadNotices)
-  window.removeEventListener(ARXIV_UNREAD_EVENT, handleArxivUnreadState)
-  window.removeEventListener('arxiv-feed-updated', refreshUnreadArxivState)
-  window.removeEventListener(RESOURCE_UNREAD_EVENT, handleResourceUnreadState)
+  navbarUnmounted = true
+  navbarRuntime?.dispose?.()
+  navbarRuntime = null
   if (leaveTimer) clearTimeout(leaveTimer)
   if (peekTimer) clearTimeout(peekTimer)
   if (peekRetractTimer) clearTimeout(peekRetractTimer)
@@ -319,15 +243,11 @@ onBeforeUnmount(() => {
 })
 
 function openCommandPalette() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('labhub:open-workspace-palette'))
-  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('labhub:open-workspace-palette'))
 }
 
 function openHepTools() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: 'units' } }))
-  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('labhub:open-hep-tools', { detail: { tab: 'units' } }))
 }
 
 function openFeedback() {
@@ -335,6 +255,7 @@ function openFeedback() {
 }
 
 async function logout() {
+  const { confirmAction } = await import('../composables/feedback')
   if (!await confirmAction('确定要退出登录吗？', { title: '退出登录', confirmLabel: '确认退出', danger: true })) return
   for (const key of ['laborbit_token', 'laborbit_user', 'labhub_token', 'labhub_user']) {
     localStorage.removeItem(key)
