@@ -366,10 +366,51 @@
         <button type="button" class="button small secondary" @click="resetResultFilters">重置列表筛选</button>
       </section>
 
+      <div v-if="filteredItems.length" class="discovery-selection-bar" role="region" aria-label="推荐文献批量勾选操作">
+        <label class="select-all-toggle">
+          <input
+            type="checkbox"
+            :checked="allFilteredSelected"
+            :indeterminate.prop="selectedPapers.length > 0 && !allFilteredSelected"
+            @change="toggleSelectAllFiltered"
+          />
+          <span>{{ allFilteredSelected ? '取消全选' : '全选当前' }}</span>
+        </label>
+        <template v-if="selectedPapers.length">
+          <span class="selection-count-badge">已选 {{ selectedPapers.length }} 篇</span>
+          <button type="button" class="button small secondary" @click="handleCopySelectedDigest">
+            {{ copiedSelectedDigest ? '已复制选中清单' : '复制选中清单' }}
+          </button>
+          <button type="button" class="button small secondary" @click="handleExportSelectedBibtex">
+            导出选中 .bib
+          </button>
+          <button
+            type="button"
+            class="button small secondary danger-quiet"
+            :disabled="batchDismissing"
+            @click="handleBatchDismissSelected"
+          >
+            {{ batchDismissing ? '屏蔽中…' : `批量屏蔽 (${selectedPapers.length})` }}
+          </button>
+          <button type="button" class="clear-tag-filter-btn" @click="clearSelectedPapers">
+            清空勾选
+          </button>
+        </template>
+        <span v-else class="selection-hint">勾选单篇或多篇论文，可单独导出精选 BibTeX / 清单或批量屏蔽</span>
+      </div>
+
       <section v-else class="discovery-list">
-        <article v-for="paper in filteredItems" :key="paper.arxiv_id" class="discovery-paper-card">
+        <article v-for="paper in filteredItems" :key="paper.arxiv_id" class="discovery-paper-card" :class="{ 'is-selected': selectedIdSet.has(paper.arxiv_id) }">
         <div class="discovery-paper-meta">
           <div class="discovery-meta-left">
+            <label class="paper-select-checkbox" :title="selectedIdSet.has(paper.arxiv_id) ? '取消勾选此论文' : '勾选此论文用于批量导出或屏蔽'">
+              <input
+                type="checkbox"
+                :checked="selectedIdSet.has(paper.arxiv_id)"
+                :aria-label="`勾选论文 ${paper.arxiv_id}`"
+                @change="toggleSelectPaper(paper.arxiv_id)"
+              />
+            </label>
             <span class="score-badge" :class="scoreTier(paper.match_score)" :title="`方向与关键词综合匹配度 ${paper.match_score}%`">
               匹配 {{ paper.match_score }}%
             </span>
@@ -585,6 +626,10 @@ const copiedBibtexId = ref('')
 let copiedBibtexTimer = null
 const copiedDigest = ref(false)
 let copiedDigestTimer = null
+const selectedIds = ref([])
+const batchDismissing = ref(false)
+const copiedSelectedDigest = ref(false)
+let copiedSelectedDigestTimer = null
 
 let discoveryRequestId = 0
 
@@ -796,6 +841,116 @@ async function handleCopyMarkdownDigest() {
   }
 }
 
+const selectedIdSet = computed(() => new Set(selectedIds.value))
+
+const selectedPapers = computed(() => {
+  const idSet = selectedIdSet.value
+  if (!idSet.size) return []
+  return filteredItems.value.filter((paper) => idSet.has(paper.arxiv_id))
+})
+
+const allFilteredSelected = computed(() => {
+  if (!filteredItems.value.length) return false
+  const idSet = selectedIdSet.value
+  return filteredItems.value.every((paper) => idSet.has(paper.arxiv_id))
+})
+
+function toggleSelectPaper(arxivId) {
+  if (!arxivId) return
+  if (selectedIdSet.value.has(arxivId)) {
+    selectedIds.value = selectedIds.value.filter((id) => id !== arxivId)
+  } else {
+    selectedIds.value = [...selectedIds.value, arxivId]
+  }
+}
+
+function toggleSelectAllFiltered() {
+  if (allFilteredSelected.value) {
+    const visibleSet = new Set(filteredItems.value.map((p) => p.arxiv_id))
+    selectedIds.value = selectedIds.value.filter((id) => !visibleSet.has(id))
+  } else {
+    const merged = new Set(selectedIds.value)
+    for (const paper of filteredItems.value) {
+      if (paper?.arxiv_id) merged.add(paper.arxiv_id)
+    }
+    selectedIds.value = Array.from(merged)
+  }
+}
+
+function clearSelectedPapers() {
+  selectedIds.value = []
+}
+
+function pruneSelectionToItems() {
+  const valid = new Set(items.value.map((p) => p.arxiv_id))
+  selectedIds.value = selectedIds.value.filter((id) => valid.has(id))
+}
+
+async function handleCopySelectedDigest() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const digest = buildArxivMarkdownDigest(list)
+  if (!digest) return
+  try {
+    await navigator.clipboard.writeText(digest)
+    copiedSelectedDigest.value = true
+    if (copiedSelectedDigestTimer) clearTimeout(copiedSelectedDigestTimer)
+    copiedSelectedDigestTimer = setTimeout(() => {
+      copiedSelectedDigest.value = false
+      copiedSelectedDigestTimer = null
+    }, 2000)
+    notify(`已复制选中的 ${list.length} 篇文献 Markdown 清单`, 'success')
+  } catch {
+    notify('复制失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+function handleExportSelectedBibtex() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const content = buildArxivBibtexCollection(list)
+  if (!content) return
+  const blob = new Blob([content], { type: 'application/x-bibtex;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `arxiv-selected-${list.length}.bib`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  notify(`已导出选中的 ${list.length} 篇 BibTeX`, 'success')
+}
+
+async function handleBatchDismissSelected() {
+  const targets = selectedPapers.value.map((p) => p.arxiv_id).filter(Boolean)
+  if (!targets.length || batchDismissing.value) return
+  batchDismissing.value = true
+  try {
+    const results = await Promise.allSettled(targets.map((id) => arxivApi.dismissDiscovery(id)))
+    const succeeded = new Set()
+    results.forEach((res, idx) => {
+      if (res.status === 'fulfilled') succeeded.add(targets[idx])
+    })
+    if (succeeded.size) {
+      items.value = items.value.filter((item) => !succeeded.has(item.arxiv_id))
+      selectedIds.value = selectedIds.value.filter((id) => !succeeded.has(id))
+      dismissedCount.value += succeeded.size
+      clearUndoDismissBanner()
+    }
+    const failedCount = targets.length - succeeded.size
+    if (failedCount === 0) {
+      notify(`已批量屏蔽 ${succeeded.size} 篇论文`, 'success')
+    } else if (succeeded.size > 0) {
+      notify(`已屏蔽 ${succeeded.size} 篇，另有 ${failedCount} 篇屏蔽失败`, 'warning')
+    } else {
+      notify('批量屏蔽失败，请稍后重试', 'error')
+    }
+  } finally {
+    batchDismissing.value = false
+  }
+}
+
 function handleExportAllBibtex() {
   const list = filteredItems.value
   if (!list.length) return
@@ -952,6 +1107,7 @@ async function loadDiscovery(forceRefresh = false) {
       }
     }
     items.value = Array.isArray(res?.items) ? res.items : []
+    pruneSelectionToItems()
     dismissedCount.value = Number(res?.dismissed_count || 0)
     source.value = res?.source || ''
     cached.value = Boolean(res?.cached)
@@ -1005,6 +1161,7 @@ async function handleDismiss(paper) {
     await arxivApi.dismissDiscovery(paper.arxiv_id)
     const idx = items.value.findIndex((item) => item.arxiv_id === paper.arxiv_id)
     items.value = items.value.filter((item) => item.arxiv_id !== paper.arxiv_id)
+    selectedIds.value = selectedIds.value.filter((id) => id !== paper.arxiv_id)
     dismissedCount.value += 1
     lastDismissed.value = { paper, index: idx >= 0 ? idx : 0 }
     if (undoDismissTimer) clearTimeout(undoDismissTimer)
@@ -1070,6 +1227,10 @@ onBeforeUnmount(() => {
   if (copiedDigestTimer) {
     clearTimeout(copiedDigestTimer)
     copiedDigestTimer = null
+  }
+  if (copiedSelectedDigestTimer) {
+    clearTimeout(copiedSelectedDigestTimer)
+    copiedSelectedDigestTimer = null
   }
   if (undoDismissTimer) {
     clearTimeout(undoDismissTimer)
@@ -1854,5 +2015,47 @@ onBeforeUnmount(() => {
   padding: 0 3px;
   border-radius: 4px;
   box-decoration-break: clone;
+}
+.discovery-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 12.5px;
+}
+
+.select-all-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.selection-count-badge {
+  font-weight: 600;
+  color: var(--accent, #38bdf8);
+}
+
+.selection-hint {
+  opacity: 0.72;
+  font-size: 12px;
+}
+
+.paper-select-checkbox {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  margin-right: 2px;
+}
+
+.discovery-paper-card.is-selected {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.22);
 }
 </style>
