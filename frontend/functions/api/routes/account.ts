@@ -29,6 +29,10 @@ function detectAvatarImageMime(bytes: Uint8Array): string | null {
 
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
+const MAX_PROFILE_NAME_LEN = 80;
+const MAX_PROFILE_BIO_LEN = 1000;
+const MAX_EMAIL_LEN = 254;
+
 app.use('*', authMiddleware);
 
 app.put('/profile', async (c) => {
@@ -44,6 +48,13 @@ app.put('/profile', async (c) => {
   const realName = body.real_name !== undefined ? (body.real_name || '').trim() : user.real_name;
   const nickname = body.nickname !== undefined ? (body.nickname || '').trim() : user.nickname;
   const bio = body.bio !== undefined ? (body.bio || '').trim() : user.bio;
+
+  if ((realName || '').length > MAX_PROFILE_NAME_LEN || (nickname || '').length > MAX_PROFILE_NAME_LEN) {
+    return c.json({ detail: `姓名与昵称长度均不能超过 ${MAX_PROFILE_NAME_LEN} 个字符` }, 400);
+  }
+  if ((bio || '').length > MAX_PROFILE_BIO_LEN) {
+    return c.json({ detail: `个人简介长度不能超过 ${MAX_PROFILE_BIO_LEN} 个字符` }, 400);
+  }
 
   await c.env.DB.prepare(
     'UPDATE users SET name = ?, real_name = ?, nickname = ?, bio = ? WHERE id = ?'
@@ -89,7 +100,7 @@ app.put('/credentials', protectAuthAttempts('credentials'), async (c) => {
     return c.json({ detail: '当前密码错误，无法更改凭据' }, 400);
   }
 
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email && (email.length > MAX_EMAIL_LEN || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return c.json({ detail: '邮箱格式无效，请输入正确的电子邮箱地址' }, 400);
   }
 

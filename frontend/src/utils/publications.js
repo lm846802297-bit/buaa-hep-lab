@@ -45,8 +45,13 @@ export function publicationRis(papers) {
   return papers.map(singlePublicationRis).join('\r\n\r\n') + (papers.length ? '\r\n' : '')
 }
 
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
+
 function escapeCsvCell(value) {
-  const str = String(value ?? '')
+  let str = String(value ?? '')
+  if (CSV_FORMULA_PREFIX_RE.test(str)) {
+    str = `'${str}`
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`
   }
@@ -102,4 +107,43 @@ export function extractJournalCounts(papers, limit = 8) {
     .map(([journal, count]) => ({ journal, count }))
     .sort((a, b) => b.count - a.count || a.journal.localeCompare(b.journal))
     .slice(0, limit)
+}
+
+export function publicationArxivIds(papers) {
+  const seen = new Set()
+  const ids = []
+  for (const paper of papers || []) {
+    const id = String(paper?.id || '').trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    ids.push(`arXiv:${id}`)
+  }
+  return ids.join('\n')
+}
+
+export function publicationMarkdown(papers, locale = 'zh') {
+  const list = Array.isArray(papers) ? papers : []
+  if (!list.length) return ''
+  const isEn = locale === 'en'
+  const heading = isEn
+    ? `## Publications List (${list.length} papers)`
+    : `## 论文成果清单（共 ${list.length} 篇）`
+  const lines = [heading, '']
+  list.forEach((paper, index) => {
+    const authors = Array.isArray(paper.authors) ? paper.authors.join(', ') : ''
+    const venue = paper.journal || (isEn ? `arXiv:${paper.id} (Preprint)` : `arXiv:${paper.id}（预印本）`)
+    const links = []
+    if (paper.id) {
+      links.push(`[arXiv:${paper.id}](${paper.source_url || `https://arxiv.org/abs/${paper.id}`})`)
+    }
+    if (paper.doi) {
+      links.push(`[DOI](https://doi.org/${paper.doi})`)
+    }
+    if (paper.inspire_url) {
+      links.push(`[INSPIRE](${paper.inspire_url})`)
+    }
+    const linkSuffix = links.length ? ` — ${links.join(' · ')}` : ''
+    lines.push(`${index + 1}. **${paper.title}** — ${authors}. *${venue}* (${paper.year}).${linkSuffix}`)
+  })
+  return lines.join('\n')
 }
