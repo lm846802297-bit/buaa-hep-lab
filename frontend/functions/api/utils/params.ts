@@ -264,3 +264,36 @@ export function sanitizeAttachmentJson(
 export function escapeLikePattern(raw: string): string {
   return raw.replace(/[\\%_]/g, '\\$&');
 }
+
+/**
+ * Verify that (year, month, day) represents a real Gregorian calendar date
+ * (rejecting impossible dates like 2026-02-29, 2026-02-31, or 2026-13-45).
+ */
+export function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isSafeInteger(year) || !Number.isSafeInteger(month) || !Number.isSafeInteger(day)) {
+    return false;
+  }
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+/**
+ * Validate and normalize a YYYY-MM-DD calendar date string; returns '' for
+ * non-strings, malformed formats, or impossible calendar dates.
+ */
+export function normalizeIsoDate(value: unknown): string {
+  const s = readOptionalString(value);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  return isValidCalendarDate(year, month, day) ? s : '';
+}

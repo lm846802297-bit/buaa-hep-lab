@@ -1,4 +1,4 @@
-import { isDemoMode } from '../mock/isDemo'
+import { isDemoMode } from '../mock/isDemoFlag'
 import { DEMO_FROZEN_TIME_MS } from './schedule'
 
 /**

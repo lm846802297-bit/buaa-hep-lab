@@ -80,7 +80,7 @@ const routes = [
   },
 ]
 
-import { isDemoMode, initDemoAuth } from '../mock/isDemo'
+import { isDemoMode } from '../mock/isDemoFlag'
 import { isHubEnabled } from '../utils/siteMode'
 
 const router = createRouter({
@@ -120,6 +120,7 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (isDemoMode()) {
+    const { initDemoAuth } = await import('../mock/isDemo')
     initDemoAuth()
   }
 

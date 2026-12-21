@@ -471,11 +471,13 @@ export function buildArxivIdsList(papers) {
   return lines.join('\n')
 }
 
-export function buildArxivMarkdownDigest(papers) {
+export function buildArxivMarkdownDigest(papers, options = {}) {
   if (!Array.isArray(papers) || !papers.length) return ''
   const valid = papers.filter((p) => p && (p.arxiv_id || p.title))
   if (!valid.length) return ''
-  const lines = [`# arXiv 推荐文献清单（${valid.length} 篇）`, '']
+  const customHeading = typeof options?.heading === 'string' ? options.heading.trim() : ''
+  const heading = customHeading || `arXiv 推荐文献清单（${valid.length} 篇）`
+  const lines = [`# ${heading}`, '']
   valid.forEach((paper, idx) => {
     const baseId = String(paper.arxiv_id || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
     const title = escapeBibtexValue(paper.title || `arXiv:${baseId}`)

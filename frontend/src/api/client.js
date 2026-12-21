@@ -1,5 +1,5 @@
 import { applyViewMode } from '../composables/useAdminMode'
-import { isDemoMode } from '../mock/isDemo'
+import { isDemoMode } from '../mock/isDemoFlag'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || ''
 const DEFAULT_TIMEOUT_MS = 15000
