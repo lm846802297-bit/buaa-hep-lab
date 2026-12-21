@@ -80,7 +80,7 @@ function goToThisWeek() {
   })
 }
 const weather = ref({ loading: true, temperature: null, high: null, low: null, feels: null, humidity: null, wind: null, rain: null, label: '正在获取实时天气' })
-const weatherLabel = code => ({ 0:'晴', 1:'多云', 2:'多云', 3:'阴', 45:'雾', 48:'雾凇', 51:'毛毛雨', 53:'毛毛雨', 55:'毛毛雨', 61:'小雨', 63:'中雨', 65:'大雨', 71:'小雪', 73:'中雪', 75:'大雪', 80:'阵雨', 81:'中阵雨', 82:'强阵雨', 95:'雷雨', 96:'雷雨', 99:'强雷雨' }[code] || '天气观测')
+let weatherAbortCtrl = null
 const data = reactive({ papers: [], seminars: [], library: [], books: [], talks: [] })
 const mailboxEmails = ref([])
 const state = reactive(Object.fromEntries(Object.keys(data).map(key => [key, 'loading'])))
@@ -235,88 +235,21 @@ onMounted(() => {
     })
     .catch(() => {})
 
-  const weatherCtrl = new AbortController()
-  const weatherTimeout = setTimeout(() => weatherCtrl.abort(), 2500)
-  fetch('https://api.open-meteo.com/v1/forecast?latitude=32.12&longitude=118.96&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=temperature_2m,weather_code,precipitation_probability&forecast_days=4&timezone=Asia%2FShanghai', { signal: weatherCtrl.signal })
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(({ current, daily, hourly }) => {
-      const processedDaily = (daily?.time || []).slice(0, 4).map((d, i) => {
-        const m = Number(d.slice(5, 7))
-        const dayNum = d.slice(8, 10)
-        return {
-          date: d,
-          dateText: `${m}.${dayNum}`,
-          dayName: i === 0 ? '今天' : i === 1 ? '明天' : i === 2 ? '后天' : '大后天',
-          high: Math.round(daily.temperature_2m_max?.[i] ?? 26),
-          low: Math.round(daily.temperature_2m_min?.[i] ?? 18),
-          rain: daily.precipitation_probability_max?.[i] ?? 0,
-          label: weatherLabel(daily.weather_code?.[i] ?? 0)
-        }
-      })
-
-      let processedHourly = []
-      if (hourly?.time?.length) {
-        const shanghaiNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-        const nowHour = shanghaiNow.getHours()
-        const todayStr = shanghaiToday()
-        const startIdx = hourly.time.findIndex(t => t.startsWith(todayStr) && Number(t.slice(11, 13)) >= nowHour)
-        const validIdx = startIdx >= 0 ? startIdx : 0
-        processedHourly = hourly.time.slice(validIdx, validIdx + 8).map((t, idx) => {
-          const realIdx = validIdx + idx
-          return {
-            time: t.slice(11, 16),
-            temp: Math.round(hourly.temperature_2m?.[realIdx] ?? 22),
-            rain: hourly.precipitation_probability?.[realIdx] ?? 0,
-            label: weatherLabel(hourly.weather_code?.[realIdx] ?? 0)
-          }
-        })
-      }
-
-      weather.value = {
-        loading: false,
-        temperature: Math.round(current.temperature_2m),
-        high: Math.round(daily?.temperature_2m_max?.[0] ?? 28),
-        low: Math.round(daily?.temperature_2m_min?.[0] ?? 19),
-        feels: Math.round(current.apparent_temperature),
-        humidity: current.relative_humidity_2m,
-        wind: current.wind_speed_10m,
-        rain: daily?.precipitation_probability_max?.[0] ?? 0,
-        label: weatherLabel(current.weather_code),
-        daily: processedDaily,
-        hourly: processedHourly
-      }
+  weatherAbortCtrl = new AbortController()
+  import('../utils/homeWeather')
+    .then(({ fetchHomeWeather }) => fetchHomeWeather({
+      institution: siteConfig.institution,
+      todayStr: shanghaiToday(),
+      signal: weatherAbortCtrl?.signal,
+    }))
+    .then((result) => {
+      if (!alive || !result) return
+      weather.value = result
       nextTick(() => {
         liquidGlassInstance?.markChanged()
       })
     })
-    .catch(() => {
-      weather.value = {
-        loading: false,
-        temperature: 24,
-        high: 28,
-        low: 19,
-        feels: 25,
-        humidity: 62,
-        wind: 12,
-        rain: 10,
-        label: siteConfig.institution ? `晴朗 · ${siteConfig.institution}` : '晴朗 · 园区',
-        daily: [
-          { dayName: '今天', dateText: '今日', low: 19, high: 28, label: '晴朗', rain: 10 },
-          { dayName: '明天', dateText: '明日', low: 18, high: 27, label: '多云', rain: 20 },
-          { dayName: '后天', dateText: '后天', low: 17, high: 25, label: '阴天', rain: 35 },
-          { dayName: '大后天', dateText: '大后天', low: 18, high: 26, label: '晴朗', rain: 5 }
-        ],
-        hourly: [
-          { time: '现在', temp: 24, label: '晴朗', rain: 10 },
-          { time: '21:00', temp: 23, label: '晴朗', rain: 10 },
-          { time: '22:00', temp: 22, label: '晴朗', rain: 10 },
-          { time: '23:00', temp: 21, label: '多云', rain: 15 },
-          { time: '00:00', temp: 20, label: '多云', rain: 15 },
-          { time: '01:00', temp: 19, label: '晴朗', rain: 10 }
-        ]
-      }
-    })
-    .finally(() => clearTimeout(weatherTimeout))
+    .catch(() => {})
   clock = setInterval(() => {
     if (typeof document !== 'undefined' && document.hidden) return
     now.value = Date.now()
@@ -341,6 +274,8 @@ function handleClockVisibilityChange() {
 }
 onBeforeUnmount(() => {
   alive = false
+  weatherAbortCtrl?.abort()
+  weatherAbortCtrl = null
   clearInterval(clock)
   if (focusTimer) clearTimeout(focusTimer)
   window.removeEventListener('resize', setupLiquidGlass)
@@ -685,197 +620,89 @@ const dragCardRect = ref({ width: 0, height: 0, offsetX: 0, offsetY: 0 })
 const isOverDeleteZone = ref(false)
 const deleteZoneRef = ref(null)
 
+let bentoDragController = null
+let bentoDragPromise = null
+
+function ensureBentoDragController() {
+  if (bentoDragController) return Promise.resolve(bentoDragController)
+  if (!bentoDragPromise) {
+    bentoDragPromise = import('../utils/homeBentoDrag')
+      .then(({ createBentoDragController }) => {
+        bentoDragController = createBentoDragController({
+          isHomeEditMode,
+          isPointerDragging,
+          dragItem,
+          dragStartPos,
+          dragPointerPos,
+          dragCardRect,
+          isOverDeleteZone,
+          deleteZoneRef,
+          forecastRightRef,
+          totalGridRows,
+          slot1Config,
+          rightGridConfig,
+          startDragSession,
+          previewDragOver,
+          commitDragSession,
+          cancelDragSession,
+          clearDragSnapshot,
+          removeWidgetFromLayout,
+          saveHomeGridLayout,
+          onAfterLayoutMutation: () => {
+            nextTick(() => {
+              setupLiquidGlass()
+              liquidGlassInstance?.markChanged()
+            })
+          },
+        })
+        return bentoDragController
+      })
+      .catch(() => {
+        bentoDragPromise = null
+        return null
+      })
+  }
+  return bentoDragPromise
+}
+
+watch(isHomeEditMode, (editing) => {
+  if (editing) ensureBentoDragController()
+}, { immediate: true })
+
 function onCardPointerDown(e, item, isSlot1 = false) {
   if (!isHomeEditMode.value || e.button !== 0) return
-  if (e.target.closest('button')) {
+  if (bentoDragController) {
+    bentoDragController.onCardPointerDown(e, item, isSlot1)
     return
   }
-
-  // 防止意外选中文本并清除任何残留选区
-  window.getSelection()?.removeAllRanges()
-  e.preventDefault()
-
-  const cardEl = e.currentTarget
-  const rect = cardEl.getBoundingClientRect()
-
-  dragItem.value = { ...item, isSlot1 }
-  dragStartPos.value = { x: e.clientX, y: e.clientY }
-  dragPointerPos.value = { x: e.clientX, y: e.clientY }
-  dragCardRect.value = {
-    width: rect.width,
-    height: rect.height,
-    offsetX: e.clientX - rect.left,
-    offsetY: e.clientY - rect.top
+  if (e.target.closest('button')) return
+  let releasedBeforeLoad = false
+  const markReleased = () => { releasedBeforeLoad = true }
+  window.addEventListener('pointerup', markReleased, { once: true })
+  window.addEventListener('pointercancel', markReleased, { once: true })
+  const currentTarget = e.currentTarget
+  const snapshotEvent = {
+    button: e.button,
+    target: e.target,
+    currentTarget,
+    clientX: e.clientX,
+    clientY: e.clientY,
+    preventDefault: () => e.preventDefault(),
   }
-
-  window.addEventListener('pointermove', onGlobalPointerMove, { passive: false })
-  window.addEventListener('pointerup', onGlobalPointerUp)
-  window.addEventListener('pointercancel', onGlobalPointerCancel)
-  window.addEventListener('keydown', onGlobalKeyDown)
-}
-
-function onGlobalPointerMove(e) {
-  if (!dragItem.value) return
-
-  if (!isPointerDragging.value) {
-    const dist = Math.hypot(e.clientX - dragStartPos.value.x, e.clientY - dragStartPos.value.y)
-    if (dist > 4) {
-      window.getSelection()?.removeAllRanges()
-      isPointerDragging.value = true
-      if (!dragItem.value.isSlot1) {
-        startDragSession(dragItem.value.id)
+  ensureBentoDragController()
+    .then((ctrl) => {
+      if (alive && isHomeEditMode.value && !releasedBeforeLoad && ctrl) {
+        ctrl.onCardPointerDown(snapshotEvent, item, isSlot1)
       }
-    }
-  }
-
-  if (isPointerDragging.value) {
-    e.preventDefault()
-    window.getSelection()?.removeAllRanges()
-    dragPointerPos.value = { x: e.clientX, y: e.clientY }
-
-    // 1. 双重检测屏幕底部“移到此处删除”碰撞
-    let inDz = false
-    if (deleteZoneRef.value) {
-      const dzRect = deleteZoneRef.value.getBoundingClientRect()
-      inDz = (
-        e.clientX >= dzRect.left - 45 &&
-        e.clientX <= dzRect.right + 45 &&
-        e.clientY >= dzRect.top - 45 &&
-        e.clientY <= dzRect.bottom + 45
-      )
-    }
-    // 视口底部兜底：光标接近屏幕底部中央时自动激活删除区
-    if (!inDz && e.clientY >= window.innerHeight - 100 && Math.abs(e.clientX - window.innerWidth / 2) < 220) {
-      inDz = true
-    }
-    isOverDeleteZone.value = inDz
-    if (inDz) {
-      return
-    }
-
-    // 2. 检测右侧 Bento 网格碰撞并灵敏磁吸（仅当拖拽的不是 1 号位时）
-    if (!dragItem.value.isSlot1) {
-      const gridEl = forecastRightRef.value?.$el || forecastRightRef.value
-      if (gridEl) {
-        const gridRect = gridEl.getBoundingClientRect()
-        // 扩展灵敏磁吸感应边界
-        if (
-          e.clientX >= gridRect.left - 60 &&
-          e.clientX <= gridRect.right + 60 &&
-          e.clientY >= gridRect.top - 60 &&
-          e.clientY <= gridRect.bottom + 60
-        ) {
-          // 双栏卡片（Small / Medium / Large）强制锁定为第 1 列，单栏卡片按卡片水平中心检测
-          let targetCol = 1
-          if (dragItem.value.colSpan === 1) {
-            const cardCenterX = (e.clientX - dragCardRect.value.offsetX + dragCardRect.value.width / 2) - gridRect.left
-            targetCol = cardCenterX < gridRect.width / 2 ? 1 : 2
-          }
-
-          // 行号计算：基于拖拽卡片顶边相对于网格顶边的垂直距离，保证提起卡片瞬间行号精准不变
-          const cardTopY = (e.clientY - dragCardRect.value.offsetY) - gridRect.top
-          const rowStride = gridRect.height / totalGridRows.value
-          const maxTargetRow = Math.max(1, totalGridRows.value - (dragItem.value.rowSpan || 1) + 1)
-          const targetRow = Math.min(
-            maxTargetRow,
-            Math.max(1, Math.round(cardTopY / rowStride) + 1)
-          )
-
-          previewDragOver(dragItem.value.id, targetCol, targetRow)
-        }
-      }
-    } else if (dragItem.value.isSlot1 && slot1Config.value.type === 'medium-wide') {
-      // 检测 1 号位中宽卡片位置切换或互换
-      const slot1El = document.querySelector('.home-custom-slot1-wrapper')
-      if (slot1El) {
-        const rect = slot1El.getBoundingClientRect()
-        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-          const hoveredIdx = e.clientX < rect.left + rect.width / 2 ? 0 : 1
-          if (slot1Config.value.items.length === 2) {
-            const curIdx = slot1Config.value.items.findIndex(it => it.id === dragItem.value.id)
-            if (curIdx !== -1) {
-              const curSlotIdx = typeof slot1Config.value.items[curIdx].slot1Index === 'number' ? slot1Config.value.items[curIdx].slot1Index : curIdx
-              if (curSlotIdx !== hoveredIdx) {
-                const otherIdx = curIdx === 0 ? 1 : 0
-                slot1Config.value.items[curIdx].slot1Index = hoveredIdx
-                slot1Config.value.items[otherIdx].slot1Index = curSlotIdx
-                slot1Config.value.items.sort((a, b) => (a.slot1Index ?? 0) - (b.slot1Index ?? 0))
-                slot1Config.value = {
-                  type: 'medium-wide',
-                  items: [...slot1Config.value.items]
-                }
-              }
-            }
-          } else if (slot1Config.value.items.length === 1) {
-            const singleItem = slot1Config.value.items[0]
-            const curSlotIdx = typeof singleItem.slot1Index === 'number' ? singleItem.slot1Index : 0
-            if (curSlotIdx !== hoveredIdx) {
-              singleItem.slot1Index = hoveredIdx
-              slot1Config.value = {
-                type: 'medium-wide',
-                items: [{ ...singleItem, slot1Index: hoveredIdx }]
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-function onGlobalPointerUp(e) {
-  cleanupDragListeners()
-
-  if (isPointerDragging.value && dragItem.value) {
-    if (isOverDeleteZone.value) {
-      // 彻底删除，并清空快照防止覆盖回滚
-      removeWidgetFromLayout(dragItem.value.id, !!dragItem.value.isSlot1)
-      clearDragSnapshot()
-    } else {
-      if (!dragItem.value.isSlot1) {
-        commitDragSession()
-      } else {
-        saveHomeGridLayout(slot1Config.value, rightGridConfig.value)
-        cancelDragSession()
-      }
-    }
-    nextTick(() => {
-      setupLiquidGlass()
-      liquidGlassInstance?.markChanged()
     })
-  }
-
-  isPointerDragging.value = false
-  dragItem.value = null
-  isOverDeleteZone.value = false
-}
-
-function onGlobalPointerCancel() {
-  cleanupDragListeners()
-  if (isPointerDragging.value) {
-    cancelDragSession()
-    nextTick(() => {
-      setupLiquidGlass()
-      liquidGlassInstance?.markChanged()
+    .finally(() => {
+      window.removeEventListener('pointerup', markReleased)
+      window.removeEventListener('pointercancel', markReleased)
     })
-  }
-  isPointerDragging.value = false
-  dragItem.value = null
-  isOverDeleteZone.value = false
-}
-
-function onGlobalKeyDown(e) {
-  if (e.key === 'Escape') {
-    onGlobalPointerCancel()
-  }
 }
 
 function cleanupDragListeners() {
-  window.removeEventListener('pointermove', onGlobalPointerMove)
-  window.removeEventListener('pointerup', onGlobalPointerUp)
-  window.removeEventListener('pointercancel', onGlobalPointerCancel)
-  window.removeEventListener('keydown', onGlobalKeyDown)
-  document.body.classList.remove('is-bento-dragging')
+  bentoDragController?.cleanupDragListeners()
 }
 
 watch(isPointerDragging, (val) => {

@@ -32,8 +32,8 @@ app.get('', async (c) => {
     SELECT lp.*,
       COALESCE(
         lp.seminar_id,
-        (SELECT sp.seminar_id FROM seminar_presentations sp WHERE (sp.arxiv_id = lp.arxiv_id OR sp.arxiv_id LIKE '%' || lp.arxiv_id || '%') AND sp.seminar_id IS NOT NULL ORDER BY sp.id ASC LIMIT 1),
-        (SELECT ss.id FROM seminar_schedules ss JOIN arxiv_papers ap ON ss.paper_id = ap.id WHERE (ap.arxiv_id = lp.arxiv_id OR ap.arxiv_id LIKE '%' || lp.arxiv_id || '%') ORDER BY ss.id ASC LIMIT 1)
+        (SELECT sp.seminar_id FROM seminar_presentations sp WHERE lp.arxiv_id IS NOT NULL AND TRIM(lp.arxiv_id) != '' AND (sp.arxiv_id = lp.arxiv_id OR INSTR(sp.arxiv_id, lp.arxiv_id) > 0) AND sp.seminar_id IS NOT NULL ORDER BY sp.id ASC LIMIT 1),
+        (SELECT ss.id FROM seminar_schedules ss JOIN arxiv_papers ap ON ss.paper_id = ap.id WHERE lp.arxiv_id IS NOT NULL AND TRIM(lp.arxiv_id) != '' AND (ap.arxiv_id = lp.arxiv_id OR INSTR(ap.arxiv_id, lp.arxiv_id) > 0) ORDER BY ss.id ASC LIMIT 1)
       ) AS seminar_id
     FROM library_papers lp
     WHERE 1=1
@@ -138,14 +138,39 @@ app.delete('/:id', adminOnlyMiddleware, async (c) => {
   ).bind(id).first<{ id: number; arxiv_id?: string | null }>();
   if (!existing) return c.json({ detail: '文献库条目不存在' }, 404);
 
+  const aliasRows = await c.env.DB.prepare(
+    'SELECT alias_id FROM library_aliases WHERE library_id = ?'
+  ).bind(id).all<{ alias_id?: string | null }>().catch(() => ({ results: [] as { alias_id?: string | null }[] }));
+  const favoriteTargets = new Set<string>([String(id)]);
+  if (typeof existing.arxiv_id === 'string' && existing.arxiv_id.trim()) {
+    const trimmed = existing.arxiv_id.trim();
+    favoriteTargets.add(trimmed);
+    const stripped = trimmed.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim();
+    if (stripped) favoriteTargets.add(stripped);
+  }
+  for (const row of aliasRows.results || []) {
+    if (typeof row?.alias_id === 'string' && row.alias_id.trim()) {
+      const alias = row.alias_id.trim();
+      favoriteTargets.add(alias);
+      const strippedAlias = alias.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim();
+      if (strippedAlias) favoriteTargets.add(strippedAlias);
+    }
+  }
   const arxivTarget = typeof existing.arxiv_id === 'string' && existing.arxiv_id.trim()
     ? existing.arxiv_id.trim()
     : String(id);
+  favoriteTargets.delete(String(id));
+  favoriteTargets.delete(arxivTarget);
+  const extraTargets = Array.from(favoriteTargets);
+  const extraFavoriteDelete = extraTargets.length > 0
+    ? [c.env.DB.prepare(`DELETE FROM favorites WHERE kind = 'paper' AND target IN (${extraTargets.map(() => '?').join(',')})`).bind(...extraTargets)]
+    : [];
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM library_recommendation_sources WHERE library_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM library_aliases WHERE library_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM library_access WHERE paper_id = ?').bind(id),
     c.env.DB.prepare("DELETE FROM favorites WHERE kind = 'paper' AND (target = ? OR target = ?)").bind(String(id), arxivTarget),
+    ...extraFavoriteDelete,
     c.env.DB.prepare('DELETE FROM library_papers WHERE id = ?').bind(id),
   ]);
 

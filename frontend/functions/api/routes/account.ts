@@ -5,6 +5,28 @@ import { authMiddleware, createToken } from '../middleware/auth';
 
 import { passwordError, protectAuthAttempts } from '../middleware/loginProtection';
 
+function detectAvatarImageMime(bytes: Uint8Array): string | null {
+  if (bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
+    return 'image/png';
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (bytes.length >= 6 &&
+    bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61) {
+    return 'image/gif';
+  }
+  if (bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return 'image/webp';
+  }
+  return null;
+}
+
 const app = new Hono<{ Bindings: Env; Variables: { user: UserRow } }>();
 
 app.use('*', authMiddleware);
@@ -132,11 +154,25 @@ app.post('/avatar', async (c) => {
     return c.json({ detail: '头像文件大小不得超过 200 KB，请压缩后重新上传' }, 400);
   }
 
+  const buffer = await file.arrayBuffer();
+  const byteLength = buffer.byteLength;
+  if (byteLength <= 0) {
+    return c.json({ detail: '头像文件内容为空，请重新选择图片' }, 400);
+  }
+  if (byteLength > MAX_AVATAR_BYTES) {
+    return c.json({ detail: '头像文件大小不得超过 200 KB，请压缩后重新上传' }, 400);
+  }
+
+  const uint8 = new Uint8Array(buffer);
+  const detectedMime = detectAvatarImageMime(uint8);
+  if (!detectedMime || !allowedTypes.includes(detectedMime)) {
+    return c.json({ detail: '头像文件格式校验失败，请上传有效的 PNG、JPEG、WebP 或 GIF 图片' }, 400);
+  }
+
   const fileId = crypto.randomUUID();
   const safeFileName = (file.name || 'avatar')
     .replace(/[\r\n\x00-\x1f\x7f"\\/]/g, '_')
     .slice(0, 120) || 'avatar';
-  const buffer = await file.arrayBuffer();
 
   // Try R2 if available, fallback to D1
   let savedToR2 = false;
@@ -144,7 +180,7 @@ app.post('/avatar', async (c) => {
     try {
       await c.env.FILES_BUCKET.put(fileId, buffer, {
         httpMetadata: {
-          contentType: file.type,
+          contentType: detectedMime,
           contentDisposition: `inline; filename="${safeFileName}"`
         }
       });
@@ -159,22 +195,42 @@ app.post('/avatar', async (c) => {
       `INSERT INTO uploaded_files (id, filename, content_type, size, created_at)
        VALUES (?, ?, ?, ?, datetime('now'))`
     )
-      .bind(fileId, safeFileName, file.type, file.size)
+      .bind(fileId, safeFileName, detectedMime, byteLength)
       .run();
   } else {
-    const uint8 = new Uint8Array(buffer);
     await c.env.DB.prepare(
       `INSERT INTO uploaded_files (id, filename, content_type, size, content, created_at)
        VALUES (?, ?, ?, ?, ?, datetime('now'))`
     )
-      .bind(fileId, safeFileName, file.type, file.size, uint8)
+      .bind(fileId, safeFileName, detectedMime, byteLength, uint8)
       .run();
   }
 
+  const previousAvatar = typeof user.avatar === 'string' ? user.avatar.trim() : '';
   const avatarUrl = `/api/files/${fileId}`;
   await c.env.DB.prepare('UPDATE users SET avatar = ? WHERE id = ?')
     .bind(avatarUrl, user.id)
     .run();
+
+  const oldFileMatch = previousAvatar && previousAvatar !== avatarUrl
+    ? previousAvatar.match(/^\/api\/files\/([a-f0-9-]{36})$/i)
+    : null;
+  if (oldFileMatch) {
+    const oldFileId = oldFileMatch[1];
+    try {
+      const refRow = await c.env.DB.prepare(
+        'SELECT COUNT(*) as cnt FROM users WHERE avatar = ? AND id != ?'
+      ).bind(previousAvatar, user.id).first<{ cnt: number }>();
+      if (!refRow || Number(refRow.cnt || 0) === 0) {
+        await c.env.DB.prepare('DELETE FROM uploaded_files WHERE id = ?').bind(oldFileId).run();
+        if (c.env.FILES_BUCKET) {
+          await c.env.FILES_BUCKET.delete(oldFileId).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.warn('Previous avatar cleanup skipped:', e);
+    }
+  }
 
   const updated = await c.env.DB.prepare('SELECT id, name, real_name, nickname, email, role, identity, can_manage_seminars, avatar, bio, created_at FROM users WHERE id = ?')
     .bind(user.id)
