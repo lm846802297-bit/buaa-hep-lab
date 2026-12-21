@@ -5,8 +5,7 @@ import { renderLatex, hasLatex } from '../utils/latex'
 import { refreshArxivUnread } from '../utils/arxivUnread'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { seminarApi, arxivApi, talkApi, authApi, mailboxApi, scheduleImportApi } from '../api/client'
-import { buildSeminarNoticeBody, parseExternalEmails, formatSeminarDateTime, formatNoticeBodyToHtml } from '../utils/smtpNotice'
+import { seminarApi, arxivApi, talkApi, authApi, scheduleImportApi } from '../api/client'
 import ScheduleOverview from '../components/ScheduleOverview.vue'
 const ConferenceList = defineAsyncComponent(() => import('../components/ConferenceList.vue'))
 const TalkManager = defineAsyncComponent(() => import('../components/TalkManager.vue'))
@@ -17,11 +16,12 @@ import BaseDialog from '../components/BaseDialog.vue'
 const ScheduleImportDialog = defineAsyncComponent(() => import('../components/ScheduleImportDialog.vue'))
 const SmartPasteImportModal = defineAsyncComponent(() => import('../components/SmartPasteImportModal.vue'))
 const PendingImportsModal = defineAsyncComponent(() => import('../components/PendingImportsModal.vue'))
+const SeminarSmtpNoticeDialog = defineAsyncComponent(() => import('../components/SeminarSmtpNoticeDialog.vue'))
+const SeminarAdminDialogs = defineAsyncComponent(() => import('../components/SeminarAdminDialogs.vue'))
 import SeminarReminders from '../components/SeminarReminders.vue'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingState from '../components/LoadingState.vue'
 import SlidingSegmented from '../components/SlidingSegmented.vue'
-import ThinHoundCheckbox from '../components/ThinHoundCheckbox.vue'
 import { confirmAction, notify } from '../composables/feedback'
 import { addDays, effectiveSeminarStatus, filterSeminars, findConflicts, isSeminarCompleted, monday, moveDraft, nextSeminar, parseDate, previewSeminars, railDates, reconcileChanges, seminarIcs, shanghaiToday, sortSeminars, statusLabel } from '../utils/schedule'
 
@@ -86,244 +86,36 @@ const canManageSeminars = computed(() => {
   return currentUser.value.role === 'admin' || currentUser.value.role === 'teacher' || Boolean(currentUser.value.can_manage_seminars)
 })
 
-// 管理员：人员关联检测与批量匹配
+// 管理员 / 负责人按需弹窗状态（拆分为惰性异步组件）
 const showAssociationModal = ref(false)
-const associationStats = ref(null)
-const loadingStats = ref(false)
-const matchingPresenters = ref(false)
-
-async function openAssociationModal() {
-  showAssociationModal.value = true
-  await refreshAssociationStats()
-}
-
-async function refreshAssociationStats() {
-  loadingStats.value = true
-  try {
-    const data = await seminarApi.getAssociationStats()
-    associationStats.value = data
-  } catch (e) {
-    notify(e.message || '获取人员关联统计失败', 'error')
-  } finally {
-    loadingStats.value = false
-  }
-}
-
-async function handleBatchMatch() {
-  matchingPresenters.value = true
-  try {
-    const res = await seminarApi.batchMatchPresenters()
-    notify(res.message || `已关联 ${res.matched_users} 位成员（主讲 ${res.matched_presenter_slots} 次，arXiv 分享 ${res.matched_presentation_slots} 次）`)
-    await refreshAssociationStats()
-    await load()
-    scheduleChanged()
-  } catch (e) {
-    notify(e.message || '批量匹配失败', 'error')
-  } finally {
-    matchingPresenters.value = false
-  }
-}
-
-// 批量设置会议号
 const showBatchLocationModal = ref(false)
-const batchLocationForm = ref({ location: '', scope: 'upcoming' })
-const savingBatchLocation = ref(false)
+const showSeminarNoticeModal = ref(false)
+const showPostponeModal = ref(false)
+const postponeTarget = ref(null)
+
+function openAssociationModal() {
+  showAssociationModal.value = true
+}
 
 function openBatchLocationModal() {
-  batchLocationForm.value = { location: '', scope: 'upcoming' }
   showBatchLocationModal.value = true
 }
 
-async function handleSaveBatchLocation() {
-  if (!batchLocationForm.value.location.trim()) {
-    notify('请输入会议号或地点', 'error')
-    return
-  }
-  savingBatchLocation.value = true
-  try {
-    const res = await seminarApi.batchLocation(batchLocationForm.value.location.trim(), batchLocationForm.value.scope)
-    notify(res.message || '固定会议号已成功应用')
-    showBatchLocationModal.value = false
-    await load()
-    scheduleChanged()
-  } catch (e) {
-    notify(e.message || '应用会议号失败', 'error')
-  } finally {
-    savingBatchLocation.value = false
-  }
-}
-
-// 管理员：组会邮件通知发送 (SMTP)
-const showSeminarNoticeModal = ref(false)
-const sendingSeminarNotice = ref(false)
-const selectedNoticeSeminarId = ref(null)
-const noticeSubject = ref('')
-const noticeBody = ref('')
-const selectedMemberEmails = ref([])
-const externalEmailsRaw = ref('')
-
-const registeredMembersWithEmail = computed(() => {
-  return members.value.filter(m => {
-    if (!m.email || !m.email.includes('@')) return false
-    const emailLower = m.email.trim().toLowerCase()
-    const nameTrim = (m.real_name || m.name || '').trim()
-    if (emailLower === 'admin@example.org' || nameTrim === '系统管理员') return false
-    return true
-  })
-})
-
-const parsedExternalEmails = computed(() => {
-  return parseExternalEmails(externalEmailsRaw.value)
-})
-
-const allNoticeRecipients = computed(() => {
-  const set = new Set([...selectedMemberEmails.value, ...parsedExternalEmails.value])
-  return Array.from(set)
-})
-
-const selectableSeminars = computed(() => {
-  return seminars.value.filter(s => effectiveSeminarStatus(s) === 'upcoming')
-})
-
-function populateNoticeTemplate(targetSeminar) {
-  if (!targetSeminar) return
-  const sharers = (targetSeminar.presentations || [])
-    .map(p => p.presenter_name)
-    .filter(Boolean)
-    .join('，')
-  const adminName = currentUser.value?.real_name || currentUser.value?.name || '管理员'
-  const dateFormatted = formatSeminarDateTime(targetSeminar.date, targetSeminar.time)
-
-  noticeSubject.value = dateFormatted ? `【组会通知】${dateFormatted}` : '【组会通知】'
-  noticeBody.value = buildSeminarNoticeBody({
-    dateStr: targetSeminar.date,
-    timeStr: targetSeminar.time,
-    location: targetSeminar.location,
-    presenterName: targetSeminar.presenter_name,
-    presentationsText: sharers,
-    topic: targetSeminar.topic,
-    abstract: targetSeminar.abstract,
-    adminName: adminName
-  })
-}
-
 function openSeminarNoticeModal() {
-  const target = next.value || seminars.value.find(s => s.status === 'upcoming') || seminars.value[0] || null
-  selectedNoticeSeminarId.value = target?.id || null
-  populateNoticeTemplate(target)
-  // 默认勾选全部有邮箱的已注册组员
-  selectedMemberEmails.value = registeredMembersWithEmail.value.map(m => m.email.toLowerCase())
-  externalEmailsRaw.value = ''
   showSeminarNoticeModal.value = true
 }
 
-function handleNoticeSeminarChange() {
-  const target = seminars.value.find(s => s.id === selectedNoticeSeminarId.value)
-  if (target) {
-    populateNoticeTemplate(target)
-  }
-}
-
-function toggleAllMembers() {
-  if (selectedMemberEmails.value.length === registeredMembersWithEmail.value.length) {
-    selectedMemberEmails.value = []
-  } else {
-    selectedMemberEmails.value = registeredMembersWithEmail.value.map(m => m.email.toLowerCase())
-  }
-}
-
-async function handleSendSeminarNotice() {
-  if (!allNoticeRecipients.value.length) {
-    notify('请至少勾选一位组员或输入有效的外部接收邮箱', 'error')
-    return
-  }
-  if (!noticeSubject.value.trim()) {
-    notify('请输入邮件主题', 'error')
-    return
-  }
-  if (!noticeBody.value.trim()) {
-    notify('请输入邮件正文', 'error')
-    return
-  }
-
-  const confirmed = await confirmAction(
-    `确定要向 ${allNoticeRecipients.value.length} 位收件人发送本次组会通知吗？\n\n主题：${noticeSubject.value.trim()}`,
-    {
-      title: '确认发送组会通知邮件',
-      confirmLabel: '立即发送',
-      danger: false
-    }
-  )
-  if (!confirmed) return
-
-  sendingSeminarNotice.value = true
-  try {
-    const rawBody = noticeBody.value.trim()
-    const emailHtml = formatNoticeBodyToHtml(rawBody)
-    const res = await mailboxApi.sendSeminarNotice({
-      subject: noticeSubject.value.trim(),
-      body: rawBody,
-      body_text: rawBody,
-      body_html: emailHtml,
-      recipients: allNoticeRecipients.value,
-      external_emails: allNoticeRecipients.value,
-      seminar_id: selectedNoticeSeminarId.value || null
-    })
-    notify(res.message || '组会通知邮件已成功发出！可在【邮箱】查看发件归档。')
-    showSeminarNoticeModal.value = false
-  } catch (e) {
-    notify(e.message || '发送组会通知失败，请先在邮箱设置中检查 SMTP 发信配置', 'error')
-  } finally {
-    sendingSeminarNotice.value = false
-  }
-}
-
-// 推迟组会并顺延此后组会
-const showPostponeModal = ref(false)
-const postponeTarget = ref(null)
-const postponeDays = ref(7)
-const savingPostpone = ref(false)
-
-const affectedPostponeSeminars = computed(() => {
-  if (!postponeTarget.value) return []
-  const targetDate = postponeTarget.value.date
-  const days = Number(postponeDays.value) || 0
-  return seminars.value
-    .filter(s => effectiveSeminarStatus(s) === 'upcoming' && s.date >= targetDate)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map(s => {
-      const origDate = s.date
-      let newDate = origDate
-      try {
-        newDate = addDays(origDate, days)
-      } catch {}
-      return { ...s, origDate, newDate }
-    })
-})
-
 function openPostponeModal(seminar) {
   postponeTarget.value = seminar
-  postponeDays.value = 7
   showPostponeModal.value = true
 }
 
-async function handleConfirmPostpone() {
-  if (!postponeTarget.value) return
-  savingPostpone.value = true
-  try {
-    const res = await seminarApi.postponeCascade(postponeTarget.value.id, Number(postponeDays.value))
-    notify(res.message || `已顺延 ${res.affected_count} 场组会`)
-    showPostponeModal.value = false
-    await load()
-    if (selected.value) {
-      selected.value = seminars.value.find(s => s.id === selected.value.id) || null
-    }
-    scheduleChanged()
-  } catch (e) {
-    notify(e.message || '顺延组会失败', 'error')
-  } finally {
-    savingPostpone.value = false
+async function handleAdminDialogChanged() {
+  await load()
+  if (selected.value) {
+    selected.value = seminars.value.find(s => s.id === selected.value.id) || null
   }
+  scheduleChanged()
 }
 
 // 时间线拖拽互换排期
@@ -1697,69 +1489,6 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
 
     <BaseDialog :open="showChanges" :title="conflicts.length ? '改期冲突核对' : '改期草稿'" :wide="true" @close="showChanges = false"><p v-if="conflicts.length" class="error-banner">其他人已修改部分日程，冲突项不会被保存。请恢复或重新选择日期。</p><div class="change-list"><article v-for="change in draftList" :key="change.id"><div><strong>{{ seminars.find(item => item.id === change.id)?.topic || `组会 #${change.id}` }}</strong><p class="mono muted">{{ change.expected_date }} → <span class="accent">{{ change.date }}</span></p><p v-if="conflicts.find(item => item.id === change.id)" class="conflict-note">当前：{{ conflicts.find(item => item.id === change.id).current_date || '记录已删除' }}</p></div><button type="button" class="button small ghost" @click="resetOne(change)"><AppIcon name="undo" />恢复</button></article></div><div class="form-actions"><button type="button" class="button secondary" @click="showChanges = false">返回轨道</button><button type="button" v-if="!conflicts.length" class="button primary" @click="showChanges = false; persistChanges()">确认保存</button></div></BaseDialog>
 
-    <!-- 管理员专属：人员关联检测与批量匹配弹窗 -->
-    <BaseDialog :open="showAssociationModal" title="组会日程人员关联检测" :wide="true" @close="showAssociationModal = false">
-      <div v-if="loadingStats && !associationStats" class="dialog-loading">
-        <LoadingState message="正在分析日程人员与已注册用户关联状态..." />
-      </div>
-      <div v-else-if="associationStats" class="association-modal-body">
-        <div class="stats-cards-grid">
-          <div class="stats-card">
-            <span class="stats-number">{{ associationStats.registered_users_count }}</span>
-            <span class="stats-label">已注册用户</span>
-          </div>
-          <div class="stats-card">
-            <span class="stats-number">{{ associationStats.total_schedules }}</span>
-            <span class="stats-label">总组会场次</span>
-          </div>
-          <div class="stats-card">
-            <span class="stats-number">{{ associationStats.associated_presenter_slots }} / {{ associationStats.total_presenter_slots }}</span>
-            <span class="stats-label">主讲人已关联 / 总席位</span>
-          </div>
-          <div class="stats-card">
-            <span class="stats-number">{{ associationStats.associated_presentation_slots }} / {{ associationStats.total_presentation_slots }}</span>
-            <span class="stats-label">arXiv分享已关联 / 总席位</span>
-          </div>
-        </div>
-
-        <div v-if="associationStats.matchable_slots > 0" class="matchable-alert-box">
-          <div class="matchable-alert-text">
-            <strong>检测到 {{ associationStats.matchable_slots }} 个可立即关联的排期席位！</strong>
-            <p>系统中已存在同名已注册用户账号，点击按键即可一键完成绑定并开启到期提醒。</p>
-          </div>
-          <button type="button" class="button primary" :disabled="matchingPresenters" @click="handleBatchMatch">
-            <AppIcon name="check" />{{ matchingPresenters ? '正在匹配…' : '一键匹配已注册用户' }}
-          </button>
-        </div>
-        <div v-else class="matchable-good-box">
-          <AppIcon name="check" :size="16" />
-          <span>当前所有已注册的同名用户均已完成关联匹配。</span>
-        </div>
-
-        <div class="unregistered-section">
-          <div class="unregistered-header">
-            <h4>
-              尚未注册本站的人员
-              <span class="badge amber">{{ associationStats.unmatchable_names?.length || 0 }} 人 · {{ associationStats.unmatchable_slots }} 席位</span>
-            </h4>
-            <p class="muted">以下人员在排期中已安排汇报或文献分享，但姓名未匹配到注册账号。他们注册本站（或完善真实姓名）时系统将自动关联；管理员也可提醒他们注册。</p>
-          </div>
-          <div v-if="associationStats.unmatchable_names?.length" class="names-tags-cloud">
-            <span v-for="name in associationStats.unmatchable_names" :key="name" class="name-tag">
-              <AppIcon name="user" :size="12" />{{ name }}
-            </span>
-          </div>
-          <p v-else class="all-registered-tip">排期中的所有成员均已完成账号关联！</p>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" class="button secondary" :disabled="loadingStats" @click="refreshAssociationStats">
-            <AppIcon name="refresh" />刷新检测
-          </button>
-          <button type="button" class="button ghost" @click="showAssociationModal = false">关闭</button>
-        </div>
-      </div>
-    </BaseDialog>
 
     <!-- 分享人轻量编辑 arXiv 编号与 Slides 弹窗 -->
     <BaseDialog
@@ -1877,240 +1606,30 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       </form>
     </BaseDialog>
 
-    <!-- 管理员/负责人：批量设置固定会议号弹窗 -->
-    <BaseDialog :open="showBatchLocationModal" title="批量设置组会会议号 / 地点" @close="showBatchLocationModal = false">
-      <form class="form-grid" @submit.prevent="handleSaveBatchLocation">
-        <p class="muted">为排期设置固定的腾讯会议号或研讨室地点，支持批量应用给所有日程：</p>
-        <WaveInput
-          v-model="batchLocationForm.location"
-          label="会议号 / 研讨地点 *"
-          required
-          placeholder="如：腾讯会议 892-123-456 或 物理楼 302"
-          clearable
-        />
-        <div class="scope-radio-group">
-          <span class="field-label">应用范围</span>
-          <label class="radio-item">
-            <input type="radio" v-model="batchLocationForm.scope" value="upcoming" />
-            <span>仅全部待举行日程（推荐，不改变历史归档）</span>
-          </label>
-          <label class="radio-item">
-            <input type="radio" v-model="batchLocationForm.scope" value="unset_only" />
-            <span>仅未设置/地点待定的日程</span>
-          </label>
-          <label class="radio-item">
-            <input type="radio" v-model="batchLocationForm.scope" value="all" />
-            <span>全部组会日程（包括已结束的历史组会）</span>
-          </label>
-        </div>
-        <div class="form-actions">
-          <button class="button secondary" type="button" :disabled="savingBatchLocation" @click="showBatchLocationModal = false">取消</button>
-          <button class="button primary" type="submit" :disabled="savingBatchLocation">
-            {{ savingBatchLocation ? '正在应用…' : '确认应用' }}
-          </button>
-        </div>
-      </form>
-    </BaseDialog>
+    <!-- 管理员/负责人惰性弹窗组（关联检测 / 批量会议号 / 顺延排期） -->
+    <SeminarAdminDialogs
+      v-if="showAssociationModal || showBatchLocationModal || showPostponeModal"
+      :association-open="showAssociationModal"
+      :batch-location-open="showBatchLocationModal"
+      :postpone-open="showPostponeModal"
+      :postpone-target="postponeTarget"
+      :seminars="seminars"
+      @close-association="showAssociationModal = false"
+      @close-batch-location="showBatchLocationModal = false"
+      @close-postpone="showPostponeModal = false"
+      @changed="handleAdminDialogChanged"
+    />
 
-    <!-- 管理员/负责人：推迟并顺延此后组会弹窗 -->
-    <BaseDialog :open="showPostponeModal" title="推迟并顺延此后组会" :wide="true" @close="showPostponeModal = false">
-      <div v-if="postponeTarget" class="postpone-modal-body">
-        <div class="postpone-target-info">
-          <div class="eyebrow">选定待推迟组会</div>
-          <h3>{{ postponeTarget.topic }}</h3>
-          <p class="mono accent">{{ postponeTarget.date }} · {{ postponeTarget.time }} · 主讲：{{ postponeTarget.presenter_name || '无' }}</p>
-        </div>
-
-        <div class="postpone-controls">
-          <span class="field-label">推迟周期</span>
-          <SlidingSegmented class="segmented">
-            <button type="button" :class="{ active: postponeDays === 7 }" @click="postponeDays = 7">+1 周 (7天)</button>
-            <button type="button" :class="{ active: postponeDays === 14 }" @click="postponeDays = 14">+2 周 (14天)</button>
-            <button type="button" :class="{ active: postponeDays === 21 }" @click="postponeDays = 21">+3 周 (21天)</button>
-            <button type="button" :class="{ active: ![7, 14, 21].includes(postponeDays) }" @click="postponeDays = 28">+4 周</button>
-          </SlidingSegmented>
-          <label class="custom-days-input">
-            <span>或自定义天数：</span>
-            <input type="number" v-model.number="postponeDays" min="1" max="365" class="postpone-days-num" />
-            <span>天</span>
-          </label>
-        </div>
-
-        <div class="cascade-preview-box">
-          <div class="preview-title-row">
-            <h4>受影响日程预览（共 {{ affectedPostponeSeminars.length }} 场待举行组会依次顺延 {{ postponeDays }} 天）</h4>
-          </div>
-          <div class="preview-scroll-list">
-            <div v-for="item in affectedPostponeSeminars" :key="item.id" class="preview-item-row">
-              <div class="preview-dates">
-                <span class="mono muted">{{ item.origDate }}</span>
-                <span class="date-arrow">→</span>
-                <span class="mono accent bold">{{ item.newDate }}</span>
-              </div>
-              <div class="preview-content">
-                <span class="speaker-tag">{{ item.presenter_name || '文献分享' }}</span>
-                <span class="topic-text">{{ item.topic }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button class="button secondary" type="button" :disabled="savingPostpone" @click="showPostponeModal = false">取消</button>
-          <button class="button primary" type="button" :disabled="savingPostpone || !affectedPostponeSeminars.length" @click="handleConfirmPostpone">
-            {{ savingPostpone ? '正在顺延…' : `确认顺延 (${affectedPostponeSeminars.length} 场)` }}
-          </button>
-        </div>
-      </div>
-    </BaseDialog>
-
-    <!-- 管理员专属：发送组会通知邮件弹窗 (SMTP) -->
-    <BaseDialog
+    <!-- 管理员专属：发送组会通知邮件弹窗 (SMTP 惰性组件) -->
+    <SeminarSmtpNoticeDialog
+      v-if="showSeminarNoticeModal"
       :open="showSeminarNoticeModal"
-      title="发送组会通知邮件"
-      :wide="true"
-      :busy="sendingSeminarNotice"
+      :seminars="seminars"
+      :next-seminar-item="next"
+      :members="members"
+      :current-user="currentUser"
       @close="showSeminarNoticeModal = false"
-    >
-      <form class="seminar-notice-form" @submit.prevent="handleSendSeminarNotice">
-        <!-- 关联排期选择与概览 -->
-        <div class="notice-section glass-card">
-          <div class="notice-section-header">
-            <h4><AppIcon name="calendar" :size="16" /> 选择关联组会场次</h4>
-            <span class="muted text-xs">正文模板将自动提取所选组会的主讲人、时间、地点与汇报主题</span>
-          </div>
-
-          <div class="form-row notice-seminar-picker">
-            <label>
-              组会场次
-              <select v-model="selectedNoticeSeminarId" @change="handleNoticeSeminarChange">
-                <option v-for="s in (selectableSeminars.length ? selectableSeminars : seminars)" :key="s.id" :value="s.id">
-                  {{ s.date }} {{ s.time || '' }} · {{ s.presenter_name || '无主讲人' }} ({{ s.topic || '工作汇报' }})
-                </option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <!-- 收件人配置 -->
-        <div class="notice-section glass-card">
-          <div class="notice-section-header">
-            <div class="header-with-actions">
-              <h4><AppIcon name="user" :size="16" /> 收件人设置（共 {{ allNoticeRecipients.length }} 人）</h4>
-              <div class="recipients-quick-actions">
-                <button type="button" class="button small ghost" @click="toggleAllMembers">
-                  {{ selectedMemberEmails.length === registeredMembersWithEmail.length ? '取消全选组员' : '全选组员' }}
-                </button>
-              </div>
-            </div>
-            <span class="muted text-xs">支持已注册组员多选，以及通过下方输入框输入未注册本系统的外部邮箱</span>
-          </div>
-
-          <!-- 已注册组员勾选流 -->
-          <div class="member-recipients-container">
-            <label class="section-sublabel">
-              已注册组员 (已选 {{ selectedMemberEmails.length }} / {{ registeredMembersWithEmail.length }} 人)：
-            </label>
-            <div class="member-checkboxes-grid">
-              <label
-                v-for="m in registeredMembersWithEmail"
-                :key="m.id"
-                class="member-checkbox-card"
-                :class="{ checked: selectedMemberEmails.includes(m.email.toLowerCase()) }"
-              >
-                <ThinHoundCheckbox
-                  v-model="selectedMemberEmails"
-                  :value="m.email.toLowerCase()"
-                  :size="18"
-                />
-                <div class="member-card-info">
-                  <span class="member-name">{{ m.real_name || m.name }}</span>
-                  <span class="member-email mono">{{ m.email }}</span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- 外部邮箱输入 -->
-          <div class="external-recipients-container">
-            <label class="section-sublabel">
-              其他外部邮箱（支持逗号、分号或换行分隔多个地址）：
-            </label>
-            <textarea
-              v-model="externalEmailsRaw"
-              rows="2"
-              class="external-email-input mono"
-              placeholder="如：collaborator@example.edu, guest@univ.edu"
-            ></textarea>
-            <div v-if="parsedExternalEmails.length" class="parsed-external-hint">
-              <span class="badge cyan-subtle">
-                已识别 {{ parsedExternalEmails.length }} 个外部邮箱：{{ parsedExternalEmails.join(', ') }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 邮件内容拟定 -->
-        <div class="notice-section glass-card">
-          <div class="notice-section-header">
-            <h4><AppIcon name="edit" :size="16" /> 邮件正文（可自由编辑，发送前请仔细核对）</h4>
-            <button
-              type="button"
-              class="button small ghost"
-              title="根据当前所选组会重新生成模板正文"
-              @click="handleNoticeSeminarChange"
-            >
-              <AppIcon name="undo" :size="13" /> 重新填充模板
-            </button>
-          </div>
-
-          <div class="form-group notice-subject-group">
-            <label>
-              邮件主题
-              <input
-                v-model="noticeSubject"
-                type="text"
-                required
-                placeholder="邮件主题"
-              />
-            </label>
-          </div>
-
-          <div class="form-group">
-            <label>
-              邮件正文
-              <textarea
-                v-model="noticeBody"
-                rows="14"
-                required
-                class="notice-body-textarea"
-                placeholder="请输入邮件正文..."
-              ></textarea>
-            </label>
-          </div>
-        </div>
-
-        <!-- 操作按钮 -->
-        <div class="form-actions notice-modal-actions">
-          <button
-            type="button"
-            class="button secondary"
-            :disabled="sendingSeminarNotice"
-            @click="showSeminarNoticeModal = false"
-          >
-            取消
-          </button>
-          <button
-            type="submit"
-            class="button primary"
-            :disabled="sendingSeminarNotice || !allNoticeRecipients.length"
-          >
-            <AppIcon name="paper" :size="16" />
-            <span>{{ sendingSeminarNotice ? '正在发信…' : `确认向 ${allNoticeRecipients.length} 位收件人发送` }}</span>
-          </button>
-        </div>
-      </form>
-    </BaseDialog>
+    />
   </div>
 </template>
 
@@ -2193,47 +1712,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
 .badge.cyan-subtle { font-size: 11px; color: var(--accent); background: rgba(46,125,243,0.1); border: 1px solid rgba(46,125,243,0.25); display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; }
 .badge.gray-subtle { font-size: 11px; color: var(--muted); background: rgba(150,150,150,0.1); border: 1px solid rgba(150,150,150,0.2); display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; }
 .edit-share-button { font-size: 11px; padding: 3px 8px; }
-.association-modal-body { display: grid; gap: 18px; }
-.stats-cards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.stats-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.stats-number { font-size: 18px; font-weight: 700; color: var(--text); }
-.stats-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.matchable-alert-box { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: rgba(46,125,243,0.08); border: 1px solid rgba(46,125,243,0.25); border-radius: 12px; padding: 14px 18px; }
-.matchable-alert-text strong { font-size: 14px; color: var(--accent); }
-.matchable-alert-text p { font-size: 12px; color: var(--soft); margin-top: 4px; }
-.matchable-good-box { display: flex; align-items: center; gap: 8px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 10px; padding: 12px 16px; color: var(--success); font-size: 13px; }
-.unregistered-section { border-top: 1px solid var(--line); padding-top: 16px; }
-.unregistered-header h4 { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--text); }
-.unregistered-header p { font-size: 12px; color: var(--muted); margin-top: 4px; margin-bottom: 12px; }
-.names-tags-cloud { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px 0; }
-.name-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--text); }
-.all-registered-tip { color: var(--success); font-size: 13px; padding: 8px 0; }
-.dialog-loading { padding: 30px 0; }
-@media(max-width:768px) {
-  .stats-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .matchable-alert-box { flex-direction: column; align-items: stretch; }
-}
-
-.scope-radio-group { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
-.radio-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
-.radio-item input { accent-color: var(--accent); width: 16px; height: 16px; }
-.postpone-modal-body { display: grid; gap: 16px; }
-.postpone-target-info { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-.postpone-target-info h3 { font-size: 15px; margin: 6px 0; color: var(--text); }
-.postpone-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.custom-days-input { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soft); margin-left: auto; }
-.postpone-days-num { width: 70px; padding: 6px 8px; text-align: center; }
-.cascade-preview-box { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
-.preview-title-row { padding: 10px 14px; background: rgba(0,0,0,0.1); border-bottom: 1px solid var(--line); }
-.preview-title-row h4 { font-size: 13px; color: var(--muted); }
-.preview-scroll-list { max-height: 220px; overflow-y: auto; padding: 8px 14px; display: grid; gap: 8px; }
-.preview-item-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; }
-.preview-item-row:last-child { border-bottom: 0; }
-.preview-dates { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.date-arrow { color: var(--accent); font-weight: bold; }
 .preview-content { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.speaker-tag { background: var(--raised); color: var(--accent); padding: 2px 6px; border-radius: 4px; font-size: 11px; flex-shrink: 0; }
-.topic-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .delete-seminar-btn { padding: 10px 14px; width: 44px; min-width: 44px; justify-content: center; }
 .duplicate-warning-box {
   display: flex;
@@ -2305,154 +1784,6 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
   transform-origin: center center;
 }
 
-/* 组会通知邮件弹窗样式 */
-.seminar-notice-form {
-  display: grid;
-  gap: 16px;
-}
-
-.notice-section {
-  padding: 16px;
-  border-radius: 12px;
-  display: grid;
-  gap: 12px;
-}
-
-.notice-section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-}
-
-.notice-section-header h4 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
-}
-
-.header-with-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.text-xs {
-  font-size: 12px;
-}
-
-.section-sublabel {
-  font-size: 12.5px;
-  color: var(--soft);
-  font-weight: 500;
-  margin-bottom: 6px;
-  display: block;
-}
-
-.member-checkboxes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 8px;
-  max-height: 160px;
-  overflow-y: auto;
-  padding: 4px;
-}
-
-.member-checkbox-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  user-select: none;
-}
-
-.member-checkbox-card:hover {
-  border-color: var(--accent);
-  background: var(--raised);
-}
-
-.member-checkbox-card.checked {
-  border-color: var(--accent);
-  background: var(--raised);
-}
-
-.member-checkbox-card input[type="checkbox"] {
-  accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
-.member-card-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.member-name {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.member-email {
-  font-size: 11px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.external-email-input {
-  width: 100%;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.parsed-external-hint {
-  margin-top: 6px;
-}
-
-.notice-body-textarea {
-  font-family: inherit;
-  font-size: 13.5px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-.notice-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-/* ==========================================================================
-   水波云雾风格还原 (Vanta Fog / Clouds Static)
-   ========================================================================== */
-[data-theme-style="vanta-fog"] .member-checkbox-card:hover {
-  border-color: rgba(174, 222, 211, 0.4) !important;
-  background: rgba(218, 238, 235, 0.05) !important;
-}
-
-[data-theme-style="vanta-fog"] .member-checkbox-card.checked {
-  background: rgba(174, 222, 211, 0.12) !important;
-}
 
 .presentation-papers-chips {
   display: flex;
