@@ -122,6 +122,7 @@ try {
   const { lab, publications, featuredPublications, directions, publicPeople, publicEvents, publicContentIndexCheckedAt } = await server.ssrLoadModule('/src/content/lab.js')
   const { hepEvents } = await server.ssrLoadModule('/src/content/hepEvents.js')
   const { publicBrandIdentity } = await server.ssrLoadModule('/src/content/brandIdentity.js')
+  const { publicationBibtex, publicationCslJson } = await server.ssrLoadModule('/src/utils/publications.js')
   const template = await readFile(`${outputDir}/index.html`, 'utf8')
   const manifest = JSON.parse(await readFile(`${outputDir}/.vite/manifest.json`, 'utf8'))
 
@@ -301,6 +302,8 @@ try {
     const lastmod = publicContentIndexCheckedAt ? `\n    <lastmod>${escapeHtml(publicContentIndexCheckedAt)}</lastmod>` : ''
     const urls = publicPaths.map(path => `  <url>\n    <loc>${routeUrl(path)}</loc>${lastmod}\n  </url>`).join('\n')
     await writeFile(join(outputDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
+    await writeFile(join(outputDir, 'publications.bib'), `${publicationBibtex(publications)}\n`)
+    await writeFile(join(outputDir, 'publications.csl.json'), publicationCslJson(publications))
   }
 
   console.log(`Prerendered homepage, publications archive, ${directions.length} research topics, people, events, tools, guide, and join pages without API or database access.`)

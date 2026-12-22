@@ -6,7 +6,7 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { directionTranslationsEn, resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
-import { citationText, publicationBibtex, publicationLatexEu, publicationRis, singlePublicationBibtex, singlePublicationLatexEu } from '../utils/publications'
+import { citationText, publicationBibtex, publicationCslJson, publicationLatexEu, publicationRis, singlePublicationBibtex, singlePublicationLatexEu } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
@@ -313,6 +313,15 @@ function downloadTopicLatexEu() {
     publicationLatexEu(topicAllPapers.value),
     `buaa-hep-${topicCategoryId.value}-inspire-eu.tex`,
     'application/x-tex;charset=utf-8',
+  )
+}
+
+function downloadTopicCslJson() {
+  if (!topicAllPapers.value.length || !topicCategoryId.value) return
+  downloadTopicFile(
+    publicationCslJson(topicAllPapers.value),
+    `buaa-hep-${topicCategoryId.value}-papers.csl.json`,
+    'application/vnd.citationstyles.csl+json;charset=utf-8',
   )
 }
 function onTopicKeydown(event) {
@@ -685,6 +694,14 @@ onBeforeUnmount(() => {
               @click="downloadTopicLatexEu"
             >
               {{ isEn ? 'Export LaTeX (EU)' : '导出 LaTeX (EU)' }} <span aria-hidden="true">↓</span>
+            </button>
+            <button
+              type="button"
+              class="topic-export-btn"
+              :disabled="!topicAllPapers.length"
+              @click="downloadTopicCslJson"
+            >
+              {{ t('topicPage.exportTopicCslJson') }} <span aria-hidden="true">↓</span>
             </button>
             <router-link class="topic-archive-link" :to="`/publications?category=${topicCategoryId}`">
               {{ isEn

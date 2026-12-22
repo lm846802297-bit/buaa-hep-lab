@@ -108,6 +108,18 @@ export function buildContentDispositionHeader(disposition: 'inline' | 'attachmen
   return `${disposition}; filename="${asciiFallback}"; filename*=UTF-8''${rfc5987}`;
 }
 
+export function matchesIfNoneMatch(ifNoneMatch: string | undefined, etag: string): boolean {
+  if (!ifNoneMatch || !etag) return false;
+  const target = etag.replace(/^W\//i, '').trim();
+  if (!target) return false;
+  for (const rawPart of ifNoneMatch.split(',')) {
+    const candidate = rawPart.trim();
+    if (candidate === '*') return true;
+    if (candidate.replace(/^W\//i, '').trim() === target) return true;
+  }
+  return false;
+}
+
 export function isSafeInlineImageMime(contentType: string): boolean {
   const normalized = String(contentType || '').split(';')[0].trim().toLowerCase();
   return SAFE_INLINE_IMAGE_TYPES.has(normalized);
@@ -353,10 +365,32 @@ app.get('/:id', authMiddleware, async (c) => {
 
   const meta = await c.env.DB.prepare('SELECT * FROM uploaded_files WHERE id = ?')
     .bind(fileId)
-    .first<{ id: string; filename: string; content_type: string; size: number; content?: any }>();
+    .first<{ id: string; filename: string; content_type: string; size: number; sha256?: string | null; content?: any }>();
 
   if (!meta) {
     return c.json({ detail: '附件不存在' }, 404);
+  }
+
+  const rawContentType = (meta.content_type || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+  const isActiveOrUnsafe = ACTIVE_UNSAFE_MIME_TYPES.has(rawContentType) || ACTIVE_UNSAFE_EXT_RE.test(meta.filename || '');
+  const isSafeInlineImage = !isActiveOrUnsafe && isSafeInlineImageMime(rawContentType);
+  const isPdf = !isActiveOrUnsafe && rawContentType === 'application/pdf';
+  const contentType = (!isActiveOrUnsafe && ALLOWED_TYPES.has(rawContentType)) ? rawContentType : 'application/octet-stream';
+  const forceDownload = c.req.query('download') === '1' || c.req.query('download') === 'true';
+  const disposition = (forceDownload || isActiveOrUnsafe || (!isSafeInlineImage && !isPdf)) ? 'attachment' : 'inline';
+
+  const cleanSha256 = typeof meta.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(meta.sha256.trim())
+    ? meta.sha256.trim().toLowerCase()
+    : '';
+  const etag = cleanSha256 ? `"${cleanSha256}-${disposition}"` : '';
+
+  if (etag && matchesIfNoneMatch(c.req.header('If-None-Match'), etag)) {
+    const notModifiedHeaders = new Headers();
+    notModifiedHeaders.set('ETag', etag);
+    notModifiedHeaders.set('Cache-Control', 'private, max-age=3600');
+    notModifiedHeaders.set('Vary', 'Authorization');
+    notModifiedHeaders.set('X-Content-Type-Options', 'nosniff');
+    return new Response(null, { status: 304, headers: notModifiedHeaders });
   }
 
   let body: any = null;
@@ -382,24 +416,19 @@ app.get('/:id', authMiddleware, async (c) => {
     responseBody = new Uint8Array(body);
   }
 
-  const rawContentType = (meta.content_type || 'application/octet-stream').split(';')[0].trim().toLowerCase();
-  const isActiveOrUnsafe = ACTIVE_UNSAFE_MIME_TYPES.has(rawContentType) || ACTIVE_UNSAFE_EXT_RE.test(meta.filename || '');
-  const isSafeInlineImage = !isActiveOrUnsafe && isSafeInlineImageMime(rawContentType);
-  const isPdf = !isActiveOrUnsafe && rawContentType === 'application/pdf';
-  const contentType = (!isActiveOrUnsafe && ALLOWED_TYPES.has(rawContentType)) ? rawContentType : 'application/octet-stream';
-
   if (isPdf && responseBody instanceof Uint8Array) {
     responseBody = repairPdfIfTruncated(responseBody);
   }
-
-  const forceDownload = c.req.query('download') === '1' || c.req.query('download') === 'true';
-  const disposition = (forceDownload || isActiveOrUnsafe || (!isSafeInlineImage && !isPdf)) ? 'attachment' : 'inline';
 
   const headers = new Headers();
   headers.set('Content-Type', contentType);
   headers.set('Content-Disposition', buildContentDispositionHeader(disposition, meta.filename));
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Cache-Control', 'private, max-age=3600');
+  headers.set('Vary', 'Authorization');
+  if (etag) {
+    headers.set('ETag', etag);
+  }
 
   if (!isPdf) {
     headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
