@@ -6,7 +6,7 @@ import { publicBrandIdentity } from '../content/brandIdentity'
 import { directionTranslationsEn, resourceCategoryLabelsEn, resourceDescriptionsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { publicationReviewStatus } from '../utils/publicationReview'
-import { citationText, publicationBibtex, publicationRis, singlePublicationBibtex } from '../utils/publications'
+import { citationText, publicationBibtex, publicationLatexEu, publicationRis, singlePublicationBibtex, singlePublicationLatexEu } from '../utils/publications'
 import { researchTopicDetails, researchTopicResources } from '../content/researchTopicDetails'
 import { researchTopicDeepGuides } from '../content/researchTopicDeepGuides'
 import { researchTopicBenchmarks } from '../content/researchTopicBenchmarks'
@@ -232,8 +232,16 @@ async function copyTopicLink() {
 }
 
 const copiedCitationId = ref('')
+const copiedLatexId = ref('')
 let copiedResetTimer = null
 let copiedCitationTimer = null
+let copiedLatexTimer = null
+
+function paperAlphaXivUrl(paper) {
+  const id = String(paper?.id || '').trim().replace(/^arXiv:/i, '').replace(/v\d+$/i, '')
+  if (!/^(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})$/i.test(id)) return ''
+  return `https://www.alphaxiv.org/abs/${id}`
+}
 
 async function copyPaperCitation(paper) {
   try {
@@ -254,6 +262,17 @@ async function copyPaperBibtex(paper) {
     copiedResetTimer = setTimeout(() => { copiedId.value = '' }, 2200)
   } catch {
     copiedId.value = ''
+  }
+}
+
+async function copyPaperLatexEu(paper) {
+  try {
+    await navigator.clipboard.writeText(singlePublicationLatexEu(paper))
+    copiedLatexId.value = paper.id
+    if (copiedLatexTimer) clearTimeout(copiedLatexTimer)
+    copiedLatexTimer = setTimeout(() => { copiedLatexId.value = '' }, 2200)
+  } catch {
+    copiedLatexId.value = ''
   }
 }
 
@@ -285,6 +304,15 @@ function downloadTopicRis() {
     publicationRis(topicAllPapers.value),
     `buaa-hep-${topicCategoryId.value}-papers.ris`,
     'application/x-research-info-systems;charset=utf-8',
+  )
+}
+
+function downloadTopicLatexEu() {
+  if (!topicAllPapers.value.length || !topicCategoryId.value) return
+  downloadTopicFile(
+    publicationLatexEu(topicAllPapers.value),
+    `buaa-hep-${topicCategoryId.value}-inspire-eu.tex`,
+    'application/x-tex;charset=utf-8',
   )
 }
 function onTopicKeydown(event) {
@@ -335,6 +363,7 @@ onBeforeUnmount(() => {
   if (copiedResetTimer) clearTimeout(copiedResetTimer)
   if (copiedTopicLinkTimer) clearTimeout(copiedTopicLinkTimer)
   if (copiedCitationTimer) clearTimeout(copiedCitationTimer)
+  if (copiedLatexTimer) clearTimeout(copiedLatexTimer)
   if (typeof document !== 'undefined') {
     document.removeEventListener('keydown', onTopicKeydown)
   }
@@ -649,6 +678,14 @@ onBeforeUnmount(() => {
             >
               {{ t('topicPage.exportTopicRis') }} <span aria-hidden="true">↓</span>
             </button>
+            <button
+              type="button"
+              class="topic-export-btn"
+              :disabled="!topicAllPapers.length"
+              @click="downloadTopicLatexEu"
+            >
+              {{ isEn ? 'Export LaTeX (EU)' : '导出 LaTeX (EU)' }} <span aria-hidden="true">↓</span>
+            </button>
             <router-link class="topic-archive-link" :to="`/publications?category=${topicCategoryId}`">
               {{ isEn
                 ? `Browse all ${topicAllPapers.length} papers in Archive →`
@@ -667,6 +704,7 @@ onBeforeUnmount(() => {
               </div>
               <div class="topic-paper-links">
                 <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+                <a v-if="paperAlphaXivUrl(paper)" class="doi-link" :href="paperAlphaXivUrl(paper)" target="_blank" rel="noopener noreferrer">alphaXiv ↗</a>
                 <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
                 <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
                 <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" aria-live="polite" @click="copyPaperCitation(paper)">
@@ -674,6 +712,9 @@ onBeforeUnmount(() => {
                 </button>
                 <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" aria-live="polite" @click="copyPaperBibtex(paper)">
                   {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}
+                </button>
+                <button type="button" class="latex-copy-btn" :class="{ 'is-copied': copiedLatexId === paper.id }" aria-live="polite" @click="copyPaperLatexEu(paper)">
+                  {{ copiedLatexId === paper.id ? (isEn ? 'Copied LaTeX ✓' : '已复制 LaTeX ✓') : (isEn ? 'Copy LaTeX' : '复制 LaTeX') }}
                 </button>
               </div>
             </li>
@@ -693,12 +734,17 @@ onBeforeUnmount(() => {
               </div>
               <div class="topic-paper-links">
                 <a class="doi-link" :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+                <a v-if="paperAlphaXivUrl(paper)" class="doi-link" :href="paperAlphaXivUrl(paper)" target="_blank" rel="noopener noreferrer">alphaXiv ↗</a>
                 <a v-if="paper.doi" class="doi-link" :href="'https://doi.org/' + paper.doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+                <a v-if="paper.inspire_url" class="doi-link" :href="paper.inspire_url" target="_blank" rel="noopener noreferrer">INSPIRE ↗</a>
                 <button type="button" class="citation-copy-btn" :class="{ 'is-copied': copiedCitationId === paper.id }" aria-live="polite" @click="copyPaperCitation(paper)">
                   {{ copiedCitationId === paper.id ? (isEn ? 'Copied ✓' : '已复制引用 ✓') : t('home.copyCitation') }}
                 </button>
                 <button type="button" class="bibtex-copy-btn" :class="{ 'is-copied': copiedId === paper.id }" aria-live="polite" @click="copyPaperBibtex(paper)">
                   {{ copiedId === paper.id ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}
+                </button>
+                <button type="button" class="latex-copy-btn" :class="{ 'is-copied': copiedLatexId === paper.id }" aria-live="polite" @click="copyPaperLatexEu(paper)">
+                  {{ copiedLatexId === paper.id ? (isEn ? 'Copied LaTeX ✓' : '已复制 LaTeX ✓') : (isEn ? 'Copy LaTeX' : '复制 LaTeX') }}
                 </button>
               </div>
             </li>
@@ -756,8 +802,8 @@ onBeforeUnmount(() => {
 .topic-en-note { margin-top:14px; padding:10px 14px; border-left:3px solid var(--accent); background:var(--surface); color:var(--soft); font-size:12px; line-height:1.7; }
 .topic-paper-links { display:flex; flex-wrap:wrap; align-items:center; gap:10px; flex-shrink:0; }
 .topic-paper-summary { margin-top:6px; color:var(--muted); font-size:13px; line-height:1.75; }
-.bibtex-copy-btn { border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--accent); padding:4px 10px; font-size:12px; cursor:pointer; }
-.bibtex-copy-btn:hover { border-color:var(--accent); }
+.bibtex-copy-btn, .latex-copy-btn { border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--accent); padding:4px 10px; font-size:12px; cursor:pointer; }
+.bibtex-copy-btn:hover, .latex-copy-btn:hover { border-color:var(--accent); }
 .topic-breadcrumb { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted); font-size:13px; margin-bottom:52px; }
 .topic-breadcrumb a { color:var(--accent); }
 .topic-breadcrumb .topic-breadcrumb-home { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:10px 14px; border:1px solid var(--accent); border-radius:10px; background:var(--accent); color:var(--accent-ink); font-size:13px; font-weight:600; text-decoration:none; transition:background .16s ease,border-color .16s ease,transform .16s ease; }
@@ -983,7 +1029,7 @@ onBeforeUnmount(() => {
   .breadcrumb, .topic-local-nav, .topic-nav-toggle, .topic-toc-drawer, .copy-topic-link-btn, .topic-pager, .paper-actions button, .page-footer { display:none !important; }
   .topic-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
   .topic-layout { display:block !important; }
-  .topic-papers-actions, .citation-copy-btn, .bibtex-copy-btn { display:none !important; }
+  .topic-papers-actions, .citation-copy-btn, .bibtex-copy-btn, .latex-copy-btn { display:none !important; }
   section, article, aside { break-inside:avoid; background:#fff !important; border-color:#ccc !important; }
 }
 .topic-papers-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 18px; }
@@ -1053,7 +1099,8 @@ onBeforeUnmount(() => {
 
 .citation-copy-btn:hover,
 .citation-copy-btn.is-copied,
-.bibtex-copy-btn.is-copied {
+.bibtex-copy-btn.is-copied,
+.latex-copy-btn.is-copied {
   border-color: var(--accent, #254e7a);
   color: var(--accent, #254e7a);
   background: var(--raised, rgba(37, 78, 122, 0.08));

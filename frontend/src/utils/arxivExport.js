@@ -1,5 +1,5 @@
 // Batch citation, spreadsheet, and Markdown export helpers for the /arxiv recommendation feed.
-import { libraryBibtex, libraryRis } from './libraryExport.js'
+import { libraryBibtex, libraryLatexEu, libraryRis } from './libraryExport.js'
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
 
@@ -67,6 +67,10 @@ function visibilityLabel(paper) {
 
 export function arxivFeedBibtex(papers = []) {
   return libraryBibtex(papers)
+}
+
+export function arxivFeedInspireLatexEu(papers = []) {
+  return libraryLatexEu(papers)
 }
 
 export function arxivFeedRis(papers = []) {
