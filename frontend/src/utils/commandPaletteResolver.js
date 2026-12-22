@@ -1,7 +1,7 @@
 import { buildSeminarScheduleQuery } from './seminarHandoff'
 
-const NEW_ARXIV_RE = /(?:arxiv\.org\/(?:abs|pdf|html)\/|arxiv:\s*)?(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?\b/i
-const OLD_ARXIV_RE = /(?:arxiv\.org\/(?:abs|pdf)\/|arxiv:\s*)?((?:hep-(?:ph|th|ex|lat)|astro-ph|gr-qc|nucl-(?:th|ex)|quant-ph|cond-mat|math-ph)\/\d{7})(?:v\d+)?(?:\.pdf)?\b/i
+const NEW_ARXIV_RE = /(?:(?:arxiv|alphaxiv)\.org\/(?:abs|pdf|html|overview)\/|arxiv:\s*)?(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?\b/i
+const OLD_ARXIV_RE = /(?:(?:arxiv|alphaxiv)\.org\/(?:abs|pdf|overview)\/|arxiv:\s*)?((?:hep-(?:ph|th|ex|lat)|astro-ph|gr-qc|nucl-(?:th|ex)|quant-ph|cond-mat|math-ph)\/\d{7})(?:v\d+)?(?:\.pdf)?\b/i
 const DOI_RE = /(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)/i
 
 /**
