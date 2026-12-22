@@ -12,11 +12,13 @@ import {
   matchesAuthorFilter,
   publicationArxivIds,
   publicationBibtex,
+  publicationCslJson,
   publicationCsv,
   publicationLatexEu,
   publicationMarkdown,
   publicationRis,
   singlePublicationBibtex,
+  singlePublicationCslJson,
   singlePublicationLatexEu,
   singlePublicationLatexUs,
 } from '../utils/publications'
@@ -125,6 +127,7 @@ function safeHttpsUrl(url) {
 function activePreviewText(paper) {
   if (previewCitationFormat.value === 'latex-eu') return singlePublicationLatexEu(paper)
   if (previewCitationFormat.value === 'latex-us') return singlePublicationLatexUs(paper)
+  if (previewCitationFormat.value === 'csl-json') return singlePublicationCslJson(paper)
   return singlePublicationBibtex(paper)
 }
 
@@ -172,6 +175,8 @@ async function copyActivePreview(paper) {
       copyMessage.value = `${t('publicationsPage.copiedLatexEu')}${paper.id}`
     } else if (fmt === 'latex-us') {
       copyMessage.value = `${t('publicationsPage.copiedLatexUs')}${paper.id}`
+    } else if (fmt === 'csl-json') {
+      copyMessage.value = `${isEn.value ? 'Copied CSL-JSON: ' : '已复制 CSL-JSON：'}${paper.id}`
     } else {
       copyMessage.value = `${t('home.copiedBibtex')}${paper.id}`
     }
@@ -220,6 +225,17 @@ function downloadLatexEu() {
   const link = document.createElement('a')
   link.href = url
   link.download = 'buaa-hep-publications-inspire-eu.tex'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function downloadCslJson() {
+  if (!visiblePapers.value.length) return
+  const payload = publicationCslJson(visiblePapers.value)
+  const url = URL.createObjectURL(new Blob([payload], { type: 'application/vnd.citationstyles.csl+json;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'buaa-hep-publications.csl.json'
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -542,6 +558,14 @@ watch(locale, updateTitle)
         <button
           type="button"
           class="button secondary"
+          :disabled="!visiblePapers.length"
+          @click="downloadCslJson"
+        >
+          {{ isEn ? 'Download CSL-JSON (.json)' : '导出 CSL-JSON (.json)' }} <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="button secondary"
           @click="copyFilterLink"
         >
           {{ isEn ? 'Copy Filter Link' : '复制筛选链接' }}
@@ -770,6 +794,13 @@ watch(locale, updateTitle)
                 :class="{ selected: previewCitationFormat === 'latex-us' }"
                 @click="previewCitationFormat = 'latex-us'"
               >LaTeX (US)</button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="previewCitationFormat === 'csl-json'"
+                :class="{ selected: previewCitationFormat === 'csl-json' }"
+                @click="previewCitationFormat = 'csl-json'"
+              >CSL-JSON</button>
               <button
                 type="button"
                 class="citation-preview-copy"

@@ -22,4 +22,11 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  button,
+  .feedback-actions {
+    display: none !important;
+  }
+}
 </style>
