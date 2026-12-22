@@ -1,4 +1,5 @@
 <script setup>
+import '../styles/workbenchCollections.css'
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'

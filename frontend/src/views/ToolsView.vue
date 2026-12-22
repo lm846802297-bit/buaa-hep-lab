@@ -417,6 +417,7 @@ function buildActiveCalcSummary() {
       `- ID: ${parsedArxiv.value.id}`,
       `- Abstract: ${parsedArxiv.value.absUrl}`,
       `- PDF: ${parsedArxiv.value.pdfUrl}`,
+      `- alphaXiv: ${parsedArxiv.value.alphaXivUrl}`,
       `- INSPIRE: ${parsedArxiv.value.inspireSearchUrl}`,
     ].join('\n')
   }

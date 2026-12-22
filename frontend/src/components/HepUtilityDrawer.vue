@@ -145,6 +145,7 @@ const axionResult = computed(() => computeAxionHaloscope({
 const arxivInput = ref('2506.10673')
 const parsedArxiv = computed(() => parseArxivInput(arxivInput.value))
 const copiedBib = ref(false)
+const copiedLatex = ref(false)
 const copiedSummary = ref(false)
 
 function openDrawer(event) {
@@ -238,11 +239,23 @@ function buildActiveSummaryMarkdown() {
       `- 耦合与功率: |g_KSVZ| = ${formatSci(r.gKsvzGeVInv)} GeV⁻¹, P_KSVZ = ${formatSci(r.powerKsvzW)} W | P_DFSZ = ${formatSci(r.powerDfszW)} W`,
     ].join('\n')
   }
+  if (activeTab.value === 'arxiv' && parsedArxiv.value) {
+    const r = parsedArxiv.value
+    return [
+      '### arXiv 快速解析记录',
+      `- ID: ${r.id}`,
+      `- Abstract: ${r.absUrl}`,
+      `- PDF: ${r.pdfUrl}`,
+      `- alphaXiv: ${r.alphaXivUrl}`,
+      `- INSPIRE-HEP: ${r.inspireSearchUrl}`,
+    ].join('\n')
+  }
   return ''
 }
 
 let copiedSummaryTimer = null
 let copiedBibTimer = null
+let copiedLatexTimer = null
 
 async function copyActiveSummary() {
   const text = buildActiveSummaryMarkdown()
@@ -269,6 +282,18 @@ async function copyBibtexStub() {
   }
 }
 
+async function copyLatexStub() {
+  if (!parsedArxiv.value?.inspireLatexStub || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(parsedArxiv.value.inspireLatexStub)
+    copiedLatex.value = true
+    if (copiedLatexTimer) clearTimeout(copiedLatexTimer)
+    copiedLatexTimer = setTimeout(() => { copiedLatex.value = false; copiedLatexTimer = null }, 2000)
+  } catch {
+    copiedLatex.value = false
+  }
+}
+
 onMounted(() => {
   if (typeof window !== 'undefined') {
     window.addEventListener('labhub:open-hep-tools', openDrawer)
@@ -279,6 +304,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (copiedSummaryTimer) { clearTimeout(copiedSummaryTimer); copiedSummaryTimer = null }
   if (copiedBibTimer) { clearTimeout(copiedBibTimer); copiedBibTimer = null }
+  if (copiedLatexTimer) { clearTimeout(copiedLatexTimer); copiedLatexTimer = null }
   if (typeof window !== 'undefined') {
     window.removeEventListener('labhub:open-hep-tools', openDrawer)
     window.removeEventListener('keydown', onKeydown)
@@ -627,11 +653,20 @@ onBeforeUnmount(() => {
               <div class="arxiv-links">
                 <a :href="parsedArxiv.absUrl" target="_blank" rel="noopener noreferrer">arXiv 摘要 ↗</a>
                 <a :href="parsedArxiv.pdfUrl" target="_blank" rel="noopener noreferrer">PDF 全文 ↗</a>
+                <a :href="parsedArxiv.alphaXivUrl" target="_blank" rel="noopener noreferrer">alphaXiv ↗</a>
                 <a :href="parsedArxiv.inspireSearchUrl" target="_blank" rel="noopener noreferrer">INSPIRE-HEP ↗</a>
               </div>
               <pre class="bib-preview">{{ parsedArxiv.bibtexStub }}</pre>
-              <button type="button" class="copy-btn" aria-live="polite" @click="copyBibtexStub">
-                {{ copiedBib ? '已复制 BibTeX 骨架' : '复制 BibTeX 骨架' }}
+              <div class="arxiv-actions">
+                <button type="button" class="copy-btn" aria-live="polite" @click="copyBibtexStub">
+                  {{ copiedBib ? '已复制 BibTeX 骨架' : '复制 BibTeX 骨架' }}
+                </button>
+                <button type="button" class="copy-btn" aria-live="polite" @click="copyLatexStub">
+                  {{ copiedLatex ? '已复制 INSPIRE LaTeX' : '复制 INSPIRE LaTeX (EU)' }}
+                </button>
+              </div>
+              <button type="button" class="copy-btn summary-btn" aria-live="polite" @click="copyActiveSummary">
+                {{ copiedSummary ? '已复制当前计算摘要' : '复制当前计算摘要 (Markdown)' }}
               </button>
             </div>
             <p v-else class="hint-text">请输入合法的 arXiv 编号（如 2506.10673 或 hep-ph/0404175）。</p>
@@ -939,5 +974,11 @@ onBeforeUnmount(() => {
   .hep-drawer-backdrop {
     display: none !important;
   }
+}
+
+.arxiv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

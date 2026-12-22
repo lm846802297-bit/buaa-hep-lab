@@ -1,0 +1,170 @@
+/* Workbench-only collection, account, feedback, quick-link, and compact sidebar styles.
+ * Loaded by Navbar.vue on authenticated workbench routes; omitted from public pages.
+ */
+
+/* Account collections and private feedback */
+
+.personal-page { max-width:1180px; margin:auto; display:grid; gap:22px; }
+
+.account-page { max-width:900px; }
+
+.account-section { padding:24px; }
+
+.account-section h2 { font-size:21px; margin-bottom:16px; }
+
+.avatar-editor { display:flex; flex-wrap:wrap; align-items:center; gap:20px; }
+
+.account-avatar { width:88px; height:88px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; border-radius:50%; overflow:hidden; font-size:32px; }
+
+.user-avatar-image { width:100%; height:100%; border-radius:50%; object-fit:cover; }
+
+.avatar-upload { position:relative; overflow:hidden; cursor:pointer; }
+
+.avatar-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+
+.avatar-upload:focus-within { outline:2px solid var(--focus); outline-offset:3px; }
+
+.journal-entry { margin-top:16px; }
+
+.journal-entry .form-grid { margin-top:16px; }
+
+.reminder-nudge { position:fixed; top:16px; right:20px; z-index:45; background:var(--bg); border-color:var(--accent); box-shadow:var(--shadow); }
+
+.reminder-list,.import-rows { display:grid; gap:16px; margin-top:18px; }
+
+.reminder-list article,.import-rows article { padding:18px; }
+
+.reminder-list h3 { margin:10px 0 16px; }
+
+.seminar-abstract { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:16px; }
+
+@media(max-width:650px) {
+  .account-section { padding:18px; }
+  .reminder-nudge { top:auto; bottom:16px; right:16px; max-width:calc(100vw - 32px); }
+}
+
+.personal-page .page-heading { margin-bottom:0; }
+
+.personal-page>.segmented { justify-self:start; }
+
+.collection-tools { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+
+.collection-tools input { flex:1 1 240px; max-width:440px; }
+
+.collection-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+
+.collection-card { position:relative; display:flex; flex-direction:column; gap:14px; padding:24px; min-width:0; }
+
+.collection-card h2,.feedback-card h2 { font-size:21px; line-height:1.45; overflow-wrap:anywhere; }
+
+.collection-card .muted { font-size:13px; overflow-wrap:anywhere; }
+
+.collection-meta { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted); font-size:12px; }
+
+.collection-card .collection-meta { min-height:40px; padding-right:44px; }
+
+.collection-description { color:var(--muted); font-size:14px; line-height:1.8; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; overflow-wrap:anywhere; }
+
+.collection-links { display:flex; flex-wrap:wrap; align-items:center; gap:14px; font-size:13px; overflow-wrap:anywhere; }
+
+.collection-card .collection-links { margin-top:auto; padding-top:8px; }
+
+.collection-empty { padding:48px 24px; text-align:center; color:var(--muted); }
+
+.collection-empty h2 { font-size:22px; margin-bottom:10px; }
+
+.collection-empty .button { margin-top:20px; }
+
+.feedback-card { display:grid; gap:16px; padding:24px; }
+
+.feedback-content { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--soft); font-size:14px; line-height:1.8; }
+
+.feedback-card .collection-links { justify-content:space-between; }
+
+.favorite-button { border-color:var(--line); background:var(--surface); transition:color .18s,background .18s,transform .18s; }
+
+.favorite-button.is-saved { color:var(--warning); background:var(--warning-bg); }
+
+.favorite-button.is-saved:hover:not(:disabled) { color:var(--warning); }
+
+.favorite-button:active:not(:disabled) { transform:scale(.94); }
+
+.card-star { position:absolute; top:24px; right:24px; z-index:1; }
+
+.library-paper { position:relative; }
+
+.library-paper .paper-badges { min-height:40px; padding-right:48px; }
+
+.book-cover .card-star { top:12px; right:12px; }
+
+.sidebar-bottom { gap:10px; }
+
+.sidebar-tool { transition:background .18s,color .18s,transform .18s; }
+
+.sidebar-tool:active { transform:scale(.95); }
+
+.sidebar-tool.router-link-exact-active { background:var(--raised); color:var(--text); }
+
+@media(min-width:651px) and (max-height:760px) {
+  .forecast-sidebar { padding-top:14px; padding-bottom:12px; }
+  .sidebar-brand { margin-bottom:14px; }
+  .sidebar-links { gap:4px; }
+  .sidebar-bottom { gap:4px; }
+  .sidebar-tool { height:40px; }
+}
+
+@media(max-width:850px) { .collection-grid { grid-template-columns:1fr; } }
+
+@media(max-width:650px) {
+  .personal-page { gap:18px; }
+  .collection-tools { align-items:stretch; }
+  .collection-tools input { max-width:none; }
+  .collection-card,.feedback-card { padding:18px; }
+  .card-star { top:18px; right:18px; }
+  .collection-card h2,.feedback-card h2 { font-size:19px; }
+  .sidebar-bottom>.sidebar-tool { display:none; }
+}
+
+.home-week-controls .reminder-nudge { position:static; top:auto; right:auto; margin-right:8px; }
+
+@media(max-width:650px) { .home-week-controls .reminder-nudge { max-width:180px; white-space:normal; } }
+
+.secondary-quick-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; flex:0 0 auto; }
+
+.secondary-quick-links .quick-destination { min-height:68px; padding:12px 14px; }
+
+.secondary-quick-links .destination-label { font-size:13px; }
+
+.secondary-quick-links .quick-destination p { font-size:11px; margin-top:3px; }
+
+.personal-agenda { margin:0 !important; }
+
+.personal-agenda .agenda-card { min-height:0; padding:12px 16px; gap:3px; }
+
+.personal-agenda .countdown strong { font-size:28px; }
+
+.personal-agenda .agenda-card > p { display:none; }
+
+@media(max-width:650px) { .secondary-quick-links { grid-template-columns:1fr 1fr; gap:8px; } }
+
+.secondary-quick-links .quick-destination p { display:none; }
+
+.secondary-quick-links .quick-destination { flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; }
+
+.secondary-quick-links .destination-count { font-size:18px; line-height:1.2; }
+
+/* 右侧三个入口统一文字优先的层级 */
+
+.forecast-right .quick-destination .destination-label { font-size:15px; }
+
+.forecast-right .quick-destination .destination-count { font-size:13px; }
+
+.secondary-quick-links .quick-destination .destination-label { font-size:15px; }
+
+.secondary-quick-links .quick-destination .destination-count { font-size:13px; }
+
+@media(max-width:650px) { .weather-reading { gap:10px; } .weather-reading > div { gap:7px; } .weather-reading .weather-range { font-size:24px; } }
+
+.category-bar > input[type=search] { flex:1; min-width:220px; max-width:360px; margin-left:auto; }
+
+@media(max-width:620px) { .category-bar > input[type=search] { min-width:100%; max-width:none; margin-left:0; } }
