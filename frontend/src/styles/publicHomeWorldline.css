@@ -1,0 +1,235 @@
+/* Homepage-only .lab-public worldline-console theme rules.
+ * Statically imported by PublicHomeView.vue so Vite bundles it into PublicHomeView-*.css
+ * and omits it from all 11 other public subpages and every internal workbench route.
+ */
+
+:root[data-color-scheme="worldline-console"][data-public-page="true"] .lab-public {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 78% 24%, var(--worldline-cyan-ambient), transparent 42%),
+    radial-gradient(ellipse at 12% 74%, var(--worldline-blue-ambient), transparent 38%);
+  background-attachment: fixed;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .public-paper,
+:root[data-color-scheme="worldline-console"] .lab-public .research-detail,
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card,
+:root[data-color-scheme="worldline-console"] .lab-public .research-guide-card {
+  position: relative;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .public-paper::after,
+:root[data-color-scheme="worldline-console"] .lab-public .research-detail::after,
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card::after,
+:root[data-color-scheme="worldline-console"] .lab-public .research-guide-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, transparent, var(--worldline-cyan-hot), var(--worldline-blue) 56%, var(--worldline-anomaly) 78%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--worldline-cyan) 32%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .public-paper:focus-within::after,
+:root[data-color-scheme="worldline-console"] .lab-public .research-detail:focus-within::after,
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card:focus-within::after,
+:root[data-color-scheme="worldline-console"] .lab-public .research-guide-card:focus-within::after {
+  animation: worldline-card-signal 760ms cubic-bezier(.16, .72, .18, 1) both;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-strip {
+  border-color: color-mix(in srgb, var(--worldline-blue) 22%, var(--line));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--worldline-blue) 3%, transparent), transparent 68%);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .section-top .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--worldline-blue);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .section-top .eyebrow::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  background: var(--worldline-cyan);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--worldline-cyan) 24%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-tabs button {
+  position: relative;
+  border-bottom-color: color-mix(in srgb, var(--worldline-blue) 16%, var(--line));
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-tabs button:hover {
+  color: var(--text);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--worldline-blue) 5%, transparent), transparent 76%);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-tabs button.active {
+  border-bottom-color: color-mix(in srgb, var(--worldline-cyan) 38%, var(--line));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--worldline-cyan) 7%, transparent), transparent 78%);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-tabs button.active::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 0;
+  width: 2px;
+  background: var(--worldline-cyan);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--worldline-cyan) 12%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-detail,
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card {
+  border-radius: 8px;
+  border-color: color-mix(in srgb, var(--worldline-blue) 18%, var(--line));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--panel-solid) 90%, var(--worldline-blue) 4%), color-mix(in srgb, var(--surface) 96%, var(--worldline-cyan) 4%));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-detail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--worldline-cyan), transparent);
+  opacity: .82;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-symbol {
+  color: var(--worldline-blue);
+  opacity: .10;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .topic-tags span {
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--worldline-blue) 24%, var(--line));
+  background: color-mix(in srgb, var(--worldline-blue) 4%, transparent);
+  color: var(--soft);
+  font-family: var(--font-mono);
+  letter-spacing: .025em;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .publications-section {
+  border-top-color: color-mix(in srgb, var(--worldline-blue) 20%, var(--line));
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .public-paper {
+  border-bottom-color: color-mix(in srgb, var(--worldline-blue) 15%, var(--line));
+  transition: background .18s ease, border-color .18s ease;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .public-paper:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--worldline-cyan) 4%, transparent), transparent 70%);
+  border-bottom-color: color-mix(in srgb, var(--worldline-cyan) 24%, var(--line));
+  box-shadow: none;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .paper-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--worldline-cyan) 28%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--worldline-cyan) 6%, transparent);
+  color: var(--worldline-cyan-hot);
+  font-family: var(--font-mono);
+  letter-spacing: .035em;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card > span {
+  color: var(--worldline-blue);
+  font-family: var(--font-mono);
+  letter-spacing: .04em;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card h3 a {
+  /* Link text, not decoration: use a darker cyan so it clears WCAG AA 4.5:1 on the
+     paper card (#527A82 only reached 4.08). The lighter token still drives gradients
+     and borders elsewhere. */
+  color: var(--worldline-link, #44676F);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card h3 a:hover {
+  color: var(--worldline-cyan-hot);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--worldline-cyan) 10%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .about-details > div,
+:root[data-color-scheme="worldline-console"] .lab-public .hub-module-list > span {
+  border-bottom-color: color-mix(in srgb, var(--worldline-blue) 16%, var(--line));
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .hub-module-list > span {
+  transition: background .18s ease;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .hub-module-list > span:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--worldline-blue) 5%, transparent), transparent 78%);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .public-footer {
+  border-top-color: color-mix(in srgb, var(--worldline-blue) 20%, var(--line));
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .button.primary {
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--worldline-cyan-hot), var(--worldline-cyan));
+  border-color: var(--worldline-cyan);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .button.primary:hover {
+  background: var(--worldline-cyan-hot);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--worldline-cyan) 12%, transparent);
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .button.ghost {
+  border-radius: 6px;
+  border-color: color-mix(in srgb, var(--worldline-blue) 30%, var(--line));
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .button.ghost:hover {
+  background: color-mix(in srgb, var(--worldline-blue) 7%, transparent);
+  border-color: var(--worldline-blue);
+}
+
+:root[data-color-scheme="worldline-console"][data-public-page="true"] .lab-public {
+  background-color: transparent;
+}
+
+:root[data-color-scheme="worldline-console"] .lab-public .research-detail,
+:root[data-color-scheme="worldline-console"] .lab-public .physics-resource-card {
+  border-radius: 8px;
+}
+
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .public-hero h1,
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .section-top h2,
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .research-detail h3,
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .collaboration-section h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.035em; }
+
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .research-detail,
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .physics-resource-card {
+  background: color-mix(in srgb, var(--panel-solid) 96%, var(--worldline-blue) 4%);
+  border-color: color-mix(in srgb, var(--worldline-blue) 18%, var(--line));
+  box-shadow: 0 2px 10px rgb(32 43 56 / 5%);
+}
+
+:root[data-color-scheme="worldline-console"][data-bg-style="paper"] .lab-public .paper-tag {
+  color: var(--worldline-cyan-hot);
+  border-color: color-mix(in srgb, var(--worldline-blue) 24%, var(--line));
+  background: color-mix(in srgb, var(--worldline-blue) 5%, var(--panel-solid));
+}

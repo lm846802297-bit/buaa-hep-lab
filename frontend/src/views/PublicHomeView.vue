@@ -1,4 +1,5 @@
 <script setup>
+import '../styles/publicHomeWorldline.css'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, nextTick, watch } from 'vue'
 import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
