@@ -98,90 +98,11 @@ async function logout() {
 </template>
 
 <style scoped>
-.mobile-header,
 .mobile-profile-overlay {
   display: none;
 }
 
 @media (max-width: 768px) {
-  .mobile-header {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    z-index: 980;
-    transform: translateZ(0);
-    -webkit-transform: translateZ(0);
-    background: rgba(10, 6, 20, 0.94);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-bottom: 1px solid rgba(184, 155, 248, 0.16);
-    padding-top: env(safe-area-inset-top, 0px);
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .mobile-header-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 52px;
-    padding: 0 16px;
-    max-width: 768px;
-    margin: 0 auto;
-  }
-
-  .mobile-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--text, #ffffff);
-  }
-
-  .brand-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(184, 155, 248, 0.18);
-    color: var(--accent, #b89bf8);
-    border: 1px solid rgba(184, 155, 248, 0.35);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    padding: 2px 7px;
-    border-radius: 6px;
-  }
-
-  .brand-title {
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--text, #ffffff);
-  }
-
-  .mobile-avatar-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(184, 155, 248, 0.3);
-    background: var(--surface);
-    color: var(--text);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    padding: 0;
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mobile-avatar-btn:active {
-    transform: scale(0.94);
-  }
-
   /* 个人中心抽屉蒙层 */
   .mobile-profile-overlay {
     position: fixed;
@@ -385,173 +306,89 @@ async function logout() {
     transform: translateY(100%);
   }
 
-  /* ==========================================================================
-     曜石碳灰风格还原 (Obsidian Gray) - 系统默认
-     ========================================================================== */
-  [data-color-scheme="obsidian-gray"] .mobile-header {
-    background: rgba(9, 13, 22, 0.94) !important;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
-  }
-
-  [data-color-scheme="obsidian-gray"] .brand-badge {
-    background: rgba(148, 163, 184, 0.14) !important;
-    color: var(--accent, #94a3b8) !important;
-    border: 1px solid rgba(148, 163, 184, 0.3) !important;
-  }
-
-  [data-color-scheme="obsidian-gray"] .mobile-avatar-btn {
-    border: 1.5px solid rgba(148, 163, 184, 0.3) !important;
-  }
-
+  /* 曜石碳灰风格还原 (Obsidian Gray) - 系统默认 */
   [data-color-scheme="obsidian-gray"] .mobile-profile-overlay {
     background: rgba(4, 7, 13, 0.72) !important;
   }
-
   [data-color-scheme="obsidian-gray"] .mobile-profile-sheet {
     background: #111723 !important;
     border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.75) !important;
   }
-
   [data-color-scheme="obsidian-gray"] .sheet-drag-handle {
     background: rgba(148, 163, 184, 0.3) !important;
   }
-
   [data-color-scheme="obsidian-gray"] .sheet-header {
     border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
   }
-
   [data-color-scheme="obsidian-gray"] .sheet-close-btn {
     background: rgba(148, 163, 184, 0.08) !important;
   }
-
   [data-color-scheme="obsidian-gray"] .sheet-nav-item:active {
     background: rgba(148, 163, 184, 0.12) !important;
   }
-
   [data-color-scheme="obsidian-gray"] .sheet-footer {
     border-top: 1px solid rgba(148, 163, 184, 0.12) !important;
   }
 
-  /* ==========================================================================
-     星云紫风格还原 (Nebula Purple)
-     ========================================================================== */
-  [data-color-scheme="nebula-purple"] .mobile-header {
-    background: rgba(12, 8, 30, 0.94) !important;
-    border-bottom: 1px solid rgba(184, 155, 248, 0.22) !important;
-  }
-
-  [data-color-scheme="nebula-purple"] .brand-badge {
-    background: rgba(184, 155, 248, 0.16) !important;
-    color: var(--accent, #b89bf8) !important;
-    border: 1px solid rgba(184, 155, 248, 0.35) !important;
-  }
-
-  [data-color-scheme="nebula-purple"] .mobile-avatar-btn {
-    border: 1.5px solid rgba(184, 155, 248, 0.35) !important;
-  }
-
+  /* 星云紫风格还原 (Nebula Purple) */
   [data-color-scheme="nebula-purple"] .mobile-profile-overlay {
     background: rgba(3, 2, 10, 0.72) !important;
   }
-
   [data-color-scheme="nebula-purple"] .mobile-profile-sheet {
     background: #120e26 !important;
     border-top: 1px solid rgba(184, 155, 248, 0.25) !important;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.75) !important;
   }
-
   [data-color-scheme="nebula-purple"] .sheet-drag-handle {
     background: rgba(184, 155, 248, 0.35) !important;
   }
-
   [data-color-scheme="nebula-purple"] .sheet-header {
     border-bottom: 1px solid rgba(184, 155, 248, 0.16) !important;
   }
-
   [data-color-scheme="nebula-purple"] .sheet-close-btn {
     background: rgba(184, 155, 248, 0.1) !important;
   }
-
   [data-color-scheme="nebula-purple"] .sheet-nav-item:active {
     background: rgba(184, 155, 248, 0.14) !important;
   }
-
   [data-color-scheme="nebula-purple"] .sheet-footer {
     border-top: 1px solid rgba(184, 155, 248, 0.14) !important;
   }
 
-  /* ==========================================================================
-     水波云雾风格还原 (Vanta Fog / Clouds Static / Classic Cyan)
-     ========================================================================== */
-  [data-color-scheme="classic-cyan"] .mobile-header,
-  [data-theme-style="vanta-fog"] .mobile-header {
-    background: rgba(8, 31, 40, 0.92) !important;
-    border-bottom: 1px solid rgba(218, 238, 235, 0.16) !important;
-  }
-
-  [data-color-scheme="classic-cyan"] .brand-badge,
-  [data-theme-style="vanta-fog"] .brand-badge {
-    background: rgba(197, 230, 223, 0.18) !important;
-    color: var(--accent, #c5e6df) !important;
-    border: 1px solid rgba(197, 230, 223, 0.35) !important;
-  }
-
-  [data-color-scheme="classic-cyan"] .mobile-avatar-btn,
-  [data-theme-style="vanta-fog"] .mobile-avatar-btn {
-    border: 1.5px solid rgba(197, 230, 223, 0.3) !important;
-  }
-
+  /* 水波云雾风格还原 (Vanta Fog / Clouds Static / Classic Cyan) */
   [data-color-scheme="classic-cyan"] .mobile-profile-overlay,
   [data-theme-style="vanta-fog"] .mobile-profile-overlay {
     background: rgba(4, 16, 21, 0.68) !important;
   }
-
   [data-color-scheme="classic-cyan"] .mobile-profile-sheet,
   [data-theme-style="vanta-fog"] .mobile-profile-sheet {
     background: #142f38 !important;
     border-top: 1px solid rgba(218, 238, 235, 0.22) !important;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6) !important;
   }
-
   [data-color-scheme="classic-cyan"] .sheet-drag-handle,
   [data-theme-style="vanta-fog"] .sheet-drag-handle {
     background: rgba(218, 238, 235, 0.3) !important;
   }
-
   [data-color-scheme="classic-cyan"] .sheet-header,
   [data-theme-style="vanta-fog"] .sheet-header {
     border-bottom: 1px solid rgba(218, 238, 235, 0.14) !important;
   }
-
   [data-color-scheme="classic-cyan"] .sheet-close-btn,
   [data-theme-style="vanta-fog"] .sheet-close-btn {
     background: rgba(218, 238, 235, 0.08) !important;
   }
-
   [data-color-scheme="classic-cyan"] .sheet-nav-item:active,
   [data-theme-style="vanta-fog"] .sheet-nav-item:active {
     background: rgba(218, 238, 235, 0.12) !important;
   }
-
   [data-color-scheme="classic-cyan"] .sheet-footer,
   [data-theme-style="vanta-fog"] .sheet-footer {
     border-top: 1px solid rgba(218, 238, 235, 0.12) !important;
   }
 
   /* 自定义配色方案适配 */
-  [data-color-scheme="custom"] .mobile-header {
-    background: color-mix(in srgb, var(--bg, #090d16) 94%, transparent) !important;
-    border-bottom: 1px solid var(--line) !important;
-  }
-  [data-color-scheme="custom"] .brand-badge {
-    background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
-    color: var(--accent) !important;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent) !important;
-  }
-  [data-color-scheme="custom"] .mobile-avatar-btn {
-    border: 1.5px solid color-mix(in srgb, var(--accent) 30%, transparent) !important;
-  }
   [data-color-scheme="custom"] .mobile-profile-sheet {
     background: var(--panel-solid) !important;
     border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent) !important;
@@ -572,11 +409,8 @@ async function logout() {
     border-top: 1px solid var(--line) !important;
   }
 }
-.mobile-header-actions { display:flex; align-items:center; gap:8px; }
-.mobile-tool-btn { min-width:34px; height:34px; padding:0 8px; border-radius:10px; border:1px solid rgba(184,155,248,0.22); background:rgba(255,255,255,0.06); color:inherit; font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
-.tool-badge-text { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; letter-spacing:0.02em; }
 .sheet-tool-glyph { width:18px; text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; font-weight:700; color:var(--accent, #b89bf8); }
-.mobile-tool-btn:focus-visible, .mobile-avatar-btn:focus-visible, .sheet-close-btn:focus-visible, .sheet-nav-item:focus-visible, .sheet-logout-btn:focus-visible { outline:2px solid var(--accent, #b89bf8); outline-offset:2px; }
-@media (prefers-reduced-motion: reduce) { .mobile-header, .mobile-profile-sheet, .sheet-nav-item { transition:none !important; animation:none !important; } }
-@media print { .mobile-header, .mobile-profile-overlay { display:none !important; } }
+.sheet-close-btn:focus-visible, .sheet-nav-item:focus-visible, .sheet-logout-btn:focus-visible { outline:2px solid var(--accent, #b89bf8); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { .mobile-profile-sheet, .sheet-nav-item { transition:none !important; animation:none !important; } }
+@media print { .mobile-profile-overlay { display:none !important; } }
 </style>

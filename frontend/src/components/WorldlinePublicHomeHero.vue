@@ -300,16 +300,10 @@ const navItems = [
 .worldline-detector-photo { width: 100%; height: 100%; object-fit: cover; object-position: center; filter: saturate(.78) contrast(.96); transition: filter .25s ease, opacity .22s ease; }
 .worldline-image-enter-active, .worldline-image-leave-active { transition: opacity .22s ease; }
 .worldline-image-enter-from, .worldline-image-leave-to { opacity: 0; }
-.visual-terminal .worldline-detector-photo { filter: saturate(.96) contrast(1.04); }
-.visual-photo .worldline-detector-photo { filter: saturate(.84) contrast(.98); }
-.worldline-visual-controls { position: absolute; z-index: 5; top: clamp(18px, 3vw, 42px); right: clamp(16px, 3vw, 42px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; padding: 4px; border: 1px solid rgba(41,65,93,.22); background: rgba(255,254,250,.92); box-shadow: 0 4px 18px rgba(25,39,54,.08); }
-.worldline-visual-controls button { min-height: 32px; padding: 7px 10px; border: 1px solid transparent; background: transparent; color: #354353; font-size: 11px; white-space: nowrap; cursor: pointer; }
-.worldline-visual-controls button.active { background: #25384b; color: #fffdf7; }
-.worldline-visual-controls button:focus-visible, .worldline-navigation a:focus-visible, .worldline-actions a:focus-visible { outline: 2px solid #527a82; outline-offset: 3px; }
+.worldline-navigation a:focus-visible, .worldline-actions a:focus-visible { outline: 2px solid #527a82; outline-offset: 3px; }
 .worldline-image-credit { position: absolute; z-index: 4; right: 22px; bottom: 12px; left: 20%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px; padding: 7px 10px; background: rgba(255,254,250,.88); color: #344252; font: 500 9px/1.5 var(--font, Arial, sans-serif); }
 .worldline-image-credit a { color: inherit; text-underline-offset: 2px; }
 .worldline-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.visual-photo .worldline-detector-figure::before, .visual-terminal .worldline-detector-figure::before { background: linear-gradient(90deg, var(--wl-paper) 0%, rgba(245,245,243,.62) 8%, rgba(245,245,243,.08) 28%, transparent 45%), linear-gradient(0deg, rgba(245,245,243,.1), transparent 32%); }
 @media (min-width: 1600px) {
   .worldline-hero { padding-left: clamp(24px, calc(50vw - 512px), 640px); }
   .worldline-copy { width: min(600px, 100%); }
@@ -346,8 +340,6 @@ const navItems = [
   .worldline-actions a { min-height: 42px; padding: 10px 11px; gap: 12px; font-size: 12px; }
   .worldline-detector-figure { position: relative; top: auto; right: auto; bottom: auto; width: calc(100% + 44px); height: 360px; margin: 20px -22px 0; }
   .worldline-detector-figure::before { background: linear-gradient(180deg, var(--wl-paper) 0%, rgba(245,245,243,.9) 7%, rgba(245,245,243,.18) 28%, transparent 48%), linear-gradient(0deg, rgba(245,245,243,.12), transparent 24%); }
-  .worldline-visual-controls { top: 14px; right: 12px; left: 12px; justify-content: center; gap: 2px; padding: 3px; }
-  .worldline-visual-controls button { min-height: 30px; padding: 6px 8px; font-size: 10px; }
   .worldline-image-credit { right: 8px; bottom: 8px; left: 8px; justify-content: flex-start; font-size: 8px; }
   .worldline-equation.equation-top { top: 4%; right: 5%; font-size: 10px; }
   .worldline-equation.equation-side, .worldline-coordinate.coordinate-right { display: none; }
