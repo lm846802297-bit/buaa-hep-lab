@@ -191,7 +191,7 @@ function sanitizeStringList(raw: unknown, maxItems: number, maxLen: number, vali
   const out: string[] = [];
   for (const item of raw) {
     if (typeof item !== 'string') continue;
-    const cleaned = item.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+    const cleaned = item.replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen);
     if (!cleaned) continue;
     if (validator && !validator(cleaned)) continue;
     const key = cleaned.toLowerCase();
@@ -271,7 +271,7 @@ export function resolveEffectiveCategories(prefs: Pick<UserArxivInterests, 'dire
 }
 
 function escapeArxivQueryTerm(term: string): string {
-  const cleaned = term.replace(/["\\()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cleaned = term.replace(/[\x00-\x1f\x7f"\\()]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!cleaned) return '';
   return cleaned.includes(' ') ? `"${cleaned}"` : cleaned;
 }
@@ -678,7 +678,14 @@ export async function fetchArxivDiscoveryCandidates(
         }
       })
     );
-    const merged = rssLists.flat();
+    const seenRss = new Set<string>();
+    const merged: ArxivCandidatePaper[] = [];
+    for (const item of rssLists.flat()) {
+      const dedupKey = normalizeBaseArxivId(item.arxiv_id).toLowerCase();
+      if (seenRss.has(dedupKey)) continue;
+      seenRss.add(dedupKey);
+      merged.push(item);
+    }
     if (merged.length > 0) {
       await db.batch([
         db.prepare(

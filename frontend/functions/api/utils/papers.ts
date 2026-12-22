@@ -1,6 +1,10 @@
 import { fetchWithTimeout, parsePositiveIntId } from './params';
+import { sanitizeSafeUrl } from './params';
 
 const EXTERNAL_PAPER_FETCH_TIMEOUT_MS = 10000;
+const STRICT_ARXIV_BASE_ID_RE = /^(?:\d{4}\.\d{4,5}|[a-zA-Z-]+(?:\.[a-zA-Z]+)?\/\d{7})$/;
+const STRICT_DOI_RE = /^10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+$/;
+const PAPER_CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
 import { D1Database } from '@cloudflare/workers-types';
 
@@ -166,7 +170,15 @@ export function parseArxivAbsHtml(html: string, arxivId: string) {
 }
 
 export async function fetchArxivMetadata(arxivId: string) {
-  const cleanId = arxivId.replace(/v\d+$/, '');
+  const rawInput = String(arxivId || '');
+  if (PAPER_CONTROL_CHAR_RE.test(rawInput)) {
+    throw new Error('无效的 arXiv 编号格式');
+  }
+  const normalizedInput = rawInput.trim().replace(/^arXiv:/i, '');
+  const cleanId = normalizedInput.replace(/v\d+$/i, '');
+  if (!STRICT_ARXIV_BASE_ID_RE.test(cleanId)) {
+    throw new Error('无效的 arXiv 编号格式');
+  }
 
   // 1. 优先尝试从 arXiv.org 页面直接解析元数据（经全球 CDN 加速，响应极快，无 export.arxiv.org API 的 429 限流问题）
   try {
@@ -205,10 +217,10 @@ export async function fetchArxivMetadata(arxivId: string) {
   const categoryMatch = text.match(/<entry>[\s\S]*?<arxiv:primary_category[\s\S]*?term="([^"]+)"/);
 
   const authorMatches = Array.from(text.matchAll(/<author>\s*<name>([\s\S]*?)<\/name>/g));
-  const authors = authorMatches.map(m => m[1].trim());
+  const authors = authorMatches.map(m => decodeHtmlEntities(m[1].trim()));
 
-  let title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : `arXiv:${arxivId}`;
-  let abstract = summaryMatch ? summaryMatch[1].replace(/\s+/g, ' ').trim() : '';
+  let title = titleMatch ? decodeHtmlEntities(titleMatch[1].replace(/\s+/g, ' ').trim()) : `arXiv:${normalizedInput}`;
+  let abstract = summaryMatch ? decodeHtmlEntities(summaryMatch[1].replace(/\s+/g, ' ').trim()) : '';
   let published = publishedMatch ? publishedMatch[1].slice(0, 10) : '';
   let primaryCategory = categoryMatch ? categoryMatch[1] : 'astro-ph';
 
@@ -226,7 +238,14 @@ export async function fetchArxivMetadata(arxivId: string) {
 }
 
 export async function fetchDoiMetadata(doi: string) {
-  const cleanDoi = doi.trim();
+  const rawDoi = String(doi || '');
+  if (PAPER_CONTROL_CHAR_RE.test(rawDoi)) {
+    throw new Error('无效的 DOI 格式');
+  }
+  const cleanDoi = rawDoi.trim();
+  if (!STRICT_DOI_RE.test(cleanDoi)) {
+    throw new Error('无效的 DOI 格式');
+  }
 
   // 1. 优先尝试从 arXiv 官方 API 通过 search_query=doi:"..." 精准查询
   // 若匹配到对应 arXiv 预印本，则能直接获得标准 arXiv 编号、摘要、主分类及免翻墙的 open-access PDF 链接
@@ -322,7 +341,7 @@ export async function fetchDoiMetadata(doi: string) {
     abstract: decodeHtmlEntities(abstract),
     published_date: publishedDate,
     primary_category: '',
-    pdf_url: msg.link?.[0]?.URL || '',
+    pdf_url: sanitizeSafeUrl(msg.link?.[0]?.URL || '', { allowRelative: false }) || '',
     source_url: `https://doi.org/${cleanDoi}`,
     journal
   };
