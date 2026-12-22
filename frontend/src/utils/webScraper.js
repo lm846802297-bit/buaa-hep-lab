@@ -4,8 +4,21 @@
  * JSON-LD 结构化元数据提取、噪音与无关文本过滤清洗
  */
 
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+
+function decodeSafeCodePoint(cp) {
+  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff) return ''
+  if (cp >= 0xd800 && cp <= 0xdfff) return ''
+  if ((cp < 0x20 && cp !== 0x09 && cp !== 0x0a && cp !== 0x0d) || cp === 0x7f) return ''
+  try {
+    return String.fromCodePoint(cp)
+  } catch {
+    return ''
+  }
+}
+
 export function decodeHtmlEntities(str = '') {
-  if (!str) return ''
+  if (typeof str !== 'string' || !str) return ''
   return str
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
@@ -16,27 +29,15 @@ export function decodeHtmlEntities(str = '') {
     .replace(/&mdash;/gi, '—')
     .replace(/&ndash;/gi, '–')
     .replace(/&bull;/gi, '•')
-    .replace(/&#(\d+);/g, (_, dec) => {
-      try {
-        return String.fromCharCode(parseInt(dec, 10))
-      } catch {
-        return ''
-      }
-    })
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
-      try {
-        return String.fromCharCode(parseInt(hex, 16))
-      } catch {
-        return ''
-      }
-    })
+    .replace(/&#(\d+);/g, (_, dec) => decodeSafeCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => decodeSafeCodePoint(Number.parseInt(hex, 16)))
 }
 
 /**
  * 过滤与清洗 HTML 文本，剔除时区列表、多语言列表、导航/页脚、弹窗等无关噪音
  */
 export function cleanHtmlText(html = '') {
-  if (!html) return ''
+  if (typeof html !== 'string' || !html) return ''
   let text = html
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
@@ -96,7 +97,7 @@ export function cleanHtmlText(html = '') {
  * 从页面 HTML 中优先提取主体内容容器，剔除包裹的导航 chrome
  */
 export function extractMainContent(html = '') {
-  if (!html) return ''
+  if (typeof html !== 'string' || !html) return ''
   const contentContainerRegexes = [
     /<div\b[^>]*\bclass=["'][^"']*(?:conference-page|page-content|conferenceDetails)[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/i,
     /<div\b[^>]*\bclass=["'][^"']*mainContent[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/i,
@@ -122,7 +123,7 @@ export function extractMainContent(html = '') {
  * 解析页面中的 JSON-LD (Schema.org Event) 结构化活动数据
  */
 export function extractJsonLdEvent(html = '') {
-  if (!html) return null
+  if (typeof html !== 'string' || !html) return null
   const jsonLdRegex = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
   let match
   while ((match = jsonLdRegex.exec(html)) !== null) {
@@ -147,7 +148,7 @@ export function extractJsonLdEvent(html = '') {
           location = eventObj.location
         }
         const description = eventObj.description || ''
-        const url = eventObj.url || ''
+        const url = typeof eventObj.url === 'string' ? resolveAbsoluteUrl(eventObj.url.trim()) : ''
         return {
           title,
           startDate,
@@ -163,8 +164,17 @@ export function extractJsonLdEvent(html = '') {
 }
 
 export function resolveAbsoluteUrl(href = '', base = '') {
+  if (typeof href !== 'string') return ''
+  if (CONTROL_CHAR_RE.test(href)) return ''
+  const rawHref = href.trim()
+  if (!rawHref) return ''
+  if (typeof base === 'string' && base && CONTROL_CHAR_RE.test(base)) return ''
   try {
-    return new URL(href, base).href
+    const parsed = base ? new URL(rawHref, base) : new URL(rawHref)
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
+      return ''
+    }
+    return parsed.href
   } catch {
     return ''
   }
@@ -179,6 +189,8 @@ const SUBPAGE_KEYWORD_REGEX = /(?:program|schedule|agenda|timetable|calendar|reg
 const REGISTRATION_EXTERNAL_REGEX = /(?:wjx\.cn|wj\.qq\.com|huodongxing\.com|forms\.gle|docs\.google\.com\/forms|jinshuju\.net|wenjuan\.com)/i
 
 export function parsePageHtml(html = '', pageUrl = '') {
+  if (typeof html !== 'string') html = ''
+  if (typeof pageUrl !== 'string') pageUrl = ''
   let title = ''
   const ogTitleMatch = html.match(/<meta\s+[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["'][^>]*>/i)
     || html.match(/<meta\s+[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["'][^>]*>/i)
