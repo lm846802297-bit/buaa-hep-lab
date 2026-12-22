@@ -630,22 +630,6 @@ function doExportCalendar() {
   </BaseDialog>
 </template>
 <style scoped>
-.adjacent-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-.timeline-slot { display:flex; flex-direction:column; align-items:flex-start; padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,0.03); transition: all 0.2s ease; }
-.timeline-slot.nearest { border: 1.5px solid var(--accent); background: linear-gradient(135deg, var(--surface) 0%, var(--surface) 100%); box-shadow: 0 10px 25px -4px color-mix(in srgb, var(--accent) 15%, transparent), 0 4px 10px -2px rgba(0, 0, 0, 0.04); }
-.timeline-slot.nearest .eyebrow { color: var(--accent); background: var(--raised); padding: 2px 10px; border-radius: 9999px; font-weight: 700; display: inline-block; margin-bottom: 10px; }
-.timeline-slot.nearest h2 { color: var(--text); font-size: 21px; font-weight: 700; line-height: 1.5; margin: 12px 0; }
-.timeline-slot.nearest p { color: var(--soft); font-size: 13px; }
-.timeline-slot.nearest .mono.accent { color: var(--accent); font-weight: 600; }
-.timeline-slot.nearest .button.secondary { background: var(--accent); color: var(--panel); border-color: var(--accent); font-weight: 600; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
-.timeline-slot.nearest .button.secondary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-.timeline-slot h2 { font-size:21px; line-height:1.6; margin:12px 0; }
-.timeline-slot>p { font-size:13px; }
-.sharing-list { padding:18px 0; margin-bottom:auto; width:100%; }
-.sharing-list>span { font-size:11px; }
-.sharing-list p { font-size:13px; margin-top:8px; color: var(--soft); }
-.sharing-list p span { display:block; font-size:11px; margin-top:3px; color: var(--muted); }
-.empty-slot { padding:30px 0; }
 .history-toggle { margin-top:15px; }
 .history-list { display:grid; gap:10px; margin-top:14px; }
 .history-admin-tip { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 8px; font-size: 12px; color: var(--accent); }
@@ -1092,38 +1076,9 @@ function doExportCalendar() {
 }
 @media(max-width:1000px) and (min-width:769px) { 
   .week-grid { grid-template-columns:repeat(7,minmax(150px,1fr)); overflow-x:auto; }
-  .timeline-slot { padding:18px; }
-  .timeline-slot h2 { font-size:18px; } 
 }
 
 @media(max-width:768px) {
-  /* 组会日程保留PC设计，支持水平手势左右滑动 */
-  .adjacent-grid {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    gap: 14px;
-    padding: 0 4px 14px;
-    -webkit-overflow-scrolling: touch;
-  }
-  .adjacent-grid::-webkit-scrollbar {
-    height: 4px;
-  }
-  .adjacent-grid::-webkit-scrollbar-thumb {
-    background: var(--line);
-    border-radius: 4px;
-  }
-  .timeline-slot {
-    flex: 0 0 84%;
-    min-width: 260px;
-    max-width: 320px;
-    scroll-snap-align: center;
-    padding: 18px 16px;
-  }
-  .timeline-slot h2 {
-    font-size: 18px;
-  }
-
   /* 学期筛选胶囊横向滑动 */
   .semester-filter-bar {
     overflow-x: auto;
@@ -1262,14 +1217,6 @@ function doExportCalendar() {
 /* ==========================================================================
    水波云雾风格还原 (Vanta Fog / Clouds Static)
    ========================================================================== */
-[data-theme-style="vanta-fog"] .timeline-slot.nearest {
-  box-shadow: 0 10px 25px -4px rgba(197, 230, 223, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04) !important;
-}
-
-[data-theme-style="vanta-fog"] .timeline-slot.nearest .button.secondary {
-  box-shadow: 0 2px 8px rgba(197, 230, 223, 0.25) !important;
-}
-
 [data-theme-style="vanta-fog"] .history-admin-tip {
   background: rgba(197, 230, 223, 0.08) !important;
   border-color: rgba(197, 230, 223, 0.3) !important;
@@ -1292,11 +1239,6 @@ function doExportCalendar() {
 
 [data-theme-style="vanta-fog"] .week-event:hover {
   box-shadow: 0 4px 10px rgba(197, 230, 223, 0.12) !important;
-}
-
-[data-theme-style="vanta-fog"] .semester-nav-bar {
-  background: rgba(14, 36, 44, 0.7) !important;
-  border: 1px solid rgba(218, 238, 235, 0.14) !important;
 }
 
 [data-theme-style="vanta-fog"] .semester-pill.active {

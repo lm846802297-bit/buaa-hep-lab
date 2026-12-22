@@ -30,7 +30,9 @@ const emit = defineEmits([
 ])
 
 const copiedLatex = ref(false)
+const copiedBibtex = ref(false)
 let copiedLatexTimer = null
+let copiedBibtexTimer = null
 
 const seminarArxivIds = computed(() => {
   if (!props.item) return []
@@ -72,8 +74,29 @@ async function handleCopyArxivLatex() {
   }
 }
 
+async function handleCopyArxivBibtex() {
+  if (!props.item || !seminarArxivIds.value.length) return
+  try {
+    const { seminarArxivBibtex } = await import('../utils/seminarExport')
+    const bib = seminarArxivBibtex(props.item)
+    if (!bib) return
+    if (!navigator?.clipboard?.writeText) {
+      notify('当前浏览器不支持自动复制，请手动复制链接', 'error')
+      return
+    }
+    await navigator.clipboard.writeText(bib)
+    copiedBibtex.value = true
+    clearTimeout(copiedBibtexTimer)
+    copiedBibtexTimer = setTimeout(() => { copiedBibtex.value = false }, 2200)
+    notify(`已复制本场组会 ${seminarArxivIds.value.length} 篇文献的 BibTeX 引用`)
+  } catch (e) {
+    notify(e?.message || '复制 BibTeX 引用失败', 'error')
+  }
+}
+
 onBeforeUnmount(() => {
   clearTimeout(copiedLatexTimer)
+  clearTimeout(copiedBibtexTimer)
 })
 </script>
 
@@ -122,15 +145,24 @@ onBeforeUnmount(() => {
       <div class="detail-block">
         <div class="topic-header-row">
           <h3>arXiv 文献分享 · {{ item.presentations?.length || 0 }} 人</h3>
-          <button
-            v-if="seminarArxivIds.length > 0"
-            type="button"
-            class="button small secondary seminar-latex-copy-btn"
-            @click="handleCopyArxivLatex"
-          >
-            <AppIcon :name="copiedLatex ? 'check' : 'copy'" :size="12" />
-            {{ copiedLatex ? '已复制 LaTeX' : `复制 INSPIRE LaTeX (${seminarArxivIds.length})` }}
-          </button>
+          <div v-if="seminarArxivIds.length > 0" class="seminar-citation-actions">
+            <button
+              type="button"
+              class="button small secondary seminar-latex-copy-btn"
+              @click="handleCopyArxivLatex"
+            >
+              <AppIcon :name="copiedLatex ? 'check' : 'copy'" :size="12" />
+              {{ copiedLatex ? '已复制 LaTeX' : `复制 INSPIRE LaTeX (${seminarArxivIds.length})` }}
+            </button>
+            <button
+              type="button"
+              class="button small secondary seminar-bibtex-copy-btn"
+              @click="handleCopyArxivBibtex"
+            >
+              <AppIcon :name="copiedBibtex ? 'check' : 'copy'" :size="12" />
+              {{ copiedBibtex ? '已复制 BibTeX' : `复制 BibTeX (${seminarArxivIds.length})` }}
+            </button>
+          </div>
         </div>
         <article v-for="(presentation, i) in item.presentations" :key="i" class="presentation-detail">
           <div class="presentation-header-row">
@@ -260,8 +292,15 @@ onBeforeUnmount(() => {
 .topic-header-row h3 {
   margin: 0;
 }
+.seminar-citation-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .edit-topic-button,
-.seminar-latex-copy-btn {
+.seminar-latex-copy-btn,
+.seminar-bibtex-copy-btn {
   font-size: 11px;
   padding: 3px 8px;
   display: inline-flex;
@@ -370,6 +409,7 @@ onBeforeUnmount(() => {
   justify-content: center;
 }
 .seminar-latex-copy-btn:focus-visible,
+.seminar-bibtex-copy-btn:focus-visible,
 .arxiv-link:focus-visible,
 .alphaxiv-mini-link:focus-visible {
   outline: 2px solid var(--accent);

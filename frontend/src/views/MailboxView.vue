@@ -2607,8 +2607,7 @@ onBeforeUnmount(() => {
   gap: 6px;
 }
 
-.email-card-top-row,
-.email-card-header {
+.email-card-top-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2989,15 +2988,6 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.sender-email-chip {
-  font-size: 11px;
-  color: var(--soft);
-  background: var(--surface);
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-}
-
 .small-badge {
   font-size: 11px;
   padding: 2px 6px;
@@ -3265,13 +3255,6 @@ onBeforeUnmount(() => {
     border-radius: 10px;
     flex-shrink: 0;
   }
-  .email-card-header {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    width: 100%;
-  }
   .sender-name {
     width: 100%;
     overflow: hidden;
@@ -3313,12 +3296,6 @@ onBeforeUnmount(() => {
     font-size: 12.5px;
     overflow-wrap: anywhere;
   }
-  .sender-email-chip {
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .form-row {
     grid-template-columns: 1fr;
   }
@@ -3334,18 +3311,6 @@ onBeforeUnmount(() => {
     padding: 14px;
     max-height: calc(85vh - 180px);
     max-height: calc(85dvh - 180px);
-  }
-  .config-actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 10px;
-  }
-  .config-actions .button {
-    width: 100%;
-    justify-content: center;
-  }
-  .unbind-btn {
-    margin-right: 0;
   }
 }
 
@@ -3367,24 +3332,9 @@ onBeforeUnmount(() => {
   color: var(--accent, #c5e6df) !important;
 }
 
-[data-theme-style="vanta-fog"] .account-avatar-placeholder {
-  background: rgba(174, 222, 211, 0.12) !important;
-  color: var(--accent, #c5e6df) !important;
-}
-
 [data-theme-style="vanta-fog"] .email-card:hover {
   border-color: rgba(174, 222, 211, 0.4) !important;
   background: rgba(218, 238, 235, 0.08) !important;
-}
-
-[data-theme-style="vanta-fog"] .sender-avatar {
-  background: rgba(174, 222, 211, 0.15) !important;
-  color: var(--accent, #c5e6df) !important;
-}
-
-[data-theme-style="vanta-fog"] .account-select-notice {
-  background: rgba(174, 222, 211, 0.08) !important;
-  color: var(--accent, #c5e6df) !important;
 }
 
 
@@ -3523,14 +3473,6 @@ onBeforeUnmount(() => {
   justify-content: center;
   text-align: center;
   text-decoration: none;
-}
-
-.poster-preview-card {
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface);
-  padding: 8px 12px;
-  border: 1px solid var(--line);
 }
 
 /* 推送到日程弹窗海报区 */
@@ -3728,18 +3670,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--accent);
   letter-spacing: 0.02em;
-}
-
-.form-row-3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-@media (max-width: 768px) {
-  .form-row-3 {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* 抽屉通知文档列表与候选芯片 */
