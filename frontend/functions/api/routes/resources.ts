@@ -76,6 +76,7 @@ app.delete('/categories/:name', adminOnlyMiddleware, async (c) => {
   if (decodedName === null || !decodedName.trim()) return c.json({ detail: '无效的分类名称' }, 400);
   const name = decodedName.trim();
   if (name.length > MAX_CATEGORY_NAME_LENGTH) return c.json({ detail: `分类名称长度不能超过 ${MAX_CATEGORY_NAME_LENGTH} 个字符` }, 400);
+  if (CONTROL_CHAR_RE.test(name)) return c.json({ detail: '分类名称包含非法控制字符' }, 400);
   const cat = await c.env.DB.prepare('SELECT * FROM resource_categories WHERE name = ?').bind(name).first<any>();
   if (!cat) return c.json({ detail: '分类不存在' }, 404);
   if (cat.is_default) return c.json({ detail: '系统内置分类不允许删除' }, 400);
@@ -94,9 +95,15 @@ app.get('/books', async (c) => {
   if (category && category.length > MAX_CATEGORY_NAME_LENGTH) {
     return c.json({ detail: `分类名称长度不能超过 ${MAX_CATEGORY_NAME_LENGTH} 个字符` }, 400);
   }
+  if (category && CONTROL_CHAR_RE.test(category)) {
+    return c.json({ detail: '分类名称包含非法控制字符' }, 400);
+  }
   const rawQ = (c.req.query('q') || '').trim().toLowerCase();
   if (rawQ.length > MAX_RESOURCE_SEARCH_LENGTH) {
     return c.json({ detail: `搜索关键词长度不能超过 ${MAX_RESOURCE_SEARCH_LENGTH} 个字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(rawQ)) {
+    return c.json({ detail: '搜索关键词包含无效控制字符' }, 400);
   }
   const q = rawQ;
 
@@ -158,6 +165,17 @@ app.post('/books', async (c) => {
     description.length > MAX_BOOK_DESC_LENGTH
   ) {
     return c.json({ detail: '资料字段长度超出限制' }, 400);
+  }
+  if (
+    CONTROL_CHAR_RE.test(title) ||
+    CONTROL_CHAR_RE.test(original_title) ||
+    CONTROL_CHAR_RE.test(authors) ||
+    CONTROL_CHAR_RE.test(category)
+  ) {
+    return c.json({ detail: '资料标题、作者与分类不能包含控制字符' }, 400);
+  }
+  if (category === '全部') {
+    return c.json({ detail: '资料分类不能为保留名称「全部」' }, 400);
   }
   const cover_url = sanitizeSafeUrl(body.cover_url);
   const tutorial_url = sanitizeSafeUrl(body.tutorial_url);
@@ -227,6 +245,17 @@ app.put('/books/:id', async (c) => {
     String(description).length > MAX_BOOK_DESC_LENGTH
   ) {
     return c.json({ detail: '资料字段长度超出限制' }, 400);
+  }
+  if (
+    CONTROL_CHAR_RE.test(String(title)) ||
+    CONTROL_CHAR_RE.test(String(original_title)) ||
+    CONTROL_CHAR_RE.test(String(authors)) ||
+    CONTROL_CHAR_RE.test(String(category))
+  ) {
+    return c.json({ detail: '资料标题、作者与分类不能包含控制字符' }, 400);
+  }
+  if (String(category) === '全部') {
+    return c.json({ detail: '资料分类不能为保留名称「全部」' }, 400);
   }
   const cover_url = body.cover_url !== undefined ? sanitizeSafeUrl(body.cover_url) : (existing.cover_url ?? '');
   const tutorial_url = body.tutorial_url !== undefined ? sanitizeSafeUrl(body.tutorial_url) : (existing.tutorial_url ?? '');
