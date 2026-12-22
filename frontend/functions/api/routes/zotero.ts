@@ -273,6 +273,24 @@ app.post('/push', async (c) => {
       return c.json({ detail: `推送字段 ${field} 格式无效，必须为字符串` }, 400);
     }
   }
+  for (const field of ['recommender_name', 'recommend_comment', 'custom_note', 'title_zh', 'abstract_zh'] as const) {
+    const val = (body as Record<string, unknown>)[field];
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      return c.json({ detail: `推送字段 ${field} 格式无效，必须为字符串` }, 400);
+    }
+  }
+  if (body.translation !== undefined && body.translation !== null) {
+    if (typeof body.translation !== 'object' || Array.isArray(body.translation)) {
+      return c.json({ detail: '推送字段 translation 格式无效' }, 400);
+    }
+    const tr = body.translation as Record<string, unknown>;
+    for (const subField of ['title', 'abstract'] as const) {
+      const subVal = tr[subField];
+      if (subVal !== undefined && subVal !== null && typeof subVal !== 'string') {
+        return c.json({ detail: `推送字段 translation.${subField} 格式无效，必须为字符串` }, 400);
+      }
+    }
+  }
   const rawArxiv = readOptionalString(body.arxiv_id);
   const isSyntheticDoi = /^doi:/i.test(rawArxiv);
   const isSyntheticUrl = /^url:/i.test(rawArxiv);
@@ -299,9 +317,11 @@ app.post('/push', async (c) => {
   const recommenderName = readOptionalString(body.recommender_name);
   const rawRecommendComment = readOptionalString(body.recommend_comment);
   const rawCustomNote = readOptionalString(body.custom_note);
+  const rawTitleZh = readOptionalString(body.title_zh) || readOptionalString(body.translation?.title);
+  const rawAbstractZh = readOptionalString(body.abstract_zh) || readOptionalString(body.translation?.abstract);
   if (
-    [rawArxiv, rawDoi, title, publishedDate, journal, recommenderName].some((v) => CONTROL_CHAR_RE.test(v)) ||
-    [abstract, rawRecommendComment, rawCustomNote].some((v) => MULTILINE_CONTROL_CHAR_RE.test(v))
+    [rawArxiv, rawDoi, title, publishedDate, journal, recommenderName, rawTitleZh].some((v) => CONTROL_CHAR_RE.test(v)) ||
+    [abstract, rawRecommendComment, rawCustomNote, rawAbstractZh].some((v) => MULTILINE_CONTROL_CHAR_RE.test(v))
   ) {
     return c.json({ detail: '推送字段包含无效控制字符' }, 400);
   }
@@ -418,17 +438,17 @@ app.post('/push', async (c) => {
   }
 
   // 4. 附加富文本笔记 (包含学术中文翻译、推荐理由与用户研读笔记)
-  const titleZh = String(body.title_zh || body.translation?.title || '').trim().slice(0, ZOTERO_LIMITS.maxTitleLength);
-  const abstractZh = String(body.abstract_zh || body.translation?.abstract || '').trim().slice(0, ZOTERO_LIMITS.maxAbstractLength);
+  const titleZh = rawTitleZh.slice(0, ZOTERO_LIMITS.maxTitleLength);
+  const abstractZh = rawAbstractZh.slice(0, ZOTERO_LIMITS.maxAbstractLength);
   const shouldIncludeTrans = body.include_translation !== undefined ? Boolean(body.include_translation) : true;
   const hasZh = Boolean(shouldIncludeTrans && (titleZh || abstractZh));
 
   const shouldIncludeComment = body.include_comment !== undefined
     ? Boolean(body.include_comment)
     : (body.include_recommend_comment !== undefined ? Boolean(body.include_recommend_comment) : true);
-  const recComment = String(body.recommend_comment || '').trim().slice(0, ZOTERO_LIMITS.maxNoteLength);
+  const recComment = rawRecommendComment.slice(0, ZOTERO_LIMITS.maxNoteLength);
   const hasRec = Boolean(shouldIncludeComment && recComment);
-  const customNote = String(body.custom_note || '').trim().slice(0, ZOTERO_LIMITS.maxNoteLength);
+  const customNote = rawCustomNote.slice(0, ZOTERO_LIMITS.maxNoteLength);
   const hasCustomNote = Boolean(customNote);
 
   if ((hasZh || hasRec || hasCustomNote) && parentItemKey) {
@@ -441,7 +461,7 @@ app.post('/push', async (c) => {
       }
 
       if (hasRec) {
-        const recommender = body.recommender_name ? ` (${escapeHtml(String(body.recommender_name).trim())})` : '';
+        const recommender = recommenderName ? ` (${escapeHtml(recommenderName)})` : '';
         noteParts.push(`<p><strong>课题组推荐语${recommender}：</strong></p>`);
         noteParts.push(`<blockquote><p>${escapeHtml(decodeHtmlEntities(recComment)).replace(/\n/g, '<br/>')}</p></blockquote>`);
       }

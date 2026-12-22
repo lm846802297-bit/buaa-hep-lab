@@ -20,7 +20,7 @@ const MAX_LOGIN_PASSWORD_LENGTH = 256;
 const AUTH_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function hasControlChars(value: string): boolean {
-  return /[\r\n\0]/.test(value);
+  return /[\x00-\x1f\x7f]/.test(value);
 }
 
 type InviteRole = 'student' | 'admin';
@@ -350,6 +350,9 @@ app.post('/invite-codes', authMiddleware, adminOnlyMiddleware, async (c) => {
   await ensureInviteCodeSchema(c.env.DB);
   const body = await c.req.json().catch(() => ({}));
   const code = normalizeInviteCode(body.code);
+  if (body.note !== undefined && body.note !== null && typeof body.note !== 'string') {
+    return c.json({ detail: '备注格式无效，必须为字符串' }, 400);
+  }
   const note = typeof body.note === 'string' ? body.note.trim() : '';
   const assignment = parseInviteAssignment(body);
   if ('error' in assignment) return c.json({ detail: assignment.error }, 400);
@@ -359,6 +362,7 @@ app.post('/invite-codes', authMiddleware, adminOnlyMiddleware, async (c) => {
     return c.json({ detail: '邀请码仅可使用大写字母、数字、连字符或下划线，且不得超过 100 个字符' }, 400);
   }
   if (note.length > 200) return c.json({ detail: '备注不得超过 200 个字符' }, 400);
+  if (hasControlChars(note)) return c.json({ detail: '备注不能包含控制字符' }, 400);
   try {
     const result = await c.env.DB.prepare(
       `INSERT INTO invite_codes (code, note, registration_role, registration_identity, is_active, created_by_id)
