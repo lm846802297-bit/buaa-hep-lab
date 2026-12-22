@@ -692,4 +692,17 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  button,
+  .setup-actions {
+    display: none !important;
+  }
+
+  .setup-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}
 </style>

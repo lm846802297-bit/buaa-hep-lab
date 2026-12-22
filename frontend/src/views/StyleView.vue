@@ -2314,5 +2314,20 @@ onMounted(() => {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  button,
+  .status-actions,
+  .style-preview-controls {
+    display: none !important;
+  }
+
+  .home-layout-status-card,
+  .style-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}
 </style>
 

@@ -1027,7 +1027,6 @@ onBeforeUnmount(() => {
 @media print {
   .breadcrumb, .topic-local-nav, .topic-nav-toggle, .topic-toc-drawer, .copy-topic-link-btn, .topic-pager, .paper-actions button, .page-footer { display:none !important; }
   .topic-page { width:100%; max-width:none; padding:0; color:#111; background:#fff; }
-  .topic-layout { display:block !important; }
   .topic-papers-actions, .citation-copy-btn, .bibtex-copy-btn, .latex-copy-btn { display:none !important; }
   section, article, aside { break-inside:avoid; background:#fff !important; border-color:#ccc !important; }
 }

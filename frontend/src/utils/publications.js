@@ -239,3 +239,78 @@ export function publicationLatexEu(papers) {
 export function publicationLatexUs(papers) {
   return (papers || []).map(singlePublicationLatexUs).join('\n\n')
 }
+
+function parseCslAuthor(name) {
+  const clean = String(name || '').trim()
+  if (!clean) return null
+  if (/\b(Collaboration|Group|Team|Consortium)\b/i.test(clean)) {
+    return { literal: clean }
+  }
+  const parts = clean.split(/\s+/)
+  if (parts.length === 1) {
+    return { literal: clean }
+  }
+  return {
+    family: parts[parts.length - 1],
+    given: parts.slice(0, -1).join(' '),
+  }
+}
+
+function parseCslJournalMeta(journal) {
+  const raw = String(journal || '').trim()
+  if (!raw) return {}
+  const match = raw.match(/^(.+?)\s+(\S+)\s+\((\d{4})\)\s+(.+)$/)
+  if (!match) {
+    return { 'container-title': raw }
+  }
+  const [, venue, volume, , page] = match
+  return {
+    'container-title': venue.trim(),
+    volume: volume.trim(),
+    page: page.trim(),
+  }
+}
+
+export function singlePublicationCslItem(paper) {
+  const idSlug = String(paper?.id || '').replace(/[^0-9A-Za-z]/g, '')
+  const yearNum = Number.parseInt(String(paper?.year || ''), 10)
+  const isPreprint = paper?.status === 'preprint'
+  const item = {
+    id: `arXiv${idSlug || 'unknown'}`,
+    type: isPreprint ? 'article' : 'article-journal',
+    title: resolveCitationTitle(paper),
+    author: (Array.isArray(paper?.authors) ? paper.authors : []).map(parseCslAuthor).filter(Boolean),
+  }
+  if (Number.isFinite(yearNum) && yearNum > 0) {
+    item.issued = { 'date-parts': [[yearNum]] }
+  }
+  if (paper?.journal) {
+    Object.assign(item, parseCslJournalMeta(paper.journal))
+  }
+  if (paper?.doi) {
+    item.DOI = paper.doi
+  }
+  const url = paper?.source_url || (paper?.id ? `https://arxiv.org/abs/${paper.id}` : '')
+  if (url) {
+    item.URL = url
+  }
+  if (paper?.id) {
+    item.number = `arXiv:${paper.id}`
+    item.note = `arXiv:${paper.id}${paper.primary_class ? ` [${paper.primary_class}]` : ''}`
+  }
+  if (isPreprint) {
+    item.genre = 'Preprint'
+  }
+  if (paper?.summaryEn || paper?.summary) {
+    item.abstract = paper.summaryEn || paper.summary
+  }
+  return item
+}
+
+export function singlePublicationCslJson(paper) {
+  return JSON.stringify(singlePublicationCslItem(paper), null, 2)
+}
+
+export function publicationCslJson(papers) {
+  return `${JSON.stringify((papers || []).map(singlePublicationCslItem), null, 2)}\n`
+}
