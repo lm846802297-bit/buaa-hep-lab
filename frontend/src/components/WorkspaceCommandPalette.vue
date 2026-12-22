@@ -3,6 +3,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } fr
 import { routerKey } from 'vue-router'
 import { useTutorialState } from '../composables/tutorialState'
 import { trapDialogTabKey } from '../utils/focusTrap'
+import { buildDynamicPaletteCommands } from '../utils/commandPaletteResolver'
 
 const emit = defineEmits(['toggle-pin'])
 
@@ -55,13 +56,16 @@ const commands = [
 ]
 
 const filteredCommands = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return commands
+  const raw = query.value.trim()
+  if (!raw) return commands
+  const q = raw.toLowerCase()
   const tokens = q.split(/\s+/).filter(Boolean)
-  return commands.filter(item => {
+  const staticMatches = commands.filter(item => {
     const hay = `${item.title} ${item.subtitle} ${item.group} ${item.keywords}`.toLowerCase()
     return tokens.every(tok => hay.includes(tok))
   })
+  const dynamicMatches = buildDynamicPaletteCommands(raw, staticMatches.length)
+  return dynamicMatches.length ? [...dynamicMatches, ...staticMatches] : staticMatches
 })
 
 watch(isOpen, async open => {
@@ -94,9 +98,17 @@ function closePalette() {
 function runCommand(cmd) {
   if (!cmd) return
   closePalette()
+  if (cmd.href) {
+    if (typeof window !== 'undefined') {
+      window.open(cmd.href, '_blank', 'noopener,noreferrer')
+    }
+    return
+  }
   if (cmd.to) {
     if (router) router.push(cmd.to)
-    else if (typeof window !== 'undefined') window.location.href = cmd.to
+    else if (typeof window !== 'undefined') {
+      window.location.href = typeof cmd.to === 'string' ? cmd.to : cmd.to.path
+    }
     return
   }
   if (cmd.action?.startsWith('hep-') && typeof window !== 'undefined') {
@@ -167,7 +179,7 @@ onBeforeUnmount(() => {
             v-model="query"
             type="search"
             class="ws-palette-input"
-            placeholder="跳转工作区模块或执行快捷工具（如 组会、单位换算、arXiv、主题）..."
+            placeholder="跳转工作区模块、输入 arXiv 编号（如 2405.12345）或执行快捷工具…"
             aria-label="搜索工作区模块与命令"
           />
           <button type="button" class="ws-palette-close" aria-label="关闭命令面板" @click="closePalette">×</button>
