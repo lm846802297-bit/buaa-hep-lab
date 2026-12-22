@@ -497,6 +497,11 @@ export function parseRawEmail(raw: string, fallbackId: string): ParsedEmail {
   };
 }
 
+const IMAP_CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const IMAP_HEADER_NAME_RE = /^[A-Za-z0-9-]+$/;
+const MAX_IMAP_HEADER_LITERAL_BYTES = 1 * 1024 * 1024;
+const MAX_IMAP_BODY_LITERAL_BYTES = 20 * 1024 * 1024;
+
 export class CloudflareImapClient {
   private socket: any = null;
   private reader: any = null;
@@ -527,16 +532,21 @@ export class CloudflareImapClient {
   }
 
   private async readMore(timeoutMs: number = 10000): Promise<boolean> {
-    const timeoutPromise = new Promise<null>((_, reject) =>
-      setTimeout(() => reject(new Error('IMAP connection timed out')), timeoutMs)
-    );
-    const readPromise = this.reader.read();
-    const res: any = await Promise.race([readPromise, timeoutPromise]);
-    if (!res || res.done) {
-      return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<null>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('IMAP connection timed out')), timeoutMs);
+    });
+    try {
+      const readPromise = this.reader.read();
+      const res: any = await Promise.race([readPromise, timeoutPromise]);
+      if (!res || res.done) {
+        return false;
+      }
+      this.appendBuffer(res.value);
+      return true;
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
     }
-    this.appendBuffer(res.value);
-    return true;
   }
 
   private async readLine(timeoutMs: number = 10000): Promise<string> {
@@ -560,6 +570,9 @@ export class CloudflareImapClient {
   }
 
   async sendCommand(cmd: string, timeoutMs: number = 15000): Promise<{ ok: boolean; status: string; lines: string[] }> {
+    if (typeof cmd !== 'string' || !cmd.trim() || IMAP_CONTROL_CHAR_RE.test(cmd)) {
+      throw new Error('IMAP 命令包含非法控制字符');
+    }
     const tag = this.nextTag();
     const fullCmd = `${tag} ${cmd}\r\n`;
     await this.writer.write(new TextEncoder().encode(fullCmd));
@@ -581,6 +594,9 @@ export class CloudflareImapClient {
   }
 
   async login(username: string, pass: string): Promise<void> {
+    if (typeof username !== 'string' || typeof pass !== 'string' || IMAP_CONTROL_CHAR_RE.test(username) || IMAP_CONTROL_CHAR_RE.test(pass)) {
+      throw new Error('IMAP 凭据包含非法控制字符');
+    }
     const safeUser = username.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const safePass = pass.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const res = await this.sendCommand(`LOGIN "${safeUser}" "${safePass}"`);
@@ -624,6 +640,9 @@ export class CloudflareImapClient {
   }
 
   async searchSince(daysAgo: number = 8): Promise<number[]> {
+    if (!Number.isFinite(daysAgo) || daysAgo < 0 || daysAgo > 3650) {
+      throw new Error('IMAP 查询天数范围非法');
+    }
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const d = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
     const dateStr = `${d.getDate()}-${months[d.getMonth()]}-${d.getFullYear()}`;
@@ -645,6 +664,12 @@ export class CloudflareImapClient {
   }
 
   async searchHeader(headerName: string, value: string): Promise<number[]> {
+    if (typeof headerName !== 'string' || !IMAP_HEADER_NAME_RE.test(headerName)) {
+      throw new Error('IMAP 邮件头字段名非法');
+    }
+    if (typeof value !== 'string' || IMAP_CONTROL_CHAR_RE.test(value)) {
+      throw new Error('IMAP 邮件头查询值包含非法控制字符');
+    }
     const safeVal = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const res = await this.sendCommand(`SEARCH HEADER ${headerName} "${safeVal}"`);
     if (!res.ok) {
@@ -675,11 +700,17 @@ export class CloudflareImapClient {
     }
 
     while (copied < targetSize) {
-      const timeoutPromise = new Promise<null>((_, reject) =>
-        setTimeout(() => reject(new Error('IMAP connection timed out')), timeoutMs)
-      );
-      const readPromise = this.reader.read();
-      const res: any = await Promise.race([readPromise, timeoutPromise]);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<null>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('IMAP connection timed out')), timeoutMs);
+      });
+      let res: any;
+      try {
+        const readPromise = this.reader.read();
+        res = await Promise.race([readPromise, timeoutPromise]);
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+      }
       if (!res || res.done) {
         break;
       }
@@ -699,6 +730,9 @@ export class CloudflareImapClient {
   }
 
   async fetchMessageHeader(seq: number, timeoutMs: number = 10000): Promise<{ size: number; header: string }> {
+    if (!Number.isInteger(seq) || seq <= 0) {
+      throw new Error('IMAP 邮件序号必须为正整数');
+    }
     const tag = this.nextTag();
     const fullCmd = `${tag} FETCH ${seq} (RFC822.SIZE BODY.PEEK[HEADER])\r\n`;
     await this.writer.write(new TextEncoder().encode(fullCmd));
@@ -717,6 +751,9 @@ export class CloudflareImapClient {
       }
     }
 
+    if (!Number.isInteger(literalSize) || literalSize < 0 || literalSize > MAX_IMAP_HEADER_LITERAL_BYTES) {
+      throw new Error(`IMAP 邮件头响应体过大 (${literalSize} bytes)`);
+    }
     const literalBytes = await this.readExactBytes(literalSize, timeoutMs);
 
     while (true) {
@@ -729,6 +766,12 @@ export class CloudflareImapClient {
   }
 
   async fetchMessageRaw(seq: number, maxBytes: number = 200000, timeoutMs: number = 20000): Promise<string> {
+    if (!Number.isInteger(seq) || seq <= 0) {
+      throw new Error('IMAP 邮件序号必须为正整数');
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > MAX_IMAP_BODY_LITERAL_BYTES) {
+      throw new Error('IMAP 拉取字节上限非法');
+    }
     const tag = this.nextTag();
     const fullCmd = maxBytes > 0
       ? `${tag} FETCH ${seq} (BODY.PEEK[]<0.${maxBytes}>)\r\n`
@@ -746,6 +789,12 @@ export class CloudflareImapClient {
       }
     }
 
+    const literalLimit = maxBytes > 0
+      ? Math.min(MAX_IMAP_BODY_LITERAL_BYTES, Math.max(maxBytes + 65536, 1024 * 1024))
+      : MAX_IMAP_BODY_LITERAL_BYTES;
+    if (!Number.isInteger(literalSize) || literalSize < 0 || literalSize > literalLimit) {
+      throw new Error(`IMAP 邮件正文响应体过大 (${literalSize} bytes)`);
+    }
     const literalBytes = await this.readExactBytes(literalSize, timeoutMs);
 
     while (true) {
