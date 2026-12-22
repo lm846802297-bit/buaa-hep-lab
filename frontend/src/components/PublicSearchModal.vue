@@ -4,6 +4,7 @@ import { routerKey } from 'vue-router'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { countPublicSearchByGroups, searchPublicCorpus, splitSearchHighlights } from '../utils/publicSearch'
 import { trapDialogTabKey } from '../utils/focusTrap'
+import { extractCommandArxivId, extractCommandDoi } from '../utils/commandPaletteResolver'
 
 const { locale, t, searchModalOpen, openPublicSearch, closePublicSearch } = usePublicLocale()
 const router = inject(routerKey, null)
@@ -44,6 +45,25 @@ const results = computed(() => searchPublicCorpus(query.value, {
   limit: 16,
   groups: activeScopeGroups.value,
 }))
+
+const detectedArxivId = computed(() => extractCommandArxivId(query.value))
+const detectedDoi = computed(() => (detectedArxivId.value ? '' : extractCommandDoi(query.value)))
+const trimmedQuery = computed(() => query.value.trim())
+
+function openDetectedArxivInTools() {
+  if (!detectedArxivId.value) return
+  const target = {
+    path: '/tools',
+    query: { tab: 'arxiv', arxiv: detectedArxivId.value },
+    hash: '#hep-calculator',
+  }
+  closePublicSearch()
+  if (router?.push) {
+    router.push(target)
+  } else if (typeof window !== 'undefined') {
+    window.location.assign(`/tools?tab=arxiv&arxiv=${encodeURIComponent(detectedArxivId.value)}#hep-calculator`)
+  }
+}
 
 function applyQuickQuery(term) {
   query.value = term
@@ -249,6 +269,64 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
+          <div
+            v-if="detectedArxivId || detectedDoi"
+            class="public-search-hep-resolver"
+            role="region"
+            :aria-label="locale === 'en' ? 'Direct HEP paper actions' : 'HEP 文献编号直达'"
+          >
+            <div class="hep-resolver-head">
+              <span class="hep-resolver-badge">{{ detectedArxivId ? `arXiv:${detectedArxivId}` : `DOI:${detectedDoi}` }}</span>
+              <span class="hep-resolver-label">{{ locale === 'en' ? 'Direct HEP lookup' : 'HEP 文献直达' }}</span>
+            </div>
+            <div class="hep-resolver-actions">
+              <template v-if="detectedArxivId">
+                <a
+                  :href="`https://arxiv.org/abs/${detectedArxivId}`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hep-resolver-link"
+                >arXiv ↗</a>
+                <a
+                  :href="`https://arxiv.org/pdf/${detectedArxivId}.pdf`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hep-resolver-link"
+                >PDF ↗</a>
+                <a
+                  :href="`https://www.alphaxiv.org/abs/${detectedArxivId}`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hep-resolver-link"
+                >alphaXiv ↗</a>
+                <a
+                  :href="`https://inspirehep.net/literature?q=${encodeURIComponent(`eprint:${detectedArxivId}`)}`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hep-resolver-link"
+                >INSPIRE-HEP ↗</a>
+                <button
+                  type="button"
+                  class="hep-resolver-link hep-resolver-btn"
+                  @click="openDetectedArxivInTools"
+                >{{ locale === 'en' ? 'Parse in /tools' : '在 /tools 解析' }}</button>
+              </template>
+              <template v-else-if="detectedDoi">
+                <a
+                  :href="`https://doi.org/${encodeURI(detectedDoi)}`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hep-resolver-link"
+                >doi.org ↗</a>
+                <a
+                  :href="`https://inspirehep.net/literature?q=${encodeURIComponent(`doi:${detectedDoi}`)}`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hep-resolver-link"
+                >INSPIRE-HEP ↗</a>
+              </template>
+            </div>
+          </div>
           <ul v-if="results.length" id="public-search-listbox" class="public-search-list" role="listbox">
             <li
               v-for="(item, idx) in results"
@@ -294,6 +372,20 @@ onBeforeUnmount(() => {
             >
               {{ locale === 'en' ? 'Search across all categories' : '在全部分类中重新检索' }}
             </button>
+            <div v-if="trimmedQuery.length >= 3" class="public-search-external-fallback">
+              <a
+                :href="`https://inspirehep.net/literature?q=${encodeURIComponent(trimmedQuery)}`"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hep-resolver-link"
+              >{{ locale === 'en' ? 'Search INSPIRE-HEP ↗' : '在 INSPIRE-HEP 检索 ↗' }}</a>
+              <a
+                :href="`https://arxiv.org/search/?query=${encodeURIComponent(trimmedQuery)}&searchtype=all`"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hep-resolver-link"
+              >{{ locale === 'en' ? 'Search arXiv ↗' : '在 arXiv 检索 ↗' }}</a>
+            </div>
           </div>
         </div>
 
@@ -588,4 +680,78 @@ onBeforeUnmount(() => {
     display: none !important;
   }
 }
+
+.public-search-hep-resolver {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent, #29415D) 30%, var(--line, #d7d2c6));
+  background: color-mix(in srgb, var(--accent, #29415D) 6%, var(--surface, #f8f6f0));
+  display: grid;
+  gap: 8px;
+}
+
+.hep-resolver-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hep-resolver-badge {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent, #29415D);
+}
+
+.hep-resolver-label {
+  font-size: 11px;
+  color: var(--muted, #5c6670);
+}
+
+.hep-resolver-actions,
+.public-search-external-fallback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.public-search-external-fallback {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.hep-resolver-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d7d2c6);
+  background: var(--panel, #fff);
+  color: var(--text, #16202a);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.hep-resolver-link:hover {
+  border-color: var(--accent, #29415D);
+  color: var(--accent, #29415D);
+}
+
+.hep-resolver-btn {
+  font-family: inherit;
+}
+
+.hep-resolver-link:focus-visible {
+  outline: 2px solid var(--accent, #29415D);
+  outline-offset: 2px;
+}
+
 </style>

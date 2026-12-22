@@ -222,6 +222,20 @@ async function copyArxivBibtexStub() {
   }
 }
 
+const copiedArxivLatex = ref(false)
+let copiedArxivLatexTimer = null
+
+function copyArxivLatexStub() {
+  if (!parsedArxiv.value?.inspireLatexStub || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return
+  navigator.clipboard.writeText(parsedArxiv.value.inspireLatexStub).then(() => {
+    copiedArxivLatex.value = true
+    if (copiedArxivLatexTimer) clearTimeout(copiedArxivLatexTimer)
+    copiedArxivLatexTimer = setTimeout(() => {
+      copiedArxivLatex.value = false
+    }, 1800)
+  }).catch(() => {})
+}
+
 function loadChecklistState() {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
   try {
@@ -429,6 +443,7 @@ async function copyToolsLink() {
     await navigator.clipboard.writeText(window.location.href)
     copiedToolsLink.value = true
     if (copiedToolsLinkTimer) clearTimeout(copiedToolsLinkTimer)
+  if (copiedArxivLatexTimer) clearTimeout(copiedArxivLatexTimer)
     copiedToolsLinkTimer = setTimeout(() => { copiedToolsLink.value = false }, 2200)
   } catch {
     copiedToolsLink.value = false
@@ -454,7 +469,18 @@ function applyToolsQuery(source) {
   const tabParam = readQueryParam(source, 'tab')
   const catParam = readQueryParam(source, 'cat')
   const qParam = readQueryParam(source, 'q')
-  calcTab.value = tabParam && validCalcTabs.has(tabParam) ? tabParam : 'units'
+  const arxivParam = readQueryParam(source, 'arxiv')
+  const parsedParam = arxivParam ? parseArxivInput(arxivParam) : null
+  if (parsedParam) {
+    arxivInput.value = parsedParam.id
+  }
+  if (tabParam && validCalcTabs.has(tabParam)) {
+    calcTab.value = tabParam
+  } else if (parsedParam) {
+    calcTab.value = 'arxiv'
+  } else {
+    calcTab.value = 'units'
+  }
   const validCats = new Set(categories.value.map(c => c.id))
   categoryFilter.value = catParam && validCats.has(catParam) ? catParam : 'all'
   query.value = qParam || ''
@@ -473,6 +499,12 @@ function syncCalcTabUrl() {
   else params.set('cat', categoryFilter.value)
   if (!query.value.trim()) params.delete('q')
   else params.set('q', query.value.trim())
+  const parsedNow = calcTab.value === 'arxiv' ? parseArxivInput(arxivInput.value) : null
+  if (calcTab.value === 'arxiv' && parsedNow && parsedNow.id !== '2611.35653') {
+    params.set('arxiv', parsedNow.id)
+  } else {
+    params.delete('arxiv')
+  }
   const qs = params.toString()
   const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`
   replaceUrlPreservingState(nextUrl)
@@ -509,7 +541,7 @@ if (route) {
     applyToolsQuery(route.query)
   })
 }
-watch([calcTab, categoryFilter, query], syncCalcTabUrl)
+watch([calcTab, categoryFilter, query, arxivInput], syncCalcTabUrl)
 watch(locale, updateTitle)
 </script>
 
@@ -1149,9 +1181,13 @@ watch(locale, updateTitle)
           <div class="arxiv-links">
             <a :href="parsedArxiv.absUrl" target="_blank" rel="noopener noreferrer" class="button secondary">arXiv:{{ parsedArxiv.id }} ↗</a>
             <a :href="parsedArxiv.pdfUrl" target="_blank" rel="noopener noreferrer" class="button secondary">PDF ↗</a>
+            <a :href="parsedArxiv.alphaXivUrl" target="_blank" rel="noopener noreferrer" class="button secondary">alphaXiv ↗</a>
             <a :href="parsedArxiv.inspireSearchUrl" target="_blank" rel="noopener noreferrer" class="button secondary">INSPIRE-HEP ↗</a>
             <button type="button" class="button primary" @click="copyArxivBibtexStub">
               {{ copiedArxivBib ? t('toolsPage.calcCopiedBib') : t('toolsPage.calcCopyBib') }}
+            </button>
+            <button type="button" class="button secondary" @click="copyArxivLatexStub">
+              {{ copiedArxivLatex ? (isEn ? 'Copied INSPIRE LaTeX ✓' : '已复制 INSPIRE LaTeX ✓') : (isEn ? 'Copy INSPIRE LaTeX (EU)' : '复制 INSPIRE LaTeX (EU)') }}
             </button>
           </div>
           <pre class="arxiv-bib"><code>{{ parsedArxiv.bibtexStub }}</code></pre>

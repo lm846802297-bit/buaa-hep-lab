@@ -104,8 +104,8 @@ export function parseArxivInput(rawInput) {
   const text = String(rawInput || '').trim()
   if (!text) return null
 
-  const modernMatch = text.match(/(?:arxiv\.org\/(?:abs|pdf)\/|arXiv:)?(\d{4}\.\d{4,5})(v\d+)?/i)
-  const legacyMatch = text.match(/(?:arxiv\.org\/(?:abs|pdf)\/|arXiv:)?([a-z-]+(?:\.[A-Z]{2})?\/\d{7})(v\d+)?/i)
+  const modernMatch = text.match(/(?:(?:arxiv|alphaxiv)\.org\/(?:abs|pdf)\/|arXiv:)?(\d{4}\.\d{4,5})(v\d+)?/i)
+  const legacyMatch = text.match(/(?:(?:arxiv|alphaxiv)\.org\/(?:abs|pdf)\/|arXiv:)?([a-z-]+(?:\.[A-Z]{2})?\/\d{7})(v\d+)?/i)
   const match = modernMatch || legacyMatch
   if (!match) return null
 
@@ -119,6 +119,7 @@ export function parseArxivInput(rawInput) {
     baseId,
     absUrl: `https://arxiv.org/abs/${fullId}`,
     pdfUrl: `https://arxiv.org/pdf/${fullId}.pdf`,
+    alphaXivUrl: `https://www.alphaxiv.org/abs/${baseId}`,
     inspireSearchUrl: `https://inspirehep.net/literature?q=${encodeURIComponent(`eprint:${baseId}`)}`,
     bibtexStub: [
       `@article{${safeKey},`,
@@ -127,6 +128,11 @@ export function parseArxivInput(rawInput) {
       `  primaryClass  = {hep-ph},`,
       `  url           = {https://arxiv.org/abs/${baseId}}`,
       `}`,
+    ].join('\n'),
+    inspireLatexStub: [
+      `%\\cite{${safeKey}}`,
+      `\\bibitem{${safeKey}}`,
+      `[arXiv:${baseId} [hep-ph]].`,
     ].join('\n'),
   }
 }

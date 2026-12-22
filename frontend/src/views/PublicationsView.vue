@@ -726,6 +726,7 @@ watch(locale, updateTitle)
           <div class="paper-actions">
             <a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a>
             <a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a>
+            <a :href="`https://www.alphaxiv.org/abs/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`alphaXiv ${paper.id}`">alphaXiv ↗</a>
             <a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a>
             <a v-if="safeHttpsUrl(paper.code_url)" :href="safeHttpsUrl(paper.code_url)" target="_blank" rel="noopener noreferrer" class="open-science-link">{{ t('publicationsPage.openScienceCode') }} ↗</a>
             <a v-if="safeHttpsUrl(paper.hepdata_url)" :href="safeHttpsUrl(paper.hepdata_url)" target="_blank" rel="noopener noreferrer" class="open-science-link">{{ t('publicationsPage.openScienceHepdata') }} ↗</a>
