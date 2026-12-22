@@ -1,5 +1,5 @@
 <script setup>
-import { paperLabel, paperSource, paperRead, paperReadLabel } from '../utils/papers'
+import { paperLabel, paperSource, paperRead, paperReadLabel, paperAlphaXivUrl } from '../utils/papers'
 import { libraryBibtex, libraryCsv, libraryLatexEu, libraryMarkdown, libraryPaperBibtex, libraryPaperLatexEu, libraryRis } from '../utils/libraryExport'
 import { buildSeminarScheduleQuery } from '../utils/seminarHandoff'
 import LiteratureNavStrip from '../components/LiteratureNavStrip.vue'
@@ -275,6 +275,7 @@ watch(() => route.query.q, (newQ) => {
       <p class="abstract" v-html="renderLatex(paper.abstract || '已保存文献链接，元数据待补全。')"></p>
       <div class="paper-actions">
         <a class="button small secondary" :href="paperRead(paper)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(paper) }}</a>
+        <a v-if="paperAlphaXivUrl(paper)" class="button small secondary" :href="paperAlphaXivUrl(paper)" target="_blank" rel="noopener noreferrer" title="在 alphaXiv 打开精读与公开讨论" @click.stop>alphaXiv ↗</a>
         <button class="button small secondary" type="button" title="复制该篇文献的 BibTeX 引用" @click.stop="copyPaperBibtex(paper)">复制 BibTeX</button>
         <button class="button small secondary" type="button" title="复制该篇文献的 INSPIRE-HEP LaTeX (EU) 条目" @click.stop="copyPaperLatexEu(paper)">复制 LaTeX</button>
         <button v-if="paper.arxiv_id" class="button small secondary schedule-seminar-btn" type="button" title="将此文献一键带入组会排期弹窗" @click.stop="schedulePaperForSeminar(paper)">安排组会分享</button>
