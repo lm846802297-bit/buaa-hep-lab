@@ -31,6 +31,22 @@ export const BG_VIDEO_PAUSED_KEY = 'laborbit_bg_video_paused'
 export const BG_VIDEO_PAUSED_EVENT = 'bg-video-paused-changed'
 
 const LEGACY_STORAGE_NAMESPACE_MIGRATION_KEY = 'laborbit_storage_namespace_v20261021'
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+const SAFE_CSS_COLOR_RE = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([0-9.,%\s/+-]+\)|transparent)$/i
+const CUSTOM_PALETTE_COLOR_KEYS = [
+  'primaryColor',
+  'baseColor',
+  'panelHex',
+  'panelColor',
+  'surfaceColor',
+  'accentInk',
+  'accentStrong',
+  'soft',
+  'muted',
+  'lineColor',
+  'raised',
+  'glass',
+]
 
 export const DEFAULT_CUSTOM_COLOR_SCHEME = {
   id: 'custom',
@@ -48,6 +64,31 @@ export const DEFAULT_CUSTOM_COLOR_SCHEME = {
   raised: 'rgba(56, 189, 248, 0.12)',
   glass: 'rgba(13, 32, 61, 0.50)',
   autoDerive: true
+}
+
+export function isSafeCssColorValue(value) {
+  if (typeof value !== 'string' || CONTROL_CHAR_RE.test(value)) return false
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 64) return false
+  return SAFE_CSS_COLOR_RE.test(trimmed)
+}
+
+export function sanitizeCustomPalette(raw) {
+  const safe = { ...DEFAULT_CUSTOM_COLOR_SCHEME }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return safe
+  for (const key of CUSTOM_PALETTE_COLOR_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(raw, key) && isSafeCssColorValue(raw[key])) {
+      safe[key] = raw[key].trim()
+    }
+  }
+  if (typeof raw.name === 'string' && !CONTROL_CHAR_RE.test(raw.name) && raw.name.trim()) {
+    safe.name = raw.name.trim().slice(0, 64)
+  }
+  if (typeof raw.autoDerive === 'boolean') {
+    safe.autoDerive = raw.autoDerive
+  }
+  safe.id = 'custom'
+  return safe
 }
 
 const hasStorage = () => typeof window !== 'undefined' && typeof localStorage !== 'undefined'
@@ -205,12 +246,8 @@ function readStoredCustomPalette() {
     const raw = localStorage.getItem(CUSTOM_COLOR_SCHEME_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (parsed && parsed.primaryColor && parsed.baseColor) {
-        return {
-          ...DEFAULT_CUSTOM_COLOR_SCHEME,
-          ...parsed,
-          id: 'custom'
-        }
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.primaryColor && parsed.baseColor) {
+        return sanitizeCustomPalette(parsed)
       }
     }
   } catch {}
@@ -229,7 +266,9 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
     'vanta-fog': ['classic-cyan', 'vanta-fog', false],
     'clouds-static': ['classic-cyan', 'clouds-static', false],
   }
-  const mappedLegacy = legacySchemeMap[scheme]
+  const mappedLegacy = typeof scheme === 'string' && Object.prototype.hasOwnProperty.call(legacySchemeMap, scheme)
+    ? legacySchemeMap[scheme]
+    : null
   if (mappedLegacy) {
     actualScheme = mappedLegacy[0]
     if (mappedLegacy[2] || !bg || bg === scheme || bg === 'earth-orbit') actualBg = mappedLegacy[1]
@@ -262,7 +301,7 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
 
   if (doc.style) {
     if (actualScheme === 'custom') {
-      const p = customPaletteOverride || readStoredCustomPalette()
+      const p = customPaletteOverride ? sanitizeCustomPalette(customPaletteOverride) : readStoredCustomPalette()
       const vals = [
         p.baseColor, p.panelColor, p.panelHex || '#0d203d', p.surfaceColor,
         p.raised || 'rgba(255, 255, 255, 0.1)', p.glass || 'rgba(0, 0, 0, 0.3)',
@@ -281,7 +320,9 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
         'obsidian-gray': '#090d16',
         'nebula-purple': '#03020a',
       }
-      doc.style.backgroundColor = baseBgMap[actualScheme] || '#081f28'
+      doc.style.backgroundColor = Object.prototype.hasOwnProperty.call(baseBgMap, actualScheme)
+        ? baseBgMap[actualScheme]
+        : '#081f28'
     }
 
     if (actualBg === 'clouds-static') {
@@ -294,7 +335,8 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
     } else {
       doc.style.backgroundImage = 'none'
     }
-    doc.style.setProperty('--bg-dim', (currentBgDim.value / 100).toFixed(2))
+    const clampedDim = Number.isFinite(currentBgDim.value) ? Math.min(Math.max(currentBgDim.value, 0), 100) : DEFAULT_BG_DIM
+    doc.style.setProperty('--bg-dim', (clampedDim / 100).toFixed(2))
   }
 }
 
