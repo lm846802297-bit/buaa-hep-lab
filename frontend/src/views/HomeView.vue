@@ -895,80 +895,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
   z-index: 40;
 }
 
-.edit-bar-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.edit-pill {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  color: var(--accent);
-  border-radius: 20px;
-}
-
-.edit-hint {
-  font-size: 12.5px;
-  color: var(--text-secondary, #94a3b8);
-}
-
-.edit-bar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.edit-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  font-size: 12.5px;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.edit-btn.add-btn {
-  background: var(--bg-hover, rgba(255, 255, 255, 0.08));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  color: var(--text-primary, #f8fafc);
-}
-
-.edit-btn.add-btn:hover {
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-}
-
-.edit-btn.reset-btn {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  color: #fca5a5;
-}
-
-.edit-btn.reset-btn:hover {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
-}
-
-.edit-btn.finish-btn {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong, var(--accent)) 100%);
-  border: none;
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-.edit-btn.finish-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
 /* 动效过渡 */
 .edit-bar-slide-enter-active,
 .edit-bar-slide-leave-active {
@@ -1101,10 +1027,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
     gap: 10px;
     padding: 12px;
   }
-  .edit-bar-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
   .forecast-right.custom-bento-grid {
     display: flex !important;
     flex-direction: column !important;
@@ -1170,88 +1092,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
     animation: none;
   }
 }
-.home-week-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 8px 0;
-}
-.home-week-summary p {
-  margin: 0;
-  flex: 1 1 13rem;
-  color: var(--muted);
-  font-size: 14px;
-}
-.next-meeting.next-meeting-compact {
-  min-height: 0;
-  gap: 8px;
-}
-.next-empty-message {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-.home-week-slider-wrapper {
-  position: relative;
-  overflow: hidden;
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-  border-radius: 16px;
-  padding: 4px 0;
-}
-.home-week-slider-wrapper.is-dragging {
-  cursor: grabbing !important;
-}
-.home-week-slider-wrapper.is-dragging * {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-.home-week-slider-track {
-  width: 100%;
-}
-.home-week-mobile-rail {
-  display: none;
-}
-.past-days-toggle-btn {
-  display: none;
-}
-.home-week-drag-indicator {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 9999px;
-  background: var(--panel-solid, rgba(12, 10, 26, 0.94));
-  border: 1.5px solid var(--line, color-mix(in srgb, var(--accent, #b89bf8) 30%, transparent));
-  color: var(--soft);
-  font-size: 12.5px;
-  font-weight: 600;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  transition: border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-.home-week-drag-indicator.left {
-  left: 20px;
-}
-.home-week-drag-indicator.right {
-  right: 20px;
-}
-.home-week-drag-indicator.active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--raised, rgba(18, 14, 38, 0.98));
-  box-shadow: 0 0 20px color-mix(in srgb, var(--accent, #b89bf8) 45%, transparent);
-  transform: translateY(-50%) scale(1.08);
-}
-
 .home-conf-section {
   display: flex;
   flex-direction: column;
@@ -1452,7 +1292,7 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
   .forecast-intro {
     order: 1;
   }
-  .next-meeting {
+  :deep(.next-meeting) {
     order: 2;
     width: 100%;
   }
@@ -1460,7 +1300,7 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
     order: 3;
     width: 100%;
   }
-  .weather-card {
+  :deep(.weather-card) {
     order: 4;
     width: 100%;
   }
@@ -1473,208 +1313,15 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
     width: 100%;
     margin-top: 0;
   }
-  .quick-destination,
-  .secondary-quick-links {
+  :deep(.quick-destination),
+  :deep(.secondary-quick-links) {
     order: 7;
     width: 100%;
   }
-  .secondary-quick-links {
+  :deep(.secondary-quick-links) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-  }
-
-  /* 周日程单列瀑布流 */
-  .home-week-drag-indicator {
-    padding: 6px 12px;
-    font-size: 11.5px;
-  }
-  .home-week-drag-indicator.left {
-    left: 8px;
-  }
-  .home-week-drag-indicator.right {
-    right: 8px;
-  }
-
-  /* 手机端 7 日快捷横向导航条 */
-  .home-week-mobile-rail {
-    display: block;
-    margin: 0 0 10px;
-    padding: 5px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-  .mobile-rail-track {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .rail-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 7px 2px;
-    border-radius: 10px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--soft);
-    cursor: pointer;
-    position: relative;
-    font-family: inherit;
-    transition: all 0.18s ease;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .rail-item:active {
-    transform: scale(0.94);
-  }
-  .rail-item .r-name {
-    font-size: 11.5px;
-    font-weight: 500;
-    line-height: 1.2;
-    margin-bottom: 3px;
-  }
-  .rail-item .r-num {
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--text);
-  }
-  .rail-item.is-today {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  }
-  .rail-item.is-today .r-name,
-  .rail-item.is-today .r-num {
-    color: var(--accent);
-  }
-  .rail-item.active:not(.is-today) {
-    border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-    background: color-mix(in srgb, var(--accent) 8%, var(--panel));
-    color: var(--text);
-  }
-  .rail-item .r-dot {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--accent);
-    margin-top: 3px;
-  }
-
-  /* 手机端 已过日程折叠按钮 */
-  .past-days-toggle-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 10px 14px;
-    background: color-mix(in srgb, var(--panel) 85%, transparent);
-    border: 1px dashed var(--line);
-    border-radius: 12px;
-    color: var(--soft);
-    font-size: 12px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.2s ease;
-    margin-bottom: 8px;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .past-days-toggle-btn:active {
-    background: var(--panel);
-    border-color: var(--accent);
-  }
-  .past-days-toggle-btn .toggle-left {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .past-days-toggle-btn .toggle-arrow {
-    transition: transform 0.25s ease;
-    display: inline-flex;
-  }
-  .past-days-toggle-btn.expanded .toggle-arrow {
-    transform: rotate(180deg);
-  }
-
-  /* 手机端 已过日程折叠与聚焦高亮 */
-  .forecast-day.is-past-day {
-    display: none;
-  }
-  .forecast-day.is-past-day.show-past {
-    display: flex;
-  }
-  .forecast-day.is-focused {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 1px var(--accent), 0 4px 16px rgba(0, 0, 0, 0.15);
-  }
-
-  .forecast-week-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .forecast-day {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-radius: 14px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    min-height: 52px;
-    text-decoration: none;
-    transition: background 0.18s ease, border-color 0.18s ease;
-  }
-  .forecast-day:active {
-    background: var(--raised);
-  }
-  .forecast-day.today {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
-  }
-  .forecast-day .day-name {
-    font-size: 13.5px;
-    font-weight: 600;
-    min-width: 44px;
-    color: var(--soft);
-  }
-  .forecast-day .day-number {
-    font-size: 16px;
-    font-weight: 700;
-    margin-left: 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text);
-  }
-  .forecast-day .today-dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 8px var(--accent);
-  }
-  .forecast-day .day-markers {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-    margin-right: 14px;
-  }
-  .forecast-day .day-summary {
-    font-size: 12px;
-    color: var(--soft);
-    white-space: nowrap;
-  }
-  .forecast-day .day-summary.is-holiday {
-    color: var(--accent);
-    font-weight: 600;
   }
 
   /* 手机端专用：卡片边框与按钮质感深度适配 */
@@ -1819,20 +1466,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
 /* ==========================================================================
    水波云雾风格还原 (Vanta Fog / Clouds Static)
    ========================================================================== */
-[data-theme-style="vanta-fog"] .home-week-drag-indicator {
-  background: rgba(14, 36, 44, 0.94) !important;
-  border: 1.5px solid rgba(197, 230, 223, 0.3) !important;
-}
-
-[data-theme-style="vanta-fog"] .home-week-drag-indicator.active {
-  background: rgba(18, 48, 56, 0.98) !important;
-  box-shadow: 0 0 20px rgba(197, 230, 223, 0.45) !important;
-}
-
-[data-theme-style="vanta-fog"] .forecast-day.today {
-  background: rgba(197, 230, 223, 0.08) !important;
-}
-
 [data-theme-style="vanta-fog"] .perfect-goat-btn {
   background: var(--accent, #c5e6df) !important;
   color: #0e2b31 !important;
@@ -1865,33 +1498,6 @@ watch([isCustomLayoutActive, isHomeEditMode], () => {
   color: #0e2b31 !important;
 }
 
-.home-arxiv-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  margin-right: 6px;
-  vertical-align: middle;
-}
-.home-arxiv-badge.is-red {
-  background: #ef4444;
-  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.45);
-}
-.home-arxiv-badge.is-gold {
-  background: #f59e0b;
-  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-  color: #1c1917;
-  font-weight: 800;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.6), 0 0 10px rgba(251, 191, 36, 0.4);
-}
 </style>
 
 <style>
