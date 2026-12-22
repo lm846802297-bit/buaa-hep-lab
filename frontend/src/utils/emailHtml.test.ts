@@ -70,7 +70,9 @@ describe('utils/emailHtml', () => {
     const nodes = [
       createMockElement('script'),
       createMockElement('style'),
-      createMockElement('svg', {}, 'http://www.w3.org/2000/svg'),
+      createMockElement('foreignobject', {}, 'http://www.w3.org/2000/svg'),
+      createMockElement('use', { href: '#evil' }, 'http://www.w3.org/2000/svg'),
+      createMockElement('a', { id: 'svg-link', href: 'https://arxiv.org/abs/2405.00123', 'xlink:href': 'https://evil.example' }, 'http://www.w3.org/2000/svg'),
       createMockElement('template'),
       createMockElement('form', { action: 'https://phish.example' }),
       createMockElement('input', { autofocus: 'true' }),
@@ -104,7 +106,9 @@ describe('utils/emailHtml', () => {
     const doc = buildEmailHtmlDocument('mock')
     expect(doc).not.toContain('<script')
     expect(doc).not.toContain('<style></style>')
-    expect(doc).not.toContain('<svg')
+    expect(doc).not.toContain('<foreignobject')
+    expect(doc).not.toContain('<use')
+    expect(doc).toContain('<a id="svg-link"></a>')
     expect(doc).not.toContain('<template')
     expect(doc).not.toContain('<form')
     expect(doc).not.toContain('<input')

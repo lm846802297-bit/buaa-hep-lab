@@ -25,7 +25,8 @@ const STRIPPED_EMAIL_TAGS = [
   'script', 'style', 'noscript', 'meta', 'base', 'link',
   'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'portal',
   'form', 'input', 'button', 'textarea', 'select', 'option', 'optgroup', 'fieldset', 'dialog',
-  'svg', 'math', 'template', 'canvas', 'audio', 'video', 'source', 'track'
+  'foreignobject', 'animate', 'animatetransform', 'animatemotion', 'set', 'use', 'feimage', 'svg image',
+  'math', 'template', 'canvas', 'audio', 'video', 'source', 'track'
 ].join(', ');
 const STRIPPED_EMAIL_ATTRS = new Set([
   'href', 'xlink:href', 'target', 'rel', 'ping', 'attributionsrc', 'download', 'srcdoc',
