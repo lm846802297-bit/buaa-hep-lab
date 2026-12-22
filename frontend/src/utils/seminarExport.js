@@ -114,12 +114,8 @@ function makeSeminarBibKey(arxivId, presenterName) {
   return asciiName ? `${asciiName}_${cleanId || 'ref'}` : `arXiv_${cleanId || 'ref'}`
 }
 
-/**
- * Generates standard INSPIRE-HEP LaTeX (EU) \bibitem entries for all unique arXiv papers
- * associated with a single seminar (main linked paper + all member arXiv presentations).
- */
-export function seminarArxivLatexEu(seminar) {
-  if (!seminar) return ''
+function collectSeminarArxivEntries(seminar) {
+  if (!seminar) return []
   const entries = []
   const seen = new Set()
 
@@ -149,7 +145,15 @@ export function seminarArxivLatexEu(seminar) {
       }
     }
   }
+  return entries
+}
 
+/**
+ * Generates standard INSPIRE-HEP LaTeX (EU) \bibitem entries for all unique arXiv papers
+ * associated with a single seminar (main linked paper + all member arXiv presentations).
+ */
+export function seminarArxivLatexEu(seminar) {
+  const entries = collectSeminarArxivEntries(seminar)
   if (!entries.length) return ''
 
   const talkDate = String(seminar.date || '').trim()
@@ -162,6 +166,42 @@ export function seminarArxivLatexEu(seminar) {
     const titleLine = entry.title ? `% \`\`${entry.title.replace(/\r?\n/g, ' ')},''\n` : ''
     const presenterNote = entry.presenter ? ` % shared by ${entry.presenter}` : ''
     return `%\\cite{${key}}\n\\bibitem{${key}}\n${titleLine}[arXiv:${entry.id}${catPart}].${presenterNote}`
+  })
+
+  return `${header}\n\n${blocks.join('\n\n')}\n`
+}
+
+function sanitizeBibtexValue(value) {
+  return String(value || '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/[{}]/g, '')
+    .trim()
+}
+
+/**
+ * Generates clean BibTeX @misc entries for all unique arXiv papers associated with a seminar
+ * (main linked paper + all member arXiv presentations).
+ */
+export function seminarArxivBibtex(seminar) {
+  const entries = collectSeminarArxivEntries(seminar)
+  if (!entries.length) return ''
+
+  const talkDate = String(seminar.date || '').trim()
+  const talkTopic = sanitizeBibtexValue(seminar.topic)
+  const header = `% BUAA HEP Seminar BibTeX References${talkDate ? ` (${talkDate})` : ''}${talkTopic ? ` — ${talkTopic}` : ''}`
+
+  const blocks = entries.map((entry) => {
+    const key = makeSeminarBibKey(entry.id, entry.presenter)
+    const fields = []
+    if (entry.title) fields.push(`  title         = {${sanitizeBibtexValue(entry.title)}}`)
+    fields.push(`  eprint        = {${entry.id}}`)
+    fields.push('  archivePrefix = {arXiv}')
+    if (entry.category) fields.push(`  primaryClass  = {${sanitizeBibtexValue(entry.category)}}`)
+    fields.push(`  url           = {https://arxiv.org/abs/${entry.id}}`)
+    if (entry.presenter) {
+      fields.push(`  note          = {Shared by ${sanitizeBibtexValue(entry.presenter)}${talkDate ? ` (${talkDate})` : ''}}`)
+    }
+    return `@misc{${key},\n${fields.join(',\n')}\n}`
   })
 
   return `${header}\n\n${blocks.join('\n\n')}\n`

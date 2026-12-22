@@ -1106,13 +1106,6 @@ onMounted(() => {
   letter-spacing: -0.02em;
 }
 
-.header-desc {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
-  max-width: 720px;
-}
 
 .header-actions {
   display: flex;
@@ -1343,50 +1336,11 @@ onMounted(() => {
   font-weight: 500;
 }
 
-.search-box {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 6px 12px;
-  border-radius: 12px;
-  min-width: 260px;
-  transition: border-color 0.18s, box-shadow 0.18s;
-}
 
-.search-box:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
-}
 
-.search-icon {
-  color: var(--muted);
-}
 
-.search-input {
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text);
-  font-size: 13px;
-  width: 100%;
-}
 
-.search-input::placeholder {
-  color: var(--muted);
-}
 
-.clear-search-btn {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  padding: 2px;
-}
 
 /* 网格与卡片 */
 .notice-grid {
@@ -1921,16 +1875,7 @@ onMounted(() => {
   color: var(--muted);
 }
 
-.checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
 
-.form-checkbox {
-  cursor: pointer;
-}
 
 .checkbox-label {
   font-size: 13px;
@@ -2165,10 +2110,6 @@ onMounted(() => {
   .form-row {
     flex-direction: column;
     gap: 12px;
-  }
-  .search-box {
-    width: 100%;
-    margin-left: 0;
   }
 }
 
