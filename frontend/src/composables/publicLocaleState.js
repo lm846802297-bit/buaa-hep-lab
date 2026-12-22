@@ -2,9 +2,10 @@ import { computed, ref } from 'vue'
 
 export const SUPPORTED_LOCALES = ['zh', 'en']
 const LOCALE_STORAGE_KEY = 'buaa_hep_public_locale'
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
 
-function normalizeLocale(value) {
-  if (typeof value !== 'string') return null
+export function normalizeLocale(value) {
+  if (typeof value !== 'string' || CONTROL_CHAR_RE.test(value)) return null
   const lower = value.trim().toLowerCase()
   if (lower === 'en' || lower.startsWith('en-')) return 'en'
   if (lower === 'zh' || lower.startsWith('zh-')) return 'zh'

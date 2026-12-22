@@ -14,13 +14,18 @@ export async function runHomeGridCloudSync({
 }) {
   try {
     const res = await accountApi.getHomeLayout()
-    if (res && res.has_custom_layout && res.layout) {
+    if (res && res.has_custom_layout && res.layout && typeof res.layout === 'object') {
       hasCustomLayout.value = true
-      applyParsedLayout(res.layout)
+      const sanitized = applyParsedLayout(res.layout) || {
+        slot1: slot1Config.value,
+        rightGrid: rightGridConfig.value,
+      }
       try {
         localStorage.setItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY, 'true')
-        localStorage.setItem(HOME_GRID_STORAGE_KEY, JSON.stringify(res.layout))
-        window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, { detail: res.layout }))
+        localStorage.setItem(HOME_GRID_STORAGE_KEY, JSON.stringify(sanitized))
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, { detail: sanitized }))
+        }
       } catch {}
       return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
     } else if (res && !res.has_custom_layout) {
@@ -37,9 +42,11 @@ export async function runHomeGridCloudSync({
         try {
           localStorage.removeItem(HOME_CUSTOM_LAYOUT_ACTIVE_KEY)
           localStorage.removeItem(HOME_GRID_STORAGE_KEY)
-          window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, {
-            detail: { slot1: slot1Config.value, rightGrid: rightGridConfig.value },
-          }))
+          if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+            window.dispatchEvent(new CustomEvent(HOME_GRID_CHANGED_EVENT, {
+              detail: { slot1: slot1Config.value, rightGrid: rightGridConfig.value },
+            }))
+          }
         } catch {}
       }
     }

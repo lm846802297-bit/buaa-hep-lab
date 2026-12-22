@@ -28,6 +28,8 @@ export const publicHeroVisualModes = [
   }
 ]
 
+const VALID_HERO_VISUAL_IDS = new Set(publicHeroVisualModes.map(m => m.id))
+
 export function usePublicHeroVisual() {
   const { isEn } = usePublicLocaleState()
   const heroVisualMode = ref('blueprint')
@@ -44,13 +46,19 @@ export function usePublicHeroVisual() {
   })
 
   watch(heroVisualMode, mode => {
-    try { localStorage.setItem(HERO_VISUAL_MODE_KEY, mode) } catch {}
+    const safeMode = VALID_HERO_VISUAL_IDS.has(mode) ? mode : 'blueprint'
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(HERO_VISUAL_MODE_KEY, safeMode)
+      }
+    } catch {}
   })
 
   if (getCurrentInstance()) onMounted(() => {
     try {
+      if (typeof localStorage === 'undefined') return
       const savedMode = localStorage.getItem(HERO_VISUAL_MODE_KEY)
-      if (publicHeroVisualModes.some(mode => mode.id === savedMode)) heroVisualMode.value = savedMode
+      if (VALID_HERO_VISUAL_IDS.has(savedMode)) heroVisualMode.value = savedMode
       // A visitor who previously selected a removed mode keeps a stale value in storage;
       // reset it so the class list and the stored state cannot drift apart.
       else localStorage.setItem(HERO_VISUAL_MODE_KEY, 'blueprint')

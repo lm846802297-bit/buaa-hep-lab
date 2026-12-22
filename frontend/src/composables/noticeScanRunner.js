@@ -31,7 +31,7 @@ export async function runNoticeScan(state, existingNotices = []) {
 
   try {
     const emailRes = await mailboxApi.getEmails({ limit: 100 })
-    const emailList = Array.isArray(emailRes) ? emailRes : (emailRes?.items || [])
+    const emailList = Array.isArray(emailRes) ? emailRes : (Array.isArray(emailRes?.items) ? emailRes.items : [])
 
     if (emailList.length === 0) {
       state.noticeScanProgress.value = '暂未找到已同步的邮件。建议先前往学术邮箱点击“同步最近7天邮件”。'
@@ -41,12 +41,16 @@ export async function runNoticeScan(state, existingNotices = []) {
 
     state.noticeScanProgress.value = `获取到 ${emailList.length} 封候选邮件，AI 正在后台分析甄别教务与公共事务通知…`
 
-    const extracted = await extractNoticesFromEmailsWithAi(emailList, {
+    const rawExtracted = await extractNoticesFromEmailsWithAi(emailList, {
       signal: controller.signal,
       onProgress: (p) => {
+        if (!p || typeof p !== 'object') return
         state.noticeScanProgress.value = `正在深度分析邮件 (批次 ${p.currentBatch}/${p.totalBatches}，已分析 ${p.processedEmails}/${p.totalEmails} 封)…`
       }
     })
+    const extracted = Array.isArray(rawExtracted)
+      ? rawExtracted.filter(item => item && typeof item === 'object')
+      : []
 
     if (extracted.length === 0) {
       state.noticeScanProgress.value = '最近一周邮件中未检测到教务或公共事务通知（报告与研讨会已自动归入学术日程）。'
@@ -54,11 +58,14 @@ export async function runNoticeScan(state, existingNotices = []) {
       return true
     }
 
+    const safeExisting = Array.isArray(existingNotices)
+      ? existingNotices.filter(n => n && typeof n === 'object')
+      : []
     const existingUids = new Set(
-      existingNotices.map(n => String(n.source_email_uid || '').trim()).filter(Boolean)
+      safeExisting.map(n => String(n.source_email_uid || '').trim()).filter(Boolean)
     )
     const existingTitles = new Set(
-      existingNotices.map(n => normalizeNoticeTitle(n.title)).filter(t => t.length >= 4)
+      safeExisting.map(n => normalizeNoticeTitle(n.title)).filter(t => t.length >= 4)
     )
 
     const checkedSet = new Set()
@@ -89,11 +96,11 @@ export async function runNoticeScan(state, existingNotices = []) {
 
     return true
   } catch (err) {
-    if (err.name === 'AbortError') {
+    if (err?.name === 'AbortError') {
       state.noticeScanProgress.value = '已停止后台扫描。'
     } else {
       console.error('AI 扫描邮件通知异常:', err)
-      state.noticeScanError.value = err.message || '网络请求超时'
+      state.noticeScanError.value = err?.message || '网络请求超时'
       state.noticeScanProgress.value = `扫描中断: ${state.noticeScanError.value}`
     }
     return false
@@ -104,7 +111,9 @@ export async function runNoticeScan(state, existingNotices = []) {
 }
 
 export async function runNoticeBatchImport(state, onSuccess) {
-  const chosen = state.noticeScanCandidates.value.filter((_, idx) => state.noticeScanSelectedIndices.value.has(idx))
+  const candidates = Array.isArray(state.noticeScanCandidates.value) ? state.noticeScanCandidates.value : []
+  const selected = state.noticeScanSelectedIndices.value instanceof Set ? state.noticeScanSelectedIndices.value : new Set()
+  const chosen = candidates.filter((item, idx) => item && selected.has(idx))
   if (chosen.length === 0) {
     notify('请至少勾选一条要导入的通知', 'error')
     return false
@@ -133,7 +142,7 @@ export async function runNoticeBatchImport(state, onSuccess) {
     return true
   } catch (err) {
     console.error('批量入库失败:', err)
-    notify(err.message || '导入失败，请稍后重试。', 'error')
+    notify(err?.message || '导入失败，请稍后重试。', 'error')
     return false
   } finally {
     state.noticeScanImporting.value = false

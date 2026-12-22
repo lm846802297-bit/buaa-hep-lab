@@ -2,42 +2,74 @@ import { ref } from 'vue'
 import { personalApi, resourceApi } from '../api/client'
 
 export const RESOURCE_UNREAD_EVENT = 'resource-unread-updated'
+const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 const unreadResourceCount = ref(0)
 const unreadBookIds = ref(new Set())
 const preferredCategory = ref('')
 
+function safeStorageGet(key) {
+  if (typeof localStorage === 'undefined') return null
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function countDistinctUnread(unreadSet) {
+  const distinct = new Set()
+  for (const id of unreadSet) {
+    distinct.add(String(id))
+  }
+  return distinct.size
+}
+
 function getViewedKey() {
-  const token = localStorage.getItem('laborbit_token') || localStorage.getItem('labhub_token') || 'guest'
-  const user = localStorage.getItem('laborbit_user') || localStorage.getItem('labhub_user') || ''
+  const token = safeStorageGet('laborbit_token') || safeStorageGet('labhub_token') || 'guest'
+  const user = safeStorageGet('laborbit_user') || safeStorageGet('labhub_user') || ''
   let id = 'guest'
   try {
     const parsed = JSON.parse(user)
-    if (parsed?.id) id = String(parsed.id)
+    if (parsed && typeof parsed === 'object' && parsed.id !== undefined && parsed.id !== null) {
+      id = String(parsed.id)
+    }
   } catch {}
   return `laborbit_resource_viewed_records_${id}_${token.slice(-8)}`
 }
 
 function getViewedRecords() {
-  if (typeof window === 'undefined') return {}
+  if (typeof window === 'undefined') return Object.create(null)
   try {
-    return JSON.parse(localStorage.getItem(getViewedKey()) || '{}')
+    const parsed = JSON.parse(safeStorageGet(getViewedKey()) || '{}')
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return Object.create(null)
+    }
+    const clean = Object.create(null)
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!FORBIDDEN_RECORD_KEYS.has(k) && typeof v === 'string') {
+        clean[k] = v
+      }
+    }
+    return clean
   } catch {
-    return {}
+    return Object.create(null)
   }
 }
 
 function saveViewedRecords(records) {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
   try {
     localStorage.setItem(getViewedKey(), JSON.stringify(records))
   } catch {}
 }
 
 export function computeUnreadBooks(books = [], favorites = []) {
+  const safeBooks = Array.isArray(books) ? books : []
+  const safeFavorites = Array.isArray(favorites) ? favorites : []
   const favMap = new Map()
-  for (const f of favorites) {
-    if (f.kind === 'book') {
+  for (const f of safeFavorites) {
+    if (f && typeof f === 'object' && f.kind === 'book' && f.target !== undefined && f.target !== null) {
       favMap.set(String(f.target), f.saved_at || f.created_at || null)
     }
   }
@@ -46,7 +78,8 @@ export function computeUnreadBooks(books = [], favorites = []) {
   const unreadSet = new Set()
   let firstCategory = ''
 
-  for (const b of books) {
+  for (const b of safeBooks) {
+    if (!b || typeof b !== 'object' || b.id === undefined || b.id === null) continue
     const bookIdStr = String(b.id)
     if (!favMap.has(bookIdStr)) continue
 
@@ -56,7 +89,9 @@ export function computeUnreadBooks(books = [], favorites = []) {
     const updateTime = new Date(b.updated_at).getTime()
     if (isNaN(updateTime)) continue
 
-    const lastViewed = records[bookIdStr]
+    const lastViewed = !FORBIDDEN_RECORD_KEYS.has(bookIdStr) && Object.prototype.hasOwnProperty.call(records, bookIdStr)
+      ? records[bookIdStr]
+      : null
     if (lastViewed) {
       const viewedTime = new Date(lastViewed).getTime()
       if (!isNaN(viewedTime) && updateTime > viewedTime + 500) {
@@ -77,7 +112,7 @@ export function computeUnreadBooks(books = [], favorites = []) {
   }
 
   return {
-    unreadCount: Math.floor(unreadSet.size / 2) || (unreadSet.size ? 1 : 0),
+    unreadCount: countDistinctUnread(unreadSet),
     unreadSet,
     preferredCategory: firstCategory
   }
@@ -86,7 +121,7 @@ export function computeUnreadBooks(books = [], favorites = []) {
 export function useResourceUnread() {
   async function refresh() {
     try {
-      const token = localStorage.getItem('laborbit_token') || localStorage.getItem('labhub_token')
+      const token = safeStorageGet('laborbit_token') || safeStorageGet('labhub_token')
       if (!token) {
         unreadResourceCount.value = 0
         unreadBookIds.value = new Set()
@@ -104,7 +139,7 @@ export function useResourceUnread() {
       unreadBookIds.value = unreadSet
       preferredCategory.value = cat
 
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new CustomEvent(RESOURCE_UNREAD_EVENT, {
           detail: {
             count: unreadCount,
@@ -116,6 +151,7 @@ export function useResourceUnread() {
   }
 
   function markBookAsViewed(bookId) {
+    if (bookId === undefined || bookId === null) return
     const strId = String(bookId)
     const numId = Number(bookId)
     if (!unreadBookIds.value.has(strId) && !unreadBookIds.value.has(numId)) {
@@ -124,19 +160,21 @@ export function useResourceUnread() {
 
     // 从未读集合中移除
     unreadBookIds.value.delete(strId)
-    unreadBookIds.value.delete(numId)
-    unreadResourceCount.value = Math.max(0, Math.floor(unreadBookIds.value.size / 2))
+    if (!Number.isNaN(numId)) unreadBookIds.value.delete(numId)
+    unreadResourceCount.value = countDistinctUnread(unreadBookIds.value)
 
     // 记录最新查阅时间戳
-    const records = getViewedRecords()
-    records[strId] = new Date().toISOString()
-    saveViewedRecords(records)
+    if (!FORBIDDEN_RECORD_KEYS.has(strId)) {
+      const records = getViewedRecords()
+      records[strId] = new Date().toISOString()
+      saveViewedRecords(records)
+    }
 
     if (unreadResourceCount.value === 0) {
       preferredCategory.value = ''
     }
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
       window.dispatchEvent(new CustomEvent(RESOURCE_UNREAD_EVENT, {
         detail: {
           count: unreadResourceCount.value,
@@ -147,7 +185,10 @@ export function useResourceUnread() {
   }
 
   function isBookUnread(bookId) {
-    return unreadBookIds.value.has(String(bookId)) || unreadBookIds.value.has(Number(bookId))
+    if (bookId === undefined || bookId === null) return false
+    const strId = String(bookId)
+    const numId = Number(bookId)
+    return unreadBookIds.value.has(strId) || (!Number.isNaN(numId) && unreadBookIds.value.has(numId))
   }
 
   return {

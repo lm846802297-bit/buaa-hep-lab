@@ -5,6 +5,8 @@ export const HOME_GRID_STORAGE_KEY = 'laborbit_home_grid_layout_v3'
 export const HOME_EDIT_MODE_STORAGE_KEY = 'laborbit_home_edit_mode_v3'
 export const HOME_GRID_CHANGED_EVENT = 'home-grid-layout-changed-v3'
 export const HOME_EDIT_MODE_EVENT = 'home-edit-mode-changed-v3'
+export const MAX_GRID_ROW = 100
+const MAX_SLOT1_ITEMS = 2
 
 export const VALID_HOME_WIDGET_IDS = new Set([
   'conferences',
@@ -49,10 +51,19 @@ export const hasCustomLayout = ref(false)
 export const slot1Config = ref(JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT)))
 export const rightGridConfig = ref(JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT)))
 
+function hasOwn(obj, prop) {
+  return Object.prototype.hasOwnProperty.call(obj, prop)
+}
+
 export function computeTotalGridRows(gridItems) {
   let maxR = MIN_GRID_ROWS
+  if (!Array.isArray(gridItems)) return maxR
   for (const item of gridItems) {
-    const bottom = item.row + item.rowSpan - 1
+    if (!item || typeof item !== 'object') continue
+    const row = Number(item.row)
+    const rowSpan = Number(item.rowSpan)
+    if (!Number.isFinite(row) || !Number.isFinite(rowSpan)) continue
+    const bottom = Math.min(Math.floor(row), MAX_GRID_ROW) + Math.max(1, Math.floor(rowSpan)) - 1
     if (bottom > maxR) maxR = bottom
   }
   return maxR
@@ -60,25 +71,36 @@ export function computeTotalGridRows(gridItems) {
 
 export function isUserLoggedIn() {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false
-  return !!(localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token'))
+  try {
+    return !!(localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token'))
+  } catch {
+    return false
+  }
 }
 
 export function applyParsedLayout(parsed) {
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     slot1Config.value = JSON.parse(JSON.stringify(DEFAULT_SLOT1_LAYOUT))
     rightGridConfig.value = JSON.parse(JSON.stringify(DEFAULT_RIGHT_GRID_LAYOUT))
     return { slot1: slot1Config.value, rightGrid: rightGridConfig.value }
   }
 
-  if (parsed.slot1 && (parsed.slot1.type === 'wide' || parsed.slot1.type === 'medium-wide' || parsed.slot1.type === 'empty')) {
-    const items = Array.isArray(parsed.slot1.items) ? parsed.slot1.items.filter(it => VALID_HOME_WIDGET_IDS.has(it?.widgetId)) : []
-    if (parsed.slot1.type === 'medium-wide') {
-      items.forEach((it, idx) => {
-        if (typeof it.slot1Index !== 'number') {
-          it.slot1Index = idx
-        }
-      })
-    }
+  if (parsed.slot1 && typeof parsed.slot1 === 'object' && (parsed.slot1.type === 'wide' || parsed.slot1.type === 'medium-wide' || parsed.slot1.type === 'empty')) {
+    const rawItems = Array.isArray(parsed.slot1.items)
+      ? parsed.slot1.items.filter(it => it && typeof it === 'object' && VALID_HOME_WIDGET_IDS.has(it.widgetId)).slice(0, MAX_SLOT1_ITEMS)
+      : []
+    const items = rawItems.map((it, idx) => {
+      const normalized = {
+        id: typeof it.id === 'string' && it.id.trim() ? it.id.trim().slice(0, 80) : `slot1-${it.widgetId}-${idx}`,
+        widgetId: it.widgetId,
+        size: parsed.slot1.type === 'medium-wide' ? 'medium-wide' : 'wide',
+      }
+      if (parsed.slot1.type === 'medium-wide') {
+        const rawIdx = Number(it.slot1Index)
+        normalized.slot1Index = Number.isFinite(rawIdx) ? Math.min(Math.max(Math.floor(rawIdx), 0), 1) : idx
+      }
+      return normalized
+    })
     slot1Config.value = {
       type: parsed.slot1.type,
       items,
@@ -90,16 +112,21 @@ export function applyParsedLayout(parsed) {
   if (Array.isArray(parsed.rightGrid) && parsed.rightGrid.length > 0) {
     const validItems = []
     for (const it of parsed.rightGrid) {
-      if (!it?.widgetId || !VALID_HOME_WIDGET_IDS.has(it.widgetId)) continue
-      const spans = SIZE_SPANS[it.size] || SIZE_SPANS.small
-      const col = Number(it.col) || 1
-      const row = Number(it.row) || 1
+      if (!it || typeof it !== 'object' || !VALID_HOME_WIDGET_IDS.has(it.widgetId)) continue
+      const safeSize = typeof it.size === 'string' && hasOwn(SIZE_SPANS, it.size) && !SIZE_SPANS[it.size].isSlot1
+        ? it.size
+        : 'small'
+      const spans = SIZE_SPANS[safeSize]
+      const rawCol = Number(it.col)
+      const rawRow = Number(it.row)
+      const col = Number.isFinite(rawCol) ? Math.min(Math.max(Math.floor(rawCol), 1), TOTAL_GRID_COLS) : 1
+      const row = Number.isFinite(rawRow) ? Math.min(Math.max(Math.floor(rawRow), 1), MAX_GRID_ROW) : 1
       validItems.push({
-        id: it.id || `grid-${it.widgetId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: typeof it.id === 'string' && it.id.trim() ? it.id.trim().slice(0, 80) : `grid-${it.widgetId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         widgetId: it.widgetId,
-        size: it.size in SIZE_SPANS && !SIZE_SPANS[it.size].isSlot1 ? it.size : 'small',
-        col: Math.min(Math.max(col, 1), 2),
-        row: Math.max(row, 1),
+        size: safeSize,
+        col,
+        row,
         colSpan: spans.colSpan,
         rowSpan: spans.rowSpan,
       })
@@ -195,8 +222,12 @@ export function bindGridWindowListenersOnce() {
     }
   })
   window.addEventListener(HOME_GRID_CHANGED_EVENT, (e) => {
-    if (e.detail?.slot1) slot1Config.value = e.detail.slot1
-    if (e.detail?.rightGrid) rightGridConfig.value = e.detail.rightGrid
+    if (e.detail && typeof e.detail === 'object') {
+      applyParsedLayout({
+        slot1: e.detail.slot1 ?? slot1Config.value,
+        rightGrid: e.detail.rightGrid ?? rightGridConfig.value,
+      })
+    }
   })
 }
 

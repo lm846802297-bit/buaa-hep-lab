@@ -15,6 +15,14 @@ export const CUSTOM_FONT_FAMILY = 'CustomUserFont' // 兼容旧版命名
 
 export const LATIN_UNICODE_RANGE = 'U+0000-024F, U+0259, U+1E00-1EFF, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-214F, U+2200-22FF'
 
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/g
+
+export function sanitizeFontDisplayName(name, fallback = 'Custom Font') {
+  if (typeof name !== 'string') return fallback
+  const cleaned = name.replace(CONTROL_CHAR_RE, '').trim().slice(0, 120)
+  return cleaned || fallback
+}
+
 export const currentFontInfo = ref(null)
 export const fontConfig = ref({
   mode: 'unified',
@@ -57,23 +65,28 @@ function unmountFace(slot) {
 
 async function mountFace(slot, familyName, blob, options = {}) {
   unmountFace(slot)
-  if (!blob) return null
+  if (!blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null
 
   const blobUrl = URL.createObjectURL(blob)
   activeBlobUrls[slot] = blobUrl
 
-  if (typeof FontFace !== 'undefined' && typeof document !== 'undefined') {
-    const face = new FontFace(familyName, `url(${blobUrl})`, {
-      style: 'normal',
-      weight: '100 900',
-      ...options
-    })
-    await face.load()
-    document.fonts.add(face)
-    activeFaces[slot] = face
-    return face
+  try {
+    if (typeof FontFace !== 'undefined' && typeof document !== 'undefined' && document.fonts) {
+      const face = new FontFace(familyName, `url(${blobUrl})`, {
+        style: 'normal',
+        weight: '100 900',
+        ...options
+      })
+      await face.load()
+      document.fonts.add(face)
+      activeFaces[slot] = face
+      return face
+    }
+    return null
+  } catch (err) {
+    unmountFace(slot)
+    throw err
   }
-  return null
 }
 
 /**
@@ -90,25 +103,26 @@ export async function refreshFontConfig() {
       unmountFace('zh')
 
       if (unifiedRecord && unifiedRecord.blob) {
+        const safeName = sanitizeFontDisplayName(unifiedRecord.name)
         await mountFace('unified', CUSTOM_UNIFIED_FAMILY, unifiedRecord.blob)
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document.documentElement?.style) {
           document.documentElement.style.setProperty('--font', `'${CUSTOM_UNIFIED_FAMILY}', ${DEFAULT_FONT_STACK}`)
           document.documentElement.setAttribute('data-custom-font', 'unified')
         }
         try {
           localStorage.setItem('labhub_custom_font_active', 'true')
-          localStorage.setItem('labhub_custom_font_name', unifiedRecord.name)
+          localStorage.setItem('labhub_custom_font_name', safeName)
         } catch (e) {}
 
         currentFontInfo.value = {
-          name: unifiedRecord.name,
+          name: safeName,
           format: unifiedRecord.format,
           size: unifiedRecord.size,
           active: true
         }
         fontConfig.value = {
           mode: 'unified',
-          unified: { name: unifiedRecord.name, format: unifiedRecord.format, size: unifiedRecord.size },
+          unified: { name: safeName, format: unifiedRecord.format, size: unifiedRecord.size },
           en: null,
           zh: null,
           hasCustom: true
@@ -141,7 +155,7 @@ export async function refreshFontConfig() {
       const hasZh = Boolean(zhRecord && zhRecord.blob)
 
       if (hasEn && hasZh) {
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document.documentElement?.style) {
           document.documentElement.style.setProperty(
             '--font',
             `'${CUSTOM_EN_FAMILY}', '${CUSTOM_ZH_FAMILY}', ${DEFAULT_FONT_STACK}`
@@ -149,7 +163,7 @@ export async function refreshFontConfig() {
           document.documentElement.setAttribute('data-custom-font', 'split')
         }
       } else if (hasEn) {
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document.documentElement?.style) {
           document.documentElement.style.setProperty(
             '--font',
             `'${CUSTOM_EN_FAMILY}', ${DEFAULT_FONT_STACK}`
@@ -157,7 +171,7 @@ export async function refreshFontConfig() {
           document.documentElement.setAttribute('data-custom-font', 'split-en')
         }
       } else if (hasZh) {
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document.documentElement?.style) {
           document.documentElement.style.setProperty(
             '--font',
             `'${CUSTOM_ZH_FAMILY}', ${DEFAULT_FONT_STACK}`
@@ -169,7 +183,9 @@ export async function refreshFontConfig() {
         return
       }
 
-      const displayName = [hasEn ? `英: ${enRecord.name}` : '', hasZh ? `中: ${zhRecord.name}` : '']
+      const safeEnName = hasEn ? sanitizeFontDisplayName(enRecord.name, 'EN Font') : ''
+      const safeZhName = hasZh ? sanitizeFontDisplayName(zhRecord.name, 'ZH Font') : ''
+      const displayName = [hasEn ? `英: ${safeEnName}` : '', hasZh ? `中: ${safeZhName}` : '']
         .filter(Boolean)
         .join(' / ')
 
@@ -186,8 +202,8 @@ export async function refreshFontConfig() {
       fontConfig.value = {
         mode: 'split',
         unified: null,
-        en: hasEn ? { name: enRecord.name, format: enRecord.format, size: enRecord.size } : null,
-        zh: hasZh ? { name: zhRecord.name, format: zhRecord.format, size: zhRecord.size } : null,
+        en: hasEn ? { name: safeEnName, format: enRecord.format, size: enRecord.size } : null,
+        zh: hasZh ? { name: safeZhName, format: zhRecord.format, size: zhRecord.size } : null,
         hasCustom: true
       }
     }
@@ -220,7 +236,7 @@ export function clearCustomFont() {
   unmountFace('en')
   unmountFace('zh')
 
-  if (typeof document !== 'undefined') {
+  if (typeof document !== 'undefined' && document.documentElement?.style) {
     document.documentElement.style.removeProperty('--font')
     document.documentElement.removeAttribute('data-custom-font')
   }
@@ -285,4 +301,3 @@ export function useCustomFont() {
     initCustomFont
   }
 }
-

@@ -22,6 +22,8 @@ export {
   closePublicSearch,
 }
 
+const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
+
 watch(
   currentLocale,
   (locale) => {
@@ -45,11 +47,16 @@ export function usePublicHomeLocale() {
     const segments = String(path || '').split('.')
     let cursor = messages.value
     for (const seg of segments) {
-      if (cursor && typeof cursor === 'object' && seg in cursor) {
-        cursor = cursor[seg]
-      } else {
+      if (
+        !seg ||
+        FORBIDDEN_PATH_SEGMENTS.has(seg) ||
+        !cursor ||
+        typeof cursor !== 'object' ||
+        !Object.prototype.hasOwnProperty.call(cursor, seg)
+      ) {
         return fallback || path
       }
+      cursor = cursor[seg]
     }
     return cursor
   }
