@@ -3,7 +3,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } fr
 import { routerKey } from 'vue-router'
 import { useTutorialState } from '../composables/tutorialState'
 import { trapDialogTabKey } from '../utils/focusTrap'
-import { buildDynamicPaletteCommands } from '../utils/commandPaletteResolver'
+import { buildDynamicPaletteCommands, extractCommandArxivId } from '../utils/commandPaletteResolver'
 
 const emit = defineEmits(['toggle-pin'])
 
@@ -17,6 +17,16 @@ const inputEl = ref(null)
 const dialogEl = ref(null)
 let previouslyFocused = null
 const isBrowser = typeof document !== 'undefined'
+const copiedArxivKind = ref('')
+let copiedArxivTimer = null
+let hepUnitsPromise = null
+
+function loadHepUnits() {
+  if (!hepUnitsPromise) {
+    hepUnitsPromise = import('../utils/hepUnits')
+  }
+  return hepUnitsPromise
+}
 
 const commands = [
   { id: 'nav-hub', group: '工作区模块', title: '工作台总览', subtitle: '/hub · 今日概览与日程摘要', to: '/hub', keywords: 'hub home workbench 工作台 首页' },
@@ -55,6 +65,53 @@ const commands = [
   { id: 'nav-public-pubs', group: '公开门户', title: '打开公开核验论文库与 BibTeX/RIS 导出', subtitle: '/publications · 108 篇核验论文（29 篇代表精选）与多格式引用导出', to: '/publications', keywords: 'publications bibtex ris papers 108 论文 成果' },
 ]
 
+const detectedArxivId = computed(() => extractCommandArxivId(query.value))
+const activeOptionId = computed(() => (
+  filteredCommands.value.length ? `ws-palette-option-${activeIndex.value}` : undefined
+))
+
+async function copyTextSafe(text) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // Fallback below
+    }
+  }
+  if (typeof document === 'undefined') return false
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  }
+  document.body.removeChild(area)
+  return ok
+}
+
+async function copyArxivStub(kind) {
+  const id = detectedArxivId.value
+  if (!id) return
+  const { buildArxivBibtexStub, buildArxivLatexEuStub } = await loadHepUnits()
+  const payload = kind === 'latex-eu' ? buildArxivLatexEuStub(id) : buildArxivBibtexStub(id)
+  const ok = await copyTextSafe(payload)
+  if (!ok) return
+  copiedArxivKind.value = kind
+  if (copiedArxivTimer) clearTimeout(copiedArxivTimer)
+  copiedArxivTimer = setTimeout(() => {
+    copiedArxivKind.value = ''
+    copiedArxivTimer = null
+  }, 1800)
+}
+
 const filteredCommands = computed(() => {
   const raw = query.value.trim()
   if (!raw) return commands
@@ -76,6 +133,7 @@ watch(isOpen, async open => {
     inputEl.value?.focus()
   } else {
     query.value = ''
+    copiedArxivKind.value = ''
     if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
       previouslyFocused.focus()
     }
@@ -154,6 +212,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (copiedArxivTimer) {
+    clearTimeout(copiedArxivTimer)
+    copiedArxivTimer = null
+  }
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', onGlobalKeydown)
     window.removeEventListener('labhub:open-workspace-palette', openPalette)
@@ -178,6 +240,11 @@ onBeforeUnmount(() => {
             ref="inputEl"
             v-model="query"
             type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            :aria-expanded="String(filteredCommands.length > 0)"
+            aria-controls="ws-palette-listbox"
+            :aria-activedescendant="activeOptionId"
             class="ws-palette-input"
             placeholder="跳转工作区模块、输入 arXiv 编号（如 2405.12345）或执行快捷工具…"
             aria-label="搜索工作区模块与命令"
@@ -185,9 +252,41 @@ onBeforeUnmount(() => {
           <button type="button" class="ws-palette-close" aria-label="关闭命令面板" @click="closePalette">×</button>
         </div>
 
-        <ul v-if="filteredCommands.length" class="ws-palette-list" role="listbox">
+        <div v-if="detectedArxivId" class="ws-palette-arxiv-bar" role="region" aria-label="arXiv 快捷引文动作">
+          <span class="ws-arxiv-tag">arXiv:{{ detectedArxivId }}</span>
+          <div class="ws-arxiv-actions">
+            <button
+              type="button"
+              class="ws-arxiv-btn"
+              :class="{ 'is-copied': copiedArxivKind === 'bibtex' }"
+              @click="copyArxivStub('bibtex')"
+            >
+              {{ copiedArxivKind === 'bibtex' ? '✓ 已复制 BibTeX' : 'BibTeX' }}
+            </button>
+            <button
+              type="button"
+              class="ws-arxiv-btn"
+              :class="{ 'is-copied': copiedArxivKind === 'latex-eu' }"
+              @click="copyArxivStub('latex-eu')"
+            >
+              {{ copiedArxivKind === 'latex-eu' ? '✓ 已复制 LaTeX (EU)' : 'LaTeX (EU)' }}
+            </button>
+            <a
+              class="ws-arxiv-btn ws-arxiv-link"
+              :href="`https://www.alphaxiv.org/abs/${detectedArxivId}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="closePalette"
+            >
+              alphaXiv ↗
+            </a>
+          </div>
+        </div>
+
+        <ul v-if="filteredCommands.length" id="ws-palette-listbox" class="ws-palette-list" role="listbox">
           <li
             v-for="(cmd, idx) in filteredCommands"
+            :id="`ws-palette-option-${idx}`"
             :key="cmd.id"
             role="option"
             :aria-selected="idx === activeIndex"
@@ -266,6 +365,52 @@ onBeforeUnmount(() => {
   color: var(--muted);
   font-size: 18px;
   cursor: pointer;
+}
+
+.ws-palette-arxiv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line, rgba(41, 65, 93, 0.14));
+  background: color-mix(in srgb, var(--accent, #245787) 6%, transparent);
+}
+
+.ws-arxiv-tag {
+  font-size: 12px;
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  color: var(--accent, #245787);
+}
+
+.ws-arxiv-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ws-arxiv-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--accent, #245787) 32%, var(--line, rgba(41, 65, 93, 0.2)));
+  background: var(--surface, #ffffff);
+  color: var(--text, #162231);
+  font-size: 11.5px;
+  font-family: var(--font-mono, monospace);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ws-arxiv-btn:hover,
+.ws-arxiv-btn.is-copied {
+  border-color: var(--accent, #245787);
+  color: var(--accent, #245787);
+  background: color-mix(in srgb, var(--accent, #245787) 10%, var(--surface, #ffffff));
 }
 
 .ws-palette-list {

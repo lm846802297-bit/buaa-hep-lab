@@ -414,3 +414,20 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 </style>
+<style>
+/* Wave 94: Workbench custom local background media styling */
+.custom-bg-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+</style>
