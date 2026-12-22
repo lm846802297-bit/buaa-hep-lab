@@ -23,6 +23,7 @@ const MAX_TALK_FIELD_LENGTH = 200;
 const MAX_TALK_NOTES_LENGTH = 5000;
 const ALLOWED_TALK_EVENT_TYPES = new Set(['talk', 'conference']);
 const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const MAX_PARSE_EMAIL_TEXT_LENGTH = 100000;
 const MAX_PARSE_EMAIL_FILE_BYTES = 2 * 1024 * 1024;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -223,6 +224,9 @@ app.post('', async (c) => {
   }
   if ([title, speaker, location, city, organizer, sub_type, source, time].some((v) => CONTROL_CHAR_RE.test(v))) {
     return c.json({ detail: '学术日程单行字段不能包含控制字符' }, 400);
+  }
+  if (MULTILINE_CONTROL_CHAR_RE.test(notes)) {
+    return c.json({ detail: '学术日程备注包含无效控制字符' }, 400);
   }
   if (
     title.length > MAX_TALK_TITLE_LENGTH ||
@@ -467,6 +471,9 @@ app.put('/:id', async (c) => {
   }
   if ([title, speaker, location, city, organizer, sub_type, source, time].some((v) => CONTROL_CHAR_RE.test(v))) {
     return c.json({ detail: '学术日程单行字段不能包含控制字符' }, 400);
+  }
+  if (MULTILINE_CONTROL_CHAR_RE.test(notes)) {
+    return c.json({ detail: '学术日程备注包含无效控制字符' }, 400);
   }
   if (
     title.length > MAX_TALK_TITLE_LENGTH ||
@@ -755,6 +762,9 @@ app.post('/parse-email', async (c) => {
 
   if (text.length > MAX_PARSE_EMAIL_TEXT_LENGTH) {
     return c.json({ detail: '邮件正文过长（最大支持 100,000 字符）' }, 400);
+  }
+  if (MULTILINE_CONTROL_CHAR_RE.test(text)) {
+    return c.json({ detail: '邮件正文包含无效控制字符' }, 400);
   }
 
   if (!text) {

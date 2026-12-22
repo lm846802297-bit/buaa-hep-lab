@@ -1164,11 +1164,23 @@ app.post('/:id/translate', async (c) => {
   const paperId = parsePositiveIntId(c.req.param('id'));
   if (!paperId) return c.json({ detail: '无效的文献 ID' }, 400);
   const body = await c.req.json().catch(() => ({}));
+  if (
+    (body.title_zh !== undefined && body.title_zh !== null && typeof body.title_zh !== 'string') ||
+    (body.abstract_zh !== undefined && body.abstract_zh !== null && typeof body.abstract_zh !== 'string')
+  ) {
+    return c.json({ detail: '翻译标题与摘要必须为字符串' }, 400);
+  }
   const title_zh = readOptionalString(body.title_zh);
   const abstract_zh = readOptionalString(body.abstract_zh);
 
   if (!title_zh && !abstract_zh) {
     return c.json({ detail: '翻译标题或摘要不能为空' }, 400);
+  }
+  if (title_zh.length > MAX_PAPER_TITLE_LENGTH || abstract_zh.length > MAX_PAPER_ABSTRACT_LENGTH) {
+    return c.json({ detail: '翻译标题或摘要长度超出限制' }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(title_zh) || MULTILINE_CONTROL_CHAR_RE.test(abstract_zh)) {
+    return c.json({ detail: '翻译标题或摘要包含无效控制字符' }, 400);
   }
 
   await ensureArxivTranslationColumns(c.env.DB);

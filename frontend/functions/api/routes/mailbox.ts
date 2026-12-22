@@ -21,8 +21,10 @@ function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
+
 function hasHeaderControlChars(value: string): boolean {
-  return /[\r\n\0]/.test(value);
+  return /[\x00-\x1f\x7f]/.test(value);
 }
 
 function toDigestArrayBuffer(input: Uint8Array | ArrayBuffer): ArrayBuffer {
@@ -855,7 +857,11 @@ app.get('/emails', async (c) => {
   try {
     await ensureMailboxTables(c.env.DB);
     const user = c.get('user');
-    const q = (c.req.query('q') || '').trim().toLowerCase().slice(0, MAX_MAIL_SEARCH_LENGTH);
+    const rawQ = c.req.query('q') || '';
+    if (hasHeaderControlChars(rawQ)) {
+      return c.json({ detail: '搜索关键词包含无效控制字符' }, 400);
+    }
+    const q = rawQ.trim().toLowerCase().slice(0, MAX_MAIL_SEARCH_LENGTH);
 
     const config = await c.env.DB.prepare(
       'SELECT id FROM user_mail_configs WHERE user_id = ?'
@@ -1600,6 +1606,9 @@ app.post('/send-seminar-notice', adminOnlyMiddleware, async (c) => {
     }
     if (emailBody.length > MAX_MAIL_BODY_LENGTH || emailHtml.length > MAX_MAIL_HTML_LENGTH) {
       return c.json({ detail: '邮件正文内容超出允许的长度限制' }, 400);
+    }
+    if (MULTILINE_CONTROL_CHAR_RE.test(emailBody) || MULTILINE_CONTROL_CHAR_RE.test(emailHtml)) {
+      return c.json({ detail: '邮件正文包含无效控制字符' }, 400);
     }
     if (memberIds.length > MAX_SEMINAR_NOTICE_RECIPIENTS) {
       return c.json({ detail: `单次群发最多支持 ${MAX_SEMINAR_NOTICE_RECIPIENTS} 位收件人` }, 400);
