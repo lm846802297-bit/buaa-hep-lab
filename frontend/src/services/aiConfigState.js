@@ -9,6 +9,22 @@ import { shanghaiToday } from '../utils/schedule'
 export const AI_STORAGE_KEY = 'laborbit_ai_config'
 export const AI_CONNECTIVITY_KEY = 'laborbit_ai_connectivity_passed'
 export const PAPER_TRANSLATIONS_STORAGE_KEY = 'laborbit_paper_translations'
+export const MAX_PAPER_TRANSLATIONS = 200
+
+const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const CONTROL_OR_SPACE_RE = /[\u0000-\u001f\u007f\s]/
+
+export function isValidAiBaseUrl(baseUrl) {
+  if (typeof baseUrl !== 'string') return false
+  const trimmed = baseUrl.trim()
+  if (!trimmed || CONTROL_OR_SPACE_RE.test(trimmed)) return false
+  try {
+    const parsed = new URL(trimmed)
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname)
+  } catch {
+    return false
+  }
+}
 
 /**
  * 获取连通性测试是否已通过
@@ -55,11 +71,12 @@ export function setAiConnectivityPassed(passed = true) {
  */
 export function isAiAssistantReady() {
   try {
+    if (typeof localStorage === 'undefined') return false
     const raw = localStorage.getItem(AI_STORAGE_KEY)
     if (!raw) return false
     const config = loadAiConfig()
-    if (!config || !config.baseUrl || !config.baseUrl.trim()) return false
-    if (config.provider !== 'ollama' && (!config.apiKey || !config.apiKey.trim())) {
+    if (!config || !isValidAiBaseUrl(config.baseUrl)) return false
+    if (config.provider !== 'ollama' && (!config.apiKey || !String(config.apiKey).trim())) {
       return false
     }
     return isAiConnectivityPassed()
@@ -258,6 +275,9 @@ export const PRESET_PROVIDERS = [
 ]
 
 export function normalizeModelItem(item) {
+  if (!item || (typeof item !== 'string' && typeof item !== 'object')) {
+    return null
+  }
   if (typeof item === 'string') {
     const isReasoning = item.includes('reason') || item.includes('flash') || item.includes('r1') || item.includes('o1')
     const isVision = /(?:deepseek.*(?:-vl|_vl|\bvl\b|flash|v4)|gpt-4o|gpt-4-turbo|gpt-4-vision|vision|\bvl\b|qwen.*vl|glm-4v|internvl|minicpm-v|llava|claude-3|gemini|pixtral|qvq)/i.test(item)
@@ -340,22 +360,41 @@ export const DEFAULT_AI_CONFIG = {
  */
 export function loadAiConfig() {
   try {
+    if (typeof localStorage === 'undefined') {
+      return JSON.parse(JSON.stringify(DEFAULT_AI_CONFIG))
+    }
     const raw = localStorage.getItem(AI_STORAGE_KEY)
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_AI_CONFIG))
     const parsed = JSON.parse(raw)
-    const merged = { ...DEFAULT_AI_CONFIG, ...parsed }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return JSON.parse(JSON.stringify(DEFAULT_AI_CONFIG))
+    }
+    const merged = JSON.parse(JSON.stringify(DEFAULT_AI_CONFIG))
+    for (const [key, value] of Object.entries(parsed)) {
+      if (!FORBIDDEN_RECORD_KEYS.has(key)) {
+        merged[key] = value
+      }
+    }
+    const parsedTemp = Number(merged.temperature)
+    merged.temperature = Number.isFinite(parsedTemp)
+      ? Math.min(2, Math.max(0, parsedTemp))
+      : DEFAULT_AI_CONFIG.temperature
+
     // 兼容历史旧配置格式
-    if (!Array.isArray(merged.models) || merged.models.length === 0) {
+    const normalizedModels = Array.isArray(merged.models)
+      ? merged.models.map(normalizeModelItem).filter(Boolean)
+      : []
+    if (normalizedModels.length === 0) {
       const foundProv = PRESET_PROVIDERS.find(p => p.id === merged.provider)
       if (foundProv && foundProv.models?.length) {
         merged.models = JSON.parse(JSON.stringify(foundProv.models))
       } else if (merged.model) {
-        merged.models = [normalizeModelItem(merged.model)]
+        merged.models = [normalizeModelItem(String(merged.model))].filter(Boolean)
       } else {
         merged.models = JSON.parse(JSON.stringify(DEFAULT_AI_CONFIG.models))
       }
     } else {
-      merged.models = merged.models.map(normalizeModelItem)
+      merged.models = normalizedModels
     }
 
     if (!merged.model && merged.models.length > 0) {
@@ -372,6 +411,7 @@ export function loadAiConfig() {
  */
 export function saveAiConfig(config) {
   try {
+    if (typeof localStorage === 'undefined') return false
     localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(config))
     dispatchAiConfigChanged()
     return true
@@ -386,10 +426,19 @@ export function saveAiConfig(config) {
  */
 export function loadPaperTranslations() {
   try {
+    if (typeof localStorage === 'undefined') return {}
     const raw = localStorage.getItem(PAPER_TRANSLATIONS_STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw)
-    return typeof parsed === 'object' && parsed !== null ? parsed : {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const clean = {}
+    for (const [key, val] of Object.entries(parsed)) {
+      if (FORBIDDEN_RECORD_KEYS.has(key)) continue
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        clean[key] = val
+      }
+    }
+    return clean
   } catch (e) {
     return {}
   }
@@ -400,11 +449,22 @@ export function loadPaperTranslations() {
  */
 export function savePaperTranslation(paperKey, translation) {
   try {
-    if (!paperKey || !translation) return
+    if (typeof localStorage === 'undefined') return
+    const key = typeof paperKey === 'string' ? paperKey.trim() : ''
+    if (!key || FORBIDDEN_RECORD_KEYS.has(key)) return
+    if (!translation || typeof translation !== 'object' || Array.isArray(translation)) return
     const all = loadPaperTranslations()
-    all[paperKey] = {
+    all[key] = {
       ...translation,
       updatedAt: Date.now()
+    }
+    const keys = Object.keys(all)
+    if (keys.length > MAX_PAPER_TRANSLATIONS) {
+      const sortedByOldest = keys.sort((a, b) => (Number(all[a]?.updatedAt) || 0) - (Number(all[b]?.updatedAt) || 0))
+      const evictCount = keys.length - MAX_PAPER_TRANSLATIONS
+      for (let i = 0; i < evictCount; i++) {
+        delete all[sortedByOldest[i]]
+      }
     }
     localStorage.setItem(PAPER_TRANSLATIONS_STORAGE_KEY, JSON.stringify(all))
     return all
@@ -469,23 +529,49 @@ export function isModelVisionCapable(config) {
 export function normalizeNoticeDates(startDateRaw, endDateRaw, referenceDate = shanghaiToday()) {
   const currentYear = parseInt(String(referenceDate || '').slice(0, 4), 10) || 2026
 
+  function daysInMonth(year, month) {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate()
+  }
+
+  function isValidCalendarDate(year, month, day) {
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) return false
+    if (!Number.isInteger(month) || month < 1 || month > 12) return false
+    if (!Number.isInteger(day) || day < 1 || day > 31) return false
+    const dt = new Date(Date.UTC(year, month - 1, day))
+    return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day
+  }
+
+  function setYearSafe(part, nextYear) {
+    const mNum = parseInt(part.m, 10)
+    const dNum = Math.min(parseInt(part.day, 10), daysInMonth(nextYear, mNum))
+    part.y = nextYear
+    part.day = String(dNum).padStart(2, '0')
+  }
+
   function parsePart(d) {
     if (!d || typeof d !== 'string') return null
     const clean = d.replace(/[/.]/g, '-').trim()
-    const fullMatch = clean.match(/(\d{4})-(\d{1,2})-(\d{1,2})/)
+    const fullMatch = clean.match(/(\d{4})[-年](\d{1,2})[-月](\d{1,2})(?:日)?/)
     if (fullMatch) {
+      const y = parseInt(fullMatch[1], 10)
+      const mNum = parseInt(fullMatch[2], 10)
+      const dNum = parseInt(fullMatch[3], 10)
+      if (!isValidCalendarDate(y, mNum, dNum)) return null
       return {
-        y: parseInt(fullMatch[1], 10),
-        m: String(parseInt(fullMatch[2], 10)).padStart(2, '0'),
-        day: String(parseInt(fullMatch[3], 10)).padStart(2, '0')
+        y,
+        m: String(mNum).padStart(2, '0'),
+        day: String(dNum).padStart(2, '0')
       }
     }
-    const mdMatch = clean.match(/(?:^|[^\d])(\d{1,2})[-月](\d{1,2})/)
+    const mdMatch = clean.match(/(?:^|[^\d])(\d{1,2})[-月](\d{1,2})(?:日)?/)
     if (mdMatch) {
+      const mNum = parseInt(mdMatch[1], 10)
+      const dNum = parseInt(mdMatch[2], 10)
+      if (!isValidCalendarDate(currentYear, mNum, dNum)) return null
       return {
         y: currentYear,
-        m: String(parseInt(mdMatch[1], 10)).padStart(2, '0'),
-        day: String(parseInt(mdMatch[2], 10)).padStart(2, '0')
+        m: String(mNum).padStart(2, '0'),
+        day: String(dNum).padStart(2, '0')
       }
     }
     return null
@@ -495,20 +581,20 @@ export function normalizeNoticeDates(startDateRaw, endDateRaw, referenceDate = s
   let end = parsePart(endDateRaw)
 
   if (start && start.y < currentYear) {
-    start.y = currentYear
+    setYearSafe(start, currentYear)
   }
-  const startDateStr = start ? `${start.y}-${start.m}-${start.day}` : (startDateRaw ? startDateRaw.slice(0, 10) : referenceDate)
+  const startDateStr = start ? `${start.y}-${start.m}-${start.day}` : referenceDate
 
   let endDateStr = ''
   if (end) {
     if (end.y < currentYear) {
-      end.y = currentYear
+      setYearSafe(end, currentYear)
     }
     if (start && end.y < start.y) {
-      end.y = start.y
+      setYearSafe(end, start.y)
     }
     if (start && parseInt(end.m, 10) < parseInt(start.m, 10) && `${end.y}-${end.m}-${end.day}` < startDateStr) {
-      end.y = start.y + 1
+      setYearSafe(end, start.y + 1)
     }
     endDateStr = `${end.y}-${end.m}-${end.day}`
   }

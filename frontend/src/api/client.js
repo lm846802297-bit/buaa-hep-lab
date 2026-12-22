@@ -3,11 +3,56 @@ import { isDemoMode } from '../mock/isDemoFlag'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || ''
 const DEFAULT_TIMEOUT_MS = 15000
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+const SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
+const HTTP_SCHEME_RE = /^https?:\/\//i
 
-function buildRequestUrl(baseURL, url, params) {
-  const rawUrl = String(url || '')
-  const isAbsolute = /^https?:\/\//i.test(rawUrl)
-  const base = String(baseURL || '').replace(/\/$/, '')
+function readStoredToken() {
+  if (typeof localStorage === 'undefined') return null
+  try {
+    return localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token')
+  } catch {
+    return null
+  }
+}
+
+export function shouldAttachAuthHeader(baseURL, url) {
+  const rawUrl = String(url || '').trim()
+  if (!rawUrl || CONTROL_CHAR_RE.test(rawUrl) || /^\/\//.test(rawUrl)) return false
+  if (SCHEME_RE.test(rawUrl)) {
+    if (!HTTP_SCHEME_RE.test(rawUrl)) return false
+    try {
+      const targetOrigin = new URL(rawUrl).origin
+      const baseStr = String(baseURL || '').trim()
+      if (baseStr && HTTP_SCHEME_RE.test(baseStr)) {
+        try {
+          if (new URL(baseStr).origin === targetOrigin) return true
+        } catch { /* ignore */ }
+      }
+      if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
+        return window.location.origin === targetOrigin
+      }
+      return false
+    } catch {
+      return false
+    }
+  }
+  return true
+}
+
+export function buildRequestUrl(baseURL, url, params) {
+  const rawUrl = String(url || '').trim()
+  if (CONTROL_CHAR_RE.test(rawUrl)) {
+    throw new Error('无效的请求地址')
+  }
+  if (/^\/\//.test(rawUrl) || (SCHEME_RE.test(rawUrl) && !HTTP_SCHEME_RE.test(rawUrl))) {
+    throw new Error('不允许的请求协议')
+  }
+  const isAbsolute = HTTP_SCHEME_RE.test(rawUrl)
+  const base = String(baseURL || '').trim().replace(/\/$/, '')
+  if (base && (CONTROL_CHAR_RE.test(base) || /^\/\//.test(base) || (SCHEME_RE.test(base) && !HTTP_SCHEME_RE.test(base)))) {
+    throw new Error('不允许的请求协议')
+  }
   let full = isAbsolute || !base ? rawUrl : `${base}${rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`}`
 
   if (params && typeof params === 'object') {
@@ -34,10 +79,12 @@ function handleApiError(error) {
   const status = error?.response?.status
   if (status === 401) {
     if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('laborbit_token')
-      localStorage.removeItem('laborbit_user')
-      localStorage.removeItem('labhub_token')
-      localStorage.removeItem('labhub_user')
+      try {
+        localStorage.removeItem('laborbit_token')
+        localStorage.removeItem('laborbit_user')
+        localStorage.removeItem('labhub_token')
+        localStorage.removeItem('labhub_user')
+      } catch { /* ignore */ }
     }
     if (
       typeof window !== 'undefined' &&
@@ -61,10 +108,9 @@ function handleApiError(error) {
 async function request(config) {
   const method = String(config.method || 'get').toLowerCase()
   const headers = { ...(config.headers || {}) }
-  const token = typeof localStorage !== 'undefined'
-    ? (localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token'))
-    : null
-  if (token && !headers.Authorization) {
+  const hasAuthHeader = Object.keys(headers).some((k) => k.toLowerCase() === 'authorization')
+  const token = readStoredToken()
+  if (token && !hasAuthHeader && shouldAttachAuthHeader(API_BASE_URL, config.url)) {
     headers.Authorization = `Bearer ${token}`
   }
 
@@ -217,7 +263,7 @@ export const arxivApi = {
   recommend: (data) => api.post('/api/arxiv/recommend', data),
   updateVisibility: (id, data) => api.put(`/api/arxiv/${id}/visibility`, data),
   update: (id, data) => api.put(`/api/arxiv/${id}`, data),
-  getFeed: (scope = 'all') => api.get(`/api/arxiv/feed?scope=${scope}`),
+  getFeed: (scope = 'all') => api.get(`/api/arxiv/feed?scope=${encodeURIComponent(scope)}`),
   toggleRead: (paper_id) => api.post(`/api/arxiv/${paper_id}/read-toggle`),
   toggleLike: (paper_id) => api.post(`/api/arxiv/${paper_id}/like`),
   deletePaper: (paper_id) => api.delete(`/api/arxiv/${paper_id}`),
@@ -285,8 +331,8 @@ export default api
 
 export const personalApi = {
   favorites: () => api.get('/api/favorites'),
-  save: (kind, target) => api.put(`/api/favorites/${kind}/${encodeURIComponent(target)}`),
-  remove: (kind, target) => api.delete(`/api/favorites/${kind}/${encodeURIComponent(target)}`),
+  save: (kind, target) => api.put(`/api/favorites/${encodeURIComponent(kind)}/${encodeURIComponent(target)}`),
+  remove: (kind, target) => api.delete(`/api/favorites/${encodeURIComponent(kind)}/${encodeURIComponent(target)}`),
   submitFeedback: data => api.post('/api/feedback', data),
   feedback: () => api.get('/api/feedback'),
   myFeedback: () => api.get('/api/feedback/mine'),
