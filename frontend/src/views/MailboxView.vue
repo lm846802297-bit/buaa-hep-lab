@@ -3128,7 +3128,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-
 /* 已发通知卡片定制 */
 .sent-card {
   border-left: 3px solid var(--accent);
@@ -3337,7 +3336,6 @@ onBeforeUnmount(() => {
   background: rgba(218, 238, 235, 0.08) !important;
 }
 
-
 [data-theme-style="vanta-fog"] .mailbox-tab-btn:hover {
   border-color: rgba(174, 222, 211, 0.4) !important;
   background: rgba(218, 238, 235, 0.05) !important;
@@ -3370,34 +3368,6 @@ onBeforeUnmount(() => {
 }
 
 /* 邮件图片附件区 (详情抽屉) */
-.email-attachments-banner,
-.email-poster-banner {
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  background: rgba(56, 189, 248, 0.04);
-  margin-bottom: 16px;
-  display: grid;
-  gap: 12px;
-}
-
-.attachments-banner-header,
-.poster-banner-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.attachments-title-row,
-.poster-title-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text);
-}
 
 .attachments-hint {
   font-size: 12px;
@@ -3796,7 +3766,6 @@ onBeforeUnmount(() => {
   background: rgba(245, 158, 11, 0.12) !important;
   color: var(--warning, #f59e0b) !important;
 }
-
 
 button:focus-visible,
 a:focus-visible,

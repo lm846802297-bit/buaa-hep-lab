@@ -1165,13 +1165,11 @@ onMounted(() => {
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.12), 0 0 16px -4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-
 .theme-card.is-active {
   border-color: var(--accent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface)) 0%, var(--surface) 100%);
   box-shadow: 0 8px 28px -6px rgba(0, 0, 0, 0.16), 0 0 20px -4px color-mix(in srgb, var(--accent) 25%, transparent);
 }
-
 
 .theme-card-header {
   display: flex;
@@ -1294,7 +1292,6 @@ onMounted(() => {
   padding: 6px 12px;
   font-size: 13px;
 }
-
 
 .bg-dim-control-card {
   margin-top: 20px;
@@ -2024,19 +2021,6 @@ onMounted(() => {
     flex-grow: 1;
     text-align: center;
   }
-
-  .custom-dialog-actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .custom-dialog-actions .dialog-action-right {
-    width: 100%;
-  }
-
-  .custom-dialog-actions .dialog-action-right .button {
-    flex: 1;
-  }
 }
 
 /* 视频背景定格控制卡片 */
@@ -2320,7 +2304,6 @@ onMounted(() => {
     justify-content: flex-start;
   }
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   *,

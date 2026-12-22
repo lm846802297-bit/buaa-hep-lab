@@ -169,6 +169,34 @@ function ensureWorkbenchDarkThemeStyles(scheme, bg) {
   })
 }
 
+let workbenchQuietResearchStylesLoaded = false
+
+export function shouldLoadWorkbenchQuietResearchStyles(scheme = currentColorScheme.value) {
+  return scheme === 'quiet-research'
+}
+
+function ensureWorkbenchQuietResearchStyles(scheme) {
+  if (workbenchQuietResearchStylesLoaded || !shouldLoadWorkbenchQuietResearchStyles(scheme)) return
+  workbenchQuietResearchStylesLoaded = true
+  import('../styles/workbenchQuietResearchTheme.css').catch(() => {
+    workbenchQuietResearchStylesLoaded = false
+  })
+}
+
+let workbenchCustomThemeStylesLoaded = false
+
+export function shouldLoadWorkbenchCustomThemeStyles(scheme = currentColorScheme.value) {
+  return scheme === 'custom'
+}
+
+function ensureWorkbenchCustomThemeStyles(scheme) {
+  if (workbenchCustomThemeStylesLoaded || !shouldLoadWorkbenchCustomThemeStyles(scheme)) return
+  workbenchCustomThemeStylesLoaded = true
+  import('../styles/workbenchCustomTheme.css').catch(() => {
+    workbenchCustomThemeStylesLoaded = false
+  })
+}
+
 const CUSTOM_CSS_VARS = '--bg --panel --panel-solid --surface --raised --glass --text --soft --muted --accent --accent-strong --accent-ink --line --focus'.split(' ')
 
 function readStoredCustomPalette() {
@@ -229,6 +257,8 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
   doc.setAttribute('data-theme-style', legacyTheme)
   doc.setAttribute('data-bg-style', actualBg)
   ensureWorkbenchDarkThemeStyles(actualScheme, actualBg)
+  ensureWorkbenchQuietResearchStyles(actualScheme)
+  ensureWorkbenchCustomThemeStyles(actualScheme)
 
   if (doc.style) {
     if (actualScheme === 'custom') {

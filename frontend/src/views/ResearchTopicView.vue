@@ -799,7 +799,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .research-topic-page { width:min(1280px,calc(100% - 48px)); margin:0 auto; padding:16px 0 80px; color:var(--text); }
-.topic-en-note { margin-top:14px; padding:10px 14px; border-left:3px solid var(--accent); background:var(--surface); color:var(--soft); font-size:12px; line-height:1.7; }
 .topic-paper-links { display:flex; flex-wrap:wrap; align-items:center; gap:10px; flex-shrink:0; }
 .topic-paper-summary { margin-top:6px; color:var(--muted); font-size:13px; line-height:1.75; }
 .bibtex-copy-btn, .latex-copy-btn { border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--accent); padding:4px 10px; font-size:12px; cursor:pointer; }
