@@ -4,7 +4,7 @@ import BaseDialog from './BaseDialog.vue'
 import AttachmentLink from './AttachmentLink.vue'
 import AppIcon from './AppIcon.vue'
 import { renderLatex } from '../utils/latex'
-import { paperLabel, paperRead, getPresentationArxivList, extractAllArxivIds } from '../utils/papers'
+import { paperLabel, paperRead, paperAlphaXivUrl, getPresentationArxivList, extractAllArxivIds } from '../utils/papers'
 import { effectiveSeminarStatus, isSeminarCompleted, statusLabel } from '../utils/schedule'
 import { notify } from '../composables/feedback'
 
@@ -114,7 +114,10 @@ onBeforeUnmount(() => {
         <h3 class="academic" v-html="renderLatex(item.paper.title)"></h3>
         <p class="mono">{{ paperLabel(item.paper) }} · {{ item.paper.primary_category || 'General' }}</p>
         <p v-html="renderLatex(item.paper.abstract)"></p>
-        <a class="button small secondary" :href="paperRead(item.paper)" target="_blank" rel="noopener noreferrer">阅读原文 <AppIcon name="external" /></a>
+        <div class="paper-block-actions">
+          <a class="button small secondary" :href="paperRead(item.paper)" target="_blank" rel="noopener noreferrer">阅读原文 <AppIcon name="external" /></a>
+          <a v-if="paperAlphaXivUrl(item.paper)" class="button small secondary" :href="paperAlphaXivUrl(item.paper)" target="_blank" rel="noopener noreferrer" title="在 alphaXiv 阅读并讨论该论文">alphaXiv ↗</a>
+        </div>
       </div>
       <div class="detail-block">
         <div class="topic-header-row">
@@ -378,4 +381,5 @@ onBeforeUnmount(() => {
     gap: 0;
   }
 }
+.paper-block-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>
