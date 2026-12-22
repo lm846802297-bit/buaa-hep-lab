@@ -168,6 +168,7 @@ export const publicSubpageI18n = {
       sidebarToggle: '专题目录',
       exportTopicBibtex: '导出本方向 BibTeX',
       exportTopicRis: '导出本方向 RIS',
+      exportTopicCslJson: '导出本方向 CSL-JSON',
       englishReadingNote: '',
     },
     searchModal: {
@@ -495,6 +496,7 @@ export const publicSubpageI18n = {
       sidebarToggle: 'Topic Index',
       exportTopicBibtex: 'Export Topic BibTeX',
       exportTopicRis: 'Export Topic RIS',
+      exportTopicCslJson: 'Export Topic CSL-JSON',
       englishReadingNote: '',
     },
     searchModal: {
