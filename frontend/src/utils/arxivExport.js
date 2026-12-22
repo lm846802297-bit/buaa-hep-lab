@@ -1,51 +1,68 @@
 // Batch citation, spreadsheet, and Markdown export helpers for the /arxiv recommendation feed.
 import { libraryBibtex, libraryLatexEu, libraryRis } from './libraryExport.js'
 
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
+const FORMULA_PREFIX_RE = /^(?:[=+\-@\t\r]|[ \u00a0]+[=+\-@\t\r])/
+const STRAY_CTRL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g
+const ALL_CTRL_RE = /[\u0000-\u001f\u007f]+/g
+const URL_UNSAFE_RE = /[\u0000-\u001f\u007f\s]/
 
 export function csvCell(value = '') {
-  const raw = String(value ?? '').replace(/\r\n|\r|\n/g, ' ')
+  const raw = String(value ?? '')
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(STRAY_CTRL_RE, '')
   const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw
   return `"${safe.replace(/"/g, '""')}"`
 }
 
 function cleanText(value = '') {
-  return String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return String(value ?? '').replace(ALL_CTRL_RE, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function sanitizeHttpUrl(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw || URL_UNSAFE_RE.test(raw) || !/^https?:\/\/[^/\s?#]+/i.test(raw)) return ''
+  return raw
+}
+
+function markdownSafeUrl(url) {
+  return String(url || '').replace(/\(/g, '%28').replace(/\)/g, '%29')
 }
 
 function normalizeAuthors(authors) {
   if (Array.isArray(authors)) {
-    return authors.map((a) => String(a || '').trim()).filter(Boolean)
+    return authors.map((a) => cleanText(a)).filter(Boolean)
   }
   if (typeof authors === 'string' && authors.trim()) {
     try {
       const parsed = JSON.parse(authors)
-      if (Array.isArray(parsed)) return parsed.map((a) => String(a || '').trim()).filter(Boolean)
+      if (Array.isArray(parsed)) return parsed.map((a) => cleanText(a)).filter(Boolean)
     } catch {}
-    return authors.split(/[,;·]/).map((a) => a.trim()).filter(Boolean)
+    return authors.split(/[,;·]/).map((a) => cleanText(a)).filter(Boolean)
   }
   return []
 }
 
 function extractCleanArxivId(paper) {
-  const raw = String(paper?.arxiv_id || '').trim()
+  const raw = cleanText(paper?.arxiv_id || '')
   const match = raw.match(/(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?\/\d{7}(?:v\d+)?)/i)
   return match ? match[1] : raw.replace(/^arXiv:/i, '').trim()
 }
 
 function paperSourceUrl(paper) {
-  if (paper?.source_url && /^https?:\/\//i.test(paper.source_url)) return paper.source_url
+  const direct = sanitizeHttpUrl(paper?.source_url)
+  if (direct) return direct
   const id = extractCleanArxivId(paper)
-  if (id && /^(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})/i.test(id)) {
+  if (id && /^(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?\/\d{7}(?:v\d+)?)$/i.test(id)) {
     return `https://arxiv.org/abs/${id}`
   }
-  return paper?.pdf_url && /^https?:\/\//i.test(paper.pdf_url) ? paper.pdf_url : ''
+  return sanitizeHttpUrl(paper?.pdf_url)
 }
 
 function paperPdfUrl(paper) {
-  if (paper?.pdf_url && /^https?:\/\//i.test(paper.pdf_url)) return paper.pdf_url
+  const direct = sanitizeHttpUrl(paper?.pdf_url)
+  if (direct) return direct
   const id = extractCleanArxivId(paper)
-  if (id && /^(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})/i.test(id)) {
+  if (id && /^(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?\/\d{7}(?:v\d+)?)$/i.test(id)) {
     return `https://arxiv.org/pdf/${id}.pdf`
   }
   return ''
@@ -63,6 +80,16 @@ function recommenderLabel(paper) {
 
 function visibilityLabel(paper) {
   return paper?.visibility === 'direct' ? '定向推荐' : '公开推荐'
+}
+
+function sanitizeDownloadFilename(filename) {
+  const cleaned = String(filename ?? '')
+    .replace(ALL_CTRL_RE, '')
+    .replace(/\.\.+/g, '')
+    .replace(/[/\\]+/g, '_')
+    .replace(/^[._]+/, '')
+    .trim()
+  return cleaned || 'export.txt'
 }
 
 export function arxivFeedBibtex(papers = []) {
@@ -97,13 +124,15 @@ export function arxivFeedCsv(papers = []) {
 
 export function arxivFeedMarkdown(papers = [], { heading = 'BUAA HEP 文献推荐摘要', scopeLabel = '' } = {}) {
   const list = (Array.isArray(papers) ? papers : []).filter(Boolean)
+  const safeHeading = cleanText(heading) || 'BUAA HEP 文献推荐摘要'
+  const safeScope = cleanText(scopeLabel)
   if (!list.length) {
-    return `# ${heading}\n\n> 暂无可导出的推荐文献。`
+    return `# ${safeHeading}\n\n> 暂无可导出的推荐文献。`
   }
   const lines = [
-    `# ${heading}`,
+    `# ${safeHeading}`,
     '',
-    `> 导出文献：${list.length} 篇${scopeLabel ? ` · 视图：${scopeLabel}` : ''}`,
+    `> 导出文献：${list.length} 篇${safeScope ? ` · 视图：${safeScope}` : ''}`,
     '',
   ]
   list.forEach((paper, idx) => {
@@ -121,12 +150,12 @@ export function arxivFeedMarkdown(papers = [], { heading = 'BUAA HEP 文献推�
       cleanText(paper.published_date || paper.published),
     ].filter(Boolean)
 
-    lines.push(`${idx + 1}. ${url ? `[**${title}**](${url})` : `**${title}**`}`)
+    lines.push(`${idx + 1}. ${url ? `[**${title}**](${markdownSafeUrl(url)})` : `**${title}**`}`)
     if (authorText) lines.push(`   - 作者：${authorText}`)
     if (badges.length) lines.push(`   - 标签：${badges.join(' · ')}`)
     const links = [
       arxivId ? `arXiv:${arxivId}` : '',
-      pdf ? `[PDF](${pdf})` : '',
+      pdf ? `[PDF](${markdownSafeUrl(pdf)})` : '',
     ].filter(Boolean)
     if (links.length) lines.push(`   - 链接：${links.join(' · ')}`)
     if (recommender) lines.push(`   - 推荐人：${recommender}`)
@@ -143,7 +172,7 @@ export function triggerTextDownload(filename, content, mimeType = 'text/plain;ch
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = filename
+  link.download = sanitizeDownloadFilename(filename)
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

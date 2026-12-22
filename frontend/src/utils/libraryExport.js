@@ -1,15 +1,34 @@
 // Citation and table export helpers for the internal shared literature library.
 
+const FORMULA_PREFIX_RE = /^(?:[=+\-@\t\r]|[ \u00a0]+[=+\-@\t\r])/
+const STRAY_CTRL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g
+const ALL_CTRL_RE = /[\u0000-\u001f\u007f]+/g
+const URL_UNSAFE_RE = /[\u0000-\u001f\u007f\s]/
+
+function cleanField(value) {
+  return String(value ?? '').replace(ALL_CTRL_RE, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function sanitizeHttpUrl(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw || URL_UNSAFE_RE.test(raw) || !/^https?:\/\/[^/\s?#]+/i.test(raw)) return ''
+  return raw
+}
+
+function markdownSafeUrl(url) {
+  return String(url || '').replace(/\(/g, '%28').replace(/\)/g, '%29')
+}
+
 function normalizeAuthors(authors) {
   if (Array.isArray(authors)) {
-    return authors.map(a => String(a || '').trim()).filter(Boolean)
+    return authors.map(a => cleanField(a)).filter(Boolean)
   }
   if (typeof authors === 'string' && authors.trim()) {
     try {
       const parsed = JSON.parse(authors)
-      if (Array.isArray(parsed)) return parsed.map(a => String(a || '').trim()).filter(Boolean)
+      if (Array.isArray(parsed)) return parsed.map(a => cleanField(a)).filter(Boolean)
     } catch {}
-    return authors.split(/[,;·]/).map(a => a.trim()).filter(Boolean)
+    return authors.split(/[,;·]/).map(a => cleanField(a)).filter(Boolean)
   }
   return []
 }
@@ -23,17 +42,17 @@ function paperYear(paper) {
 }
 
 function paperCleanArxiv(paper) {
-  const raw = String(paper?.arxiv_id || '').trim()
+  const raw = cleanField(paper?.arxiv_id || '')
   const m = raw.match(/(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?\/\d{7}(?:v\d+)?)/i)
   return m ? m[1] : ''
 }
 
 function paperCanonicalUrl(paper) {
-  if (paper?.source_url && /^https?:\/\//i.test(paper.source_url)) return paper.source_url
+  const direct = sanitizeHttpUrl(paper?.source_url)
+  if (direct) return direct
   const arxiv = paperCleanArxiv(paper)
   if (arxiv) return `https://arxiv.org/abs/${arxiv}`
-  if (paper?.pdf_url && /^https?:\/\//i.test(paper.pdf_url)) return paper.pdf_url
-  return ''
+  return sanitizeHttpUrl(paper?.pdf_url)
 }
 
 function bibtexKey(paper) {
@@ -44,25 +63,23 @@ function bibtexKey(paper) {
   return `${firstLast}${year}_${suffix}`
 }
 
-function cleanField(value) {
-  return String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
-}
-
 export function libraryPaperBibtex(paper) {
   if (!paper) return ''
   const authors = normalizeAuthors(paper.authors)
   const year = paperYear(paper)
   const arxiv = paperCleanArxiv(paper)
   const url = paperCanonicalUrl(paper)
-  const entryType = paper.journal ? 'article' : 'misc'
+  const journal = cleanField(paper.journal)
+  const primaryClass = cleanField(paper.primary_category)
+  const entryType = journal ? 'article' : 'misc'
   const fields = [
     ['title', `{${cleanField(paper.title || 'Untitled')}}`],
     authors.length ? ['author', authors.join(' and ')] : null,
     year ? ['year', year] : null,
-    paper.journal ? ['journal', cleanField(paper.journal)] : null,
+    journal ? ['journal', journal] : null,
     arxiv ? ['eprint', arxiv] : null,
     arxiv ? ['archivePrefix', 'arXiv'] : null,
-    paper.primary_category ? ['primaryClass', cleanField(paper.primary_category)] : null,
+    primaryClass ? ['primaryClass', primaryClass] : null,
     url ? ['url', url] : null,
   ].filter(Boolean)
   const lines = fields.map(([k, v]) => `  ${k} = {${v}},`)
@@ -74,7 +91,7 @@ export function libraryBibtex(papers) {
 }
 
 function formatInspireAuthorShort(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  const parts = cleanField(name).split(/\s+/).filter(Boolean)
   if (!parts.length) return ''
   if (parts.length === 1) return parts[0]
   const last = parts[parts.length - 1]
@@ -118,16 +135,19 @@ export function libraryPaperRis(paper) {
   const year = paperYear(paper)
   const arxiv = paperCleanArxiv(paper)
   const url = paperCanonicalUrl(paper)
+  const journal = cleanField(paper.journal)
+  const primaryCat = cleanField(paper.primary_category)
+  const abstract = cleanField(paper.abstract)
   const lines = [
-    `TY  - ${paper.journal ? 'JOUR' : 'GEN'}`,
+    `TY  - ${journal ? 'JOUR' : 'GEN'}`,
     `TI  - ${cleanField(paper.title || 'Untitled')}`,
-    ...authors.map(a => `AU  - ${cleanField(a)}`),
+    ...authors.map(a => `AU  - ${a}`),
     ...(year ? [`PY  - ${year}`] : []),
-    ...(paper.journal ? [`JO  - ${cleanField(paper.journal)}`] : []),
-    ...(paper.primary_category ? [`KW  - ${cleanField(paper.primary_category)}`] : []),
+    ...(journal ? [`JO  - ${journal}`] : []),
+    ...(primaryCat ? [`KW  - ${primaryCat}`] : []),
     ...(arxiv ? [`N1  - arXiv:${arxiv}`] : []),
     ...(url ? [`UR  - ${url}`] : []),
-    ...(paper.abstract ? [`AB  - ${cleanField(paper.abstract)}`] : []),
+    ...(abstract ? [`AB  - ${abstract}`] : []),
     'ER  - ',
   ]
   return lines.join('\r\n')
@@ -150,7 +170,7 @@ export function libraryMarkdown(papers) {
       cleanField(paper.journal),
       cleanField(paper.published_date),
     ].filter(Boolean)
-    const heading = url ? `[**${title}**](${url})` : `**${title}**`
+    const heading = url ? `[**${title}**](${markdownSafeUrl(url)})` : `**${title}**`
     const note = cleanField(paper.recommend_comment)
     return `${idx + 1}. ${heading}${meta.length ? ` — ${meta.join(' | ')}` : ''}${note ? `\n   > ${note}` : ''}`
   }).join('\n')
@@ -158,14 +178,16 @@ export function libraryMarkdown(papers) {
 
 function escapeCsvCell(value = '') {
   const raw = String(value ?? '')
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(STRAY_CTRL_RE, '')
+  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw
   return `"${safe.replace(/"/g, '""')}"`
 }
 
 export function libraryCsv(papers) {
   const header = 'arxiv_id,title,authors,published_date,primary_category,journal,source_url,recommend_comment'
   const rows = (Array.isArray(papers) ? papers : []).filter(Boolean).map(paper => [
-    paperCleanArxiv(paper) || paper.arxiv_id || '',
+    paperCleanArxiv(paper) || cleanField(paper.arxiv_id),
     cleanField(paper.title),
     normalizeAuthors(paper.authors).join('; '),
     cleanField(paper.published_date),

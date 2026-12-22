@@ -25,6 +25,47 @@ export interface PaperTranslationForRis {
   abstract?: string
 }
 
+const RIS_CTRL_RE = /[\u0000-\u001f\u007f]+/g
+const URL_UNSAFE_RE = /[\u0000-\u001f\u007f\s]/
+const SAFE_ARXIV_ID_RE = /^(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})$/i
+
+function cleanRisLine(value: unknown, decodeEntities = false): string {
+  const raw = String(value ?? '')
+  const text = decodeEntities ? decodeHtmlEntities(raw) : raw
+  return text.replace(RIS_CTRL_RE, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function sanitizeRisHttpUrl(value: unknown): string {
+  const raw = String(value ?? '').trim()
+  if (!raw || URL_UNSAFE_RE.test(raw) || !/^https?:\/\/[^/\s?#]+/i.test(raw)) return ''
+  return raw
+}
+
+function normalizeRisAuthors(authors: PaperForRis['authors']): string[] {
+  if (Array.isArray(authors)) {
+    return authors.map((a) => cleanRisLine(a)).filter(Boolean)
+  }
+  if (typeof authors === 'string' && authors.trim()) {
+    try {
+      const parsed = JSON.parse(authors)
+      if (Array.isArray(parsed)) {
+        return parsed.map((a) => cleanRisLine(a)).filter(Boolean)
+      }
+    } catch {}
+    return authors.split(/[,;]/).map((s) => cleanRisLine(s)).filter(Boolean)
+  }
+  return []
+}
+
+function sanitizeRisFilenamePart(value: string): string {
+  const clean = value
+    .replace(RIS_CTRL_RE, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '_')
+    .replace(/\.\.+/g, '.')
+    .replace(/^[_.-]+|[_.-]+$/g, '')
+  return clean || 'paper'
+}
+
 /**
  * 将论文对象转为标准 RIS (Research Information Systems) 学术格式文本
  */
@@ -34,13 +75,13 @@ export function generatePaperRis(
 ): string {
   if (!paper) return ''
 
-  const rawArxiv = String(paper.arxiv_id || '').trim()
+  const rawArxiv = cleanRisLine(paper.arxiv_id)
   const cleanId = rawArxiv.replace(/^arXiv:/i, '').replace(/v\d+$/, '').trim()
-  const title = decodeHtmlEntities(String(paper.title || cleanId).trim()).replace(/\r?\n/g, ' ')
-  const abstract = decodeHtmlEntities(String(paper.abstract || '').trim()).replace(/\r?\n/g, ' ')
-  const publishedDate = String(paper.published_date || paper.published || '').trim()
-  const journal = String(paper.journal || '').trim()
-  const doi = String(paper.doi || '').trim()
+  const title = cleanRisLine(paper.title || cleanId, true)
+  const abstract = cleanRisLine(paper.abstract, true)
+  const publishedDate = cleanRisLine(paper.published_date || paper.published)
+  const journal = cleanRisLine(paper.journal)
+  const doi = cleanRisLine(paper.doi)
 
   const lines: string[] = []
 
@@ -49,18 +90,9 @@ export function generatePaperRis(
   lines.push(`TI  - ${title}`)
 
   // Authors
-  let authorsList: string[] = []
-  if (Array.isArray(paper.authors)) {
-    authorsList = paper.authors
-  } else if (typeof paper.authors === 'string' && paper.authors) {
-    authorsList = paper.authors.split(',').map(s => s.trim()).filter(Boolean)
-  }
-
-  for (const author of authorsList) {
-    const cleanAuthor = author.trim()
-    if (cleanAuthor) {
-      lines.push(`AU  - ${cleanAuthor}`)
-    }
+  const authorsList = normalizeRisAuthors(paper.authors)
+  for (const cleanAuthor of authorsList) {
+    lines.push(`AU  - ${cleanAuthor}`)
   }
 
   // Publication date
@@ -83,12 +115,13 @@ export function generatePaperRis(
   }
 
   // URLs
-  if (cleanId) {
+  const safeSourceUrl = sanitizeRisHttpUrl(paper.source_url)
+  if (cleanId && SAFE_ARXIV_ID_RE.test(cleanId)) {
     lines.push(`UR  - https://arxiv.org/abs/${cleanId}`)
     lines.push(`L1  - https://arxiv.org/pdf/${cleanId}.pdf`)
     lines.push(`M3  - arXiv:${cleanId}`)
-  } else if (paper.source_url) {
-    lines.push(`UR  - ${paper.source_url}`)
+  } else if (safeSourceUrl) {
+    lines.push(`UR  - ${safeSourceUrl}`)
   }
 
   // Abstract
@@ -97,23 +130,25 @@ export function generatePaperRis(
   }
 
   // Notes: Recommender & Recommendation Comment
-  const recommenderName = paper.recommender?.real_name || paper.recommender?.name || ''
+  const recommenderName = cleanRisLine(paper.recommender?.real_name || paper.recommender?.name)
   if (recommenderName) {
     const roleTag = paper.recommender?.identity === 'teacher' ? ' (导师)' : ''
     lines.push(`N1  - 推荐人: ${recommenderName}${roleTag}`)
   }
 
-  if (paper.recommend_comment) {
-    const cleanComment = decodeHtmlEntities(String(paper.recommend_comment)).replace(/\r?\n/g, ' ')
+  const cleanComment = cleanRisLine(paper.recommend_comment, true)
+  if (cleanComment) {
     lines.push(`N1  - 推荐理由: ${cleanComment}`)
   }
 
   // Notes: Chinese Academic Translation
-  if (translation?.title) {
-    lines.push(`N1  - 【学术中文标题】: ${decodeHtmlEntities(translation.title).replace(/\r?\n/g, ' ')}`)
+  const cleanTransTitle = cleanRisLine(translation?.title, true)
+  if (cleanTransTitle) {
+    lines.push(`N1  - 【学术中文标题】: ${cleanTransTitle}`)
   }
-  if (translation?.abstract) {
-    lines.push(`N1  - 【学术中文摘要】: ${decodeHtmlEntities(translation.abstract).replace(/\r?\n/g, ' ')}`)
+  const cleanTransAbstract = cleanRisLine(translation?.abstract, true)
+  if (cleanTransAbstract) {
+    lines.push(`N1  - 【学术中文摘要】: ${cleanTransAbstract}`)
   }
 
   lines.push('DB  - LabOrbit')
@@ -135,9 +170,9 @@ export function downloadRisFile(
   const content = generatePaperRis(paper, translation)
   if (!content) return false
 
-  const rawArxiv = String(paper.arxiv_id || '').trim()
+  const rawArxiv = cleanRisLine(paper.arxiv_id)
   const cleanId = rawArxiv.replace(/^arXiv:/i, '').replace(/v\d+$/, '').trim()
-  const baseName = cleanId || 'paper'
+  const baseName = sanitizeRisFilenamePart(cleanId)
   const filename = `${baseName}_zotero.ris`
 
   const blob = new Blob([content], { type: 'application/x-research-info-systems;charset=utf-8' })
