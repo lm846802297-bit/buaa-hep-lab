@@ -136,6 +136,52 @@ function groupLabel(group) {
   return t(`searchModal.groups.${group}`, group)
 }
 
+const copiedActionKey = ref('')
+let copiedActionTimer = null
+
+function markCopiedAction(key) {
+  copiedActionKey.value = key
+  if (copiedActionTimer) clearTimeout(copiedActionTimer)
+  copiedActionTimer = setTimeout(() => {
+    if (copiedActionKey.value === key) copiedActionKey.value = ''
+    copiedActionTimer = null
+  }, 2000)
+}
+
+function searchPaperAlphaXivUrl(paper) {
+  const id = String(paper?.id || '').trim()
+  return id ? `https://www.alphaxiv.org/abs/${encodeURIComponent(id)}` : ''
+}
+
+async function copySearchPaperCitation(paper, format) {
+  if (!paper || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    const mod = await import('../utils/publications')
+    const text = format === 'latex'
+      ? mod.singlePublicationLatexEu(paper)
+      : mod.singlePublicationBibtex(paper)
+    await navigator.clipboard.writeText(text)
+    markCopiedAction(`${format}:${paper.id}`)
+  } catch {
+    copiedActionKey.value = ''
+  }
+}
+
+async function copyDetectedArxivStub(format) {
+  const id = detectedArxivId.value
+  if (!id || typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    const { parseArxivInput } = await import('../utils/hepUnits')
+    const parsed = parseArxivInput(id)
+    if (!parsed) return
+    const text = format === 'latex' ? parsed.inspireLatexStub : parsed.bibtexStub
+    await navigator.clipboard.writeText(text)
+    markCopiedAction(`resolver:${format}:${id}`)
+  } catch {
+    copiedActionKey.value = ''
+  }
+}
+
 function selectResult(item) {
   if (!item) return
   closePublicSearch()
@@ -184,6 +230,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') window.removeEventListener('keydown', onGlobalKeydown)
+  if (copiedActionTimer) {
+    clearTimeout(copiedActionTimer)
+    copiedActionTimer = null
+  }
 })
 </script>
 
@@ -308,6 +358,16 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="hep-resolver-link hep-resolver-btn"
+                  @click="copyDetectedArxivStub('bibtex')"
+                >{{ copiedActionKey === `resolver:bibtex:${detectedArxivId}` ? (locale === 'en' ? 'Copied BibTeX' : '已复制 BibTeX') : 'BibTeX' }}</button>
+                <button
+                  type="button"
+                  class="hep-resolver-link hep-resolver-btn"
+                  @click="copyDetectedArxivStub('latex')"
+                >{{ copiedActionKey === `resolver:latex:${detectedArxivId}` ? (locale === 'en' ? 'Copied LaTeX' : '已复制 LaTeX') : 'LaTeX (EU)' }}</button>
+                <button
+                  type="button"
+                  class="hep-resolver-link hep-resolver-btn"
                   @click="openDetectedArxivInTools"
                 >{{ locale === 'en' ? 'Parse in /tools' : '在 /tools 解析' }}</button>
               </template>
@@ -332,6 +392,7 @@ onBeforeUnmount(() => {
               v-for="(item, idx) in results"
               :id="`public-search-option-${idx}`"
               :key="item.id"
+              class="public-search-row"
               role="option"
               :aria-selected="idx === activeIndex"
             >
@@ -360,6 +421,30 @@ onBeforeUnmount(() => {
                   </template>
                 </span>
               </button>
+              <div
+                v-if="item.group === 'publication' && item.paper"
+                class="public-search-item-actions"
+                :aria-label="locale === 'en' ? 'Quick paper citation actions' : '论文快捷引用操作'"
+              >
+                <button
+                  type="button"
+                  class="public-search-quick-btn"
+                  @click.stop="copySearchPaperCitation(item.paper, 'bibtex')"
+                >{{ copiedActionKey === `bibtex:${item.paper.id}` ? (locale === 'en' ? 'Copied BibTeX' : '已复制 BibTeX') : 'BibTeX' }}</button>
+                <button
+                  type="button"
+                  class="public-search-quick-btn"
+                  @click.stop="copySearchPaperCitation(item.paper, 'latex')"
+                >{{ copiedActionKey === `latex:${item.paper.id}` ? (locale === 'en' ? 'Copied LaTeX' : '已复制 LaTeX') : 'LaTeX (EU)' }}</button>
+                <a
+                  v-if="searchPaperAlphaXivUrl(item.paper)"
+                  :href="searchPaperAlphaXivUrl(item.paper)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="public-search-quick-btn"
+                  @click.stop
+                >alphaXiv ↗</a>
+              </div>
             </li>
           </ul>
           <div v-else class="public-search-empty-wrap">
@@ -557,6 +642,42 @@ onBeforeUnmount(() => {
   padding: 0;
   display: grid;
   gap: 4px;
+}
+
+.public-search-row {
+  display: grid;
+  gap: 0;
+}
+
+.public-search-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+  margin-top: -2px;
+}
+
+.public-search-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--line, rgba(41, 65, 93, 0.2));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent, #254e7a);
+  font-size: 11px;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.public-search-quick-btn:hover,
+.public-search-quick-btn:focus-visible {
+  border-color: var(--accent, #254e7a);
+  background: var(--raised, rgba(41, 65, 93, 0.08));
+  outline: none;
 }
 
 .public-search-item {

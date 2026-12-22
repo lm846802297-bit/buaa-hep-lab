@@ -76,6 +76,7 @@ export function buildPublicSearchCorpus(locale = 'zh') {
       externalUrl: paper.source_url,
       external: false,
       badge: paper.year,
+      paper,
       keywords: [
         paper.id, paper.title, paper.citation_title, paper.year,
         paper.journal, paper.doi, paper.summary, paper.summaryEn, paper.inspire_url, paper.tag,
