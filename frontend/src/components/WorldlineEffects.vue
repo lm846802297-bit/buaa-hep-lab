@@ -540,7 +540,17 @@ function scheduleShiftPhase(delay, phase) {
   phaseTimerIds.push(timerId)
 }
 
+let shiftOverlayStylesLoaded = false
+function ensureWorldlineShiftOverlayStyles() {
+  if (shiftOverlayStylesLoaded) return
+  shiftOverlayStylesLoaded = true
+  import('../styles/worldlineShiftOverlay.css').catch(() => {
+    shiftOverlayStylesLoaded = false
+  })
+}
+
 function triggerShift() {
+  ensureWorldlineShiftOverlayStyles()
   if (!mounted || typeof window === 'undefined' || reducedMotion.value) return
   clearShiftTimers()
   shiftKey.value += 1

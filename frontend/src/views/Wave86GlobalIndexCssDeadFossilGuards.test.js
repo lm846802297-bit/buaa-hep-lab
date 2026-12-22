@@ -4,6 +4,7 @@ import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 
 const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf-8')
+const shiftOverlayCss = readFileSync(resolve(__dirname, '../styles/worldlineShiftOverlay.css'), 'utf-8')
 
 describe('Wave 86: Global index.css dead fossil purge & syntax integrity', () => {
   it('parses cleanly with PostCSS without syntax errors', () => {
@@ -43,7 +44,7 @@ describe('Wave 86: Global index.css dead fossil purge & syntax integrity', () =>
   it('preserves live Worldline Blueprint public skin, shift wave/dial animations, and Quiet Research workbench rules', () => {
     expect(indexCss).toContain(':root[data-color-scheme="worldline-console"][data-bg-style="paper"]')
     expect(indexCss).toContain('.worldline-technical-backdrop')
-    expect(indexCss).toContain('.worldline-shift-overlay__dial')
+    expect(shiftOverlayCss).toContain('.worldline-shift-overlay__dial')
     expect(indexCss).toContain('@keyframes worldline-card-signal')
     expect(indexCss).toContain(':root[data-color-scheme="quiet-research"]')
     expect(indexCss).toContain('.toast-enter-active')
