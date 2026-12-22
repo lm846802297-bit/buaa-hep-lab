@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import PublicPageChrome from '../components/PublicPageChrome.vue'
-import HepPhysicsPlot from '../components/HepPhysicsPlot.vue'
+const HepPhysicsPlot = defineAsyncComponent(() => import('../components/HepPhysicsPlot.vue'))
 import { publicResources, publicContentIndexCheckedAt } from '../content/lab'
 import { researchTopicResources } from '../content/researchTopicDetails'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'

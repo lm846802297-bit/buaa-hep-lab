@@ -547,6 +547,12 @@
           <button type="button" class="button small secondary" @click="handleExportSelectedRis">
             导出选中 .ris
           </button>
+          <button type="button" class="button small secondary" @click="handleCopySelectedLatexEu">
+            {{ copiedSelectedLatex ? '已复制 LaTeX' : '复制选中 LaTeX' }}
+          </button>
+          <button type="button" class="button small secondary" @click="handleExportSelectedLatexEu">
+            导出选中 .tex
+          </button>
           <button
             type="button"
             class="button small secondary danger-quiet"
@@ -717,6 +723,9 @@
             <button type="button" class="button small secondary" @click="handleCopyRis(paper)">
               {{ copiedRisId === paper.arxiv_id ? '已复制 RIS' : '复制 RIS' }}
             </button>
+            <button type="button" class="button small secondary" @click="handleCopyLatexEu(paper)">
+              {{ copiedLatexId === paper.arxiv_id ? '已复制 LaTeX' : '复制 LaTeX' }}
+            </button>
             <button
               type="button"
               class="button small secondary"
@@ -751,6 +760,8 @@ import {
   DEFAULT_ARXIV_INTERESTS,
   buildArxivBibtex,
   buildArxivBibtexCollection,
+  buildArxivLatexEu,
+  buildArxivLatexEuCollection,
   buildInspireSearchUrl,
   buildAlphaXivUrl,
   buildArxivHtmlUrl,
@@ -852,6 +863,8 @@ const resultSearchInputRef = ref(null)
 const copiedArxivId = ref('')
 let copiedArxivIdTimer = null
 const copiedBibtexId = ref('')
+const copiedLatexId = ref('')
+let copiedLatexTimer = null
 let copiedBibtexTimer = null
 const copiedRisId = ref('')
 let copiedRisTimer = null
@@ -865,6 +878,8 @@ const copiedSelectedIds = ref(false)
 let copiedSelectedIdsTimer = null
 const copiedSelectedBibtex = ref(false)
 let copiedSelectedBibtexTimer = null
+const copiedSelectedLatex = ref(false)
+let copiedSelectedLatexTimer = null
 const copiedSavedDigest = ref(false)
 let copiedSavedDigestTimer = null
 const copiedSavedIds = ref(false)
@@ -1243,6 +1258,23 @@ async function handleCopyRis(paper) {
   }
 }
 
+async function handleCopyLatexEu(paper) {
+  const tex = buildArxivLatexEu(paper)
+  if (!tex) return
+  try {
+    await copyPlainText(tex)
+    copiedLatexId.value = paper.arxiv_id
+    if (copiedLatexTimer) clearTimeout(copiedLatexTimer)
+    copiedLatexTimer = setTimeout(() => {
+      copiedLatexId.value = ''
+      copiedLatexTimer = null
+    }, 2200)
+    notify(`已复制 arXiv:${paper.arxiv_id} 的 INSPIRE-HEP LaTeX (EU) 引用`)
+  } catch {
+    notify('复制 LaTeX 失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
 async function copyPlainText(text) {
   if (navigator?.clipboard?.writeText) {
     await navigator.clipboard.writeText(text)
@@ -1476,6 +1508,34 @@ function handleExportSelectedRis() {
   if (!content) return
   triggerTextDownload(content, `arxiv-selected-${list.length}.ris`, 'application/x-research-info-systems;charset=utf-8')
   notify(`已导出选中的 ${list.length} 篇 RIS 引文`, 'success')
+}
+
+async function handleCopySelectedLatexEu() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const content = buildArxivLatexEuCollection(list)
+  if (!content) return
+  try {
+    await copyPlainText(content)
+    copiedSelectedLatex.value = true
+    if (copiedSelectedLatexTimer) clearTimeout(copiedSelectedLatexTimer)
+    copiedSelectedLatexTimer = setTimeout(() => {
+      copiedSelectedLatex.value = false
+      copiedSelectedLatexTimer = null
+    }, 2000)
+    notify(`已复制选中的 ${list.length} 篇 INSPIRE-HEP LaTeX (EU) 引用`, 'success')
+  } catch {
+    notify('复制失败，请检查浏览器剪贴板权限', 'error')
+  }
+}
+
+function handleExportSelectedLatexEu() {
+  const list = selectedPapers.value
+  if (!list.length) return
+  const content = buildArxivLatexEuCollection(list)
+  if (!content) return
+  triggerTextDownload(content, `arxiv-selected-${list.length}-inspire-eu.tex`, 'application/x-tex;charset=utf-8')
+  notify(`已导出选中的 ${list.length} 篇 INSPIRE-HEP LaTeX (EU) 参考文献`, 'success')
 }
 
 function handleExportAllRis() {
@@ -1836,6 +1896,14 @@ onBeforeUnmount(() => {
   if (copiedSelectedBibtexTimer) {
     clearTimeout(copiedSelectedBibtexTimer)
     copiedSelectedBibtexTimer = null
+  }
+  if (copiedLatexTimer) {
+    clearTimeout(copiedLatexTimer)
+    copiedLatexTimer = null
+  }
+  if (copiedSelectedLatexTimer) {
+    clearTimeout(copiedSelectedLatexTimer)
+    copiedSelectedLatexTimer = null
   }
   if (copiedSavedDigestTimer) {
     clearTimeout(copiedSavedDigestTimer)

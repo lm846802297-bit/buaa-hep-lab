@@ -1,3 +1,4 @@
+import { libraryLatexEu, libraryPaperLatexEu } from './libraryExport.js'
 export const ARXIV_DIRECTION_PRESETS = [
   {
     id: 'dark_matter',
@@ -791,4 +792,14 @@ export function clearSavedDiscoveryIds(storage) {
     } catch {}
   }
   return []
+}
+
+export function buildArxivLatexEu(paper) {
+  if (!paper) return ''
+  return libraryPaperLatexEu(paper)
+}
+
+export function buildArxivLatexEuCollection(papers = []) {
+  if (!Array.isArray(papers) || !papers.length) return ''
+  return libraryLatexEu(papers)
 }
