@@ -2538,21 +2538,6 @@ function handleRecommendBodyClick(paper, event) {
   gap: 16px;
 }
 
-.styled-select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 13px;
-  outline: none;
-}
-
-.styled-select:focus {
-  border-color: var(--accent);
-}
-
 .zotero-options-section {
   display: flex;
   flex-direction: column;
@@ -2715,7 +2700,6 @@ function handleRecommendBodyClick(paper, event) {
 .zotero-tags-input:focus {
   border-color: var(--accent);
 }
-
 
 button:focus-visible,
 a:focus-visible,

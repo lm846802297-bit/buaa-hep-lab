@@ -1,0 +1,134 @@
+/* Workbench-only custom color-scheme component overrides, loaded on demand by themeRuntime.js */
+
+[data-color-scheme="custom"] .glass-card,
+[data-glass-style="liquid"][data-color-scheme="custom"] .glass-card,
+[data-glass-style="frosted"][data-color-scheme="custom"] .glass-card {
+  background: var(--glass) !important;
+}
+
+[data-color-scheme="custom"] .home-primary-links .glass-card:hover,
+[data-color-scheme="custom"] .forecast-right .glass-card:hover,
+[data-color-scheme="custom"] .personal-agenda .glass-card:hover,
+[data-glass-style="liquid"][data-color-scheme="custom"] .home-primary-links .glass-card:hover,
+[data-glass-style="liquid"][data-color-scheme="custom"] .forecast-right .glass-card:hover,
+[data-glass-style="liquid"][data-color-scheme="custom"] .personal-agenda .glass-card:hover,
+[data-glass-style="frosted"][data-color-scheme="custom"] .home-primary-links .glass-card:hover,
+[data-glass-style="frosted"][data-color-scheme="custom"] .forecast-right .glass-card:hover,
+[data-glass-style="frosted"][data-color-scheme="custom"] .personal-agenda .glass-card:hover {
+  background: var(--raised) !important;
+}
+
+[data-color-scheme="custom"],
+[data-color-scheme="custom"] body,
+[data-color-scheme="custom"] .forecast-atmosphere {
+  background-color: var(--bg);
+}
+
+[data-color-scheme="custom"] ::selection {
+  background: var(--accent);
+  color: var(--accent-ink, #000);
+}
+
+[data-color-scheme="custom"] ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 32%, var(--panel, #112233));
+}
+
+[data-color-scheme="custom"] option {
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-color-scheme="custom"] input:focus,
+[data-color-scheme="custom"] select:focus,
+[data-color-scheme="custom"] textarea:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
+
+[data-color-scheme="custom"] .badge.cyan {
+  color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .button.secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .account-btn-duck .avatar-circle {
+  background: var(--accent) !important;
+  color: var(--accent-ink, #070314) !important;
+}
+
+[data-color-scheme="custom"] .account-btn-duck {
+  background-color: var(--surface) !important;
+  border-color: var(--line) !important;
+}
+
+[data-color-scheme="custom"] .account-btn-duck:hover {
+  background-color: var(--raised) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 40%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .account-btn-duck.router-link-exact-active {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 30%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .sidebar-link.router-link-exact-active {
+  background: var(--raised) !important;
+  color: var(--accent) !important;
+}
+
+[data-color-scheme="custom"] .sidebar-link.router-link-exact-active::before {
+  background: var(--accent) !important;
+}
+
+[data-color-scheme="custom"] .forecast-day.today:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .home-primary-links .glass-card:hover,
+[data-color-scheme="custom"] .forecast-right .glass-card:hover,
+[data-color-scheme="custom"] .personal-agenda .glass-card:hover {
+  background: color-mix(in srgb, var(--panel) 85%, transparent) !important;
+  border-color: var(--accent) !important;
+}
+
+[data-color-scheme="custom"] .forecast-actions .secondary {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+}
+
+[data-color-scheme="custom"] .iso-layer {
+  border-color: var(--line) !important;
+  background: color-mix(in srgb, var(--panel) 45%, transparent) !important;
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--accent) 18%, transparent), 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+[data-color-scheme="custom"] .iso-pro .iso-text {
+  background: var(--panel-solid) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+
+[data-color-scheme="custom"] .sidebar-link.router-link-exact-active .iso-layer:nth-of-type(1) {
+  background: var(--raised) !important;
+}
+
+[data-color-scheme="custom"] .sidebar-link.router-link-exact-active .iso-layer:nth-of-type(2) {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .sidebar-link.router-link-exact-active .iso-layer:nth-of-type(3) {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent) !important;
+}
+
+[data-color-scheme="custom"] .dialog-heading {
+  background: var(--panel-solid);
+  border-bottom-color: var(--line);
+}
