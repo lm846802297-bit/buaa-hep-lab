@@ -2280,13 +2280,6 @@ const weatherHourlyList = computed(() => {
   flex-wrap: nowrap !important;
   width: 100% !important;
 }
-.next-conf-top-left {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  overflow: hidden;
-}
 .next-conf-time-badge {
   margin-left: auto;
   flex-shrink: 0;
@@ -3069,23 +3062,6 @@ const weatherHourlyList = computed(() => {
   text-overflow: ellipsis;
   opacity: 0.85;
 }
-.mailbox-v-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 10.5px;
-  color: var(--soft);
-}
-.mailbox-footer-left {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .mailbox-att-pill {
   display: inline-flex;
   align-items: center;
@@ -3118,26 +3094,6 @@ const weatherHourlyList = computed(() => {
   gap: 10px;
   min-width: 0;
   flex: 1;
-}
-.arxiv-s-badge-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.arxiv-s-tag {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
-  white-space: nowrap;
-}
-.arxiv-s-title {
-  font-size: 12.5px;
-  color: var(--text);
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .next-s-info, .conf-s-info, .weather-s-info, .mailbox-s-info {
   display: flex;
