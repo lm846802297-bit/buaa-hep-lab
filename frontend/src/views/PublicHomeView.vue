@@ -103,12 +103,24 @@ function markCopiedAction(key) {
   copiedActionTimer = setTimeout(() => { copiedActionKey.value = '' }, 2200)
 }
 
+function paperAlphaXivUrl(paper) {
+  const id = String(paper?.id || '').trim().replace(/^arXiv:/i, '').replace(/v\d+$/i, '')
+  if (!/^(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})$/i.test(id)) return ''
+  return `https://www.alphaxiv.org/abs/${id}`
+}
+
 async function copyPaperField(paper, kind) {
   try {
     const mod = await import('../utils/publications')
-    const text = kind === 'citation' ? mod.citationText(paper, locale.value) : mod.singlePublicationBibtex(paper)
+    const text = kind === 'citation'
+      ? mod.citationText(paper, locale.value)
+      : kind === 'latexEu'
+        ? mod.singlePublicationLatexEu(paper)
+        : mod.singlePublicationBibtex(paper)
     await navigator.clipboard.writeText(text)
-    copyMessage.value = `${t(kind === 'citation' ? 'home.copiedCitation' : 'home.copiedBibtex')}${paper.id}`
+    copyMessage.value = kind === 'latexEu'
+      ? `${isEn.value ? 'Copied INSPIRE LaTeX (EU): ' : '已复制 INSPIRE LaTeX (EU)：'}${paper.id}`
+      : `${t(kind === 'citation' ? 'home.copiedCitation' : 'home.copiedBibtex')}${paper.id}`
     markCopiedAction(`${paper.id}:${kind}`)
   } catch {
     copyMessage.value = t('home.copyFailed')
@@ -116,6 +128,7 @@ async function copyPaperField(paper, kind) {
 }
 const copyCitation = (paper) => copyPaperField(paper, 'citation')
 const copyBibtex = (paper) => copyPaperField(paper, 'bibtex')
+const copyLatexEu = (paper) => copyPaperField(paper, 'latexEu')
 
 onBeforeUnmount(() => {
   if (copiedActionTimer) clearTimeout(copiedActionTimer)
@@ -171,6 +184,13 @@ async function downloadBibtex() {
   const entries = publicationBibtex(visiblePapers.value)
   const url = URL.createObjectURL(new Blob([entries], { type: 'text/plain;charset=utf-8' }))
   const link = document.createElement('a'); link.href = url; link.download = 'buaa-hep-selected.bib'; link.click(); URL.revokeObjectURL(url)
+}
+
+async function downloadLatexEu() {
+  const { publicationLatexEu } = await import('../utils/publications')
+  const entries = publicationLatexEu(visiblePapers.value)
+  const url = URL.createObjectURL(new Blob([entries], { type: 'application/x-tex;charset=utf-8' }))
+  const link = document.createElement('a'); link.href = url; link.download = 'buaa-hep-selected-inspire-eu.tex'; link.click(); URL.revokeObjectURL(url)
 }
 </script>
 
@@ -238,6 +258,7 @@ async function downloadBibtex() {
         <div class="publications-header-actions">
           <router-link to="/publications" class="button primary">{{ t('home.publicationsFullLink') }} ({{ totalPublicationsCount }}) <span aria-hidden="true">→</span></router-link>
           <button type="button" class="button secondary" :disabled="!visiblePapers.length" @click="downloadBibtex">{{ t('home.exportBibtex') }} <span aria-hidden="true">↓</span></button>
+          <button type="button" class="button secondary" :disabled="!visiblePapers.length" @click="downloadLatexEu">{{ isEn ? 'Export LaTeX (EU)' : '导出 LaTeX (EU)' }} <span aria-hidden="true">↓</span></button>
           <a href="/rss.xml" class="button ghost" target="_blank" rel="noopener noreferrer">{{ t('home.rssFeed') }} <span aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -268,7 +289,7 @@ async function downloadBibtex() {
             <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
             <a v-if="paper.doi" :href="`https://doi.org/${paper.doi}`" target="_blank" rel="noopener noreferrer" class="paper-doi">DOI: {{ paper.doi }}</a>
             <p class="paper-verification" :class="{ 'is-stale': publicationReviews[paper.id].status !== 'current' }">arXiv:{{ paper.id }} · {{ publicationReviews[paper.id].label }}</p>
-            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:citation` }" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ copiedActionKey === `${paper.id}:citation` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('home.copyCitation') }}</button><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:bibtex` }" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ copiedActionKey === `${paper.id}:bibtex` ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}</button></div>
+            <div class="paper-actions"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer" :aria-label="`arXiv ${paper.id}`">arXiv ↗</a><a :href="`https://arxiv.org/pdf/${paper.id}`" target="_blank" rel="noopener noreferrer" :aria-label="`PDF ${paper.id}`">PDF ↗</a><a :href="paper.inspire_url" target="_blank" rel="noopener noreferrer" :aria-label="`INSPIRE ${paper.id}`">INSPIRE ↗</a><a v-if="paperAlphaXivUrl(paper)" :href="paperAlphaXivUrl(paper)" target="_blank" rel="noopener noreferrer" :aria-label="`alphaXiv ${paper.id}`">alphaXiv ↗</a><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:citation` }" @click="copyCitation(paper)" :aria-label="`${t('home.copyCitation')} ${paper.id}`">{{ copiedActionKey === `${paper.id}:citation` ? (isEn ? 'Copied ✓' : '已复制 ✓') : t('home.copyCitation') }}</button><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:bibtex` }" @click="copyBibtex(paper)" :aria-label="`${t('home.copyBibtex')} ${paper.id}`">{{ copiedActionKey === `${paper.id}:bibtex` ? (isEn ? 'Copied BibTeX ✓' : '已复制 BibTeX ✓') : t('home.copyBibtex') }}</button><button type="button" :class="{ 'is-copied': copiedActionKey === `${paper.id}:latexEu` }" @click="copyLatexEu(paper)" :aria-label="`${isEn ? 'Copy INSPIRE LaTeX (EU)' : '复制 INSPIRE LaTeX (EU)'} ${paper.id}`">{{ copiedActionKey === `${paper.id}:latexEu` ? (isEn ? 'Copied LaTeX ✓' : '已复制 LaTeX ✓') : (isEn ? 'Copy LaTeX' : '复制 LaTeX') }}</button></div>
           </div>
         </article>
         <div v-if="!visiblePapers.length" class="paper-empty">{{ t('home.noPapers') }}<button type="button" class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button></div>
