@@ -1,5 +1,5 @@
 <script setup>
-import { paperLabel, paperSource, paperRead, paperReadLabel } from '../utils/papers'
+import { paperLabel, paperSource, paperRead, paperReadLabel, paperAlphaXivUrl } from '../utils/papers'
 import { renderLatex } from '../utils/latex'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -300,6 +300,7 @@ const date = value => new Date(`${value}Z`).toLocaleDateString('zh-CN')
           <p class="collection-description" v-html="renderLatex(entry.item?.abstract || entry.item?.description || '暂无简介')"></p>
           <div class="collection-links" v-if="entry.kind === 'paper'">
             <a class="button small secondary" :href="paperRead(entry.item)" target="_blank" rel="noopener noreferrer">{{ paperReadLabel(entry.item) }}</a>
+            <a v-if="paperAlphaXivUrl(entry.item)" class="button small secondary" :href="paperAlphaXivUrl(entry.item)" target="_blank" rel="noopener noreferrer" title="在 alphaXiv 打开精读与公开讨论">alphaXiv ↗</a>
             <button type="button" class="button small secondary" @click="handleCopyPaperBibtex(entry)">{{ copiedPaperTarget === String(entry.target || '') ? '已复制 BibTeX' : '复制 BibTeX' }}</button>
             <button type="button" class="button small secondary" @click="handleCopyPaperLatexEu(entry)">{{ copiedLatexTarget === String(entry.target || '') ? '已复制 LaTeX' : '复制 LaTeX' }}</button>
             <button v-if="entry.item?.arxiv_id || entry.target" type="button" class="button small secondary schedule-seminar-btn" @click="handleScheduleFavoriteForSeminar(entry)">安排组会分享</button>

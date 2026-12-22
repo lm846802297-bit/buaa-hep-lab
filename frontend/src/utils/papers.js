@@ -47,3 +47,17 @@ export const getPresentationArxivList = (arxivStr) => {
   const raw = String(arxivStr).trim()
   return raw ? [raw] : []
 }
+
+export const paperAlphaXivUrl = (paper) => {
+  if (!paper) return ''
+  const rawId = !isJournal(paper) ? String(paper.arxiv_id || '').trim() : ''
+  const candidates = [rawId, paper.source_url, paper.pdf_url].filter(Boolean)
+  for (const candidate of candidates) {
+    const ids = extractAllArxivIds(candidate)
+    if (ids.length > 0) {
+      const cleanId = ids[0].replace(/v\d+$/i, '')
+      return `https://www.alphaxiv.org/abs/${encodeURIComponent(cleanId)}`
+    }
+  }
+  return ''
+}
