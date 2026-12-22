@@ -5,7 +5,7 @@ const HepPhysicsPlot = defineAsyncComponent(() => import('../components/HepPhysi
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { directions, publications } from '../content/lab'
 import { researchProjectTracks } from '../content/researchProjectGuide'
-import { singlePublicationBibtex } from '../utils/publications'
+import { singlePublicationBibtex, singlePublicationLatexEu } from '../utils/publications'
 import { usePublicLocale } from '../composables/usePublicLocale'
 import { syncPublicHeadMeta } from '../utils/publicHeadMeta'
 import { hasQueryKeys, readQueryParam, replaceUrlPreservingState, useOptionalRoute } from '../utils/publicRouteQuery'
@@ -140,6 +140,7 @@ const anchorPapers = computed(() => {
 })
 const citedPaperId = ref('')
 const copiedPaperBibId = ref('')
+const copiedPaperLatexId = ref('')
 
 function citeAnchorPaperToStage(stageId, paper) {
   const journal = paper.journal || (isEn.value ? 'preprint' : '预印本')
@@ -158,6 +159,11 @@ ${line}` : line)
   setTimeout(() => { if (citedPaperId.value === paper.id) citedPaperId.value = '' }, 2000)
 }
 
+function paperAlphaXivUrl(paper) {
+  const id = String(paper?.id || '').trim()
+  return id ? `https://www.alphaxiv.org/abs/${encodeURIComponent(id)}` : ''
+}
+
 async function copyAnchorBibtex(paper) {
   if (typeof navigator === 'undefined' || !navigator.clipboard) return
   try {
@@ -166,6 +172,17 @@ async function copyAnchorBibtex(paper) {
     setTimeout(() => { if (copiedPaperBibId.value === paper.id) copiedPaperBibId.value = '' }, 2000)
   } catch {
     copiedPaperBibId.value = ''
+  }
+}
+
+async function copyAnchorLatexEu(paper) {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(singlePublicationLatexEu(paper))
+    copiedPaperLatexId.value = paper.id
+    setTimeout(() => { if (copiedPaperLatexId.value === paper.id) copiedPaperLatexId.value = '' }, 2000)
+  } catch {
+    copiedPaperLatexId.value = ''
   }
 }
 
@@ -642,6 +659,16 @@ watch(locale, updateHead)
                 <button type="button" class="anchor-btn secondary" @click="copyAnchorBibtex(paper)">
                   {{ copiedPaperBibId === paper.id ? (isEn ? 'Copied BibTeX' : '已复制 BibTeX') : 'BibTeX' }}
                 </button>
+                <button type="button" class="anchor-btn secondary" @click="copyAnchorLatexEu(paper)">
+                  {{ copiedPaperLatexId === paper.id ? (isEn ? 'Copied LaTeX' : '已复制 LaTeX') : 'LaTeX (EU)' }}
+                </button>
+                <a
+                  v-if="paperAlphaXivUrl(paper)"
+                  :href="paperAlphaXivUrl(paper)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="anchor-btn secondary anchor-link-btn"
+                >alphaXiv ↗</a>
               </div>
             </li>
           </ul>
@@ -1628,6 +1655,12 @@ watch(locale, updateHead)
   cursor: pointer;
   white-space: nowrap;
 }
+.anchor-link-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .anchor-btn.secondary {
   background: transparent;
   color: var(--accent, #245787);
