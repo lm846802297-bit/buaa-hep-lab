@@ -289,6 +289,9 @@ app.post('/:id/resolve', async (c) => {
   if (!['talk', 'conference', 'notice'].includes(targetType)) {
     return c.json({ detail: '目标类型字段无效' }, 400);
   }
+  if (body.data !== undefined && body.data !== null && (typeof body.data !== 'object' || Array.isArray(body.data))) {
+    return c.json({ detail: '待审核条目数据格式无效，须为对象' }, 400);
+  }
   const cardData = body.data && typeof body.data === 'object' && !Array.isArray(body.data) ? body.data : {};
 
   // 先完成输入校验，再通过原子状态锁防止并发双击重复发布

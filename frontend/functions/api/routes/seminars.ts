@@ -10,6 +10,7 @@ app.use('*', authMiddleware);
 
 const ALLOWED_SEMINAR_STATUSES = new Set(['upcoming', 'completed', 'cancelled']);
 const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const MAX_SEMINAR_PRESENTATIONS = 30;
 const MAX_CHECK_ARXIV_IDS = 20;
 const MAX_BATCH_LOCATION_LENGTH = 300;
@@ -1365,6 +1366,9 @@ app.put('/:id/topic', async (c) => {
   if (topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
     return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
   }
+  if (CONTROL_CHAR_RE.test(topic)) {
+    return c.json({ detail: '汇报主题不能包含控制字符' }, 400);
+  }
 
   const existing = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id).first<any>();
   if (!existing) {
@@ -1402,6 +1406,9 @@ app.put('/:id/abstract', async (c) => {
   }
   if (topic !== undefined && topic.length > MAX_SEMINAR_TOPIC_LENGTH) {
     return c.json({ detail: `汇报主题长度不能超过 ${MAX_SEMINAR_TOPIC_LENGTH} 字符` }, 400);
+  }
+  if ((topic !== undefined && CONTROL_CHAR_RE.test(topic)) || MULTILINE_CONTROL_CHAR_RE.test(abstract)) {
+    return c.json({ detail: '汇报主题或摘要包含无效控制字符' }, 400);
   }
 
   const existing = await c.env.DB.prepare('SELECT * FROM seminar_schedules WHERE id = ?').bind(id).first<any>();
@@ -1443,6 +1450,9 @@ app.post('/batch-location', seminarManagerMiddleware, async (c) => {
   }
   if (location.length > MAX_BATCH_LOCATION_LENGTH) {
     return c.json({ detail: `会议号或地点长度不能超过 ${MAX_BATCH_LOCATION_LENGTH} 字符` }, 400);
+  }
+  if (CONTROL_CHAR_RE.test(location)) {
+    return c.json({ detail: '会议号或地点不能包含控制字符' }, 400);
   }
 
   let query = "UPDATE seminar_schedules SET location = ? WHERE status != 'cancelled'";
