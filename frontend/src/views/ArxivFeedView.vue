@@ -93,7 +93,7 @@
         </div>
       </div>
     </SpotlightCard>
-    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><div class="feed-toolbar-right"><div v-if="scope !== 'discover' && visibleFeed.length" class="arxiv-export-bar" role="group" aria-label="批量导出当前文献流"><button type="button" class="button small ghost" @click="handleExportFeedBibtex" title="导出当前筛选文献为 BibTeX (.bib)"><AppIcon name="download" :size="13" /> 导出 BibTeX</button><button type="button" class="button small ghost" @click="handleExportFeedCsv" title="导出当前筛选文献为 CSV 表格"><AppIcon name="download" :size="13" /> 导出 CSV</button><button type="button" class="button small ghost" @click="handleCopyFeedMarkdown" title="复制当前筛选文献为 Markdown 阅读摘要"><AppIcon :name="copiedFeedMarkdown ? 'check' : 'copy'" :size="13" /> {{ copiedFeedMarkdown ? '已复制 MD' : '复制 Markdown' }}</button></div><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></div></section>
+    <section class="feed-toolbar"><SlidingSegmented class="segmented" aria-label="文献筛选" :active-key="scope"><button type="button" v-for="option in scopes" :key="option.id" :class="{ active: scope === option.id }" @click="changeScope(option.id)">{{ option.label }}</button></SlidingSegmented><div class="feed-toolbar-right"><div v-if="scope !== 'discover' && visibleFeed.length" class="arxiv-export-bar" role="group" aria-label="批量导出当前文献流"><button type="button" class="button small ghost" @click="handleExportFeedBibtex" title="导出当前筛选文献为 BibTeX (.bib)"><AppIcon name="download" :size="13" /> 导出 BibTeX</button><button type="button" class="button small ghost" @click="handleExportFeedInspireLatex" title="导出当前筛选文献为 INSPIRE-HEP LaTeX (EU) 参考文献 (.tex)"><AppIcon name="download" :size="13" /> 导出 LaTeX (EU)</button><button type="button" class="button small ghost" @click="handleExportFeedCsv" title="导出当前筛选文献为 CSV 表格"><AppIcon name="download" :size="13" /> 导出 CSV</button><button type="button" class="button small ghost" @click="handleCopyFeedMarkdown" title="复制当前筛选文献为 Markdown 阅读摘要"><AppIcon :name="copiedFeedMarkdown ? 'check' : 'copy'" :size="13" /> {{ copiedFeedMarkdown ? '已复制 MD' : '复制 Markdown' }}</button></div><span class="count-label">{{ scope === 'discover' ? '方向推荐' : `${visibleFeed.length} 篇` }}</span></div></section>
     <ArxivDiscoveryPanel v-if="scope === 'discover'" :pushed-zotero-keys="zoteroPushedKeys" @share-paper="handlePrefillFromDiscovery" @batch-share-papers="handleBatchPrefillFromDiscovery" @discuss-paper="handleDiscussPaper" @push-zotero="openZoteroPushModal" />
     <LoadingState v-else-if="loading" message="正在更新文献流" />
     <section v-else-if="loadError" class="empty-state"><AppIcon name="warning" :size="28" /><h2>暂时无法读取文献流</h2><p>{{ loadError }}</p><button type="button" class="button button-quiet" @click="loadFeed">重试</button></section>
@@ -254,6 +254,14 @@
                   <AppIcon name="file-text" :size="11" />
                   <span>{{ paper.arxiv_id ? '推荐文章 · ' + (paper.arxiv_id.startsWith('arXiv:') ? paper.arxiv_id : 'arXiv:' + paper.arxiv_id) : (paper.journal ? '推荐文章 · ' + paper.journal : '推荐文章') }}</span>
                 </span>
+                <a
+                  v-if="paperAlphaXivUrl(paper)"
+                  class="article-alphaxiv-link"
+                  :href="paperAlphaXivUrl(paper)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="在 alphaXiv 查看论文讨论与 AI 速读"
+                >alphaXiv ↗</a>
               </div>
               <a :href="paperSource(paper)" target="_blank" rel="noopener">
                 <h2 v-html="renderLatex(isChineseView(paper) ? getPaperTranslation(paper).title : paper.title)"></h2>
@@ -655,7 +663,6 @@
 </template>
 
 <script setup>
-import PaperChatBox from '../components/PaperChatBox.vue'
 import PaperAuthors from '../components/PaperAuthors.vue'
 import { renderLatex } from '../utils/latex'
 import { renderMarkdown } from '../utils/markdown'
@@ -683,6 +690,7 @@ const ZoteroCollectionTree = defineAsyncComponent(() => import('../components/Zo
 const JournalPaperForm = defineAsyncComponent(() => import('../components/JournalPaperForm.vue'))
 const RecommendationAudience = defineAsyncComponent(() => import('../components/RecommendationAudience.vue'))
 const ArxivDiscoveryPanel = defineAsyncComponent(() => import('../components/ArxivDiscoveryPanel.vue'))
+const PaperChatBox = defineAsyncComponent(() => import('../components/PaperChatBox.vue'))
 import SlidingSegmented from '../components/SlidingSegmented.vue'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingState from '../components/LoadingState.vue'
@@ -997,6 +1005,13 @@ function currentScopeLabel() {
   return scopes.find((opt) => opt.id === scope.value)?.label || '全部可见'
 }
 
+function paperAlphaXivUrl(paper) {
+  const ids = extractAllArxivIds(paper?.arxiv_id || '')
+  if (!ids.length) return ''
+  const cleanId = ids[0].replace(/v\d+$/i, '')
+  return `https://www.alphaxiv.org/abs/${cleanId}`
+}
+
 async function handleExportFeedBibtex() {
   if (!visibleFeed.value.length) return
   const { arxivFeedBibtex, triggerTextDownload } = await import('../utils/arxivExport')
@@ -1004,6 +1019,15 @@ async function handleExportFeedBibtex() {
   if (!bib) return
   triggerTextDownload(`buaa-hep-arxiv-${scope.value}.bib`, bib, 'application/x-bibtex;charset=utf-8')
   notify(`已导出 ${visibleFeed.value.length} 篇文献的 BibTeX 引文`)
+}
+
+async function handleExportFeedInspireLatex() {
+  if (!visibleFeed.value.length) return
+  const { arxivFeedInspireLatexEu, triggerTextDownload } = await import('../utils/arxivExport')
+  const tex = arxivFeedInspireLatexEu(visibleFeed.value)
+  if (!tex) return
+  triggerTextDownload(`buaa-hep-arxiv-${scope.value}-inspire-eu.tex`, tex, 'application/x-tex;charset=utf-8')
+  notify(`已导出 ${visibleFeed.value.length} 篇文献的 INSPIRE-HEP LaTeX (EU) 参考文献`)
 }
 
 async function handleExportFeedCsv() {
@@ -2248,6 +2272,8 @@ function handleRecommendBodyClick(paper, event) {
   }
 }
 
+.article-alphaxiv-link { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 600; color: var(--brand); background: color-mix(in srgb, var(--brand) 9%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent); border-radius: 999px; padding: 1px 8px; text-decoration: none; transition: background 0.16s ease, border-color 0.16s ease; }
+.article-alphaxiv-link:hover { background: color-mix(in srgb, var(--brand) 16%, transparent); border-color: color-mix(in srgb, var(--brand) 42%, transparent); text-decoration: none; }
 .article-source-row {
   margin-bottom: 6px;
 }
