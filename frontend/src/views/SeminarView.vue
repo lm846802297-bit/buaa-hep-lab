@@ -11,13 +11,14 @@ const ConferenceList = defineAsyncComponent(() => import('../components/Conferen
 const TalkManager = defineAsyncComponent(() => import('../components/TalkManager.vue'))
 import FileField from '../components/FileField.vue'
 import WaveInput from '../components/WaveInput.vue'
-import AttachmentLink from '../components/AttachmentLink.vue'
 import BaseDialog from '../components/BaseDialog.vue'
 const ScheduleImportDialog = defineAsyncComponent(() => import('../components/ScheduleImportDialog.vue'))
 const SmartPasteImportModal = defineAsyncComponent(() => import('../components/SmartPasteImportModal.vue'))
 const PendingImportsModal = defineAsyncComponent(() => import('../components/PendingImportsModal.vue'))
 const SeminarSmtpNoticeDialog = defineAsyncComponent(() => import('../components/SeminarSmtpNoticeDialog.vue'))
 const SeminarAdminDialogs = defineAsyncComponent(() => import('../components/SeminarAdminDialogs.vue'))
+const SeminarDetailDrawer = defineAsyncComponent(() => import('../components/SeminarDetailDrawer.vue'))
+const SeminarUtilityDialogs = defineAsyncComponent(() => import('../components/SeminarUtilityDialogs.vue'))
 import SeminarReminders from '../components/SeminarReminders.vue'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingState from '../components/LoadingState.vue'
@@ -28,9 +29,9 @@ import { addDays, effectiveSeminarStatus, filterSeminars, findConflicts, isSemin
 
 const route = useRoute()
 const router = useRouter()
-const members = ref([]), currentUser = ref(null), showImport = ref(false), abstractItem = ref(null), abstractText = ref(''), abstractTopic = ref(''), abstractError = ref('')
-const topicItem = ref(null), topicText = ref(''), topicError = ref(''), savingTopic = ref(false)
-const showSettings = ref(false), reminderSettings = ref({ abstract_reminder_days: 7, arxiv_reminder_days: 7 }), savingSettings = ref(false)
+const members = ref([]), currentUser = ref(null), showImport = ref(false), abstractItem = ref(null)
+const topicItem = ref(null)
+const showSettings = ref(false), reminderSettings = ref({ abstract_reminder_days: 7, arxiv_reminder_days: 7 })
 
 // 文本智能导入与待处理协同队列
 const showSmartPasteModal = ref(false)
@@ -297,58 +298,30 @@ function canEditTopic(item) {
 
 function openTopic(item) {
   topicItem.value = item
-  topicText.value = item.topic || ''
-  topicError.value = ''
 }
 
-async function saveTopic() {
-  if (!topicItem.value || !topicText.value.trim()) return
-  savingTopic.value = true
-  topicError.value = ''
-  try {
-    const targetId = topicItem.value.id
-    await seminarApi.topic(targetId, topicText.value.trim())
-    topicItem.value = null
-    await load()
-    if (selected.value && selected.value.id === targetId) {
-      selected.value = seminars.value.find(s => s.id === targetId) || null
-    }
-    scheduleChanged()
-    notify('汇报标题已更新')
-  } catch (e) {
-    topicError.value = e.message || '更新标题失败'
-  } finally {
-    savingTopic.value = false
+async function handleTopicSaved(targetId) {
+  topicItem.value = null
+  await load()
+  if (selected.value && selected.value.id === targetId) {
+    selected.value = seminars.value.find(s => s.id === targetId) || null
   }
+  scheduleChanged()
 }
 
 function openAbstract(item) {
   abstractItem.value = item
-  abstractTopic.value = item.topic || ''
-  abstractText.value = item.abstract || ''
-  abstractError.value = ''
 }
 
-async function saveAbstract() {
-  if (!abstractItem.value) return
-  saving.value = true
-  abstractError.value = ''
-  try {
-    const targetId = abstractItem.value.id
-    await seminarApi.abstract(targetId, abstractText.value, abstractTopic.value.trim())
-    abstractItem.value = null
-    await load()
-    if (selected.value && selected.value.id === targetId) {
-      selected.value = seminars.value.find(s => s.id === targetId) || null
-    }
-    window.dispatchEvent(new Event('seminar-updated'))
-    notify('主讲摘要与标题已保存')
-  } catch (e) {
-    abstractError.value = e.message
-  } finally {
-    saving.value = false
+async function handleAbstractSaved(targetId) {
+  abstractItem.value = null
+  await load()
+  if (selected.value && selected.value.id === targetId) {
+    selected.value = seminars.value.find(s => s.id === targetId) || null
   }
+  window.dispatchEvent(new Event('seminar-updated'))
 }
+
 async function openSettings() {
   try {
     const data = await seminarApi.getSettings()
@@ -361,20 +334,10 @@ async function openSettings() {
     notify(e.message, 'error')
   }
 }
-async function saveSettings() {
-  savingSettings.value = true
-  try {
-    await seminarApi.updateSettings({
-      abstract_reminder_days: Number(reminderSettings.value.abstract_reminder_days),
-      arxiv_reminder_days: Number(reminderSettings.value.arxiv_reminder_days)
-    })
-    showSettings.value = false
-    notify('提醒设置已更新')
-  } catch (e) {
-    notify(e.message, 'error')
-  } finally {
-    savingSettings.value = false
-  }
+
+function handleSettingsSaved(payload) {
+  reminderSettings.value = payload
+  showSettings.value = false
 }
 onMounted(() => window.addEventListener('seminar-updated', load))
 const copiedSeminarExport = ref(false)
@@ -1205,110 +1168,24 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       <aside v-if="draftList.length" class="draft-bar"><div><span class="badge cyan"><AppIcon name="drag" :size="14" />{{ draftList.length }} 项待保存</span><span class="muted">改期不会生效，直到你统一保存。</span></div><div><button type="button" class="button small ghost" @click="showChanges = true">查看改动</button><button type="button" class="button small secondary" @click="cancelChanges">放弃草稿</button><button type="button" class="button small primary" :disabled="saving" @click="persistChanges"><AppIcon name="save" />{{ saving ? '保存中' : '保存全部' }}</button></div></aside>
     </template>
 
-    <BaseDialog :open="!!selectedItem" :drawer="true" :title="selectedItem?.topic || '组会详情'" @close="selected = null">
-      <template v-if="selectedItem">
-        <div class="detail-meta">
-          <span class="badge cyan"><AppIcon name="calendar" :size="14" />{{ selectedItem.date }}</span>
-          <span class="badge"><AppIcon name="clock" :size="14" />{{ selectedItem.time }}</span>
-          <span :class="['badge', isSeminarCompleted(selectedItem) ? 'success' : 'cyan']">{{ statusLabel(selectedItem) }}</span>
-        </div>
-        <div class="detail-block topic-detail-block">
-          <div class="topic-header-row">
-            <h3>汇报主题</h3>
-            <button
-              v-if="canEditTopic(selectedItem) && selectedItem.status !== 'cancelled'"
-              class="button small secondary edit-topic-button"
-              type="button"
-              @click="openTopic(selectedItem)"
-            >
-              <AppIcon name="edit" :size="12" />编辑标题
-            </button>
-          </div>
-          <h2 class="seminar-detail-topic academic" v-html="renderLatex(selectedItem.topic || '工作汇报（待定）')"></h2>
-        </div>
-        <div class="detail-block">
-          <h3>主讲与地点</h3>
-          <p class="presenter-info-row">
-            <AppIcon name="user" :size="16" />
-            <span>{{ selectedItem.presenter_name || '无主讲人（仅 arXiv 文献分享）' }}</span>
-            <span v-if="selectedItem.presenter_id" class="badge cyan-subtle"><AppIcon name="check" :size="11" />已关联</span>
-            <span v-else-if="selectedItem.presenter_name" class="badge gray-subtle">未关联账号</span>
-          </p>
-          <p><AppIcon name="location" :size="16" />{{ selectedItem.location }}</p>
-        </div>
-        <div v-if="selectedItem.paper" class="detail-block paper-block">
-          <span class="badge cyan">关联文献</span>
-          <h3 class="academic" v-html="renderLatex(selectedItem.paper.title)"></h3>
-          <p class="mono">{{ paperLabel(selectedItem.paper) }} · {{ selectedItem.paper.primary_category || 'General' }}</p>
-          <p v-html="renderLatex(selectedItem.paper.abstract)"></p>
-          <a class="button small secondary" :href="paperRead(selectedItem.paper)" target="_blank" rel="noopener noreferrer">阅读原文 <AppIcon name="external" /></a>
-        </div>
-        <div class="detail-block">
-          <h3>arXiv 文献分享 · {{ selectedItem.presentations?.length || 0 }} 人</h3>
-          <article v-for="(presentation, i) in selectedItem.presentations" :key="i" class="presentation-detail">
-            <div class="presentation-header-row">
-              <div class="presentation-user-info">
-                <strong>{{ presentation.presenter_name }}</strong>
-                <span v-if="presentation.presenter_id" class="badge cyan-subtle"><AppIcon name="check" :size="11" />已关联</span>
-                <span v-else class="badge gray-subtle">未关联账号</span>
-              </div>
-              <button
-                v-if="canEditPresentation(presentation) && selectedItem.status !== 'cancelled'"
-                class="button small secondary edit-share-button"
-                type="button"
-                @click="openPresentationEdit(selectedItem, presentation)"
-              >
-                <AppIcon name="edit" :size="12" />编辑我的分享
-              </button>
-            </div>
-            <div class="presentation-links">
-              <template v-if="getPresentationArxivList(presentation.arxiv_id).length > 0">
-                <a
-                  v-for="aid in getPresentationArxivList(presentation.arxiv_id)"
-                  :key="aid"
-                  :href="`https://arxiv.org/abs/${aid}`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="arxiv-link"
-                >arXiv:{{ aid }} ↗</a>
-              </template>
-              <span v-else class="badge amber">待补充 arXiv 链接</span>
-              <AttachmentLink v-if="presentation.slides_url" :url="presentation.slides_url" />
-              <span v-else class="muted">未提供 Slides</span>
-            </div>
-          </article>
-          <p v-if="!selectedItem.presentations?.length" class="muted">本次未安排文献分享</p>
-        </div>
-        <div class="detail-block">
-          <h3>主讲摘要</h3>
-          <p class="seminar-abstract" v-html="renderLatex(selectedItem.abstract || '待主讲人补充')"></p>
-          <div class="presentation-header-row">
-            <button type="button" v-if="canEditAbstract(selectedItem)" class="button secondary" @click="openAbstract(selectedItem)">{{ selectedItem.abstract ? '编辑摘要' : '填写摘要' }}</button>
-            <span v-if="selectedItem.presenter_id" class="badge cyan-subtle"><AppIcon name="check" :size="11" />主讲人已关联系统账户</span>
-            <p v-else-if="selectedItem.presenter_name" class="muted">尚未关联主讲人账号，无法提醒。</p>
-          </div>
-        </div>
-        <div class="detail-grid">
-          <div class="detail-block">
-            <h3>课件</h3>
-            <AttachmentLink v-if="selectedItem.slides_url" :url="selectedItem.slides_url" />
-            <p v-else class="muted">暂未上传课件</p>
-          </div>
-          <div class="detail-block">
-            <h3>纪要与预习</h3>
-            <p v-if="selectedItem.notes" class="seminar-notes" v-html="renderLatex(selectedItem.notes)"></p>
-            <p v-else class="muted">暂未记录</p>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="button ghost add-calendar-btn" @click="downloadIcs(selectedItem)"><AppIcon name="calendar" />加入日历</button>
-          <button type="button" v-if="canManageSeminars && effectiveSeminarStatus(selectedItem) === 'upcoming'" class="button secondary" @click="openPostponeModal(selectedItem)"><AppIcon name="clock" />顺延此后组会</button>
-          <button type="button" v-if="canEditSeminar(selectedItem)" class="button secondary" @click="openEdit(selectedItem)">编辑</button>
-          <button type="button" v-if="canManageSeminars && effectiveSeminarStatus(selectedItem) === 'upcoming'" class="button primary" @click="complete(selectedItem)"><AppIcon name="check" />标记完成</button>
-          <button type="button" v-if="canManageSeminars" class="button danger delete-seminar-btn" aria-label="删除组会" title="删除组会" @click="remove(selectedItem)"><AppIcon name="close" /></button>
-        </div>
-      </template>
-    </BaseDialog>
+    <SeminarDetailDrawer
+      v-if="!!selectedItem"
+      :item="selectedItem"
+      :can-manage-seminars="canManageSeminars"
+      :can-edit-topic="canEditTopic"
+      :can-edit-presentation="canEditPresentation"
+      :can-edit-abstract="canEditAbstract"
+      :can-edit-seminar="canEditSeminar"
+      @close="selected = null"
+      @open-topic="openTopic"
+      @open-presentation-edit="openPresentationEdit"
+      @open-abstract="openAbstract"
+      @download-ics="downloadIcs"
+      @open-postpone="openPostponeModal"
+      @open-edit="openEdit"
+      @complete="complete"
+      @remove="remove"
+    />
 
     <ScheduleImportDialog v-if="showImport" :open="showImport" :members="members" @close="showImport = false" @saved="scheduleChanged(); notify('排期已导入')" />
     <SmartPasteImportModal
@@ -1326,66 +1203,6 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       @close="showPendingImportsModal = false"
       @resolved="handlePendingResolved"
     />
-    <!-- 主讲人便捷修改标题弹窗 -->
-    <BaseDialog :open="!!topicItem" title="修改汇报标题" :busy="savingTopic" @close="topicItem = null">
-      <form class="form-grid" @submit.prevent="saveTopic">
-        <p class="muted">
-          为 <strong>{{ topicItem?.date }}</strong> 组会修改主讲汇报标题：
-        </p>
-        <label>
-          汇报标题 / 主题 *
-          <input
-            v-model="topicText"
-            type="text"
-            required
-            maxlength="300"
-            placeholder="请输入汇报主题（支持 LaTeX 公式，如 $H_0$）"
-          />
-        </label>
-        <div v-if="hasLatex(topicText)" class="abstract-preview-wrap">
-          <div class="abstract-preview-label">LaTeX 实时渲染预览：</div>
-          <div class="abstract-preview-content seminar-abstract" v-html="renderLatex(topicText)"></div>
-        </div>
-        <p v-if="topicError" class="error-banner">{{ topicError }}</p>
-        <div class="form-actions">
-          <button type="button" class="button secondary" :disabled="savingTopic" @click="topicItem = null">取消</button>
-          <button type="submit" class="button primary" :disabled="savingTopic || !topicText.trim()">保存标题</button>
-        </div>
-      </form>
-    </BaseDialog>
-
-    <!-- 主讲人填写/编辑摘要与标题弹窗 -->
-    <BaseDialog :open="!!abstractItem" :title="abstractItem?.abstract ? '编辑主讲摘要与标题' : '填写主讲摘要与标题'" :busy="saving" @close="abstractItem = null">
-      <form class="form-grid" @submit.prevent="saveAbstract">
-        <label>
-          汇报标题 / 主题 *
-          <input
-            v-model="abstractTopic"
-            type="text"
-            required
-            maxlength="300"
-            placeholder="请输入汇报主题（支持 LaTeX 公式）"
-          />
-        </label>
-        <div v-if="hasLatex(abstractTopic)" class="abstract-preview-wrap">
-          <div class="abstract-preview-label">标题 LaTeX 实时渲染预览：</div>
-          <div class="abstract-preview-content seminar-abstract" v-html="renderLatex(abstractTopic)"></div>
-        </div>
-        <label>
-          主讲摘要
-          <textarea v-model="abstractText" rows="8" required maxlength="20000" placeholder="请输入主讲摘要（支持 LaTeX 公式）..." />
-        </label>
-        <div v-if="hasLatex(abstractText)" class="abstract-preview-wrap">
-          <div class="abstract-preview-label">摘要 LaTeX 实时渲染预览：</div>
-          <div class="abstract-preview-content seminar-abstract" v-html="renderLatex(abstractText)"></div>
-        </div>
-        <p v-if="abstractError" class="error-banner">{{ abstractError }}</p>
-        <div class="form-actions">
-          <button type="button" class="button secondary" :disabled="saving" @click="abstractItem = null">取消</button>
-          <button type="submit" class="button primary" :disabled="saving || !abstractText.trim() || !abstractTopic.trim()">保存内容</button>
-        </div>
-      </form>
-    </BaseDialog>
     <BaseDialog :open="showEdit" :title="editId ? '编辑组会' : '新建组会'" :busy="saving || uploadCount > 0" @close="showEdit = false">
       <form class="form-grid" @submit.prevent="saveSeminar">
         <div class="form-row">
@@ -1467,28 +1284,29 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
       </form>
     </BaseDialog>
 
-    <BaseDialog :open="showSettings" title="组会提醒时间设置" :busy="savingSettings" @close="showSettings = false">
-      <form class="form-grid" @submit.prevent="saveSettings">
-        <p class="muted">设置系统在组会临近前多少天，向对应成员弹出站内待办提醒（默认 7 天）：</p>
-        <div class="form-row">
-          <label>主讲摘要提前提醒天数
-            <input v-model.number="reminderSettings.abstract_reminder_days" type="number" min="1" max="60" required />
-          </label>
-          <label>arXiv 分享提前提醒天数
-            <input v-model.number="reminderSettings.arxiv_reminder_days" type="number" min="1" max="60" required />
-          </label>
-        </div>
-        <div class="form-actions">
-          <button class="button secondary" type="button" :disabled="savingSettings" @click="showSettings = false">取消</button>
-          <button class="button primary" type="submit" :disabled="savingSettings">保存设置</button>
-        </div>
-      </form>
-    </BaseDialog>
 
     <TalkManager v-if="talkManagerMounted" ref="talkManager" @changed="viewMode = 'week'; load()" />
 
-    <BaseDialog :open="showChanges" :title="conflicts.length ? '改期冲突核对' : '改期草稿'" :wide="true" @close="showChanges = false"><p v-if="conflicts.length" class="error-banner">其他人已修改部分日程，冲突项不会被保存。请恢复或重新选择日期。</p><div class="change-list"><article v-for="change in draftList" :key="change.id"><div><strong>{{ seminars.find(item => item.id === change.id)?.topic || `组会 #${change.id}` }}</strong><p class="mono muted">{{ change.expected_date }} → <span class="accent">{{ change.date }}</span></p><p v-if="conflicts.find(item => item.id === change.id)" class="conflict-note">当前：{{ conflicts.find(item => item.id === change.id).current_date || '记录已删除' }}</p></div><button type="button" class="button small ghost" @click="resetOne(change)"><AppIcon name="undo" />恢复</button></article></div><div class="form-actions"><button type="button" class="button secondary" @click="showChanges = false">返回轨道</button><button type="button" v-if="!conflicts.length" class="button primary" @click="showChanges = false; persistChanges()">确认保存</button></div></BaseDialog>
-
+    <SeminarUtilityDialogs
+      v-if="!!topicItem || !!abstractItem || showSettings || showChanges"
+      :topic-item="topicItem"
+      :abstract-item="abstractItem"
+      :show-settings="showSettings"
+      :initial-reminder-settings="reminderSettings"
+      :show-changes="showChanges"
+      :conflicts="conflicts"
+      :draft-list="draftList"
+      :seminars="seminars"
+      @close-topic="topicItem = null"
+      @close-abstract="abstractItem = null"
+      @close-settings="showSettings = false"
+      @close-changes="showChanges = false"
+      @topic-saved="handleTopicSaved"
+      @abstract-saved="handleAbstractSaved"
+      @settings-saved="handleSettingsSaved"
+      @reset-one="resetOne"
+      @persist-changes="persistChanges"
+    />
 
     <!-- 分享人轻量编辑 arXiv 编号与 Slides 弹窗 -->
     <BaseDialog
@@ -1669,11 +1487,6 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
   color: var(--text);
   margin-bottom: 0 !important;
 }
-.seminar-notes {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.75;
-}
 .view-switch { justify-self:start; }.presentations-form { display:grid; gap:14px; border-top:1px solid var(--line); padding-top:20px; }.presentation-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }.presentation-heading h3 { font-size:15px; }.presentations-form>.muted { font-size:12px; }.presentation-form { display:grid; gap:12px; padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }.presentation-detail { display:grid; gap:8px; padding:14px 0; border-bottom:1px solid var(--line); font-size:13px; }.presentation-detail:last-child { border:0; }
 
 .seminar-page { display:grid; gap:24px; }
@@ -1699,21 +1512,9 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
   .presenter-select select { width:70%; }
 }
 
-.topic-header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.topic-header-row h3 { margin: 0; }
-.edit-topic-button { font-size: 11px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px; }
-.seminar-detail-topic { font-size: 17px; font-weight: 600; line-height: 1.45; color: var(--text); margin: 0; word-break: break-word; }
-.presentation-header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.presentation-user-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.presenter-info-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.presentation-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-.arxiv-link { color: var(--accent); font-weight: 600; font-size: 12px; text-decoration: none; }
-.arxiv-link:hover { text-decoration: underline; }
 .badge.cyan-subtle { font-size: 11px; color: var(--accent); background: rgba(46,125,243,0.1); border: 1px solid rgba(46,125,243,0.25); display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; }
 .badge.gray-subtle { font-size: 11px; color: var(--muted); background: rgba(150,150,150,0.1); border: 1px solid rgba(150,150,150,0.2); display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; }
-.edit-share-button { font-size: 11px; padding: 3px 8px; }
 .preview-content { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.delete-seminar-btn { padding: 10px 14px; width: 44px; min-width: 44px; justify-content: center; }
 .duplicate-warning-box {
   display: flex;
   align-items: center;

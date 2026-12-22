@@ -11,7 +11,7 @@ export function csvCell(value) {
   return `"${str.replace(/"/g, '""')}"`
 }
 
-function collectSeminarArxivIds(item) {
+export function collectSeminarArxivIds(item) {
   const ids = []
   const seen = new Set()
   const pushId = (raw) => {
@@ -94,4 +94,75 @@ export function seminarsIcs(seminars = [], options = {}) {
     .filter(item => includeCancelled || item.status !== 'cancelled')
     .map(item => ({ ...item, type: 'seminar' }))
   return weekScheduleIcs(events, calendarName, now)
+}
+
+function normalizeBaseArxivId(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/^https?:\/\/(?:arxiv\.org|alphaxiv\.org)\/(?:abs|pdf)\//i, '')
+    .replace(/^arXiv:/i, '')
+    .replace(/\.pdf$/i, '')
+    .replace(/v\d+$/i, '')
+    .trim()
+}
+
+function makeSeminarBibKey(arxivId, presenterName) {
+  const cleanId = normalizeBaseArxivId(arxivId).replace(/[^A-Za-z0-9]/g, '')
+  const asciiName = String(presenterName || '')
+    .replace(/[^A-Za-z]/g, '')
+    .slice(0, 14)
+  return asciiName ? `${asciiName}_${cleanId || 'ref'}` : `arXiv_${cleanId || 'ref'}`
+}
+
+/**
+ * Generates standard INSPIRE-HEP LaTeX (EU) \bibitem entries for all unique arXiv papers
+ * associated with a single seminar (main linked paper + all member arXiv presentations).
+ */
+export function seminarArxivLatexEu(seminar) {
+  if (!seminar) return ''
+  const entries = []
+  const seen = new Set()
+
+  const addEntry = (rawId, meta = {}) => {
+    const cleanId = normalizeBaseArxivId(rawId)
+    if (!cleanId || seen.has(cleanId)) return
+    seen.add(cleanId)
+    entries.push({
+      id: cleanId,
+      title: String(meta.title || '').trim(),
+      presenter: String(meta.presenter || '').trim(),
+      category: String(meta.category || '').trim(),
+    })
+  }
+
+  if (seminar.paper?.arxiv_id) {
+    addEntry(seminar.paper.arxiv_id, {
+      title: seminar.paper.title,
+      presenter: seminar.presenter_name,
+      category: seminar.paper.primary_category,
+    })
+  }
+  if (Array.isArray(seminar.presentations)) {
+    for (const p of seminar.presentations) {
+      for (const id of extractAllArxivIds(p?.arxiv_id)) {
+        addEntry(id, { presenter: p?.presenter_name })
+      }
+    }
+  }
+
+  if (!entries.length) return ''
+
+  const talkDate = String(seminar.date || '').trim()
+  const talkTopic = String(seminar.topic || '').trim()
+  const header = `% BUAA HEP Seminar arXiv References${talkDate ? ` (${talkDate})` : ''}${talkTopic ? ` — ${talkTopic.replace(/\r?\n/g, ' ')}` : ''}`
+
+  const blocks = entries.map((entry) => {
+    const key = makeSeminarBibKey(entry.id, entry.presenter)
+    const catPart = entry.category ? ` [${entry.category}]` : ''
+    const titleLine = entry.title ? `% \`\`${entry.title.replace(/\r?\n/g, ' ')},''\n` : ''
+    const presenterNote = entry.presenter ? ` % shared by ${entry.presenter}` : ''
+    return `%\\cite{${key}}\n\\bibitem{${key}}\n${titleLine}[arXiv:${entry.id}${catPart}].${presenterNote}`
+  })
+
+  return `${header}\n\n${blocks.join('\n\n')}\n`
 }
