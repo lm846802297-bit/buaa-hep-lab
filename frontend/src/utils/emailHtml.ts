@@ -18,27 +18,66 @@ const EMAIL_CONTENT_SECURITY_POLICY = [
   "form-action 'none'"
 ].join('; ');
 
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+const SAFE_RASTER_DATA_IMG_RE = /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=\s]+$/i;
+const DANGEROUS_STYLE_RE = /(?:url\s*\(|@import|expression\s*\(|behavior\s*:|-moz-binding|javascript\s*:|vbscript\s*:|position\s*:\s*fixed)/i;
+const STRIPPED_EMAIL_TAGS = [
+  'script', 'style', 'noscript', 'meta', 'base', 'link',
+  'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'portal',
+  'form', 'input', 'button', 'textarea', 'select', 'option', 'optgroup', 'fieldset', 'dialog',
+  'svg', 'math', 'template', 'canvas', 'audio', 'video', 'source', 'track'
+].join(', ');
+const STRIPPED_EMAIL_ATTRS = new Set([
+  'href', 'xlink:href', 'target', 'rel', 'ping', 'attributionsrc', 'download', 'srcdoc',
+  'src', 'srcset', 'poster', 'background', 'action', 'formaction', 'cite', 'data',
+  'codebase', 'longdesc', 'autofocus'
+]);
+
+export function isSafeEmailImageDataUri(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  if (CONTROL_CHAR_RE.test(raw)) return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  return SAFE_RASTER_DATA_IMG_RE.test(trimmed);
+}
+
+export function isSafeEmailInlineStyle(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  if (CONTROL_CHAR_RE.test(raw)) return false;
+  return !DANGEROUS_STYLE_RE.test(raw);
+}
+
 function prepareEmailBody(untrustedHtml: string): string {
   // Template contents are inert: do not insert this untrusted tree into the app.
   if (typeof document === 'undefined') return '';
   const template = document.createElement('template');
   template.innerHTML = typeof untrustedHtml === 'string' ? untrustedHtml : '';
 
-  template.content.querySelectorAll('script, meta, base, link, iframe, frame, object, embed, form').forEach(node => node.remove());
+  template.content.querySelectorAll(STRIPPED_EMAIL_TAGS).forEach(node => node.remove());
   template.content.querySelectorAll('*').forEach(element => {
-    const isHtmlLink = element.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
-      (element.localName === 'a' || element.localName === 'area');
+    const isXhtml = element.namespaceURI === 'http://www.w3.org/1999/xhtml';
+    const isHtmlLink = isXhtml && (element.localName === 'a' || element.localName === 'area');
+    const isHtmlImage = isXhtml && element.localName === 'img';
     const rawHref = isHtmlLink ? element.getAttribute('href') : null;
+    const rawImgSrc = isHtmlImage ? element.getAttribute('src') : null;
+
     for (const attribute of Array.from(element.attributes)) {
       const name = attribute.name.toLowerCase();
-      if (name.startsWith('on') || ['href', 'xlink:href', 'target', 'rel', 'ping', 'attributionsrc', 'download', 'srcdoc'].includes(name)) {
+      if (name.startsWith('on') || STRIPPED_EMAIL_ATTRS.has(name)) {
+        element.removeAttribute(attribute.name);
+      } else if (name === 'style' && !isSafeEmailInlineStyle(attribute.value)) {
         element.removeAttribute(attribute.name);
       }
     }
-    if (!rawHref) return;
+
+    if (isHtmlImage && rawImgSrc && isSafeEmailImageDataUri(rawImgSrc)) {
+      element.setAttribute('src', rawImgSrc.trim());
+    }
+
+    if (!rawHref || CONTROL_CHAR_RE.test(rawHref)) return;
     try {
       // Relative and non-web links cannot acquire the application's origin.
-      const url = new URL(rawHref);
+      const url = new URL(rawHref.trim());
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return;
       element.setAttribute('href', url.href);
       element.setAttribute('target', '_blank');

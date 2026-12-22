@@ -1,4 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { sanitizeAuthRedirect } from './authRedirect'
+
+export { sanitizeAuthRedirect }
 
 const pub = (path, name, component, props) => ({ path, name, component, ...(props ? { props } : {}), meta: { public: true } })
 const auth = (path, name, component) => ({ path, ...(name ? { name } : {}), component, meta: { requiresAuth: true } })
@@ -34,13 +37,36 @@ const routes = [
 import { isDemoMode } from '../mock/isDemoFlag'
 import { isHubEnabled } from '../utils/siteMode'
 
+const SAFE_HASH_SELECTOR_RE = /^#[A-Za-z][A-Za-z0-9_:-]*$/
+
+function safeStorageGet(key) {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null
+  } catch {
+    return null
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value)
+  } catch {}
+}
+
+function safeStorageRemove(key) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key)
+  } catch {}
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
-    if (to.hash) {
+    if (to.hash && SAFE_HASH_SELECTOR_RE.test(to.hash)) {
       const reducedMotion = typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
       return {
         el: to.hash,
@@ -59,13 +85,13 @@ router.beforeEach(async (to, from, next) => {
   // Pure static public-site mode (VITE_ENABLE_HUB=false): keep internal hub routes decoupled.
   if (!isHubEnabled()) return next({ path: '/' })
   if (to.query?.demo === '1' || to.query?.demo === 'true') {
-    localStorage.setItem('labhub_force_demo', '1')
+    safeStorageSet('labhub_force_demo', '1')
   } else if (to.query?.demo === '0' || to.query?.demo === 'false') {
-    localStorage.removeItem('labhub_force_demo')
+    safeStorageRemove('labhub_force_demo')
     for (const [tokenKey, userKey] of [['labhub_token', 'labhub_user'], ['laborbit_token', 'laborbit_user']]) {
-      if (localStorage.getItem(tokenKey)?.startsWith('demo_')) {
-        localStorage.removeItem(tokenKey)
-        localStorage.removeItem(userKey)
+      if (safeStorageGet(tokenKey)?.startsWith('demo_')) {
+        safeStorageRemove(tokenKey)
+        safeStorageRemove(userKey)
       }
     }
   }
@@ -96,15 +122,16 @@ router.beforeEach(async (to, from, next) => {
   }
 
   // 3. 身份认证权限校验
-  const token = localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token')
+  const token = safeStorageGet('labhub_token') || safeStorageGet('laborbit_token')
   if (to.meta.requiresAuth && !token) {
-    next({ path: '/login', query: { redirect: to.fullPath } })
+    next({ path: '/login', query: { redirect: sanitizeAuthRedirect(to.fullPath) } })
   } else {
     next()
   }
 })
 
 router.afterEach(to => {
+  if (typeof document === 'undefined' || !document.head) return
   const isPublic = !!to.meta.public
   let robots = document.querySelector('meta[name="robots"]')
   if (!robots) { robots = document.createElement('meta'); robots.name = 'robots'; document.head.append(robots) }

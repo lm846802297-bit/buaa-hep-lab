@@ -148,6 +148,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { sanitizeAuthRedirect } from '../router/authRedirect'
 import { authApi } from '../api/client'
 import { syncHomeGridLayoutFromCloud } from '../composables/useHomeGridEngine'
 import WaveInput from '../components/WaveInput.vue'
@@ -231,7 +232,7 @@ const handleLogin = async () => {
     remember(data)
     await fetchSiteStatus(true)
     await syncHomeGridLayoutFromCloud({ uploadLocalIfCloudEmpty: true }).catch(() => {})
-    router.push(route.query.redirect || '/hub')
+    router.push(sanitizeAuthRedirect(route.query.redirect))
   } catch (error) {
     errorMsg.value = error.message
   } finally {
