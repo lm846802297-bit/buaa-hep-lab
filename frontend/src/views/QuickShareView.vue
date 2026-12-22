@@ -1,4 +1,5 @@
 <script setup>
+import '../styles/workbenchCollections.css'
 import { paperLabel } from '../utils/papers'
 import { renderLatex } from '../utils/latex'
 import { renderMarkdown } from '../utils/markdown'
