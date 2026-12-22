@@ -49,6 +49,9 @@ const BLOCKED_HOST_SUFFIXES = [
  * rejected and every redirect is validated independently.
  */
 export function validatePublicHttpUrl(input: string, allowedHosts?: readonly string[]): URL {
+  if (typeof input !== 'string' || /[\x00-\x1f\x7f]/.test(input)) {
+    throw new Error('网址包含无效控制字符');
+  }
   let url: URL;
   try {
     url = new URL(input);

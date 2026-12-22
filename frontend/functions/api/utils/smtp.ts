@@ -1,6 +1,10 @@
 import { connect } from 'cloudflare:sockets';
 import { Buffer } from 'node:buffer';
 
+const SMTP_CTRL_OR_ANGLE_RE = /[\x00-\x1f\x7f<>]/;
+const SMTP_HEADER_CTRL_RE = /[\x00-\x1f\x7f]/;
+const MAX_SMTP_EMAIL_LENGTH = 254;
+
 export interface SendMailOptions {
   fromEmail: string;
   fromName?: string;
@@ -174,9 +178,28 @@ export class CloudflareSmtpClient {
     if (!to || to.length === 0) {
       throw new Error('收件人列表不能为空');
     }
+    const cleanFrom = (fromEmail || '').trim();
+    if (!cleanFrom || cleanFrom.length > MAX_SMTP_EMAIL_LENGTH || SMTP_CTRL_OR_ANGLE_RE.test(cleanFrom) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanFrom)) {
+      throw new Error('发件人邮箱地址格式无效或包含非法字符');
+    }
+    if (SMTP_HEADER_CTRL_RE.test(subject || '') || (fromName && SMTP_HEADER_CTRL_RE.test(fromName))) {
+      throw new Error('邮件主题或发件人名称包含非法控制字符');
+    }
+    const validatedRecipients: string[] = [];
+    for (const rcpt of to) {
+      const cleanRcpt = (rcpt || '').trim();
+      if (!cleanRcpt) continue;
+      if (cleanRcpt.length > MAX_SMTP_EMAIL_LENGTH || SMTP_CTRL_OR_ANGLE_RE.test(cleanRcpt) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanRcpt)) {
+        throw new Error('收件人邮箱地址格式无效或包含非法字符');
+      }
+      validatedRecipients.push(cleanRcpt);
+    }
+    if (validatedRecipients.length === 0) {
+      throw new Error('收件人列表不能为空');
+    }
 
     // 1. MAIL FROM
-    await this.writeCommand(`MAIL FROM:<${fromEmail}>`);
+    await this.writeCommand(`MAIL FROM:<${cleanFrom}>`);
     const fromRes = await this.readResponse(timeoutMs);
     if (fromRes.code !== 250) {
       throw new Error(`发件人地址被拒绝 (${fromRes.code}): ${fromRes.message}`);
@@ -186,9 +209,7 @@ export class CloudflareSmtpClient {
     const accepted: string[] = [];
     const rejected: string[] = [];
 
-    for (const rcpt of to) {
-      const cleanRcpt = rcpt.trim();
-      if (!cleanRcpt) continue;
+    for (const cleanRcpt of validatedRecipients) {
       await this.writeCommand(`RCPT TO:<${cleanRcpt}>`);
       const rcptRes = await this.readResponse(timeoutMs);
       if (rcptRes.code === 250 || rcptRes.code === 251) {
@@ -211,10 +232,10 @@ export class CloudflareSmtpClient {
 
     // 4. 组装 RFC 2822 / MIME 规范报文
     const encodedSubject = `=?UTF-8?B?${Buffer.from(subject, 'utf-8').toString('base64')}?=`;
-    const fromDisplay = fromName ? `=?UTF-8?B?${Buffer.from(fromName, 'utf-8').toString('base64')}?= <${fromEmail}>` : `<${fromEmail}>`;
+    const fromDisplay = fromName ? `=?UTF-8?B?${Buffer.from(fromName, 'utf-8').toString('base64')}?= <${cleanFrom}>` : `<${cleanFrom}>`;
     const toDisplay = accepted.join(', ');
     const dateHeader = new Date().toUTCString();
-    const domain = fromEmail.split('@')[1] || 'laborbit.local';
+    const domain = cleanFrom.split('@')[1] || 'laborbit.local';
     const messageId = `<${Date.now()}.${Math.random().toString(36).substring(2, 10)}@${domain}>`;
 
     let emailHeaders = [
@@ -309,7 +330,12 @@ export function parseExternalEmails(raw: string): string[] {
 
   for (const t of tokens) {
     const clean = t.toLowerCase();
-    if (emailRegex.test(clean) && !seen.has(clean)) {
+    if (
+      clean.length <= MAX_SMTP_EMAIL_LENGTH &&
+      !SMTP_CTRL_OR_ANGLE_RE.test(clean) &&
+      emailRegex.test(clean) &&
+      !seen.has(clean)
+    ) {
       seen.add(clean);
       validEmails.push(clean);
     }
