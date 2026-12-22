@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { handle } from 'hono/cloudflare-pages';
 import { Env } from './types';
+import { apiSecurityHeadersMiddleware, applyApiSecurityHeaders } from './middleware/securityHeaders';
 
 import auth from './routes/auth';
 import account from './routes/account';
@@ -20,6 +21,9 @@ import video from './routes/video';
 import system from './routes/system';
 
 const app = new Hono<{ Bindings: Env }>().basePath('/api');
+
+// Apply baseline security headers and default Cache-Control: no-store to all /api/* responses
+app.use('*', apiSecurityHeadersMiddleware);
 
 // 兼容不同的 D1 数据库 Binding 名称（DB, laborbit_db, labhub_db）
 app.use('*', async (c, next) => {
@@ -65,5 +69,14 @@ app.route('/schedule-imports', scheduleImports);
 app.route('/zotero', zotero);
 app.route('/video', video);
 
+
+app.notFound((c) => {
+  return applyApiSecurityHeaders(c.json({ detail: 'API 端点不存在' }, 404));
+});
+
+app.onError((err, c) => {
+  console.error('[API Error]', err instanceof Error ? err.message : String(err));
+  return applyApiSecurityHeaders(c.json({ detail: '服务器内部错误，请稍后重试' }, 500));
+});
 
 export const onRequest = handle(app);
