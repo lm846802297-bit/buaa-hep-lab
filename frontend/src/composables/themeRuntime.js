@@ -153,6 +153,22 @@ export function resolveLegacyTheme(scheme, bg) {
 
 export const currentThemeStyle = ref(resolveLegacyTheme(currentColorScheme.value, currentBgType.value))
 
+const WORKBENCH_DARK_STYLE_SCHEMES = new Set(['classic-cyan', 'obsidian-gray', 'nebula-purple'])
+const WORKBENCH_DARK_STYLE_BGS = new Set(['vanta-fog', 'galaxy'])
+let workbenchDarkThemeStylesLoaded = false
+
+export function shouldLoadWorkbenchDarkThemeStyles(scheme = currentColorScheme.value, bg = currentBgType.value) {
+  return WORKBENCH_DARK_STYLE_SCHEMES.has(scheme) || WORKBENCH_DARK_STYLE_BGS.has(bg)
+}
+
+function ensureWorkbenchDarkThemeStyles(scheme, bg) {
+  if (workbenchDarkThemeStylesLoaded || !shouldLoadWorkbenchDarkThemeStyles(scheme, bg)) return
+  workbenchDarkThemeStylesLoaded = true
+  import('../styles/workbenchDarkThemes.css').catch(() => {
+    workbenchDarkThemeStylesLoaded = false
+  })
+}
+
 const CUSTOM_CSS_VARS = '--bg --panel --panel-solid --surface --raised --glass --text --soft --muted --accent --accent-strong --accent-ink --line --focus'.split(' ')
 
 function readStoredCustomPalette() {
@@ -212,6 +228,7 @@ export function applyThemeToDOM(scheme = currentColorScheme.value, bg = currentB
 
   doc.setAttribute('data-theme-style', legacyTheme)
   doc.setAttribute('data-bg-style', actualBg)
+  ensureWorkbenchDarkThemeStyles(actualScheme, actualBg)
 
   if (doc.style) {
     if (actualScheme === 'custom') {

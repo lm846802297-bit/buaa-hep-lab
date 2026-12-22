@@ -201,11 +201,6 @@ const navItems = [
   font-family: var(--font, Inter, Arial, sans-serif);
 }
 .worldline-header { position: relative; z-index: 10; display: flex; align-items: center; gap: clamp(12px, 2vw, 34px); width: min(calc(100% - 64px), 1216px); min-height: 64px; margin-inline: auto; padding: 8px 0; border-bottom: 1px solid var(--wl-line); background: rgba(246,246,244,.9); }
-.worldline-brand { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; color: var(--wl-ink); text-decoration: none; }
-.worldline-brand-mark { width: 36px; height: 36px; stroke: currentColor; stroke-width: 1.2; }
-.worldline-brand span { display: grid; gap: 2px; }
-.worldline-brand strong { font: 500 15px/1.2 var(--serif, Georgia, serif); letter-spacing: .01em; }
-.worldline-brand small { font-size: 10px; color: var(--wl-muted); white-space: nowrap; }
 .worldline-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(7px, 0.85vw, 14px); margin-inline: auto; }
 .worldline-navigation a { position: relative; padding: 8px 0; color: var(--wl-ink); font-size: 12.5px; white-space: nowrap; text-decoration: none; white-space: nowrap; }
 .worldline-navigation a:not(.worldline-hub-link)::after { position: absolute; right: 0; bottom: 2px; left: 0; height: 1px; background: currentColor; content: ''; transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
@@ -313,7 +308,6 @@ const navItems = [
   .worldline-header { width: calc(100% - 48px); gap: 16px; padding-inline: 0; }
   .worldline-navigation { gap: 12px; }
   .worldline-navigation a { font-size: 12px; }
-  .worldline-brand small { display: none; }
   .worldline-hero { grid-template-columns: minmax(0, 1fr); min-height: 700px; }
   .worldline-copy { width: min(58%, 620px); }
   .worldline-copy h1 { font-size: clamp(50px, 6vw, 76px); }
@@ -325,8 +319,6 @@ const navItems = [
   .worldline-blueprint-window { position: relative; width: 100%; height: auto; --wl-art-fade: linear-gradient(to bottom, transparent, #000 min(20%, 76px)); }
   .worldline-home.visual-blueprint .worldline-image-credit { position: static; max-width: none; padding: 8px 14px; border-top: 1px solid var(--wl-line); }
   .worldline-header { width: calc(100% - 32px); min-height: 66px; padding: 10px 0; }
-  .worldline-brand-mark { width: 30px; height: 30px; }
-  .worldline-brand strong { font-size: 14px; }
   .worldline-menu-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; margin-left: auto; padding: 8px 11px; border: 1px solid var(--wl-line); background: rgba(255,255,255,.75); color: var(--wl-ink); font-size: 12px; }
   .worldline-navigation { position: absolute; top: calc(100% - 1px); right: 12px; left: 12px; display: none; align-items: stretch; gap: 0; padding: 8px 14px; border: 1px solid var(--wl-line); background: #fffefa; box-shadow: 0 14px 28px rgba(32,43,56,.12); }
   .worldline-navigation.open { display: flex; flex-direction: column; }

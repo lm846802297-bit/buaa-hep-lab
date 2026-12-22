@@ -920,8 +920,6 @@ const handleDeleteCategory = async (name) => {
   font-weight: 600;
 }
 
-
-
 .resource-export-bar {
   display: flex;
   align-items: center;
@@ -1154,10 +1152,6 @@ const handleDeleteCategory = async (name) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.book-emoji-icon {
-  font-size: 32px;
 }
 
 .book-front-title {
@@ -1440,35 +1434,6 @@ const handleDeleteCategory = async (name) => {
   position: static;
 }
 
-.system-badge {
-  color: var(--accent);
-  font-size: 11px;
-  line-height: 1.4;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--raised);
-  padding: 3px 8px;
-  border-radius: 9999px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--line);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.system-badge-small {
-  display: inline-block;
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--raised);
-  color: var(--accent);
-  border: 1px solid var(--line);
-  white-space: nowrap;
-}
-
 .book-custom-icon {
   display: flex;
   align-items: center;
@@ -1505,7 +1470,6 @@ button.resource-jump-link {
     border-color: #ffffff;
   }
 }
-
 
 @media (max-width: 960px) {
   .book-grid {
@@ -1635,7 +1599,6 @@ button.resource-jump-link {
   color: var(--accent-ink);
 }
 
-
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -1656,9 +1619,6 @@ textarea:focus-visible {
 }
 
 @media print {
-  .resource-toolbar,
-  .resource-actions,
-  .modal-backdrop,
   button {
     display: none !important;
   }
