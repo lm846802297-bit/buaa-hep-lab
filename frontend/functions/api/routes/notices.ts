@@ -190,6 +190,12 @@ app.get('', async (c) => {
   const activeOnly = c.req.query('active_only') === 'true';
   const category = (c.req.query('category') || '').trim();
   const keyword = (c.req.query('keyword') || '').trim();
+  if (category.length > MAX_NOTICE_CATEGORY_LENGTH || CONTROL_CHAR_RE.test(category)) {
+    return c.json({ detail: '通知分类筛选参数无效' }, 400);
+  }
+  if (keyword.length > MAX_NOTICE_TITLE_LENGTH || CONTROL_CHAR_RE.test(keyword)) {
+    return c.json({ detail: '通知搜索关键词无效' }, 400);
+  }
 
   let query = 'SELECT * FROM notices WHERE 1=1';
   const params: any[] = [];

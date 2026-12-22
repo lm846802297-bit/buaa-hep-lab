@@ -35,6 +35,7 @@ const MAX_EMAIL_LEN = 254;
 const MAX_PASSWORD_INPUT_LEN = 256;
 const MAX_LAYOUT_DEPTH = 12;
 const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+const MULTILINE_CONTROL_CHAR_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const FORBIDDEN_LAYOUT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function hasUnsafeLayoutStructure(value: unknown, depth = 0): boolean {
@@ -75,6 +76,9 @@ app.put('/profile', async (c) => {
   }
   if ((bio || '').length > MAX_PROFILE_BIO_LEN) {
     return c.json({ detail: `个人简介长度不能超过 ${MAX_PROFILE_BIO_LEN} 个字符` }, 400);
+  }
+  if (MULTILINE_CONTROL_CHAR_RE.test(bio || '')) {
+    return c.json({ detail: '个人简介不能包含无效控制字符' }, 400);
   }
 
   await c.env.DB.prepare(
@@ -124,7 +128,7 @@ app.put('/credentials', protectAuthAttempts('credentials'), async (c) => {
     return c.json({ detail: '当前密码错误，无法更改凭据' }, 400);
   }
 
-  if (email && (email.length > MAX_EMAIL_LEN || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+  if (email && (email.length > MAX_EMAIL_LEN || CONTROL_CHAR_RE.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return c.json({ detail: '邮箱格式无效，请输入正确的电子邮箱地址' }, 400);
   }
 
