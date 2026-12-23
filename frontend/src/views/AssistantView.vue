@@ -154,8 +154,20 @@ function setStatus(msg) {
   }, 2600)
 }
 
+function safeExternalHttpsUrl(url, fallback) {
+  if (typeof url !== 'string') return fallback
+  const trimmed = url.trim()
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return fallback
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' ? parsed.toString() : fallback
+  } catch {
+    return fallback
+  }
+}
+
 function loadAlphaxivInWorkbench(url = alphaxivTargetUrl.value) {
-  embeddedAlphaxivUrl.value = url || ALPHAXIV_WEB_URL
+  embeddedAlphaxivUrl.value = safeExternalHttpsUrl(url, ALPHAXIV_WEB_URL)
   embedReloadKey.value += 1
 }
 
@@ -218,23 +230,25 @@ async function copyCurrentAlphaxivUrl() {
 
 function openAlphaxivCompanionWindow(url = embeddedAlphaxivUrl.value || ALPHAXIV_WEB_URL) {
   if (typeof window === 'undefined') return
+  const targetUrl = safeExternalHttpsUrl(url, ALPHAXIV_WEB_URL)
   const availW = window.screen?.availWidth || 1440
   const availH = window.screen?.availHeight || 900
   const width = Math.min(1220, Math.max(760, Math.round(availW * 0.72)))
   const height = Math.min(920, Math.max(660, availH - 72))
   const left = Math.max(0, Math.round((availW - width) / 2))
   const top = 36
-  window.open(url, '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top},noopener,noreferrer`)
+  window.open(targetUrl, '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top},noopener,noreferrer`)
   setStatus('已在独立窗口打开 alphaXiv（支持正常登录与持久会话）。')
 }
 
 function openChatGptCompanionWindow(url = CHATGPT_WEB_URL) {
   if (typeof window === 'undefined') return
+  const targetUrl = safeExternalHttpsUrl(url, CHATGPT_WEB_URL)
   const width = Math.min(580, Math.max(420, Math.round((window.screen?.availWidth || 1440) * 0.38)))
   const height = Math.min(900, Math.max(660, (window.screen?.availHeight || 900) - 80))
   const left = Math.max(0, (window.screen?.availWidth || 1440) - width - 16)
   const top = 40
-  window.open(url, '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top},noopener,noreferrer`)
+  window.open(targetUrl, '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top},noopener,noreferrer`)
   setStatus('已在右侧伴随小窗打开 ChatGPT。')
 }
 

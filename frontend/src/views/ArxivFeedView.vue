@@ -263,7 +263,7 @@
                   title="在 alphaXiv 查看论文讨论与 AI 速读"
                 >alphaXiv ↗</a>
               </div>
-              <a :href="paperSource(paper)" target="_blank" rel="noopener">
+              <a :href="paperSource(paper)" target="_blank" rel="noopener noreferrer">
                 <h2 v-html="renderLatex(isChineseView(paper) ? getPaperTranslation(paper).title : paper.title)"></h2>
               </a>
               <div v-if="isChineseView(paper)" class="translation-status-pill">

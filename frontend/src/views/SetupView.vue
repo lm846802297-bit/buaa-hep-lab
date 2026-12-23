@@ -112,9 +112,13 @@ async function handleCompleteSetup() {
     const res = await systemApi.setup(payload)
     if (res && res.access_token) {
       // 存储凭据
-      localStorage.setItem('labhub_token', res.access_token)
-      if (res.user) {
-        localStorage.setItem('labhub_user', JSON.stringify(res.user))
+      try {
+        localStorage.setItem('labhub_token', res.access_token)
+        if (res.user) {
+          localStorage.setItem('labhub_user', JSON.stringify(res.user))
+        }
+      } catch {
+        // Ignore storage quota/privacy-mode errors during setup handoff
       }
       siteConfig.initialized = true
       updateLocalConfig({

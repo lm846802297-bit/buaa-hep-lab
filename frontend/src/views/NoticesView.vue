@@ -123,6 +123,20 @@ function onNoticeRated({ noticeId, myRating, ratingsCount }) {
 }
 
 
+function safeNoticeAttachmentUrl(url) {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return ''
+  if (trimmed.startsWith('//') || trimmed.startsWith('\\')) return ''
+  if (trimmed.startsWith('/')) return trimmed.includes('\\') ? '' : trimmed
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
 function getNoticeAttachments(item) {
   if (!item) return []
   let list = []
@@ -135,6 +149,8 @@ function getNoticeAttachments(item) {
     } catch {}
   }
   return list
+    .filter(a => a && typeof a === 'object' && safeNoticeAttachmentUrl(a.url))
+    .map(a => ({ ...a, url: safeNoticeAttachmentUrl(a.url) }))
 }
 
 function isImageAtt(att) {
@@ -195,8 +211,12 @@ async function resolveAttachmentsForNotice(notice) {
       else if (typeof found.attachments === 'string' && found.attachments.trim() && found.attachments !== '[]') {
         try { list = JSON.parse(found.attachments) } catch {}
       }
-      if (found.poster_url && !list.some(a => a && a.url === found.poster_url)) {
-        list.unshift({ id: 'email-poster', filename: '通知图片.jpg', url: found.poster_url, content_type: 'image/jpeg' })
+      list = list
+        .filter(a => a && typeof a === 'object' && safeNoticeAttachmentUrl(a.url))
+        .map(a => ({ ...a, url: safeNoticeAttachmentUrl(a.url) }))
+      const safePosterUrl = safeNoticeAttachmentUrl(found.poster_url)
+      if (safePosterUrl && !list.some(a => a.url === safePosterUrl)) {
+        list.unshift({ id: 'email-poster', filename: '通知图片.jpg', url: safePosterUrl, content_type: 'image/jpeg' })
       }
       if (list.length > 0) {
         notice.attachments = JSON.stringify(list)
