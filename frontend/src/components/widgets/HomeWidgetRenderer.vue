@@ -261,12 +261,21 @@ function getWeatherIconType(label) {
 }
 
 function normalizeUrl(url) {
-  if (!url) return ''
-  url = url.trim()
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('mailto:') || url.startsWith('ftp://') || url.startsWith('/')) {
-    return url
+  if (!url || typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed) || trimmed.startsWith('//') || trimmed.startsWith('\\')) {
+    return ''
   }
-  return 'https://' + url
+  if (trimmed.startsWith('/')) {
+    return trimmed.includes('\\') ? '' : trimmed
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(trimmed)) {
+    return ''
+  }
+  return 'https://' + trimmed
 }
 
 function getWebsiteUrl(book) {

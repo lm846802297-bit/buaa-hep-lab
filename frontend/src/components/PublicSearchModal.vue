@@ -182,17 +182,39 @@ async function copyDetectedArxivStub(format) {
   }
 }
 
+function safeExternalUrl(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
+function safeInternalPath(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) return ''
+  return trimmed
+}
+
 function selectResult(item) {
   if (!item) return
   closePublicSearch()
   if (item.external) {
-    if (typeof window !== 'undefined') window.open(item.to, '_blank', 'noopener,noreferrer')
+    const target = safeExternalUrl(item.to)
+    if (target && typeof window !== 'undefined') window.open(target, '_blank', 'noopener,noreferrer')
     return
   }
   if (router) {
     router.push(item.to)
   } else if (typeof window !== 'undefined') {
-    window.location.href = item.to
+    const targetPath = safeInternalPath(item.to)
+    if (targetPath) window.location.href = targetPath
   }
 }
 

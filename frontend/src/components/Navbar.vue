@@ -219,7 +219,11 @@ async function logout() {
   const { confirmAction } = await import('../composables/feedback')
   if (!await confirmAction('确定要退出登录吗？', { title: '退出登录', confirmLabel: '确认退出', danger: true })) return
   for (const key of ['laborbit_token', 'laborbit_user', 'labhub_token', 'labhub_user']) {
-    localStorage.removeItem(key)
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // Ignore storage access errors in restricted browser contexts
+    }
   }
   router.push('/login')
 }

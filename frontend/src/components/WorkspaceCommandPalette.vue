@@ -153,19 +153,41 @@ function closePalette() {
   isOpen.value = false
 }
 
+function safeExternalUrl(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
+function safeInternalPath(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) return ''
+  return trimmed
+}
+
 function runCommand(cmd) {
   if (!cmd) return
   closePalette()
   if (cmd.href) {
-    if (typeof window !== 'undefined') {
-      window.open(cmd.href, '_blank', 'noopener,noreferrer')
+    const target = safeExternalUrl(cmd.href)
+    if (target && typeof window !== 'undefined') {
+      window.open(target, '_blank', 'noopener,noreferrer')
     }
     return
   }
   if (cmd.to) {
     if (router) router.push(cmd.to)
     else if (typeof window !== 'undefined') {
-      window.location.href = typeof cmd.to === 'string' ? cmd.to : cmd.to.path
+      const targetPath = safeInternalPath(typeof cmd.to === 'string' ? cmd.to : cmd.to?.path)
+      if (targetPath) window.location.href = targetPath
     }
     return
   }

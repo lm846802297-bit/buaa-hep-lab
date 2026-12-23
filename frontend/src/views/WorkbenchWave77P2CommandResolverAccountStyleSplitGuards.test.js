@@ -55,7 +55,8 @@ describe('Wave 77 P2 Part 3: Command Palette HEP resolver & Account/Style lazy s
     const wcp = read('components/WorkspaceCommandPalette.vue')
     expect(wcp).toContain("from '../utils/commandPaletteResolver'")
     expect(wcp).toContain('buildDynamicPaletteCommands')
-    expect(wcp).toContain("window.open(cmd.href, '_blank', 'noopener,noreferrer')")
+    expect(wcp).toContain('safeExternalUrl(cmd.href)')
+    expect(wcp).toContain("window.open(target, '_blank', 'noopener,noreferrer')")
   })
 
   it('extracts AccountAdminPanels lazily from AccountView, removes unmount ReferenceError, and purges dead theme CSS', () => {
