@@ -130,7 +130,7 @@
         <div v-if="hasCover(book)" class="book-card-backdrop" aria-hidden="true">
           <div 
             class="book-card-backdrop-img" 
-            :style="{ backgroundImage: `url(${book.cover_url})` }"
+            :style="coverBackdropStyle(book)"
           ></div>
           <div class="book-card-backdrop-overlay"></div>
         </div>
@@ -153,7 +153,7 @@
             <div class="book-cover-icon">
               <img 
                 v-if="hasCover(book)" 
-                :src="book.cover_url" 
+                :src="safeCoverUrl(book.cover_url)" 
                 :alt="`${book.title} 封面`" 
                 class="book-img"
               />
@@ -640,10 +640,30 @@ const isPdf = (url) => {
   return lower.endsWith('.pdf') || lower.startsWith('/api/files/')
 }
 
-const hasCover = (b) => {
-  if (!b || !b.cover_url) return false
-  const url = b.cover_url.trim()
-  return Boolean(url && !url.includes('unsplash.com'))
+function safeCoverUrl(url) {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed || trimmed.includes('unsplash.com')) return ''
+  if (/[\u0000-\u001F\u007F"'()\s\\]/.test(trimmed)) return ''
+  if (trimmed.startsWith('/')) {
+    return trimmed.startsWith('//') ? '' : trimmed
+  }
+  if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed
+  }
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
+const hasCover = (b) => Boolean(safeCoverUrl(b?.cover_url))
+
+const coverBackdropStyle = (b) => {
+  const safe = safeCoverUrl(b?.cover_url)
+  return safe ? { backgroundImage: `url("${safe}")` } : {}
 }
 
 const categoryIconName = (cat) => {

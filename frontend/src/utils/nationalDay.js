@@ -9,9 +9,11 @@ import { DEMO_FROZEN_TIME_MS } from './schedule'
  */
 export function isNationalDayHoliday(date) {
   if (date === undefined) {
-    if (typeof localStorage !== 'undefined' && (localStorage.getItem('labhub_force_national_day') === '1' || localStorage.getItem('laborbit_force_national_day') === 'true' || localStorage.getItem('laborbit_force_national_day') === '1')) {
-      return true
-    }
+    try {
+      if (typeof localStorage !== 'undefined' && (localStorage.getItem('labhub_force_national_day') === '1' || localStorage.getItem('laborbit_force_national_day') === 'true' || localStorage.getItem('laborbit_force_national_day') === '1')) {
+        return true
+      }
+    } catch {}
     if (isDemoMode()) {
       date = new Date(DEMO_FROZEN_TIME_MS)
     } else {

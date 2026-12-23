@@ -216,12 +216,18 @@ watch(isRegister, () => {
   errorMsg.value = ''
 })
 
+const safeSetStorage = (key, value) => {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value)
+  } catch {}
+}
+
 const remember = (data) => {
-  localStorage.setItem('laborbit_token', data.access_token)
-  localStorage.setItem('laborbit_user', JSON.stringify(data.user))
-  localStorage.setItem('labhub_token', data.access_token)
-  localStorage.setItem('labhub_user', JSON.stringify(data.user))
-  localStorage.setItem('sidebar_collapsed', 'true')
+  safeSetStorage('laborbit_token', data.access_token)
+  safeSetStorage('laborbit_user', JSON.stringify(data.user))
+  safeSetStorage('labhub_token', data.access_token)
+  safeSetStorage('labhub_user', JSON.stringify(data.user))
+  safeSetStorage('sidebar_collapsed', 'true')
 }
 
 const handleLogin = async () => {
