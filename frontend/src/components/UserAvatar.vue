@@ -10,11 +10,27 @@ function releasePrivateUrl() {
   privateUrl.value = ''
 }
 
+function safeAvatarUrl(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  if (trimmed.startsWith('/')) {
+    return (!trimmed.startsWith('//') && !trimmed.includes('\\')) ? trimmed : ''
+  }
+  if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) return trimmed
+  try {
+    const parsed = new URL(trimmed)
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'blob:') ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
 const avatarUrl = computed(() => {
   const av = props.user?.avatar
   if (!av) return ''
-  if (av.startsWith('/api/files/')) return privateUrl.value
-  return av
+  if (typeof av === 'string' && av.startsWith('/api/files/')) return privateUrl.value
+  return safeAvatarUrl(av)
 })
 
 watch(() => props.user?.avatar, async av => {

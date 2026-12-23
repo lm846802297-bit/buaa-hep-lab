@@ -17,6 +17,22 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved', 'saved-to-pending'])
 
+function safePreviewImageUrl(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  if (trimmed.startsWith('/')) {
+    return (!trimmed.startsWith('//') && !trimmed.includes('\\')) ? trimmed : ''
+  }
+  if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) return trimmed
+  try {
+    const parsed = new URL(trimmed)
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'blob:') ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
 const rawText = ref('')
 const selectedType = ref('talk') // 'talk' | 'conference' | 'notice'
 const isManualType = ref(false)
@@ -736,7 +752,7 @@ function handleClose() {
               class="image-thumb-card"
               :class="{ 'is-primary-poster': cardForm.poster_url === imgUrl }"
             >
-              <img :src="imgUrl" alt="海报缩略图" />
+              <img :src="safePreviewImageUrl(imgUrl)" alt="海报缩略图" />
               <div class="thumb-overlay">
                 <button
                   type="button"
@@ -836,7 +852,7 @@ function handleClose() {
                     :size="16"
                     class="img-hound-check"
                   />
-                  <img :src="imgUrl" alt="海报" @click="toggleImgUrl(imgUrl)" />
+                  <img :src="safePreviewImageUrl(imgUrl)" alt="海报" @click="toggleImgUrl(imgUrl)" />
                   <span class="img-order-tag">#{{ idx + 1 }}</span>
                 </div>
               </div>

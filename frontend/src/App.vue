@@ -49,18 +49,26 @@ watch(shouldMountWorldlineEffects, active => {
   if (active) worldlineEffectsLoaded.value = true
 }, { immediate: true })
 
-const isPinned = ref(localStorage.getItem('sidebar_pinned') === 'true')
+function safeGetStorage(key) {
+  try { return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null } catch { return null }
+}
+
+function safeSetStorage(key, value) {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, value) } catch {}
+}
+
+const isPinned = ref(safeGetStorage('sidebar_pinned') === 'true')
 
 const { showTutorial, openTutorial, closeTutorial } = useTutorialState()
 async function checkTutorialEligibility() {
-  const token = localStorage.getItem('labhub_token') || localStorage.getItem('laborbit_token')
+  const token = safeGetStorage('labhub_token') || safeGetStorage('laborbit_token')
   if (!token || isExcludedRoute.value) return
   const { runTutorialEligibilityCheck } = await import('./utils/tutorialEligibility')
   return runTutorialEligibilityCheck(token, openTutorial)
 }
 
 watch(() => route.path, () => {
-  isPinned.value = localStorage.getItem('sidebar_pinned') === 'true'
+  isPinned.value = safeGetStorage('sidebar_pinned') === 'true'
   if (isExcludedRoute.value) closeTutorial()
   else checkTutorialEligibility()
 }, { immediate: true })
@@ -103,7 +111,7 @@ onBeforeUnmount(() => {
 
 function onUpdatePinned(val) {
   isPinned.value = val
-  localStorage.setItem('sidebar_pinned', String(val))
+  safeSetStorage('sidebar_pinned', String(val))
 }
 </script>
 
