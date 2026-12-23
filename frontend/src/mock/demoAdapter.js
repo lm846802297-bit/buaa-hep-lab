@@ -56,7 +56,7 @@ export function initDemoStorage(force = false) {
   if (typeof localStorage === 'undefined') return
   if (force) {
     forceResetPending = true
-    localStorage.removeItem(STORAGE_KEYS.VERSION)
+    try { localStorage.removeItem(STORAGE_KEYS.VERSION) } catch {}
   }
   if (demoDataCache && demoSeedFn) {
     const shouldForce = force || forceResetPending
@@ -68,12 +68,18 @@ export function initDemoStorage(force = false) {
 export async function resetDemoStorage() {
   initDemoStorage(true)
   const demoData = await ensureDemoStorageInitialized()
-  localStorage.removeItem('demo_arxiv_interests')
-  localStorage.removeItem('demo_arxiv_dismissed')
-  localStorage.removeItem('laborbit_arxiv_discovery_saved_v1')
-  localStorage.setItem('labhub_user', JSON.stringify(demoData.DEMO_MEMBERS[0]))
-  localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
-  window.location.reload()
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem('demo_arxiv_interests')
+      localStorage.removeItem('demo_arxiv_dismissed')
+      localStorage.removeItem('laborbit_arxiv_discovery_saved_v1')
+      localStorage.setItem('labhub_user', JSON.stringify(demoData.DEMO_MEMBERS[0]))
+      localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
+    } catch {}
+  }
+  if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
+    window.location.reload()
+  }
 }
 
 function getStored(key, fallback) {
@@ -94,10 +100,13 @@ function setStored(key, val) {
 }
 
 function parseJsonBody(config) {
-  if (!config.data) return {}
-  if (typeof config.data === 'object' && !(config.data instanceof FormData)) return config.data
+  if (!config?.data) return {}
+  const isFormData = typeof FormData !== 'undefined' && config.data instanceof FormData
+  if (typeof config.data === 'object' && !Array.isArray(config.data) && !isFormData) return config.data
+  if (typeof config.data !== 'string') return {}
   try {
-    return JSON.parse(config.data)
+    const parsed = JSON.parse(config.data)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
   } catch (e) {
     return {}
   }
@@ -168,7 +177,8 @@ export async function demoAxiosAdapter(config) {
     if (cleanUrl === '/api/resources/categories') {
       if (method === 'get') return respond(categories)
       if (method === 'post') {
-        const newCat = { id: Date.now(), name: body.name || '新分类', is_default: false }
+        const cleanName = String(body.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60) || '新分类'
+        const newCat = { id: Date.now(), name: cleanName, is_default: false }
         categories.push(newCat)
         setStored(STORAGE_KEYS.RESOURCES_CATEGORIES, categories)
         return respond(newCat)
@@ -176,7 +186,12 @@ export async function demoAxiosAdapter(config) {
     }
 
     if (cleanUrl.startsWith('/api/resources/categories/') && method === 'delete') {
-      const catName = decodeURIComponent(cleanUrl.replace('/api/resources/categories/', '')).trim()
+      let catName = ''
+      try {
+        catName = decodeURIComponent(cleanUrl.replace('/api/resources/categories/', '')).trim()
+      } catch {
+        return respond({ detail: '分类名称编码无效' }, 400)
+      }
       const targetCat = categories.find(c => c.name === catName)
       if (!targetCat) return respond({ detail: '分类不存在' }, 404)
       if (targetCat.is_default) return respond({ detail: '系统内置分类不允许删除' }, 400)

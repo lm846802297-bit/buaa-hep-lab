@@ -8,16 +8,18 @@ export { isDemoMode }
  * 默认进入管理员（李华 - 导师）视角
  */
 export function initDemoAuth() {
-  if (!isDemoMode()) return
+  if (!isDemoMode() || typeof localStorage === 'undefined') return
 
-  const existingToken = localStorage.getItem('labhub_token')
-  if (!existingToken || existingToken.startsWith('demo_')) {
-    const defaultUser = DEMO_MEMBERS[0]
-    localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
-    if (!localStorage.getItem('labhub_user') || existingToken !== 'demo_jwt_token_laborbit_experience') {
-      localStorage.setItem('labhub_user', JSON.stringify(defaultUser))
+  try {
+    const existingToken = localStorage.getItem('labhub_token')
+    if (!existingToken || existingToken.startsWith('demo_')) {
+      const defaultUser = DEMO_MEMBERS[0]
+      localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
+      if (!localStorage.getItem('labhub_user') || existingToken !== 'demo_jwt_token_laborbit_experience') {
+        localStorage.setItem('labhub_user', JSON.stringify(defaultUser))
+      }
     }
-  }
+  } catch {}
 }
 
 /**
@@ -30,7 +32,11 @@ export function switchDemoRole(role = 'admin') {
   } else {
     targetUser = DEMO_MEMBERS.find(m => m.role === 'member') || DEMO_MEMBERS[1]
   }
-  localStorage.setItem('labhub_user', JSON.stringify(targetUser))
-  localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('labhub_user', JSON.stringify(targetUser))
+      localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
+    } catch {}
+  }
   return targetUser
 }
