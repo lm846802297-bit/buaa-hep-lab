@@ -663,7 +663,15 @@ let lastScrollLeft = 0
 let lastScrollTop = 0
 
 // PDF 背景主题模式：'dark' (暗色护眼，对齐图 4) | 'light' (明亮白底)
-const pdfTheme = ref(localStorage.getItem('laborbit_arxiv_pdf_theme') || 'dark')
+function readInitialPdfTheme() {
+  try {
+    const saved = localStorage.getItem('laborbit_arxiv_pdf_theme')
+    return saved === 'light' || saved === 'dark' ? saved : 'dark'
+  } catch {
+    return 'dark'
+  }
+}
+const pdfTheme = ref(readInitialPdfTheme())
 
 function togglePdfTheme() {
   pdfTheme.value = pdfTheme.value === 'dark' ? 'light' : 'dark'
