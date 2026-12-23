@@ -167,23 +167,28 @@ export const hepEventSpeakersEn = {
   '储晓勇': 'Xiaoyong Chu',
 }
 
+function ownLookup(dict, key, fallback) {
+  if (typeof key !== 'string' || !key) return fallback
+  return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : fallback
+}
+
 export function localizeHepEventEn(ev) {
-  if (!ev) return ev
+  if (!ev || typeof ev !== 'object') return ev
   return {
     ...ev,
-    name: hepEventNamesEn[ev.id] || ev.name,
-    city: hepEventCitiesEn[ev.city] || ev.city,
-    speaker: ev.speaker ? (hepEventSpeakersEn[ev.speaker] || ev.speaker) : ev.speaker,
-    platform: ev.platform ? (hepEventPlatformsEn[ev.platform] || ev.platform) : ev.platform,
-    fundingNote: ev.fundingNote ? (hepEventFundingNotesEn[ev.id] || ev.fundingNote) : ev.fundingNote,
-    topics: Array.isArray(ev.topics) ? ev.topics.map(t => hepEventTopicsEn[t] || t) : ev.topics,
+    name: ownLookup(hepEventNamesEn, ev.id, ev.name),
+    city: ownLookup(hepEventCitiesEn, ev.city, ev.city),
+    speaker: ev.speaker ? ownLookup(hepEventSpeakersEn, ev.speaker, ev.speaker) : ev.speaker,
+    platform: ev.platform ? ownLookup(hepEventPlatformsEn, ev.platform, ev.platform) : ev.platform,
+    fundingNote: ev.fundingNote ? ownLookup(hepEventFundingNotesEn, ev.id, ev.fundingNote) : ev.fundingNote,
+    topics: Array.isArray(ev.topics) ? ev.topics.map(t => ownLookup(hepEventTopicsEn, t, t)) : ev.topics,
   }
 }
 
 export function localizeHepSourceEn(src) {
-  if (!src) return src
+  if (!src || typeof src !== 'object') return src
   return {
     ...src,
-    label: hepEventSourceLabelsEn[src.url] || src.label,
+    label: ownLookup(hepEventSourceLabelsEn, src.url, src.label),
   }
 }
