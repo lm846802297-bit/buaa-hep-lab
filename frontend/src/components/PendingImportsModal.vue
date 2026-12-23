@@ -16,6 +16,22 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'resolved'])
 
+function safePreviewImageUrl(raw) {
+  if (typeof raw !== 'string') return ''
+  const trimmed = raw.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  if (trimmed.startsWith('/')) {
+    return (!trimmed.startsWith('//') && !trimmed.includes('\\')) ? trimmed : ''
+  }
+  if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) return trimmed
+  try {
+    const parsed = new URL(trimmed)
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'blob:') ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
 const list = ref([])
 const loading = ref(false)
 const activeAiId = ref(null)
@@ -565,7 +581,7 @@ function getTypeName(type) {
                     :size="16"
                     class="ref-img-hound-check"
                   />
-                  <img :src="img" alt="海报" @click="toggleReviewImgUrl(img)" />
+                  <img :src="safePreviewImageUrl(img)" alt="海报" @click="toggleReviewImgUrl(img)" />
                   <span class="img-order">#{{ idx + 1 }}</span>
                 </div>
               </div>
