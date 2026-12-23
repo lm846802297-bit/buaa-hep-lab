@@ -387,8 +387,26 @@ export function isWithinRecencyWindow(publishedDate, windowDays, referenceDateMs
   // Allow +1 day slack across UTC/EST/UTC+8 arXiv announcement boundaries.
   return (refMs - publishedMs) <= (days * 86400000) && (publishedMs - refMs) <= 86400000
 }
+const DISCOVERY_CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+const DISCOVERY_CONTROL_CHAR_GLOBAL_RE = /[\u0000-\u001f\u007f]+/g
+
+function sanitizeDiscoveryHttpUrl(raw) {
+  if (typeof raw !== 'string' || DISCOVERY_CONTROL_CHAR_RE.test(raw)) return ''
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : ''
+  } catch {
+    return ''
+  }
+}
+
 export function buildInspireSearchUrl(arxivId) {
-  const raw = String(arxivId || '').trim()
+  if (typeof arxivId !== 'string' && typeof arxivId !== 'number') return ''
+  const rawInput = String(arxivId)
+  if (DISCOVERY_CONTROL_CHAR_RE.test(rawInput)) return ''
+  const raw = rawInput.trim()
   if (!raw || /^(?:doi|url):/i.test(raw)) return ''
   const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
   if (!baseId) return ''
@@ -398,7 +416,10 @@ export function buildInspireSearchUrl(arxivId) {
 const CANONICAL_ARXIV_ID_RE = /^(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})$/i
 
 export function buildArxivHtmlUrl(arxivId) {
-  const raw = String(arxivId || '').trim()
+  if (typeof arxivId !== 'string' && typeof arxivId !== 'number') return ''
+  const rawInput = String(arxivId)
+  if (DISCOVERY_CONTROL_CHAR_RE.test(rawInput)) return ''
+  const raw = rawInput.trim()
   if (!raw || /^(?:doi|url):/i.test(raw)) return ''
   const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
   if (!baseId || !CANONICAL_ARXIV_ID_RE.test(baseId)) return ''
@@ -406,7 +427,10 @@ export function buildArxivHtmlUrl(arxivId) {
 }
 
 export function buildAlphaXivUrl(arxivId) {
-  const raw = String(arxivId || '').trim()
+  if (typeof arxivId !== 'string' && typeof arxivId !== 'number') return ''
+  const rawInput = String(arxivId)
+  if (DISCOVERY_CONTROL_CHAR_RE.test(rawInput)) return ''
+  const raw = rawInput.trim()
   if (!raw || /^(?:doi|url):/i.test(raw)) return ''
   const baseId = raw.replace(/^arxiv:/i, '').replace(/v\d+$/i, '').trim()
   if (!baseId || !CANONICAL_ARXIV_ID_RE.test(baseId)) return ''
@@ -414,7 +438,7 @@ export function buildAlphaXivUrl(arxivId) {
 }
 
 function cleanRisValue(str) {
-  return String(str || '').replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim()
+  return String(str || '').replace(DISCOVERY_CONTROL_CHAR_GLOBAL_RE, ' ').replace(/\s+/g, ' ').trim()
 }
 
 export function buildArxivRis(paper) {
@@ -426,8 +450,8 @@ export function buildArxivRis(paper) {
   const pubDate = cleanRisValue(paper?.published_date || '')
   const year = pubDate.slice(0, 4) || String(new Date().getFullYear())
   const risDate = /^\d{4}-\d{2}-\d{2}$/.test(pubDate) ? pubDate.replace(/-/g, '/') : year
-  const absUrl = cleanRisValue(paper?.source_url || (baseId ? `https://arxiv.org/abs/${baseId}` : ''))
-  const pdfUrl = cleanRisValue(paper?.pdf_url || (baseId ? `https://arxiv.org/pdf/${baseId}.pdf` : ''))
+  const absUrl = sanitizeDiscoveryHttpUrl(paper?.source_url) || (CANONICAL_ARXIV_ID_RE.test(baseId) ? `https://arxiv.org/abs/${baseId}` : '')
+  const pdfUrl = sanitizeDiscoveryHttpUrl(paper?.pdf_url) || (CANONICAL_ARXIV_ID_RE.test(baseId) ? `https://arxiv.org/pdf/${baseId}.pdf` : '')
   const abstract = cleanRisValue(paper?.abstract || '')
   const keywords = Array.from(new Set([
     paper?.primary_category,
@@ -476,14 +500,14 @@ export function buildArxivMarkdownDigest(papers, options = {}) {
   if (!Array.isArray(papers) || !papers.length) return ''
   const valid = papers.filter((p) => p && (p.arxiv_id || p.title))
   if (!valid.length) return ''
-  const customHeading = typeof options?.heading === 'string' ? options.heading.trim() : ''
+  const customHeading = typeof options?.heading === 'string' ? cleanRisValue(options.heading) : ''
   const heading = customHeading || `arXiv 推荐文献清单（${valid.length} 篇）`
   const lines = [`# ${heading}`, '']
   valid.forEach((paper, idx) => {
-    const baseId = String(paper.arxiv_id || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
-    const title = escapeBibtexValue(paper.title || `arXiv:${baseId}`)
-    const absUrl = escapeBibtexValue(paper.source_url || (baseId ? `https://arxiv.org/abs/${baseId}` : ''))
-    const pdfUrl = escapeBibtexValue(paper.pdf_url || (baseId ? `https://arxiv.org/pdf/${baseId}.pdf` : ''))
+    const baseId = cleanRisValue(paper.arxiv_id || '').replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+    const title = cleanRisValue(escapeBibtexValue(paper.title || `arXiv:${baseId}`))
+    const absUrl = sanitizeDiscoveryHttpUrl(paper.source_url) || (CANONICAL_ARXIV_ID_RE.test(baseId) ? `https://arxiv.org/abs/${baseId}` : '')
+    const pdfUrl = sanitizeDiscoveryHttpUrl(paper.pdf_url) || (CANONICAL_ARXIV_ID_RE.test(baseId) ? `https://arxiv.org/pdf/${baseId}.pdf` : '')
     const htmlUrl = buildArxivHtmlUrl(baseId)
     const alphaXivUrl = buildAlphaXivUrl(baseId)
     const inspireUrl = buildInspireSearchUrl(baseId)
@@ -686,7 +710,10 @@ function resolveStorage(storage) {
 }
 
 function normalizeDiscoverySavedId(raw) {
-  const s = String(raw || '').trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
+  if (typeof raw !== 'string' && typeof raw !== 'number') return ''
+  const rawStr = String(raw)
+  if (DISCOVERY_CONTROL_CHAR_RE.test(rawStr)) return ''
+  const s = rawStr.trim().replace(/^arxiv:/i, '').replace(/v\d+$/i, '')
   if (!s) return ''
   if (/^\d{4}\.\d{4,5}$/.test(s) || /^[a-z-]+(?:\.[a-z-]+)?\/\d{7}$/i.test(s)) {
     return s

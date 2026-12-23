@@ -1,10 +1,13 @@
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
 export function deduplicateTalks(talks) {
   const result = []
   const seen = []
-  for (const t of (talks || [])) {
-    const isConference = t.event_type === 'conference' || (t.end_date && t.end_date !== t.date)
-    const normTitle = (t.title || '').replace(/^[【\[](?:学术报告|通知|讲座|报告|天体物理中心)[\]】]\s*/i, '').replace(/[\s\W_]/g, '').toLowerCase()
-    const normSpeaker = (t.speaker || '').replace(/[\s\W_]/g, '').toLowerCase()
+  for (const t of (Array.isArray(talks) ? talks : [])) {
+    if (!t || typeof t !== 'object') continue
+    const isConference = t.event_type === 'conference' || Boolean(t.end_date && t.end_date !== t.date)
+    const normTitle = String(t.title || '').replace(/^[【\[](?:学术报告|通知|讲座|报告|天体物理中心)[\]】]\s*/i, '').replace(/[\s\W_]/g, '').toLowerCase()
+    const normSpeaker = String(t.speaker || '').replace(/[\s\W_]/g, '').toLowerCase()
     const isDup = seen.some(st => {
       if (st.date !== t.date) return false
       if (st.isConference !== isConference) return false
@@ -25,9 +28,10 @@ export function deduplicateTalks(talks) {
 }
 
 export function getConferencePriorityInfo(conf, todayVal) {
+  if (!conf || typeof conf !== 'object' || typeof todayVal !== 'string' || !ISO_DATE_RE.test(todayVal)) return null
   const candidates = []
 
-  if (conf.abstract_deadline && conf.abstract_deadline >= todayVal) {
+  if (typeof conf.abstract_deadline === 'string' && ISO_DATE_RE.test(conf.abstract_deadline) && conf.abstract_deadline >= todayVal) {
     candidates.push({
       date: conf.abstract_deadline,
       type: 'abstract',
@@ -37,7 +41,7 @@ export function getConferencePriorityInfo(conf, todayVal) {
   }
 
   const regDates = []
-  if (conf.early_bird_deadline && conf.early_bird_deadline >= todayVal) {
+  if (typeof conf.early_bird_deadline === 'string' && ISO_DATE_RE.test(conf.early_bird_deadline) && conf.early_bird_deadline >= todayVal) {
     regDates.push({
       date: conf.early_bird_deadline,
       type: 'early_bird',
@@ -45,7 +49,7 @@ export function getConferencePriorityInfo(conf, todayVal) {
       badgeLabel: '早鸟'
     })
   }
-  if (conf.registration_deadline && conf.registration_deadline >= todayVal) {
+  if (typeof conf.registration_deadline === 'string' && ISO_DATE_RE.test(conf.registration_deadline) && conf.registration_deadline >= todayVal) {
     regDates.push({
       date: conf.registration_deadline,
       type: 'registration',
@@ -58,20 +62,23 @@ export function getConferencePriorityInfo(conf, todayVal) {
     candidates.push(regDates[0])
   }
 
-  if (conf.date && conf.date >= todayVal) {
+  if (typeof conf.date === 'string' && ISO_DATE_RE.test(conf.date) && conf.date >= todayVal) {
     candidates.push({
       date: conf.date,
       type: 'start',
       label: '会议开幕',
       badgeLabel: '开幕'
     })
-  } else if ((conf.end_date || conf.date) && (conf.end_date || conf.date) >= todayVal) {
-    candidates.push({
-      date: conf.end_date || conf.date,
-      type: 'ongoing',
-      label: '进行中',
-      badgeLabel: '进行中'
-    })
+  } else {
+    const endOrStart = conf.end_date || conf.date
+    if (typeof endOrStart === 'string' && ISO_DATE_RE.test(endOrStart) && endOrStart >= todayVal) {
+      candidates.push({
+        date: endOrStart,
+        type: 'ongoing',
+        label: '进行中',
+        badgeLabel: '进行中'
+      })
+    }
   }
 
   if (candidates.length === 0) return null
@@ -89,8 +96,9 @@ export function getConferencePriorityInfo(conf, todayVal) {
 
 export function computeUpcomingConferences(dedupedTalks, todayVal) {
   const list = []
-  for (const t of (dedupedTalks || [])) {
-    const isConf = t.event_type === 'conference' || (t.end_date && t.end_date !== t.date)
+  for (const t of (Array.isArray(dedupedTalks) ? dedupedTalks : [])) {
+    if (!t || typeof t !== 'object') continue
+    const isConf = t.event_type === 'conference' || Boolean(t.end_date && t.end_date !== t.date)
     if (!isConf) continue
     const priorityInfo = getConferencePriorityInfo(t, todayVal)
     if (!priorityInfo) continue
@@ -99,18 +107,18 @@ export function computeUpcomingConferences(dedupedTalks, todayVal) {
   list.sort((a, b) => {
     const pComp = a._priority.priorityDate.localeCompare(b._priority.priorityDate)
     if (pComp !== 0) return pComp
-    const dComp = (a.date || '').localeCompare(b.date || '')
+    const dComp = String(a.date || '').localeCompare(String(b.date || ''))
     if (dComp !== 0) return dComp
-    return a.id - b.id
+    return (Number(a.id) || 0) - (Number(b.id) || 0)
   })
   return list
 }
 
 export function formatHomeConfDateValue(conf, todayVal) {
-  if (!conf?.date) return ''
+  if (!conf?.date || typeof conf.date !== 'string' || !ISO_DATE_RE.test(conf.date)) return ''
   const todayYear = String(todayVal || '').slice(0, 4)
   const start = conf.date
-  const end = conf.end_date || conf.date
+  const end = typeof conf.end_date === 'string' && ISO_DATE_RE.test(conf.end_date) ? conf.end_date : start
   const [sy, sm, sd] = start.split('-')
   const [ey, em, ed] = end.split('-')
   const yearPrefix = sy !== todayYear ? `'${sy.slice(2)}.` : ''
@@ -120,13 +128,15 @@ export function formatHomeConfDateValue(conf, todayVal) {
 }
 
 export function getHomeConfDeadlineBadgeValue(conf, todayVal) {
+  if (!conf || typeof conf !== 'object' || typeof todayVal !== 'string' || !ISO_DATE_RE.test(todayVal)) return null
   const priority = conf._priority || getConferencePriorityInfo(conf, todayVal)
-  if (!priority) return null
+  if (!priority || typeof priority.priorityDate !== 'string' || !ISO_DATE_RE.test(priority.priorityDate)) return null
 
   const targetDate = priority.priorityDate
   const [y1, m1, d1] = targetDate.split('-').map(Number)
   const [y2, m2, d2] = todayVal.split('-').map(Number)
   const diff = Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / (1000 * 60 * 60 * 24))
+  if (!Number.isFinite(diff) || diff < 0) return null
 
   if (priority.priorityType === 'abstract' || priority.priorityType === 'early_bird' || priority.priorityType === 'registration') {
     const prefix = priority.badgeLabel
