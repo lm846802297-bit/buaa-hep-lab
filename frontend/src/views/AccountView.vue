@@ -39,7 +39,8 @@ async function handleSwitchAdminMode(targetMode) {
 }
 
 const realName = ref(''), nickname = ref(''), email = ref(''), identity = ref('student'), currentPassword = ref(''), newPassword = ref(''), confirmPassword = ref('')
-function updated(data) { user.value = data; localStorage.setItem('labhub_user', JSON.stringify(data)); window.dispatchEvent(new Event('account-updated')) }
+function safeStorageSet(key, value) { try { localStorage.setItem(key, value) } catch {} }
+function updated(data) { user.value = data; safeStorageSet('labhub_user', JSON.stringify(data)); window.dispatchEvent(new Event('account-updated')) }
 async function load() { error.value = ''; loading.value = true; try { const data = await authApi.getMe(); user.value = data; realName.value = data.real_name || ''; nickname.value = data.nickname; email.value = data.email; identity.value = data.identity || 'student' } catch(e) { error.value = e.message } finally { loading.value = false } }
 
 async function saveProfile() { busy.value = true; error.value = ''; try { updated(await accountApi.profile({ real_name: realName.value, nickname: nickname.value })); notify('资料已保存') } catch(e) { error.value = e.message } finally { busy.value = false } }
@@ -48,7 +49,7 @@ async function saveCredentials() {
   busy.value = true; error.value = ''
   try {
     const data = await accountApi.credentials({ current_password: currentPassword.value, ...(email.value.trim().toLowerCase() !== user.value.email ? {email: email.value} : {}), ...(newPassword.value ? {new_password: newPassword.value} : {}) })
-    localStorage.setItem('labhub_token', data.access_token); localStorage.setItem('laborbit_token', data.access_token); updated(data.user)
+    safeStorageSet('labhub_token', data.access_token); safeStorageSet('laborbit_token', data.access_token); updated(data.user)
     currentPassword.value = ''; newPassword.value = ''; confirmPassword.value = ''; notify('账户已更新，其他登录会话已失效')
   } catch(e) { error.value = e.message } finally { busy.value = false }
 }
@@ -640,7 +641,7 @@ onMounted(() => {
           placeholder="例如: 11280390"
         />
         <span class="field-hint">
-          前往 <a href="https://www.zotero.org/settings/keys" target="_blank" rel="noopener">Zotero Feeds/API 密钥管理页</a> 顶部可查看您的 User ID。
+          前往 <a href="https://www.zotero.org/settings/keys" target="_blank" rel="noopener noreferrer">Zotero Feeds/API 密钥管理页</a> 顶部可查看您的 User ID。
         </span>
       </label>
 

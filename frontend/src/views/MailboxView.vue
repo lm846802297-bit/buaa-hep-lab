@@ -493,6 +493,26 @@ let currentScheduleParseToken = 0
 
 const selectedTalksCount = computed(() => detectedTalks.value.filter(t => t.selected).length)
 
+function safeMailboxUrl(url) {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return ''
+  if (trimmed.startsWith('//') || trimmed.startsWith('\\')) return ''
+  if (trimmed.startsWith('/')) return trimmed.includes('\\') ? '' : trimmed
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
+function buildAttachmentDownloadUrl(url) {
+  const safe = safeMailboxUrl(url)
+  if (!safe) return ''
+  return safe.includes('?') ? `${safe}&download=1` : `${safe}?download=1`
+}
+
 function extractAttachmentsList(email) {
   if (!email) return []
   let list = []
@@ -504,10 +524,14 @@ function extractAttachmentsList(email) {
       if (Array.isArray(parsed) && parsed.length > 0) list = [...parsed]
     } catch (_) {}
   }
-  if (email.poster_url && !list.some(a => a && a.url === email.poster_url)) {
-    list.unshift({ id: 'email-poster', filename: '邮件海报/通知图片.jpg', url: email.poster_url, size: 0, content_type: 'image/jpeg' })
+  const safeList = list
+    .filter(a => a && typeof a === 'object' && safeMailboxUrl(a.url))
+    .map(a => ({ ...a, url: safeMailboxUrl(a.url) }))
+  const safePoster = safeMailboxUrl(email.poster_url)
+  if (safePoster && !safeList.some(a => a.url === safePoster)) {
+    safeList.unshift({ id: 'email-poster', filename: '邮件海报/通知图片.jpg', url: safePoster, size: 0, content_type: 'image/jpeg' })
   }
-  return list
+  return safeList
 }
 
 function isImageAttachment(att) {
@@ -1616,7 +1640,7 @@ onBeforeUnmount(() => {
               </div>
               <div class="attachment-image-actions">
                 <a
-                  :href="att.url"
+                  :href="safeMailboxUrl(att.url)"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="button ghost tiny"
@@ -1690,7 +1714,7 @@ onBeforeUnmount(() => {
               </div>
               <div class="email-doc-actions">
                 <a
-                  :href="doc.url"
+                  :href="safeMailboxUrl(doc.url)"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="button ghost tiny"
@@ -1700,7 +1724,7 @@ onBeforeUnmount(() => {
                   <span>在线预览 ↗</span>
                 </a>
                 <a
-                  :href="doc.url + '?download=1'"
+                  :href="buildAttachmentDownloadUrl(doc.url)"
                   :download="doc.filename || 'attachment'"
                   class="button ghost tiny doc-download-btn"
                   title="直接下载该文件到本地"
@@ -1994,8 +2018,8 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div v-if="confForm.handbook_url" class="poster-active-preview">
-              <a :href="confForm.handbook_url" target="_blank" rel="noopener noreferrer" class="button ghost small">
+            <div v-if="safeMailboxUrl(confForm.handbook_url)" class="poster-active-preview">
+              <a :href="safeMailboxUrl(confForm.handbook_url)" target="_blank" rel="noopener noreferrer" class="button ghost small">
                 <AppIcon name="link" :size="13" />
                 <span>查看已选手册文件 ↗</span>
               </a>
