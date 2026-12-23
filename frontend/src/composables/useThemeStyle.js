@@ -79,7 +79,9 @@ export function setGlassStyle(styleId) {
   const actualStyle = ['solid', 'frosted', 'liquid'].includes(styleId) ? styleId : DEFAULT_GLASS_STYLE
   currentGlassStyle.value = actualStyle
   if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(GLASS_STYLE_KEY, actualStyle)
+    try {
+      localStorage.setItem(GLASS_STYLE_KEY, actualStyle)
+    } catch {}
   }
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.setAttribute('data-glass-style', actualStyle)

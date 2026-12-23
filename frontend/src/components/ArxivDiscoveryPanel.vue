@@ -610,7 +610,7 @@
         </div>
 
         <h3 class="discovery-paper-title">
-          <a :href="paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`" target="_blank" rel="noopener noreferrer" v-html="renderHighlightedText(paper.title, paper)"></a>
+          <a :href="resolveDiscoverySourceUrl(paper)" target="_blank" rel="noopener noreferrer" v-html="renderHighlightedText(paper.title, paper)"></a>
         </h3>
 
         <p v-if="paper.authors?.length" class="discovery-authors">
@@ -663,7 +663,7 @@
           <div class="discovery-card-cta">
             <a
               class="button small secondary"
-              :href="paper.source_url || `https://arxiv.org/abs/${paper.arxiv_id}`"
+              :href="resolveDiscoverySourceUrl(paper)"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -671,7 +671,7 @@
             </a>
             <a
               class="button small secondary"
-              :href="paper.pdf_url || `https://arxiv.org/pdf/${paper.arxiv_id}.pdf`"
+              :href="resolveDiscoveryPdfUrl(paper)"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -918,6 +918,30 @@ function handleResetDefaultDirections() {
   keywordInput.value = ''
   excludeInput.value = ''
   configError.value = ''
+}
+
+function safeDiscoveryHttpUrl(url) {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return ''
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : ''
+  } catch {
+    return ''
+  }
+}
+
+function resolveDiscoverySourceUrl(paper) {
+  const safe = safeDiscoveryHttpUrl(paper?.source_url)
+  if (safe) return safe
+  return paper?.arxiv_id ? `https://arxiv.org/abs/${encodeURIComponent(paper.arxiv_id)}` : ''
+}
+
+function resolveDiscoveryPdfUrl(paper) {
+  const safe = safeDiscoveryHttpUrl(paper?.pdf_url)
+  if (safe) return safe
+  return paper?.arxiv_id ? `https://arxiv.org/pdf/${encodeURIComponent(paper.arxiv_id)}.pdf` : ''
 }
 
 function renderHighlightedText(text, paper) {
