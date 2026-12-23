@@ -201,7 +201,8 @@ export function createNavbarGuideController({ props, isHovered, isPeeking, showP
 
   function checkPinGuideState() {
     if (typeof window === 'undefined') return
-    const hasPinGuided = localStorage.getItem(PIN_GUIDE_STORAGE_KEY) === 'true'
+    let hasPinGuided = false
+    try { hasPinGuided = typeof localStorage !== 'undefined' && localStorage.getItem(PIN_GUIDE_STORAGE_KEY) === 'true' } catch {}
     showPinGuide.value = !hasPinGuided && !props.pinned
   }
 
@@ -209,7 +210,8 @@ export function createNavbarGuideController({ props, isHovered, isPeeking, showP
     if (typeof window === 'undefined') return
     checkPinGuideState()
     if (window.innerWidth <= 768 || props.pinned) return
-    const hasPeeked = localStorage.getItem(PEEK_STORAGE_KEY) === 'true'
+    let hasPeeked = false
+    try { hasPeeked = typeof localStorage !== 'undefined' && localStorage.getItem(PEEK_STORAGE_KEY) === 'true' } catch {}
     if (!hasPeeked) {
       peekTimer = setTimeout(() => {
         if (!isHovered.value && !props.pinned) {

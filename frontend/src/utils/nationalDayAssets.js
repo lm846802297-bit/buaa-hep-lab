@@ -16,23 +16,29 @@ export const NATIONAL_DAY_FLAGS = [
   id: i + 1, left, size, fallDuration, swayDuration, delay, swayDelay, opacity, swayRange,
 }))
 
-export const buildNationalDayBalloons = (palette) => [
-  [11, 36, 21, 4.9, -6, -1.4, 0.78, 0.45, 18],
-  [23, 30, 26, 5.8, -17, -3.1, 0.65, 0.45, 14],
-  [35, 42, 19, 4.5, -10, -0.7, 0.82, 0.45, 22],
-  [47, 32, 24, 5.4, -22, -2.8, 0.68, 0.4, 16],
-  [59, 38, 20, 4.7, -4, -1.9, 0.8, 0.45, 20],
-  [71, 34, 25, 5.7, -14, -3.5, 0.7, 0.4, 17],
-  [81, 40, 18, 4.4, -8, -1.1, 0.85, 0.45, 21],
-  [91, 28, 27, 6.1, -20, -4.0, 0.62, 0.4, 15],
-  [3, 35, 22, 5.1, -12, -2.3, 0.72, 0.45, 18],
-  [97, 31, 23, 5.3, -15, -2.7, 0.66, 0.45, 16],
-].map(([left, size, riseDuration, swayDuration, delay, swayDelay, opacity, glowAlpha, swayRange], i) => {
-  const color = palette[i]
-  const n = parseInt(color.slice(1), 16)
-  return {
-    id: i + 1, left, size, riseDuration, swayDuration, delay, swayDelay, opacity, color,
-    glow: `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${glowAlpha})`,
-    swayRange,
-  }
-})
+const HEX6_RE = /^#[0-9a-f]{6}$/i
+
+export const buildNationalDayBalloons = (palette) => {
+  const safePalette = Array.isArray(palette) && palette.length > 0 ? palette : ['#e11d48']
+  return [
+    [11, 36, 21, 4.9, -6, -1.4, 0.78, 0.45, 18],
+    [23, 30, 26, 5.8, -17, -3.1, 0.65, 0.45, 14],
+    [35, 42, 19, 4.5, -10, -0.7, 0.82, 0.45, 22],
+    [47, 32, 24, 5.4, -22, -2.8, 0.68, 0.4, 16],
+    [59, 38, 20, 4.7, -4, -1.9, 0.8, 0.45, 20],
+    [71, 34, 25, 5.7, -14, -3.5, 0.7, 0.4, 17],
+    [81, 40, 18, 4.4, -8, -1.1, 0.85, 0.45, 21],
+    [91, 28, 27, 6.1, -20, -4.0, 0.62, 0.4, 15],
+    [3, 35, 22, 5.1, -12, -2.3, 0.72, 0.45, 18],
+    [97, 31, 23, 5.3, -15, -2.7, 0.66, 0.45, 16],
+  ].map(([left, size, riseDuration, swayDuration, delay, swayDelay, opacity, glowAlpha, swayRange], i) => {
+    const rawColor = safePalette[i % safePalette.length]
+    const color = typeof rawColor === 'string' && HEX6_RE.test(rawColor.trim()) ? rawColor.trim() : '#e11d48'
+    const n = parseInt(color.slice(1), 16)
+    return {
+      id: i + 1, left, size, riseDuration, swayDuration, delay, swayDelay, opacity, color,
+      glow: `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${glowAlpha})`,
+      swayRange,
+    }
+  })
+}
