@@ -403,6 +403,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 })
   check(await page.getByRole('button', { name: '切换官网风格' }).count() === 0, 'public theme switcher is absent on the team directory')
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.worldline-particle-canvas')).not.toHaveClass(/\bis-visible\b/)
   check(await page.locator('.worldline-shift-overlay').count() === 0, 'reduced-motion preference keeps worldline transition overlay absent')
   check(!(await page.locator('.worldline-particle-canvas').evaluate(el => el.classList.contains('is-visible'))), 'reduced-motion preference suppresses the ambient particle field')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
