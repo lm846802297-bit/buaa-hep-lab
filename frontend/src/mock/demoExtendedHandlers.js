@@ -3,6 +3,24 @@
  * 拆离自 demoAdapter.js，降低工作台默认首屏初始 JS 体积，保持全部演示交互 100% 一致
  */
 
+const DEMO_FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const DEMO_CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+const SAFE_PROFILE_FIELDS = new Set(['name', 'real_name', 'nickname', 'bio', 'avatar_url', 'research_direction', 'identity'])
+const SAFE_BOOK_URL_FIELDS = new Set(['cover_url', 'url', 'tutorial_url', 'exercise_url', 'github_url', 'download_url'])
+const IMMUTABLE_BOOK_FIELDS = new Set(['id', 'created_by_id', 'created_at'])
+
+export function sanitizeDemoHttpUrl(raw) {
+  if (typeof raw !== 'string' || DEMO_CONTROL_CHAR_RE.test(raw)) return ''
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : ''
+  } catch {
+    return ''
+  }
+}
+
 export function handleExtendedArxivDemoRoute({
   cleanUrl,
   method,
@@ -303,8 +321,12 @@ export function handleExtendedDemoRoute({
   if (cleanUrl === '/api/auth/login') {
     const email = body.email || ''
     const found = DEMO_MEMBERS.find(m => m.email === email) || DEMO_MEMBERS[0]
-    localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
-    localStorage.setItem('labhub_user', JSON.stringify(found))
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('labhub_token', 'demo_jwt_token_laborbit_experience')
+        localStorage.setItem('labhub_user', JSON.stringify(found))
+      }
+    } catch {}
     return respond({ access_token: 'demo_jwt_token_laborbit_experience', token_type: 'bearer', user: found })
   }
   if (cleanUrl === '/api/auth/heartbeat') {
@@ -353,11 +375,11 @@ export function handleExtendedDemoRoute({
           authors: body.authors || '',
           category: body.category || '教材',
           description: body.description || '',
-          cover_url: body.cover_url || '',
-          url: body.url || '',
-          tutorial_url: body.tutorial_url || '',
-          exercise_url: body.exercise_url || '',
-          github_url: body.github_url || '',
+          cover_url: sanitizeDemoHttpUrl(body.cover_url),
+          url: sanitizeDemoHttpUrl(body.url),
+          tutorial_url: sanitizeDemoHttpUrl(body.tutorial_url),
+          exercise_url: sanitizeDemoHttpUrl(body.exercise_url),
+          github_url: sanitizeDemoHttpUrl(body.github_url),
           favorite_count: 0,
           is_favorited: false,
           created_at: new Date().toISOString()
@@ -379,7 +401,10 @@ export function handleExtendedDemoRoute({
       if (method === 'put') {
         const target = books.find(b => b.id === bId)
         if (target) {
-          Object.assign(target, body)
+          for (const [k, v] of Object.entries(body || {})) {
+            if (DEMO_FORBIDDEN_KEYS.has(k) || IMMUTABLE_BOOK_FIELDS.has(k)) continue
+            target[k] = SAFE_BOOK_URL_FIELDS.has(k) ? sanitizeDemoHttpUrl(v) : v
+          }
           setStored(STORAGE_KEYS.BOOKS, books)
           return respond(target)
         }
@@ -510,7 +535,7 @@ export function handleExtendedDemoRoute({
         presenter_id: body.presenter_id || cur.id,
         topic: body.topic || '新排期研讨',
         abstract: body.abstract || '',
-        slides_url: body.slides_url || '',
+        slides_url: sanitizeDemoHttpUrl(body.slides_url),
         status: 'upcoming',
         created_at: new Date().toISOString(),
         presentations: body.presentations || []
@@ -927,7 +952,12 @@ export function handleExtendedDemoRoute({
   if (cleanUrl.startsWith('/api/favorites/')) {
     const parts = cleanUrl.replace('/api/favorites/', '').split('/')
     const kind = parts[0]
-    const target = decodeURIComponent(parts.slice(1).join('/'))
+    let target = ''
+    try {
+      target = decodeURIComponent(parts.slice(1).join('/'))
+    } catch {
+      return respond({ detail: '收藏目标编码无效' }, 400)
+    }
     let favs = getStored(STORAGE_KEYS.FAVORITES, DEMO_FAVORITES)
     if (!Array.isArray(favs)) favs = []
 
@@ -946,8 +976,8 @@ export function handleExtendedDemoRoute({
               title: `arXiv:${target}`,
               authors: '未知作者',
               abstract: '',
-              source_url: `https://arxiv.org/abs/${target}`,
-              pdf_url: `https://arxiv.org/pdf/${target}.pdf`
+              source_url: /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(target) ? `https://arxiv.org/abs/${target}` : '',
+              pdf_url: /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(target) ? `https://arxiv.org/pdf/${target}.pdf` : ''
             }
           }
         } else {
@@ -980,7 +1010,10 @@ export function handleExtendedDemoRoute({
   }
   if (cleanUrl.startsWith('/api/account/profile') && method === 'put') {
     const cur = getStored('labhub_user', DEMO_MEMBERS[0])
-    Object.assign(cur, body)
+    for (const [k, v] of Object.entries(body || {})) {
+      if (DEMO_FORBIDDEN_KEYS.has(k) || !SAFE_PROFILE_FIELDS.has(k)) continue
+      cur[k] = k === 'avatar_url' ? sanitizeDemoHttpUrl(v) : v
+    }
     setStored('labhub_user', cur)
     return respond(cur)
   }
@@ -1067,7 +1100,7 @@ export function handleExtendedDemoRoute({
         abstract_deadline: '2027-01-15',
         early_bird_deadline: '2027-03-31',
         registration_deadline: '2027-05-15',
-        website_url: body.url || 'https://example.com/conf',
+        website_url: sanitizeDemoHttpUrl(body.url) || 'https://example.com/conf',
         notes: '深入探讨引力透镜、高能天体物理与机器学习巡天技术前沿。'
       }
     })
