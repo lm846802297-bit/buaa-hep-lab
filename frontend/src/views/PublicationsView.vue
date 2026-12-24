@@ -6,6 +6,7 @@ import { publications, publicationCategories } from '../content/lab'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import { publicationCategoryLabelsEn } from '../content/publicI18n'
 import { usePublicLocale } from '../composables/usePublicLocale'
+import { formatPhysicsTitleTokens } from '../utils/physicsTypography'
 import {
   citationText,
   filterPublications,
@@ -727,10 +728,10 @@ watch(locale, updateTitle)
             </span>
           </div>
           <h2>
-            <a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a>
+            <a :href="paper.source_url" target="_blank" rel="noopener noreferrer"><template v-for="(seg, idx) in formatPhysicsTitleTokens(paper.title)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template></a>
           </h2>
           <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
-          <p v-if="viewMode !== 'compact' && (isEn ? paper.summaryEn : paper.summary)" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
+          <p v-if="viewMode !== 'compact' && (isEn ? paper.summaryEn : paper.summary)" class="paper-summary"><template v-for="(seg, idx) in formatPhysicsTitleTokens(isEn ? paper.summaryEn : paper.summary)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template></p>
           <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
           <a
             v-if="paper.doi"
@@ -1120,8 +1121,8 @@ watch(locale, updateTitle)
 .paper-year small {
   display: block;
   margin-top: 10px;
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
 }
 
 .paper-heading {

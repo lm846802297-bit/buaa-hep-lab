@@ -11,14 +11,14 @@ const COVERED_DIRECTORIES = [
   ['services', 4],
   ['router', 2],
   ['composables', 25],
-  ['utils', 64],
+  ['utils', 65],
   ['mock', 8],
   ['components/icons', 4],
   ['content', 20],
 ]
 
 describe('Wave 109 — 100% src/content/ & All 8 Frontend Engineering Directories Direct Coverage Guards', () => {
-  it('maintains 100% (129/129) direct .test.{js,ts} unit coverage across all 8 non-vendored frontend JS/TS directories', () => {
+  it('maintains 100% (130/130) direct .test.{js,ts} unit coverage across all 8 non-vendored frontend JS/TS directories', () => {
     let totalModules = 0
     for (const [relDir, expectedCount] of COVERED_DIRECTORIES) {
       const dirPath = path.join(srcDir, relDir)
@@ -36,7 +36,7 @@ describe('Wave 109 — 100% src/content/ & All 8 Frontend Engineering Directorie
       }
       totalModules += modules.length
     }
-    expect(totalModules).toBe(129)
+    expect(totalModules).toBe(130)
   })
 
   it('enforces Wave 109 prototype-safe lookups and publication URL protocol sanitization', () => {

@@ -7,13 +7,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const utilsDir = path.resolve(__dirname, '../utils')
 
 describe('Wave 107 — 100% src/utils/ Direct Coverage & Security Invariant Guards', () => {
-  it('maintains 100% (64/64) direct .test.{js,ts} unit coverage across frontend/src/utils/', () => {
+  it('maintains 100% (65/65) direct .test.{js,ts} unit coverage across frontend/src/utils/', () => {
     const modules = fs
       .readdirSync(utilsDir)
       .filter((f) => /\.(?:js|ts)$/.test(f) && !/\.test\.(?:js|ts)$/.test(f))
       .sort()
 
-    expect(modules.length).toBe(64)
+    expect(modules.length).toBe(65)
     for (const mod of modules) {
       const stem = mod.replace(/\.(?:js|ts)$/, '')
       const hasDirectTest =

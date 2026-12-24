@@ -95,7 +95,7 @@ function toggleJournal(journalName) {
         >
           <span class="bar-count">{{ item.total }}</span>
           <span class="bar-track" aria-hidden="true">
-            <svg class="bar-svg" viewBox="0 0 36 100" preserveAspectRatio="none">
+            <svg class="bar-svg" viewBox="0 0 36 100" preserveAspectRatio="none" aria-hidden="true">
               <rect
                 v-if="item.preprint > 0"
                 x="4"
@@ -319,7 +319,7 @@ function toggleJournal(journalName) {
 
 .bar-year {
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 
