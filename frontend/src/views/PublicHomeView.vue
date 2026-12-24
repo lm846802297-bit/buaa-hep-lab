@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, nextTick, watch 
 import { usePublicHomeLocale } from '../composables/usePublicHomeLocale'
 import { publicBrandIdentity } from '../content/brandIdentity'
 import PublicHomeHero from '../components/WorldlinePublicHomeHero.vue'
-import { lab, advisorProfile, collaborators, directions, featuredPublications, totalPublicationsCount, publicationCategories, publicResources, publicResourceCheckedAt } from '../content/publicHomeData'
+import { lab, advisorProfile, collaborators, directions, featuredPublications, totalPublicationsCount, publicationCategories, publicResources, publicResourceCheckedAt, homeUpcomingEvents } from '../content/publicHomeData'
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications } from '../utils/publicationFilter'
 import { publicationReviewStatus } from '../utils/publicationReview'
@@ -13,11 +13,28 @@ const { isEn, locale, t } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 
+const INITIAL_HOME_PAPERS = 6
 const filter = ref('all')
 const query = ref('')
 const selectedYear = ref('all')
 const sortOrder = ref('newest')
+const showAllFeatured = ref(false)
 const copyMessage = ref('')
+
+function formatPhysicsTitleTokens(title) {
+  const raw = String(title || '')
+  const tokens = []
+  const re = /(_|\^)(?:\{([^}]+)\}|([A-Za-z0-9\u0370-\u03FF\u2212+-]))/g
+  let last = 0
+  let match
+  while ((match = re.exec(raw)) !== null) {
+    if (match.index > last) tokens.push({ tag: 'span', text: raw.slice(last, match.index) })
+    tokens.push({ tag: match[1] === '_' ? 'sub' : 'sup', text: match[2] ?? match[3] })
+    last = re.lastIndex
+  }
+  if (last < raw.length) tokens.push({ tag: 'span', text: raw.slice(last) })
+  return tokens.length ? tokens : [{ tag: 'span', text: raw }]
+}
 const years = [...new Set(featuredPublications.map(p => p.year))].sort((a, b) => Number(b) - Number(a))
 const reviewNow = ref(new Date())
 const publicationReviews = computed(() => Object.fromEntries(featuredPublications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value, undefined, locale.value)])))
@@ -41,6 +58,13 @@ const localizedFeaturedPublications = computed(() => {
   ))
 })
 const visiblePapers = computed(() => filterPublications(localizedFeaturedPublications.value, { category: filter.value, query: query.value, year: selectedYear.value, sort: sortOrder.value }))
+const isFilteringPapers = computed(() => filter.value !== 'all' || selectedYear.value !== 'all' || Boolean(query.value.trim()))
+const displayedPapers = computed(() => (
+  showAllFeatured.value || isFilteringPapers.value
+    ? visiblePapers.value
+    : visiblePapers.value.slice(0, INITIAL_HOME_PAPERS)
+))
+const hiddenFeaturedCount = computed(() => Math.max(0, visiblePapers.value.length - displayedPapers.value.length))
 const recentHighlights = computed(() =>
   [...featuredPublications]
     .sort((a, b) => String(b.arxivSubmitted || b.year || '').localeCompare(String(a.arxivSubmitted || a.year || '')))
@@ -272,7 +296,7 @@ async function downloadLatexEu() {
         <ul class="recent-milestones-list">
           <li v-for="item in recentHighlights" :key="item.id" class="recent-milestone-item">
             <span class="recent-milestone-date">{{ item.arxivSubmitted || item.year }}</span>
-            <a :href="item.source_url" target="_blank" rel="noopener noreferrer" class="recent-milestone-title">{{ item.title }}</a>
+            <a :href="item.source_url" target="_blank" rel="noopener noreferrer" class="recent-milestone-title"><template v-for="(seg, idx) in formatPhysicsTitleTokens(item.title)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template></a>
             <span class="recent-milestone-venue">{{ item.journal || `arXiv:${item.id}` }}</span>
           </li>
         </ul>
@@ -281,10 +305,10 @@ async function downloadLatexEu() {
       <div class="publication-options"><label>{{ t('home.yearLabel') }} <select v-model="selectedYear" :aria-label="t('home.yearSelectAria')"><option value="all">{{ t('home.allYears') }}</option><option v-for="year in years" :key="year" :value="year">{{ year }}</option></select></label><label>{{ t('home.sortLabel') }} <select v-model="sortOrder" :aria-label="t('home.sortSelectAria')"><option value="newest">{{ t('home.sortNewest') }}</option><option value="oldest">{{ t('home.sortOldest') }}</option></select></label><p role="status" aria-live="polite">{{ t('home.showingPrefix') }} {{ visiblePapers.length }} / {{ featuredPublications.length }} {{ t('home.showingUnit') }}<button v-if="visiblePapers.length && (filter !== 'all' || selectedYear !== 'all' || query.trim())" type="button" class="home-clear-filters-btn" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button> · <router-link to="/publications" class="archive-inline-link">{{ isEn ? `All ${totalPublicationsCount} papers` : `全部 ${totalPublicationsCount} 篇论文` }} →</router-link></p></div>
       <p v-if="copyMessage" class="citation-status" role="status" aria-live="polite">{{ copyMessage }}</p>
       <div class="paper-list">
-        <article v-for="paper in visiblePapers" :key="paper.id" class="public-paper">
+        <article v-for="paper in displayedPapers" :key="paper.id" class="public-paper">
           <div class="paper-year">{{ paper.year }}<small>{{ paper.primary_class || 'hep-ph' }}</small></div>
           <div class="paper-content"><div class="paper-heading"><span class="paper-tag">{{ paperTagLabel(paper) }}</span><span class="paper-status">{{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}</span></div>
-            <h3><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }}</a></h3>
+            <h3><a :href="paper.source_url" target="_blank" rel="noopener noreferrer"><template v-for="(seg, idx) in formatPhysicsTitleTokens(paper.title)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template></a></h3>
             <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
             <p v-if="isEn ? paper.summaryEn : paper.summary" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
             <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
@@ -295,6 +319,18 @@ async function downloadLatexEu() {
         </article>
         <div v-if="!visiblePapers.length" class="paper-empty">{{ t('home.noPapers') }}<button type="button" class="button ghost" @click="query = ''; filter = 'all'; selectedYear = 'all'">{{ t('home.clearFilters') }}</button></div>
       </div>
+      <div v-if="!isFilteringPapers && visiblePapers.length > INITIAL_HOME_PAPERS" class="paper-list-footer">
+        <button
+          type="button"
+          class="button secondary paper-expand-toggle"
+          :aria-expanded="showAllFeatured"
+          @click="showAllFeatured = !showAllFeatured"
+        >
+          <template v-if="!showAllFeatured">{{ t('home.expandPapersPrefix') }} {{ visiblePapers.length }} {{ t('home.expandPapersSuffix') }}（{{ t('home.expandPapersRemainPrefix') }}{{ hiddenFeaturedCount }} {{ t('home.expandPapersRemainSuffix') }}） <span aria-hidden="true">↓</span></template>
+          <template v-else>{{ t('home.collapsePapers') }} <span aria-hidden="true">↑</span></template>
+        </button>
+        <router-link to="/publications" class="button primary">{{ t('home.publicationsFullLink') }} ({{ totalPublicationsCount }}) <span aria-hidden="true">→</span></router-link>
+      </div>
     </section>
 
     <section id="physics-resources" class="public-section physics-resources-section" aria-labelledby="physics-resources-title">
@@ -303,7 +339,29 @@ async function downloadLatexEu() {
       <div class="physics-resource-controls" role="group" :aria-label="t('nav.resources')"><button type="button" :aria-pressed="resourceCategory === 'all'" :class="{ selected: resourceCategory === 'all' }" @click="resourceCategory = 'all'">{{ t('home.allResources') }}</button><button v-for="category in resourceCategories" :key="category" type="button" :aria-pressed="resourceCategory === category" :class="{ selected: resourceCategory === category }" @click="resourceCategory = category">{{ resourceCategoryLabel(category) }}</button></div>
       <p class="physics-resource-count" role="status" aria-live="polite">{{ t('home.resourcesCountPrefix') }} {{ visibleResources.length }} / {{ publicResources.length }} {{ t('home.resourcesCountUnit') }}</p>
       <div class="physics-resource-grid"><article v-for="resource in visibleResources" :key="resource.id" class="physics-resource-card"><span>{{ resourceCategoryLabel(resource.category) }}</span><h3><a :href="resource.url" target="_blank" rel="noopener noreferrer" :aria-label="resource.name + (isEn ? ' (new tab)' : '（新标签页）')">{{ resource.name }} <span aria-hidden="true">↗</span></a></h3><p>{{ resourceDesc(resource) }}</p></article></div>
+      <div class="physics-resources-actions">
+        <router-link to="/tools" class="button secondary">{{ t('home.openToolsCta') }} <span aria-hidden="true">→</span></router-link>
+      </div>
       <p class="physics-resource-note" :class="{ 'is-stale': resourceReview.status !== 'current' }">{{ t('home.resourcesCheckedPrefix') }}{{ publicResourceCheckedAt }} · {{ resourceReview.status === 'current' ? t('home.resourcesCheckedCurrent') : resourceReview.label }}{{ t('home.resourcesNoteTail') }}</p>
+      <div v-if="homeUpcomingEvents.length" class="home-events-strip" role="region" :aria-label="t('home.eventsStripTitle')">
+        <div class="home-events-head">
+          <div>
+            <span class="eyebrow">{{ t('home.eventsStripEyebrow') }}</span>
+            <h3>{{ t('home.eventsStripTitle') }}</h3>
+          </div>
+          <div class="home-events-links">
+            <router-link to="/events" class="button secondary">{{ t('home.eventsStripAll') }} <span aria-hidden="true">→</span></router-link>
+            <a href="/buaa-hep-events.ics" download="buaa-hep-events.ics" class="button ghost">{{ t('home.eventsStripIcs') }} <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <ul class="home-events-list">
+          <li v-for="ev in homeUpcomingEvents" :key="ev.id" class="home-event-item">
+            <span class="home-event-date">{{ ev.start }}</span>
+            <a :href="ev.url" target="_blank" rel="noopener noreferrer" class="home-event-name">{{ isEn ? ev.nameEn : ev.name }} <span aria-hidden="true">↗</span></a>
+            <span class="home-event-city">{{ isEn ? ev.cityEn : ev.city }}</span>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <section id="about" class="public-section about-section">
@@ -320,7 +378,13 @@ async function downloadLatexEu() {
           <router-link :to="person.papersTo">{{ t('home.viewSelectedPapers') }} →</router-link>
         </div>
         <div><span>{{ t('home.researchFieldLabel') }}</span><strong>{{ isEn ? t('brand.field') : lab.field }}</strong></div>
-        <p>{{ t('home.moreMembersNote') }}</p>
+        <div class="about-actions-block">
+          <p>{{ t('home.moreMembersNote') }}</p>
+          <div class="about-cta-row">
+            <router-link to="/people" class="button secondary">{{ t('home.viewAllPeople') }} <span aria-hidden="true">→</span></router-link>
+            <router-link to="/join" class="button primary">{{ t('home.joinGroupCta') }} <span aria-hidden="true">→</span></router-link>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -411,13 +475,28 @@ async function downloadLatexEu() {
 .lab-public { background:var(--bg); color:var(--text); position:relative; overflow:hidden; font-family:var(--font); }
 .public-section,.public-footer,.research-strip { width:min(1280px,calc(100% - 96px)); margin-inline:auto; }
 .research-strip { border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:20px; padding:24px 0; color:var(--muted); font-size:12px; }.research-strip span:first-child { color:var(--accent); }
-.public-section { padding:96px 0; scroll-margin-top:80px; }.section-top { display:flex; justify-content:space-between; align-items:flex-end; gap:28px; margin-bottom:36px; }.eyebrow { font-size:10px; letter-spacing:.17em; margin-bottom:16px; }h2 { font-size:clamp(28px,3.1vw,40px); font-weight:400; line-height:1.45; letter-spacing:-.03em; }.section-top>p,.section-description { font-size:14px; line-height:1.9; color:var(--muted); }
-.research-layout { display:grid; grid-template-columns:1fr 1.1fr; gap:64px; }.research-tabs { display:flex; flex-direction:column; }.research-tabs button { display:flex; align-items:center; gap:24px; padding:28px 4px; border:0; border-bottom:1px solid var(--line); background:transparent; text-align:left; color:var(--muted); font-size:14px; cursor:pointer; }.research-tabs strong { font-size:20px; font-weight:400; flex:1; }.research-tabs button.active { color:var(--accent); }.research-tabs button.active strong { color:var(--text); }.research-tabs button.active>span:last-child { transform:rotate(45deg); }.research-detail { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:44px 36px; position:relative; overflow:hidden; }.research-detail .eyebrow { max-width:75%; color:var(--accent); position:relative; }.research-detail h3 { font-size:24px; font-weight:400; margin:28px 0 16px; position:relative; }.research-detail p { color:var(--soft); font-size:15px; line-height:1.9; position:relative; max-width:440px; }.research-symbol { position:absolute; right:26px; top:-10px; font-size:140px; font-weight:300; line-height:1; color:var(--accent); opacity:.12; }.topic-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:28px; }.topic-tags span { border:1px solid var(--line); border-radius:999px; padding:5px 12px; color:var(--muted); font-size:11px; }
-.publications-section { border-top:1px solid var(--line); }.publications-section .section-top { margin-bottom:14px; }.publication-controls { display:flex; gap:16px; justify-content:space-between; align-items:center; margin:32px 0 12px; }.segmented button { border:0; background:transparent; color:var(--muted); padding:9px 15px; border-radius:8px; font-size:13px; min-height:40px; cursor:pointer; }.segmented button.selected { background:var(--raised); color:var(--text); }.paper-search input { width:260px; border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:12px 16px; color:var(--text); font-size:13px; }.public-paper { display:grid; grid-template-columns:82px 1fr 80px; gap:28px; padding:32px 0; border-bottom:1px solid var(--line); }.paper-year { font-size:28px; font-weight:300; color:var(--muted); line-height:1.25; }.paper-year small { display:block; font-size:10px; margin-top:12px; letter-spacing:.05em; }.paper-tag { color:var(--accent); font-size:11px; }.paper-content h3 { font-size:20px; line-height:1.5; font-weight:400; margin:10px 0; max-width:840px; }.paper-content h3 a:hover { color:var(--accent); }.paper-authors,.paper-journal { font-size:12px; color:var(--muted); line-height:1.8; }.paper-journal { color:var(--soft); margin-top:5px; }.paper-empty { padding:44px 0; color:var(--muted); }
-.about-section { display:grid; grid-template-columns:1fr 1fr; gap:96px; }.about-section>div>p { font-size:15px; line-height:1.95; color:var(--muted); max-width:450px; margin-top:24px; }.about-details>div { display:flex; flex-direction:column; gap:12px; border-bottom:1px solid var(--line); padding:20px 0; }.about-details>div:first-child { padding-top:0; }.about-details>div>span { font-size:11px; color:var(--muted); }.about-details strong,.about-details a { font-size:17px; font-weight:400; }.about-details small { font-size:12px; color:var(--muted); }.about-details a { color:var(--accent); }.about-details>p { font-size:12px!important; }
+.public-section { padding:96px 0; scroll-margin-top:80px; }.section-top { display:flex; justify-content:space-between; align-items:flex-end; gap:28px; margin-bottom:36px; }.eyebrow { font-size:12px; letter-spacing:.14em; margin-bottom:16px; }h2 { font-size:clamp(28px,3.1vw,40px); font-weight:400; line-height:1.45; letter-spacing:-.03em; }.section-top>p,.section-description { font-size:14px; line-height:1.9; color:var(--muted); }
+.research-layout { display:grid; grid-template-columns:1fr 1.1fr; gap:64px; }.research-tabs { display:flex; flex-direction:column; }.research-tabs button { display:flex; align-items:center; gap:24px; padding:28px 4px; border:0; border-bottom:1px solid var(--line); background:transparent; text-align:left; color:var(--muted); font-size:14px; cursor:pointer; }.research-tabs strong { font-size:20px; font-weight:400; flex:1; }.research-tabs button.active { color:var(--accent); }.research-tabs button.active strong { color:var(--text); }.research-tabs button.active>span:last-child { transform:rotate(45deg); }.research-detail { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:44px 36px; position:relative; overflow:hidden; }.research-detail .eyebrow { max-width:75%; color:var(--accent); position:relative; }.research-detail h3 { font-size:24px; font-weight:400; margin:28px 0 16px; position:relative; }.research-detail p { color:var(--soft); font-size:15px; line-height:1.9; position:relative; max-width:440px; }.research-symbol { position:absolute; right:26px; top:-10px; font-size:140px; font-weight:300; line-height:1; color:var(--accent); opacity:.12; }.topic-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:28px; }.topic-tags span { border:1px solid var(--line); border-radius:999px; padding:5px 12px; color:var(--muted); font-size:12px; }
+.publications-section { border-top:1px solid var(--line); }.publications-section .section-top { margin-bottom:14px; }.publication-controls { display:flex; gap:16px; justify-content:space-between; align-items:center; margin:32px 0 12px; }.segmented button { border:0; background:transparent; color:var(--muted); padding:9px 15px; border-radius:8px; font-size:13px; min-height:40px; cursor:pointer; }.segmented button.selected { background:var(--raised); color:var(--text); }.paper-search input { width:260px; border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:12px 16px; color:var(--text); font-size:13px; }.public-paper { display:grid; grid-template-columns:82px 1fr 80px; gap:28px; padding:32px 0; border-bottom:1px solid var(--line); }.paper-year { font-size:28px; font-weight:300; color:var(--muted); line-height:1.25; }.paper-year small { display:block; font-size:12px; margin-top:10px; letter-spacing:.04em; }.paper-tag { color:var(--accent); font-size:12px; }.paper-content h3 { font-size:20px; line-height:1.5; font-weight:400; margin:10px 0; max-width:840px; }.paper-content h3 a:hover { color:var(--accent); }.paper-authors,.paper-journal { font-size:12px; color:var(--muted); line-height:1.8; }.paper-journal { color:var(--soft); margin-top:5px; }.paper-empty { padding:44px 0; color:var(--muted); }
+.about-section { display:grid; grid-template-columns:1fr 1fr; gap:96px; }.about-section>div>p { font-size:15px; line-height:1.95; color:var(--muted); max-width:450px; margin-top:24px; }.about-details>div { display:flex; flex-direction:column; gap:12px; border-bottom:1px solid var(--line); padding:20px 0; }.about-details>div:first-child { padding-top:0; }.about-details>div>span { font-size:12px; color:var(--muted); }.about-details strong,.about-details a { font-size:17px; font-weight:400; }.about-details small { font-size:12px; color:var(--muted); }.about-details a { color:var(--accent); }.about-details>p { font-size:12px!important; }
 .academic-partner p { margin:0; font-size:14px; line-height:1.8; color:var(--soft); }.academic-partner .partner-topics { color:var(--muted); }.academic-partner a { font-size:14px; }
-.collaboration-section { display:grid; grid-template-columns:1.15fr 1fr; gap:72px; border-top:1px solid var(--line); }.collaboration-section h2 { font-size:30px; }.collaboration-section p { font-size:14px; color:var(--muted); margin:18px 0 28px; line-height:1.8; }.collaboration-section .button { gap:28px; }.hub-module-list>span { display:flex; gap:20px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line); font-size:15px; }.hub-module-list i { font-size:11px; color:var(--muted); font-style:normal; }.hub-module-list small { margin-left:auto; font-size:9px; letter-spacing:.1em; color:var(--muted); }.hub-module-list>p { font-size:11px; }
-.public-footer { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:32px 0; border-top:1px solid var(--line); color:var(--muted); font-size:11px; }.public-footer>span:first-child { font-size:15px; color:var(--text); letter-spacing:.05em; }.public-footer small { display:block; font-size:10px; color:var(--muted); margin-top:8px; }.public-footer a:hover { color:var(--accent); }.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }a,button,input { outline-offset:5px; }a:focus-visible,button:focus-visible,input:focus-visible { outline:2px solid var(--focus); }.button:disabled { opacity:.5; cursor:not-allowed; }
+.collaboration-section { display:grid; grid-template-columns:1.15fr 1fr; gap:72px; border-top:1px solid var(--line); }.collaboration-section h2 { font-size:30px; }.collaboration-section p { font-size:14px; color:var(--muted); margin:18px 0 28px; line-height:1.8; }.collaboration-section .button { gap:28px; }.hub-module-list>span { display:flex; gap:20px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line); font-size:15px; }.hub-module-list i { font-size:12px; color:var(--muted); font-style:normal; }.hub-module-list small { margin-left:auto; font-size:11px; letter-spacing:.08em; color:var(--muted); }.hub-module-list>p { font-size:12px; }
+.public-footer { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:32px 0; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }.public-footer>span:first-child { font-size:15px; color:var(--text); letter-spacing:.05em; }.public-footer small { display:block; font-size:12px; color:var(--muted); margin-top:8px; }
+.paper-list-footer { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:28px; }
+.physics-resources-actions { margin-top:22px; }
+.home-events-strip { margin-top:44px; padding:26px 28px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.home-events-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.home-events-head h3 { margin:4px 0 0; font-family:var(--serif, Georgia, serif); font-size:clamp(19px,1.9vw,23px); font-weight:400; color:var(--text); }
+.home-events-links { display:flex; flex-wrap:wrap; gap:10px; }
+.home-events-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.home-event-item { display:grid; grid-template-columns:108px minmax(0,1fr) auto; align-items:baseline; gap:12px 18px; padding-top:12px; border-top:1px solid var(--line); font-size:14px; }
+.home-event-date { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:var(--accent); }
+.home-event-name { color:var(--text); text-decoration:none; }
+.home-event-name:hover { color:var(--accent); text-decoration:underline; }
+.home-event-city { font-size:12px; color:var(--muted); }
+.about-actions-block { border-bottom:0 !important; padding-bottom:0 !important; }
+.about-cta-row { display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; }
+@media(max-width:700px) { .home-events-strip { padding:20px 18px; } .home-event-item { grid-template-columns:1fr; gap:4px; } }.public-footer a:hover { color:var(--accent); }.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }a,button,input { outline-offset:5px; }a:focus-visible,button:focus-visible,input:focus-visible { outline:2px solid var(--focus); }.button:disabled { opacity:.5; cursor:not-allowed; }
 @media(max-width:1000px) { .research-guide-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .public-section,.public-footer,.research-strip { width:calc(100% - 56px); }.research-layout { gap:28px; }.about-section,.collaboration-section { gap:40px; } }
 @media(max-width:700px) { .research-guide-grid { grid-template-columns:1fr; } .research-guide-card { padding:22px; } .topic-guide-entry { padding:16px; } .public-section,.public-footer,.research-strip { width:calc(100% - 36px); }.research-strip { flex-wrap:wrap; justify-content:flex-start; gap:14px 20px; font-size:10px; padding:20px 0; }.public-section { padding:56px 0; }.section-top { align-items:flex-start; flex-direction:column; gap:16px; }.section-top h2 { font-size:27px; }.section-top>p br { display:none; }.research-layout,.about-section,.collaboration-section { grid-template-columns:1fr; gap:28px; }.research-tabs strong { font-size:18px; }.research-tabs button { padding:22px 0; }.research-detail { padding:28px 24px; }.research-detail h3 { font-size:22px; }.research-detail p { font-size:14px; }.publication-controls { flex-direction:column; align-items:stretch; }.paper-search input { width:100%; box-sizing:border-box; }.segmented { align-self:flex-start; }.segmented button { padding:8px 12px; }.public-paper { grid-template-columns:50px 1fr; gap:16px; }.paper-year { font-size:22px; }.paper-content h3 { font-size:17px; }.public-footer { flex-wrap:wrap; gap:20px; }.public-footer>span:nth-child(2) { order:3; flex-basis:100%; }.collaboration-section h2 { font-size:26px; } }
 

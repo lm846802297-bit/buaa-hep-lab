@@ -29,6 +29,7 @@ const homeLabel = computed(() => (isEn.value ? t('brand.homeAriaLabel') : `${pub
         :class="props.variant === 'worldline' ? 'worldline-brand-mark' : 'brand-mark'"
         viewBox="0 0 48 48"
         fill="none"
+        aria-hidden="true"
       >
         <circle cx="24" cy="24" r="17.5" stroke="currentColor" stroke-opacity=".24" />
         <ellipse cx="24" cy="24" rx="9" ry="22" transform="rotate(45 24 24)" />

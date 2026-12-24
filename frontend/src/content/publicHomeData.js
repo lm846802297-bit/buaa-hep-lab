@@ -763,3 +763,41 @@ export const featuredPublications = hydratePublicPublications([
   },
 ])
 export const featuredPublicationsById = Object.fromEntries(featuredPublications.map(paper => [paper.id, paper]))
+
+// Lightweight curated upcoming events mirrored from hepEvents.js for the homepage highlight strip
+// without pulling the full 27 KB events catalog into the homepage initial JS bundle.
+export const homeUpcomingEvents = [
+  {
+    id: 'haikou-ai-qc-2026',
+    name: '高能物理人工智能与量子计算冬季学校',
+    nameEn: 'Winter School on AI & Quantum Computing in High-Energy Physics',
+    start: '2026-12-27',
+    end: '2027-01-06',
+    city: '中国海口',
+    cityEn: 'Haikou, China',
+    type: 'school',
+    url: 'https://indico.ihep.ac.cn/event/31088/',
+  },
+  {
+    id: 'chipp-winter-school-2027',
+    name: 'CHIPP Winter School of Particle Physics 2027',
+    nameEn: 'CHIPP Winter School of Particle Physics 2027',
+    start: '2027-01-17',
+    end: '2027-01-22',
+    city: '瑞士格施塔德 · GolfHotel',
+    cityEn: 'Gstaad, Switzerland',
+    type: 'school',
+    url: 'https://indico.cern.ch/event/1715884/',
+  },
+  {
+    id: 'hkust-ias-fp-2027',
+    name: 'HKUST IAS Program on Fundamental Physics 2027',
+    nameEn: 'HKUST IAS Program on Fundamental Physics 2027',
+    start: '2027-01-18',
+    end: '2027-01-22',
+    city: '中国香港',
+    cityEn: 'Hong Kong, China',
+    type: 'conference',
+    url: 'https://indico.global/event/18670/',
+  },
+]
