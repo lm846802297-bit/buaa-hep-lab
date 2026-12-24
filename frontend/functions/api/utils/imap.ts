@@ -501,6 +501,8 @@ const IMAP_CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 const IMAP_HEADER_NAME_RE = /^[A-Za-z0-9-]+$/;
 const MAX_IMAP_HEADER_LITERAL_BYTES = 1 * 1024 * 1024;
 const MAX_IMAP_BODY_LITERAL_BYTES = 20 * 1024 * 1024;
+const MAX_IMAP_LINE_BUFFER_BYTES = 2 * 1024 * 1024;
+const MAX_IMAP_RESPONSE_LINES = 5000;
 
 export class CloudflareImapClient {
   private socket: any = null;
@@ -511,7 +513,17 @@ export class CloudflareImapClient {
   private tagIndex = 0;
 
   async connect(hostname: string, port: number = 993, timeoutMs: number = 10000): Promise<string> {
-    this.socket = connect({ hostname, port }, { secureTransport: 'on' as const, allowHalfOpen: false });
+    if (typeof hostname !== 'string' || /[\x00-\x1f\x7f]/.test(hostname)) {
+      throw new Error('IMAP 服务器主机名无效');
+    }
+    const cleanHost = hostname.trim();
+    if (!cleanHost || cleanHost.length > 253 || /[\x00-\x20\x7f]/.test(cleanHost)) {
+      throw new Error('IMAP 服务器主机名无效');
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('IMAP 服务器端口号无效');
+    }
+    this.socket = connect({ hostname: cleanHost, port }, { secureTransport: 'on' as const, allowHalfOpen: false });
     this.reader = this.socket.readable.getReader();
     this.writer = this.socket.writable.getWriter();
 
@@ -557,6 +569,9 @@ export class CloudflareImapClient {
         this.buffer = this.buffer.slice(idx + 1);
         return this.decoder.decode(lineBytes).replace(/\r\n$/, '').replace(/\n$/, '');
       }
+      if (this.buffer.length > MAX_IMAP_LINE_BUFFER_BYTES) {
+        throw new Error('IMAP 响应单行超出缓冲区大小限制');
+      }
       const hasMore = await this.readMore(timeoutMs);
       if (!hasMore) {
         if (this.buffer.length > 0) {
@@ -579,6 +594,9 @@ export class CloudflareImapClient {
 
     const lines: string[] = [];
     while (true) {
+      if (lines.length >= MAX_IMAP_RESPONSE_LINES) {
+        throw new Error('IMAP 命令响应行数超出安全限制');
+      }
       const line = await this.readLine(timeoutMs);
       lines.push(line);
       if (line.startsWith(`${tag} `)) {

@@ -4,6 +4,21 @@ import { Buffer } from 'node:buffer';
 const SMTP_CTRL_OR_ANGLE_RE = /[\x00-\x1f\x7f<>]/;
 const SMTP_HEADER_CTRL_RE = /[\x00-\x1f\x7f]/;
 const MAX_SMTP_EMAIL_LENGTH = 254;
+const MAX_SMTP_LINE_BUFFER_BYTES = 1 * 1024 * 1024;
+const MAX_SMTP_RESPONSE_LINES = 200;
+
+export function dotStuffSmtpPayload(payload: string): string {
+  return payload.replace(/(^|\r\n)\./g, '$1..');
+}
+
+function createCryptoToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '');
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
 
 export interface SendMailOptions {
   fromEmail: string;
@@ -35,16 +50,24 @@ export class CloudflareSmtpClient {
   }
 
   private async readMore(timeoutMs: number = 10000): Promise<boolean> {
-    const timeoutPromise = new Promise<null>((_, reject) =>
-      setTimeout(() => reject(new Error('SMTP 连接响应超时')), timeoutMs)
-    );
-    const readPromise = this.reader.read();
-    const res: any = await Promise.race([readPromise, timeoutPromise]);
-    if (!res || res.done) {
-      return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<null>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('SMTP 连接响应超时')), timeoutMs);
+    });
+    try {
+      const readPromise = this.reader.read();
+      const res: any = await Promise.race([readPromise, timeoutPromise]);
+      if (!res || res.done) {
+        return false;
+      }
+      if (this.buffer.length + res.value.length > MAX_SMTP_LINE_BUFFER_BYTES) {
+        throw new Error('SMTP 响应单行超出缓冲区大小限制');
+      }
+      this.appendBuffer(res.value);
+      return true;
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
     }
-    this.appendBuffer(res.value);
-    return true;
   }
 
   private async readLine(timeoutMs: number = 10000): Promise<string> {
@@ -54,6 +77,9 @@ export class CloudflareSmtpClient {
         const lineBytes = this.buffer.slice(0, idx + 1);
         this.buffer = this.buffer.slice(idx + 1);
         return this.decoder.decode(lineBytes).replace(/\r\n$/, '').replace(/\n$/, '');
+      }
+      if (this.buffer.length > MAX_SMTP_LINE_BUFFER_BYTES) {
+        throw new Error('SMTP 响应单行超出缓冲区大小限制');
       }
       const hasMore = await this.readMore(timeoutMs);
       if (!hasMore) {
@@ -72,6 +98,9 @@ export class CloudflareSmtpClient {
     let finalCode = 0;
 
     while (true) {
+      if (lines.length >= MAX_SMTP_RESPONSE_LINES) {
+        throw new Error('SMTP 多行响应行数超出安全限制');
+      }
       const line = await this.readLine(timeoutMs);
       lines.push(line);
 
@@ -94,12 +123,25 @@ export class CloudflareSmtpClient {
   }
 
   private async writeCommand(cmd: string): Promise<void> {
+    if (typeof cmd !== 'string' || !cmd || SMTP_HEADER_CTRL_RE.test(cmd)) {
+      throw new Error('SMTP 命令包含非法控制字符');
+    }
     const data = new TextEncoder().encode(cmd + '\r\n');
     await this.writer.write(data);
   }
 
   async connect(hostname: string, port: number = 465, useSsl: boolean = true, timeoutMs: number = 10000): Promise<string> {
-    this.socket = connect({ hostname, port }, { secureTransport: useSsl ? ('on' as const) : ('off' as const), allowHalfOpen: false });
+    if (typeof hostname !== 'string' || /[\x00-\x1f\x7f]/.test(hostname)) {
+      throw new Error('SMTP 服务器主机名无效');
+    }
+    const cleanHost = hostname.trim();
+    if (!cleanHost || cleanHost.length > 253 || /[\x00-\x20\x7f]/.test(cleanHost)) {
+      throw new Error('SMTP 服务器主机名无效');
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('SMTP 服务器端口号无效');
+    }
+    this.socket = connect({ hostname: cleanHost, port }, { secureTransport: useSsl ? ('on' as const) : ('off' as const), allowHalfOpen: false });
     this.reader = this.socket.readable.getReader();
     this.writer = this.socket.writable.getWriter();
 
@@ -121,24 +163,32 @@ export class CloudflareSmtpClient {
       }
     }
 
-    // 3. 若使用非直接 SSL 连接（如端口 587 / 25），且服务器支持 STARTTLS，尝试升级 TLS
+    // 3. 若使用非直接 SSL 连接（如端口 587 / 25），且服务器支持 STARTTLS，必须完成 TLS 升级，严禁静默降级为明文传输凭据
     if (!useSsl && ehloRes.lines.some(l => /STARTTLS/i.test(l))) {
       try {
         await this.writeCommand('STARTTLS');
         const starttlsRes = await this.readResponse(timeoutMs);
-        if (starttlsRes.code === 220 && typeof this.socket.startTls === 'function') {
-          this.reader.releaseLock();
-          this.writer.releaseLock();
-          this.socket = this.socket.startTls();
-          this.reader = this.socket.readable.getReader();
-          this.writer = this.socket.writable.getWriter();
+        if (starttlsRes.code !== 220) {
+          throw new Error(`STARTTLS 握手被拒绝 (${starttlsRes.code}): ${starttlsRes.message}`);
+        }
+        if (typeof this.socket.startTls !== 'function') {
+          throw new Error('当前运行时套接字不支持 STARTTLS 加密升级');
+        }
+        this.reader.releaseLock();
+        this.writer.releaseLock();
+        this.socket = this.socket.startTls();
+        this.reader = this.socket.readable.getReader();
+        this.writer = this.socket.writable.getWriter();
 
-          // TLS 握手后需要再次 EHLO
-          await this.writeCommand(`EHLO laborbit.local`);
-          await this.readResponse(timeoutMs);
+        // TLS 握手后需要再次 EHLO
+        await this.writeCommand(`EHLO laborbit.local`);
+        const postTlsEhlo = await this.readResponse(timeoutMs);
+        if (postTlsEhlo.code !== 250) {
+          throw new Error(`STARTTLS 后 EHLO 握手失败 (${postTlsEhlo.code}): ${postTlsEhlo.message}`);
         }
       } catch (tlsErr) {
-        console.warn('STARTTLS 协商失败，尝试继续明文连接:', tlsErr);
+        await this.close();
+        throw tlsErr instanceof Error ? tlsErr : new Error('STARTTLS 加密升级失败，已中止明文回退');
       }
     }
 
@@ -236,7 +286,7 @@ export class CloudflareSmtpClient {
     const toDisplay = accepted.join(', ');
     const dateHeader = new Date().toUTCString();
     const domain = cleanFrom.split('@')[1] || 'laborbit.local';
-    const messageId = `<${Date.now()}.${Math.random().toString(36).substring(2, 10)}@${domain}>`;
+    const messageId = `<${Date.now()}.${createCryptoToken().slice(0, 16)}@${domain}>`;
 
     let emailHeaders = [
       `From: ${fromDisplay}`,
@@ -250,7 +300,7 @@ export class CloudflareSmtpClient {
     let emailPayload = '';
 
     if (html) {
-      const boundary = `====_LABORBIT_MULTIPART_${Date.now()}_====`;
+      const boundary = `====_LABORBIT_MULTIPART_${Date.now()}_${createCryptoToken().slice(0, 12)}_====`;
       emailHeaders.push(`Content-Type: multipart/alternative; boundary="${boundary}"`);
 
       const textBase64 = Buffer.from(text, 'utf-8').toString('base64').match(/.{1,76}/g)?.join('\r\n') || '';
@@ -287,8 +337,9 @@ export class CloudflareSmtpClient {
       ].join('\r\n');
     }
 
-    // 5. 写入报文，并以 \r\n.\r\n 结尾
-    await this.writer.write(new TextEncoder().encode(emailPayload + '\r\n.\r\n'));
+    // 5. 按 RFC 5321 §4.5.2 执行行首点填充后写入报文，并以 \r\n.\r\n 结尾
+    const stuffedPayload = dotStuffSmtpPayload(emailPayload);
+    await this.writer.write(new TextEncoder().encode(stuffedPayload + '\r\n.\r\n'));
     const finishRes = await this.readResponse(timeoutMs);
     if (finishRes.code !== 250) {
       throw new Error(`邮件发送未能成功排队 (${finishRes.code}): ${finishRes.message}`);

@@ -60,8 +60,10 @@ const MAX_REPAIR_PDF_OBJ_ID = 50000;
 export const MAX_FILENAME_LENGTH = 255;
 
 export function sanitizeUploadFilename(rawName: unknown): string {
-  const cleaned = String(rawName || 'attachment').replace(/[\x00-\x1f\x7f]/g, '').trim();
-  if (!cleaned) return 'attachment';
+  const rawClean = String(rawName || 'attachment').replace(/[\x00-\x1f\x7f]/g, '').trim();
+  const baseSegment = rawClean.split(/[\/\\]+/).filter(Boolean).pop() || '';
+  const cleaned = baseSegment.trim();
+  if (!cleaned || cleaned === '.' || cleaned === '..') return 'attachment';
   if (cleaned.length <= MAX_FILENAME_LENGTH) return cleaned;
   const dotIdx = cleaned.lastIndexOf('.');
   if (dotIdx > 0 && cleaned.length - dotIdx <= 16) {
