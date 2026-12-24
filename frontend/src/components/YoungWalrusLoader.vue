@@ -10,7 +10,7 @@ defineProps({
 <template>
   <div class="walrus-wrap" :style="{ width: `${100 * size}px`, height: `${100 * size}px` }">
     <div class="walrus-loader" :style="{ transform: `scale(${size})` }">
-      <svg width="100" height="100" viewBox="0 0 100 100">
+      <svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
           <mask id="walrus-clipping">
             <polygon points="0,0 100,0 100,100 0,100" fill="black"></polygon>

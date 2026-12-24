@@ -1406,6 +1406,7 @@ onBeforeUnmount(() => {
                     :disabled="deletingEmailId === item.id"
                     title="从本地缓存删除该邮件"
                     @click.stop="handleDeleteSingleEmail(item)"
+                    aria-label="从本地缓存删除该邮件"
                   >
                     <AppIcon name="trash" :size="13" />
                   </button>

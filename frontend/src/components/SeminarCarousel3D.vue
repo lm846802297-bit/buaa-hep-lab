@@ -458,6 +458,7 @@ function getCardStyle(idx) {
         :disabled="currentIndex === 0" 
         title="上一场组会"
         @click="snapTo(currentIndex - 1)"
+        aria-label="上一场组会"
       >
         <AppIcon name="left" :size="16" />
       </button>
@@ -485,6 +486,7 @@ function getCardStyle(idx) {
         :disabled="currentIndex === items.length - 1" 
         title="下一场组会"
         @click="snapTo(currentIndex + 1)"
+        aria-label="下一场组会"
       >
         <AppIcon name="right" :size="16" />
       </button>

@@ -210,6 +210,7 @@ function formatTime(isoStr) {
                   class="chat-del-btn" 
                   title="删除此留言" 
                   @click.stop="handleDeleteComment(c)"
+                  aria-label="删除此留言"
                 >
                   <AppIcon name="trash" :size="10" />
                 </button>
@@ -226,6 +227,7 @@ function formatTime(isoStr) {
                   class="chat-del-btn" 
                   title="删除我的留言" 
                   @click.stop="handleDeleteComment(c)"
+                  aria-label="删除我的留言"
                 >
                   <AppIcon name="trash" :size="10" />
                 </button>
@@ -259,6 +261,7 @@ function formatTime(isoStr) {
         class="chat-send-btn"
         :disabled="!draft.trim() || sending"
         title="发送 (Enter)"
+        aria-label="发送 (Enter)"
       >
         <AppIcon name="paper-plane" :size="12" />
       </button>

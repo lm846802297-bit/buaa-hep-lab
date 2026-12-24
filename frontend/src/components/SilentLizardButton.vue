@@ -17,6 +17,7 @@ defineEmits(['click'])
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 784.11 815.53"
         class="star-svg"
+        aria-hidden="true"
       >
         <path
           class="star-path"

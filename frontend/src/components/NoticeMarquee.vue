@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
           <span>全部</span>
           <AppIcon name="arrow-up-right" :size="13" />
         </button>
-        <button type="button" class="close-btn" @click="hideMarquee" title="隐藏横栏（可在通知中心重新启用）">
+        <button type="button" class="close-btn" @click="hideMarquee" title="隐藏横栏（可在通知中心重新启用）" aria-label="隐藏横栏（可在通知中心重新启用）">
           <AppIcon name="close" :size="14" />
         </button>
       </div>
