@@ -234,6 +234,7 @@ function handleResetCustomTheme() {
                   class="native-color-picker"
                   :value="isValidHex(customThemeForm.primaryColor) ? customThemeForm.primaryColor : '#38bdf8'"
                   @input="customThemeForm.primaryColor = $event.target.value"
+                  aria-label="主题强调色选择器"
                 />
                 <input
                   type="text"
@@ -241,6 +242,7 @@ function handleResetCustomTheme() {
                   v-model="customThemeForm.primaryColor"
                   placeholder="#38bdf8"
                   maxlength="7"
+                  aria-label="主题强调色十六进制值"
                 />
               </div>
             </div>
@@ -256,6 +258,7 @@ function handleResetCustomTheme() {
                   class="native-color-picker"
                   :value="isValidHex(customThemeForm.baseColor) ? customThemeForm.baseColor : '#071326'"
                   @input="customThemeForm.baseColor = $event.target.value"
+                  aria-label="全局背景底色选择器"
                 />
                 <input
                   type="text"
@@ -263,6 +266,7 @@ function handleResetCustomTheme() {
                   v-model="customThemeForm.baseColor"
                   placeholder="#071326"
                   maxlength="7"
+                  aria-label="全局背景底色十六进制值"
                 />
               </div>
             </div>
@@ -286,6 +290,7 @@ function handleResetCustomTheme() {
                   class="native-color-picker"
                   :value="isValidHex(customThemeForm.panelColor) ? customThemeForm.panelColor : '#0d203d'"
                   @input="customThemeForm.panelColor = $event.target.value"
+                  aria-label="浮层面板底色选择器"
                 />
                 <input
                   type="text"
@@ -293,6 +298,7 @@ function handleResetCustomTheme() {
                   v-model="customThemeForm.panelColor"
                   placeholder="#0d203d"
                   maxlength="7"
+                  aria-label="浮层面板底色十六进制值"
                 />
               </div>
             </div>

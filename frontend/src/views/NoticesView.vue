@@ -713,7 +713,7 @@ onMounted(() => {
     <Teleport to="body">
       <Transition name="modal-fade">
         <div v-if="showDetailModal && selectedNotice" class="modal-backdrop" @click.self="closeDetail">
-          <div class="modal-card detail-modal">
+          <div class="modal-card detail-modal" role="dialog" aria-modal="true" :aria-label="selectedNotice.title || '通知详情'">
             <div class="modal-header">
               <div class="modal-tags">
                 <span class="category-badge">{{ getCategoryLabel(selectedNotice.category) }}</span>
@@ -838,7 +838,7 @@ onMounted(() => {
     <Teleport to="body">
       <Transition name="modal-fade">
         <div v-if="showEditModal" class="modal-backdrop" @click.self="showEditModal = false">
-          <div class="modal-card edit-modal">
+          <div class="modal-card edit-modal" role="dialog" aria-modal="true" :aria-label="isEditing ? '编辑重要通知' : '新建重要通知'">
             <div class="modal-header">
               <h3>{{ isEditing ? '编辑重要通知' : '新建重要通知' }}</h3>
               <button type="button" class="modal-close-btn" @click="showEditModal = false" title="关闭" aria-label="关闭">
@@ -857,6 +857,7 @@ onMounted(() => {
                   placeholder="例如：东区综合楼9月22日电梯年检维保暂停运行"
                   class="form-input"
                   required
+                  aria-label="简短标题 / 走马灯描述"
                 />
                 <span class="form-hint">文字简练准确（15~35字），将循环滚动在工作台顶部横栏。</span>
               </div>
@@ -864,7 +865,7 @@ onMounted(() => {
               <div class="form-row">
                 <div class="form-item">
                   <label class="form-label">通知分类</label>
-                  <select v-model="editForm.category" class="form-select">
+                  <select v-model="editForm.category" class="form-select" aria-label="通知分类">
                     <option value="academic_affairs">教务培养（奖学金/学分认定/答辩）</option>
                     <option value="holiday">放假调休（节假日安排/补课通知）</option>
                     <option value="facility">物业后勤（电梯/停水/停电/断网/空调）</option>
@@ -876,7 +877,7 @@ onMounted(() => {
 
                 <div class="form-item">
                   <label class="form-label">重要程度</label>
-                  <select v-model="editForm.importance" class="form-select">
+                  <select v-model="editForm.importance" class="form-select" aria-label="重要程度">
                     <option value="normal">普通事务</option>
                     <option value="important">重要事项（优先展示）</option>
                     <option value="urgent">紧急通知（高亮报警）</option>
@@ -904,6 +905,7 @@ onMounted(() => {
                     v-model="editForm.start_date"
                     type="date"
                     class="form-input"
+                    aria-label="发布/生效日期"
                   />
                 </div>
                 <div class="form-item">
@@ -913,6 +915,7 @@ onMounted(() => {
                     type="date"
                     class="form-input"
                     required
+                    aria-label="截止日期"
                   />
                 </div>
               </div>
@@ -927,6 +930,7 @@ onMounted(() => {
                   placeholder="请输入通知详细事项、办理流程、受影响区域、联系人等信息…"
                   class="form-textarea"
                   required
+                  aria-label="详细通知内容"
                 ></textarea>
               </div>
 
@@ -948,7 +952,7 @@ onMounted(() => {
     <Teleport to="body">
       <Transition name="modal-fade">
         <div v-if="showNoticeScanModal" class="modal-backdrop" @click.self="closeNoticeScanModal">
-          <div class="modal-card ai-scan-modal">
+          <div class="modal-card ai-scan-modal" role="dialog" aria-modal="true" aria-label="AI 扫描识别一周内教务与公共事务通知">
             <div class="modal-header">
               <div class="modal-title-with-icon">
                 <AppIcon name="sparkle" :size="20" />

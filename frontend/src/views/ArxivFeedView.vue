@@ -77,6 +77,7 @@
           v-model="recommendComment"
           rows="2"
           :placeholder="previewData.is_batch && previewData.papers?.length > 1 ? '推荐理由或研读重点，支持 Markdown 与 LaTeX 公式（将应用于识别出的全部文献，可选）' : '推荐理由或研读重点，支持 Markdown 与 LaTeX 公式（可选）'"
+          aria-label="推荐理由或研读重点（可选）"
         ></textarea>
         <div v-if="recommendComment && recommendComment.trim()" class="recommend-preview">
           <span class="preview-tag">实时预览：</span>
@@ -511,6 +512,7 @@
               rows="2"
               class="zotero-custom-note-textarea"
               placeholder="Add a note (添加个人研读笔记，可选)..."
+              aria-label="Zotero 个人研读笔记（可选）"
             ></textarea>
           </div>
 
@@ -521,6 +523,7 @@
               type="text"
               class="zotero-tags-input"
               placeholder="标签 (用逗号分隔，可选)"
+              aria-label="Zotero 标签（用逗号分隔，可选）"
             />
           </div>
 

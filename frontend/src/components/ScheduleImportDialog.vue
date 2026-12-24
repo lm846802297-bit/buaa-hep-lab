@@ -187,6 +187,7 @@ async function save() {
           class="paste-area"
           rows="6"
           placeholder="报告人	日期	arxiv&#10;陈晨	9.9	～&#10;王思齐	9.16	～&#10;赵子涵	9.23	张明，李华"
+          aria-label="粘贴组会排期文本"
         />
         <div class="paste-actions">
           <button class="button secondary small" type="button" :disabled="busy || !pasteText.trim()" @click="parsePastedText">
@@ -250,8 +251,8 @@ async function save() {
               </div>
               <div v-if="row.presentations?.length" class="sharers-grid">
                 <div v-for="(p, pIdx) in row.presentations" :key="pIdx" class="sharer-chip-row">
-                  <input v-model="p.presenter_name" placeholder="分享人姓名" class="sharer-name-input" />
-                  <select v-model="p.presenter_id" class="sharer-account-select" @change="selectSharer(p)">
+                  <input v-model="p.presenter_name" placeholder="分享人姓名" class="sharer-name-input" aria-label="分享人姓名" />
+                  <select v-model="p.presenter_id" class="sharer-account-select" @change="selectSharer(p)" aria-label="选择分享人账号">
                     <option :value="null">未绑定账号</option>
                     <option v-for="u in members" :key="u.id" :value="u.id">
                       {{ u.real_name || u.name }}

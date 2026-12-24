@@ -225,6 +225,7 @@ async function handleSendSeminarNotice() {
             rows="2"
             class="external-email-input mono"
             placeholder="如：collaborator@example.edu, guest@univ.edu"
+            aria-label="其他外部收件邮箱"
           ></textarea>
           <div v-if="parsedExternalEmails.length" class="parsed-external-hint">
             <span class="badge cyan-subtle">

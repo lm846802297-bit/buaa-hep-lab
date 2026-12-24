@@ -396,8 +396,8 @@ async function deleteMember(member) {
 
     <form class="invite-code-form" @submit.prevent="createInviteCode">
       <div class="invite-code-inputs">
-        <input v-model="newCode" placeholder="邀请码（如 LAB-2026）" maxlength="100" required style="flex:1;" />
-        <input v-model="newNote" placeholder="备注（可选）" maxlength="200" style="flex:1;" />
+        <input v-model="newCode" placeholder="邀请码（如 LAB-2026）" maxlength="100" required style="flex:1;" aria-label="邀请码" />
+        <input v-model="newNote" placeholder="备注（可选）" maxlength="200" style="flex:1;" aria-label="邀请码备注（可选）" />
         <div class="invite-choice invite-choice-new" role="group" aria-label="新邀请码的权限类型">
           <button type="button" :class="{ 'is-active': newInviteRole === 'student' }" :aria-pressed="newInviteRole === 'student'" @click="newInviteRole = 'student'">普通用户</button>
           <button type="button" :class="{ 'is-active': newInviteRole === 'admin' }" :aria-pressed="newInviteRole === 'admin'" @click="newInviteRole = 'admin'">管理员</button>

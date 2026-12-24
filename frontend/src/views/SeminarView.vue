@@ -1375,6 +1375,7 @@ onBeforeRouteLeave(async () => !draftList.value.length || await confirmAction('�
               type="text"
               class="picker-search-input"
               placeholder="搜索文献流标题、arXiv 编号或推荐人…"
+              aria-label="搜索文献流标题、arXiv 编号或推荐人"
             />
           </div>
           <div class="picker-paper-list">

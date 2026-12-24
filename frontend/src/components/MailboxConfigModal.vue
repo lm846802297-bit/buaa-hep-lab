@@ -520,6 +520,7 @@ async function handleDeleteConfig() {
             spellcheck="false"
             placeholder="请输入客户端专用授权码"
             :required="!config.has_password"
+            aria-label="收信邮箱客户端专用授权码"
           />
           <button
             v-if="config.has_password"
@@ -722,6 +723,7 @@ async function handleDeleteConfig() {
               spellcheck="false"
               placeholder="请输入发信专用客户端授权码"
               :required="!smtpConfig.has_password && !smtpForm.use_imap_password"
+              aria-label="发信邮箱客户端专用授权码"
             />
             <button
               v-if="smtpConfig.has_password"
