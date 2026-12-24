@@ -85,12 +85,18 @@ export function validatePublicHttpUrl(input: string, allowedHosts?: readonly str
     throw new Error('不允许抓取本地、内部或保留域名');
   }
 
+  if (hostname.length > 253) {
+    throw new Error('网址主机名无效');
+  }
   const labels = hostname.split('.');
   if (labels.some(label =>
     !label ||
     label.length > 63 ||
     !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label)
   )) {
+    throw new Error('网址主机名无效');
+  }
+  if (/^\d+$/.test(labels[labels.length - 1])) {
     throw new Error('网址主机名无效');
   }
 
