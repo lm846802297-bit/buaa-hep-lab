@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { publications } from '../content/lab'
+import { formatPhysicsTitleTokens } from '../utils/physicsTypography'
 import { resetPublicLocaleForTest } from '../composables/usePublicLocale'
 import PublicationsView from './PublicationsView.vue'
 
@@ -33,9 +34,11 @@ describe('PublicationsView standalone archive page', () => {
     expect(html).toContain('仅看代表成果 (29)')
     expect(html).toContain('紧凑目录')
     expect(html).toContain('Phys.Rev.D')
+    const plainHtml = html.replace(/<[^>]+>/g, '')
     for (const paper of publications) {
       expect(html).toContain(paper.id)
-      expect(html).toContain(paper.title)
+      const renderedTitle = formatPhysicsTitleTokens(paper.title).map(seg => seg.text).join('')
+      expect(plainHtml).toContain(renderedTitle)
     }
     expect(html).not.toContain('member@example.com')
     expect(html).not.toContain('/api/seminars')

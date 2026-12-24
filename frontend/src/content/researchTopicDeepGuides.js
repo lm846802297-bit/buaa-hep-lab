@@ -28,7 +28,7 @@ export const researchTopicDeepGuides = {
         {
           "step": "03",
           "title": "计算运动学与核反冲谱",
-          "detail": "对给定反冲能量使用 v_min(E_R) = |m_T E_R/μχT + δ|/√(2m_T E_R)，并计算 dR/dE_R = ρχ/(mχ m_T) ∫_{v≥v_min} d³v f(v) v dσ/dE_R。说明实验室速度分布归一化、局域密度、同位素组成、核响应和天体物理先验。",
+          "detail": "对给定反冲能量使用 v_min(E_R) = |m_T E_R/μχT + δ|/√(2m_T E_R)，并计算 dR/dE_R = ρχ/(mχ m_T) ∫ (v ≥ v_min) d³v f(v) v dσ/dE_R。说明实验室速度分布归一化、局域密度、同位素组成、核响应和天体物理先验。",
           "output": "分核素的 v_min 曲线、微分反冲率和假设清单。"
         },
         {

@@ -522,7 +522,7 @@ export const researchProjectTracks = [
         tasks: [
           { id: 'nu-01-t1', zh: '精读本站「中微子物理与非标准相互作用」专题导读，梳理 CEνNS 与振荡 NSI 的互补区', en: 'Read the Neutrino Physics & NSI topic guide and map CEνNS vs. oscillation NSI complementarity' },
           { id: 'nu-01-t2', zh: '确定中微子能谱范围、靶核反冲阈值与相干条件 q R_N ≲ 1 边界', en: 'Fix the neutrino energy spectrum, nuclear recoil threshold, and coherence regime q R_N ≲ 1' },
-          { id: 'nu-01-t3', zh: '选定规范模型基准（如通用矢量 Z′、B−L 或 L_μ−L_τ 规范玻色子）', en: 'Choose a gauge-invariant benchmark (universal vector Z′, U(1)_{B−L}, or U(1)_{L_μ−L_τ})' },
+          { id: 'nu-01-t3', zh: '选定规范模型基准（如通用矢量 Z′、B−L 或 Lμ−Lτ 规范玻色子）', en: 'Choose a gauge-invariant benchmark (universal vector Z′, U(1) B−L, or U(1) Lμ−Lτ)' },
         ],
         links: [
           { labelZh: '阅读：中微子与非标准相互作用专题导读', labelEn: 'Guide: Neutrinos & NSI', to: '/research/neutrino' },

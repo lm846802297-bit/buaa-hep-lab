@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
   padding: 1px 5px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 

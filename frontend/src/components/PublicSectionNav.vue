@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 .public-section-nav__title {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: .14em;
 }
 
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: color-mix(in srgb, #f6f4ee 86%, transparent);
   color: #263f5a;
-  font-size: 9px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   backdrop-filter: blur(14px);
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
   .public-section-nav__number {
     width: 22px;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
   }
 

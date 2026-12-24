@@ -8,6 +8,7 @@ import { lab, advisorProfile, collaborators, directions, featuredPublications, t
 import { isHubEnabled, getHubExternalUrl } from '../utils/siteMode'
 import { filterPublications } from '../utils/publicationFilter'
 import { publicationReviewStatus } from '../utils/publicationReview'
+import { formatPhysicsTitleTokens } from '../utils/physicsTypography'
 
 const { isEn, locale, t } = usePublicHomeLocale()
 const hubEnabled = computed(() => isHubEnabled())
@@ -21,20 +22,7 @@ const sortOrder = ref('newest')
 const showAllFeatured = ref(false)
 const copyMessage = ref('')
 
-function formatPhysicsTitleTokens(title) {
-  const raw = String(title || '')
-  const tokens = []
-  const re = /(_|\^)(?:\{([^}]+)\}|([A-Za-z0-9\u0370-\u03FF\u2212+-]))/g
-  let last = 0
-  let match
-  while ((match = re.exec(raw)) !== null) {
-    if (match.index > last) tokens.push({ tag: 'span', text: raw.slice(last, match.index) })
-    tokens.push({ tag: match[1] === '_' ? 'sub' : 'sup', text: match[2] ?? match[3] })
-    last = re.lastIndex
-  }
-  if (last < raw.length) tokens.push({ tag: 'span', text: raw.slice(last) })
-  return tokens.length ? tokens : [{ tag: 'span', text: raw }]
-}
+
 const years = [...new Set(featuredPublications.map(p => p.year))].sort((a, b) => Number(b) - Number(a))
 const reviewNow = ref(new Date())
 const publicationReviews = computed(() => Object.fromEntries(featuredPublications.map(paper => [paper.id, publicationReviewStatus(paper.last_verified_at, reviewNow.value, undefined, locale.value)])))
@@ -239,7 +227,7 @@ async function downloadLatexEu() {
             <div><span>{{ t('home.guideEyebrow') }}</span><strong>{{ t('home.guideEnterPrefix') }}{{ activeDirection.title }}{{ t('home.guideEnterSuffix') }}</strong><small>{{ t('home.guideSubtitle') }}</small></div>
             <span class="topic-guide-arrow" aria-hidden="true">↗</span>
           </router-link>
-          <div class="research-evidence"><h4>{{ t('home.relatedReading') }}</h4><ul><li v-for="paper in relatedResearchPapers" :key="paper.id"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer">{{ paper.title }} <span aria-hidden="true">↗</span></a><small>arXiv:{{ paper.id }}</small></li></ul></div>
+          <div class="research-evidence"><h4>{{ t('home.relatedReading') }}</h4><ul><li v-for="paper in relatedResearchPapers" :key="paper.id"><a :href="paper.source_url" target="_blank" rel="noopener noreferrer"><template v-for="(seg, idx) in formatPhysicsTitleTokens(paper.title)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template> <span aria-hidden="true">↗</span></a><small>arXiv:{{ paper.id }}</small></li></ul></div>
           <a v-if="!isEn" href="#publications" class="button secondary related-papers" @click="showRelatedPapers($event, activeDirection.id)">本方向代表论文 · <span lang="en">Selected papers</span></a>
           <a v-else href="#publications" class="button secondary related-papers" @click="showRelatedPapers($event, activeDirection.id)">Selected papers for this topic →</a>
         </article>
@@ -310,7 +298,7 @@ async function downloadLatexEu() {
           <div class="paper-content"><div class="paper-heading"><span class="paper-tag">{{ paperTagLabel(paper) }}</span><span class="paper-status">{{ paper.status === 'published' ? t('home.statusPublished') : t('home.statusPreprint') }}</span></div>
             <h3><a :href="paper.source_url" target="_blank" rel="noopener noreferrer"><template v-for="(seg, idx) in formatPhysicsTitleTokens(paper.title)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template></a></h3>
             <p class="paper-authors">{{ paper.authors.join(' · ') }}</p>
-            <p v-if="isEn ? paper.summaryEn : paper.summary" class="paper-summary">{{ isEn ? paper.summaryEn : paper.summary }}</p>
+            <p v-if="isEn ? paper.summaryEn : paper.summary" class="paper-summary"><template v-for="(seg, idx) in formatPhysicsTitleTokens(isEn ? paper.summaryEn : paper.summary)" :key="idx"><sub v-if="seg.tag === 'sub'">{{ seg.text }}</sub><sup v-else-if="seg.tag === 'sup'">{{ seg.text }}</sup><template v-else>{{ seg.text }}</template></template></p>
             <p class="paper-journal">{{ paper.journal || t('home.preprintNote') }}</p>
             <a v-if="paper.doi" :href="`https://doi.org/${paper.doi}`" target="_blank" rel="noopener noreferrer" class="paper-doi">DOI: {{ paper.doi }}</a>
             <p class="paper-verification" :class="{ 'is-stale': publicationReviews[paper.id].status !== 'current' }">arXiv:{{ paper.id }} · {{ publicationReviews[paper.id].label }}</p>
@@ -408,16 +396,16 @@ async function downloadLatexEu() {
 .research-guides-section { border-top:1px solid var(--line); }
 .research-guide-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .research-guide-card { position:relative; display:flex; flex-direction:column; min-width:0; overflow:hidden; padding:24px; border:1px solid var(--line); border-radius:17px; background:var(--surface); }
-.research-guide-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; color:var(--accent); font-size:9px; letter-spacing:.13em; }
+.research-guide-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; color:var(--accent); font-size:11px; letter-spacing:.12em; }
 .research-guide-symbol { margin-top:-15px; color:var(--accent); opacity:.14; font-family:var(--serif); font-size:70px; line-height:1; }
-.research-guide-kicker { margin-top:10px; color:var(--muted); font-size:9px; letter-spacing:.1em; line-height:1.7; }
+.research-guide-kicker { margin-top:10px; color:var(--muted); font-size:11px; letter-spacing:.08em; line-height:1.7; }
 .research-guide-card h3 { margin:12px 0; font-size:21px; font-weight:400; line-height:1.45; }
 .research-guide-summary { color:var(--soft); font-size:13px; line-height:1.85; }
 .research-guide-question { margin-top:18px; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .research-guide-question>span { color:var(--accent); font-size:11px; }
 .research-guide-question p { margin-top:7px; color:var(--soft); font-size:12px; line-height:1.8; }
 .research-guide-tags { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 22px; }
-.research-guide-tags span { padding:4px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:10px; }
+.research-guide-tags span { padding:4px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:11.5px; }
 .research-guide-open { display:flex; justify-content:space-between; width:100%; min-height:46px; margin-top:auto; }
 .project-guide-callout { margin-top:22px; padding:24px 26px; border:1px solid color-mix(in srgb, var(--accent) 42%, var(--line)); border-radius:16px; background:var(--raised); display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; }
 .project-guide-callout-copy { flex:1 1 360px; min-width:0; }
