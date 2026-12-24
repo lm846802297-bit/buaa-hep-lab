@@ -697,10 +697,10 @@ onMounted(() => {
               @update="onNoticeRated"
             />
             <div v-if="canManageNotice(item)" class="card-actions">
-              <button type="button" class="icon-tool-btn" @click="openEditModal(item, $event)" title="编辑通知">
+              <button type="button" class="icon-tool-btn" @click="openEditModal(item, $event)" title="编辑通知" aria-label="编辑通知">
                 <AppIcon name="edit" :size="15" />
               </button>
-              <button type="button" class="icon-tool-btn delete-btn" @click="handleDeleteNotice(item, $event)" title="删除通知">
+              <button type="button" class="icon-tool-btn delete-btn" @click="handleDeleteNotice(item, $event)" title="删除通知" aria-label="删除通知">
                 <AppIcon name="trash" :size="15" />
               </button>
             </div>
@@ -724,7 +724,7 @@ onMounted(() => {
                   {{ getValidityStatus(selectedNotice).text }}
                 </span>
               </div>
-              <button type="button" class="modal-close-btn" @click="closeDetail" title="关闭">
+              <button type="button" class="modal-close-btn" @click="closeDetail" title="关闭" aria-label="关闭">
                 <AppIcon name="close" :size="18" />
               </button>
             </div>
@@ -841,7 +841,7 @@ onMounted(() => {
           <div class="modal-card edit-modal">
             <div class="modal-header">
               <h3>{{ isEditing ? '编辑重要通知' : '新建重要通知' }}</h3>
-              <button type="button" class="modal-close-btn" @click="showEditModal = false">
+              <button type="button" class="modal-close-btn" @click="showEditModal = false" title="关闭" aria-label="关闭">
                 <AppIcon name="close" :size="18" />
               </button>
             </div>
@@ -964,7 +964,7 @@ onMounted(() => {
                 >
                   后台运行
                 </button>
-                <button type="button" class="modal-close-btn" title="关闭 (可后台运行)" @click="closeNoticeScanModal">
+                <button type="button" class="modal-close-btn" title="关闭 (可后台运行)" @click="closeNoticeScanModal" aria-label="关闭 (可后台运行)">
                   <AppIcon name="close" :size="18" />
                 </button>
               </div>

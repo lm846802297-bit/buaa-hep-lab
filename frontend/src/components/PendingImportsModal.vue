@@ -447,6 +447,7 @@ function getTypeName(type) {
                 class="button small ghost danger-hover-btn"
                 title="废弃此条目"
                 @click="handleDeleteItem(item)"
+                aria-label="废弃此条目"
               >
                 <AppIcon name="trash" :size="14" />
               </button>

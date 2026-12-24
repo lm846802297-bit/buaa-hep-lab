@@ -680,6 +680,7 @@ function handleClose() {
                 class="url-clear-btn"
                 title="清空链接"
                 @click="scrapeUrlInput = ''"
+                aria-label="清空链接"
               >
                 <AppIcon name="close" :size="13" />
               </button>
@@ -759,6 +760,7 @@ function handleClose() {
                   class="thumb-delete-btn"
                   title="移除此图片"
                   @click="removeImage(idx)"
+                  aria-label="移除此图片"
                 >
                   <AppIcon name="close" :size="14" />
                 </button>
@@ -788,6 +790,7 @@ function handleClose() {
                 class="file-remove-btn"
                 title="删除附件"
                 @click="removeFile(idx)"
+                aria-label="删除附件"
               >
                 <AppIcon name="close" :size="12" />
               </button>

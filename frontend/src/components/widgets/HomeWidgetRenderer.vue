@@ -938,7 +938,7 @@ const weatherHourlyList = computed(() => {
           <div class="weather-metric-card">
             <div class="w-metric-top">
               <span class="w-metric-icon humidity-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
                 </svg>
               </span>
@@ -951,7 +951,7 @@ const weatherHourlyList = computed(() => {
           <div class="weather-metric-card">
             <div class="w-metric-top">
               <span class="w-metric-icon wind-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
                 </svg>
               </span>
@@ -967,7 +967,7 @@ const weatherHourlyList = computed(() => {
           <div class="weather-metric-card">
             <div class="w-metric-top">
               <span class="w-metric-icon rain-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
                   <line x1="8" y1="21" x2="8" y2="23"/>
                   <line x1="12" y1="21" x2="12" y2="23"/>
@@ -990,16 +990,16 @@ const weatherHourlyList = computed(() => {
             <div v-for="(h, idx) in weatherHourlyList.slice(0, 6)" :key="idx" class="weather-hour-col">
               <span class="w-hour-time">{{ h.time }}</span>
               <span class="w-hour-icon" :class="`icon-${getWeatherIconType(h.label)}`">
-                <svg v-if="getWeatherIconType(h.label) === 'rain'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-if="getWeatherIconType(h.label) === 'rain'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
                   <line x1="8" y1="21" x2="8" y2="23"/>
                   <line x1="12" y1="21" x2="12" y2="23"/>
                   <line x1="16" y1="21" x2="16" y2="23"/>
                 </svg>
-                <svg v-else-if="getWeatherIconType(h.label) === 'cloud'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="getWeatherIconType(h.label) === 'cloud'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
                 </svg>
-                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="4"/>
                   <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
                 </svg>

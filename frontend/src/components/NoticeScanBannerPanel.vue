@@ -41,7 +41,7 @@ function handleOpenModal() {
         <button type="button" class="btn-banner-action" @click="handleOpenModal">
           查看
         </button>
-        <button type="button" class="btn-banner-close" title="取消后台扫描" @click="cancelNoticeScan">
+        <button type="button" class="btn-banner-close" title="取消后台扫描" @click="cancelNoticeScan" aria-label="取消后台扫描">
           <AppIcon name="close" :size="14" />
         </button>
       </div>
@@ -59,7 +59,7 @@ function handleOpenModal() {
         <button type="button" class="btn-banner-action primary" @click="handleOpenModal">
           查看并导入
         </button>
-        <button type="button" class="btn-banner-close" title="关闭提示" @click="dismissNoticeScanBanner">
+        <button type="button" class="btn-banner-close" title="关闭提示" @click="dismissNoticeScanBanner" aria-label="关闭提示">
           <AppIcon name="close" :size="14" />
         </button>
       </div>

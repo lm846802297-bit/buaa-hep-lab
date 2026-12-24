@@ -40,6 +40,7 @@
             class="category-del-btn" 
             title="删除分类" 
             @click.stop="handleDeleteCategory(cat.name)"
+            aria-label="删除分类"
           >
             ×
           </button>

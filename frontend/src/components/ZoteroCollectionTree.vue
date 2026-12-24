@@ -209,7 +209,7 @@ onMounted(() => {
         @keydown.enter="isTreeExpanded = !isTreeExpanded"
         @keydown.space.prevent="isTreeExpanded = !isTreeExpanded"
       >
-        <svg class="folder-svg-mini" viewBox="0 0 20 20" fill="currentColor">
+        <svg class="folder-svg-mini" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path d="M2 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
         </svg>
         <span class="pill-name">{{ currentNameText }}</span>
@@ -218,6 +218,7 @@ onMounted(() => {
           :class="{ 'rotate-180': isTreeExpanded }"
           viewBox="0 0 20 20"
           fill="currentColor"
+          aria-hidden="true"
         >
           <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
         </svg>
@@ -228,12 +229,14 @@ onMounted(() => {
         class="zotero-tree-toggle-btn"
         :title="isTreeExpanded ? '折叠目录列表' : '展开目录列表'"
         @click="isTreeExpanded = !isTreeExpanded"
+        :aria-label="isTreeExpanded ? '折叠目录列表' : '展开目录列表'"
       >
         <svg
           class="toggle-chevron"
           :class="{ 'rotate-180': !isTreeExpanded }"
           viewBox="0 0 20 20"
           fill="currentColor"
+          aria-hidden="true"
         >
           <path fill-rule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clip-rule="evenodd" />
         </svg>
@@ -244,7 +247,7 @@ onMounted(() => {
     <div v-show="isTreeExpanded" class="zotero-tree-panel">
       <!-- Search Filter -->
       <div class="zotero-tree-search-wrap">
-        <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor">
+        <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
         </svg>
         <input
@@ -260,8 +263,9 @@ onMounted(() => {
           class="search-clear-btn"
           title="清空筛选"
           @click="filterQuery = ''"
+          aria-label="清空筛选"
         >
-          <svg viewBox="0 0 20 20" fill="currentColor">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
           </svg>
         </button>
@@ -281,19 +285,21 @@ onMounted(() => {
             class="tree-arrow-btn"
             title="展开/折叠根目录"
             @click.stop="toggleRoot"
+            aria-label="展开/折叠根目录"
           >
             <svg
               class="tree-arrow-svg"
               :class="{ 'is-open': isRootOpen }"
               viewBox="0 0 20 20"
               fill="currentColor"
+              aria-hidden="true"
             >
               <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
             </svg>
           </button>
 
           <!-- Library Box SVG -->
-          <svg class="tree-node-icon library-icon" viewBox="0 0 20 20" fill="currentColor">
+          <svg class="tree-node-icon library-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z" />
             <path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd" />
           </svg>
@@ -316,12 +322,14 @@ onMounted(() => {
                 class="tree-arrow-btn"
                 :title="openMap[item.key] ? '折叠子文件夹' : '展开子文件夹'"
                 @click.stop="toggleNode(item.key)"
+                :aria-label="openMap[item.key] ? '折叠子文件夹' : '展开子文件夹'"
               >
                 <svg
                   class="tree-arrow-svg"
                   :class="{ 'is-open': openMap[item.key] }"
                   viewBox="0 0 20 20"
                   fill="currentColor"
+                  aria-hidden="true"
                 >
                   <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                 </svg>
@@ -329,7 +337,7 @@ onMounted(() => {
               <span v-else class="tree-arrow-spacer"></span>
 
               <!-- Folder icon -->
-              <svg class="tree-node-icon folder-icon" viewBox="0 0 20 20" fill="currentColor">
+              <svg class="tree-node-icon folder-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path d="M2 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
               </svg>
 

@@ -208,7 +208,7 @@ async function save() {
           <article v-for="(row, i) in rows" :key="i" class="import-card">
             <div class="import-card-top">
               <span class="badge cyan">第 {{ i + 1 }} 场</span>
-              <button class="icon-button danger small" type="button" title="移除该场" @click="removeRow(i)">
+              <button class="icon-button danger small" type="button" title="移除该场" @click="removeRow(i)" aria-label="移除该场">
                 <AppIcon name="close" :size="14" />
               </button>
             </div>
@@ -257,7 +257,7 @@ async function save() {
                       {{ u.real_name || u.name }}
                     </option>
                   </select>
-                  <button class="icon-button small danger" type="button" title="移除" @click="removeSharer(row, pIdx)">
+                  <button class="icon-button small danger" type="button" title="移除" @click="removeSharer(row, pIdx)" aria-label="移除">
                     <AppIcon name="close" :size="12" />
                   </button>
                 </div>
