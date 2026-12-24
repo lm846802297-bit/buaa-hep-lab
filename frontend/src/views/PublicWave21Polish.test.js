@@ -58,7 +58,7 @@ describe('Wave 21 public accessibility, search UX, and reading polish', () => {
 
   it('renders homepage skip link, explicit button types, and enriched footer links', async () => {
     const html = await renderView(PublicHomeView, '/')
-    expect(html).toContain('worldline-skip-link')
+    expect(html).not.toContain('worldline-skip-link')
     expect(html).toContain('href="#research"')
     expect(html).toContain('/buaa-hep-events.ics')
     expect(html).toContain('/events')

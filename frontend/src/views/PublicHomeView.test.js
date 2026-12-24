@@ -67,7 +67,8 @@ describe('Public academic website', () => {
     }
     expect(html).toContain('https://faculty.pku.edu.cn/liujia/zh_CN/index.htm')
     expect(featuredPublications).toHaveLength(29)
-    for (const paper of featuredPublications) expect(html).toContain(`https://arxiv.org/abs/${paper.id}`)
+    for (const paper of featuredPublications.slice(0, 6)) expect(html).toContain(`https://arxiv.org/abs/${paper.id}`)
+    expect(html).toContain('paper-expand-toggle')
     expect(html).toContain(`(${publications.length})`)
     expect(html).toContain('id="physics-resources"')
     for (const resource of publicResources) {

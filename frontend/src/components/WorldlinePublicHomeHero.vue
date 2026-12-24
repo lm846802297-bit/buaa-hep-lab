@@ -52,15 +52,6 @@ function onDocumentPointerDown(event) {
   }
 }
 
-function skipToMainContent() {
-  if (typeof document === 'undefined') return
-  const target = document.getElementById('research') || document.getElementById('worldline-hero-title')
-  if (!target) return
-  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
-  target.focus?.()
-  target.scrollIntoView?.({ block: 'start' })
-}
-
 onMounted(() => {
   if (typeof window !== 'undefined') {
     onHomeScroll()
@@ -85,10 +76,7 @@ const hubEnabled = computed(() => isHubEnabled())
 const hubExternalUrl = computed(() => getHubExternalUrl())
 const navItems = [
   { href: '#research', key: 'nav.research' },
-  { href: '#research-guides', key: 'nav.guides' },
   { to: '/publications', key: 'nav.publications' },
-  { href: '#physics-resources', key: 'nav.resources' },
-  { href: '#about', key: 'nav.about' },
   { to: '/people', key: 'nav.people' },
   { to: '/events', key: 'nav.events' },
   { to: '/tools', key: 'nav.tools' },
@@ -102,9 +90,6 @@ const navItems = [
     <div class="home-read-progress" aria-hidden="true">
       <span class="home-read-progress-bar" :style="{ width: `${readProgress}%` }" />
     </div>
-    <a href="#research" class="worldline-skip-link" @click.prevent="skipToMainContent">
-      {{ isEn ? 'Skip to main content' : '跳至主要内容' }}
-    </a>
     <button
       v-show="showBackTop"
       type="button"
@@ -149,8 +134,11 @@ const navItems = [
       </div>
 
       <div class="worldline-copy">
-        <div class="worldline-eyebrow"><span aria-hidden="true"></span> {{ publicBrandIdentity.englishDescriptor.toUpperCase() }}</div>
-        <h1 id="worldline-hero-title">Particle Physics<br><span>Research<br>Group</span></h1>
+        <div class="worldline-eyebrow"><span aria-hidden="true"></span> <template v-if="isEn">{{ publicBrandIdentity.englishDescriptor.toUpperCase() }}</template><template v-else>PARTICLE PHYSICS RESEARCH GROUP · {{ publicBrandIdentity.englishDescriptor.toUpperCase() }}</template></div>
+        <h1 id="worldline-hero-title" :class="{ 'is-zh': !isEn }">
+          <template v-if="isEn">Particle Physics<br><span>Research<br>Group</span></template>
+          <template v-else>高能理论与<br><span>粒子唯象<br>研究组</span></template>
+        </h1>
         <p class="worldline-intro">{{ isEn ? t('brand.intro') : lab.intro }}</p>
         <div class="worldline-actions">
           <a href="#research" class="worldline-primary-action">{{ t('hero.exploreResearch') }} <span aria-hidden="true">→</span></a>
@@ -164,8 +152,12 @@ const navItems = [
         <WorldlineBlueprintVectors v-if="heroVisualMode === 'blueprint'" mode="curves" />
         <div v-if="heroVisualMode === 'blueprint'" class="worldline-blueprint-window" aria-hidden="true">
           <div class="worldline-blueprint-content">
-            <img class="worldline-blueprint-art" src="/images/particle-accelerator-blueprint-original.png"
-              alt="" width="1672" height="941" fetchpriority="high" decoding="async">
+            <picture class="worldline-blueprint-picture">
+              <source media="(max-width: 960px)" srcset="/images/particle-accelerator-blueprint.avif" type="image/avif">
+              <source srcset="/images/particle-accelerator-blueprint.webp" type="image/webp">
+              <img class="worldline-blueprint-art" src="/images/particle-accelerator-blueprint-original.png"
+                alt="" width="1672" height="941" fetchpriority="high" decoding="async">
+            </picture>
           </div>
         </div>
         <Transition v-else name="worldline-image" mode="out-in">
@@ -177,10 +169,10 @@ const navItems = [
           <span v-if="activeHeroVisual.licenseUrl"><a :href="activeHeroVisual.licenseUrl" target="_blank" rel="noopener noreferrer">{{ activeHeroVisual.licenseLabel }}</a> · {{ activeHeroVisual.photoNote }}</span>
           <span v-else>{{ activeHeroVisual.photoNote }}</span>
           <span>{{ activeHeroVisual.caption }}</span>
-          <span class="worldline-sr-only">The blueprint is conceptual artwork, not experimental event data. ATLAS detector photographs and event displays retain their original source and license attribution.</span>
+          <span class="worldline-sr-only">{{ isEn ? 'The blueprint is conceptual artwork, not experimental event data.' : '本蓝图为概念插画（conceptual artwork），并非真实实验事件显示图。' }}</span>
         </figcaption>
       </figure>
-      <div class="worldline-affiliation">{{ isEn ? t('brand.labName') : lab.name }}<template v-if="lab.provisional"> / {{ t('brand.provisional') }}</template></div>
+      <div class="worldline-affiliation">{{ isEn ? t('brand.labName') : lab.name }}</div>
     </section>
   </div>
 </template>
@@ -201,8 +193,8 @@ const navItems = [
   font-family: var(--font, Inter, Arial, sans-serif);
 }
 .worldline-header { position: relative; z-index: 10; display: flex; align-items: center; gap: clamp(12px, 2vw, 34px); width: min(calc(100% - 64px), 1216px); min-height: 64px; margin-inline: auto; padding: 8px 0; border-bottom: 1px solid var(--wl-line); background: rgba(246,246,244,.9); }
-.worldline-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(7px, 0.85vw, 14px); margin-inline: auto; }
-.worldline-navigation a { position: relative; padding: 8px 0; color: var(--wl-ink); font-size: 12.5px; white-space: nowrap; text-decoration: none; white-space: nowrap; }
+.worldline-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 1.35vw, 22px); margin-inline: auto; }
+.worldline-navigation a { position: relative; padding: 8px 0; color: var(--wl-ink); font-size: 13px; white-space: nowrap; text-decoration: none; }
 .worldline-navigation a:not(.worldline-hub-link)::after { position: absolute; right: 0; bottom: 2px; left: 0; height: 1px; background: currentColor; content: ''; transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
 .worldline-navigation a:hover::after, .worldline-navigation a:focus-visible::after { transform: scaleX(1); }
 .worldline-navigation .worldline-hub-link { padding: 10px 14px; border: 1px solid var(--wl-line); background: rgba(255,255,255,.64); }
@@ -220,12 +212,13 @@ const navItems = [
 .worldline-coordinate { position: absolute; color: rgba(41,65,93,.66); font: 500 9px/1.8 var(--font, Arial, sans-serif); letter-spacing: .17em; }
 .coordinate-left { bottom: 17%; left: 21%; }
 .coordinate-affiliation { bottom: 14.5%; left: 21%; }
-.worldline-affiliation { position: absolute; z-index: 3; left: clamp(24px, calc(50vw - 512px), 640px); bottom: clamp(48px, 12vh, 92px); color: #52606d; font: 500 10px/1.5 var(--font, Arial, sans-serif); letter-spacing: .06em; }
+.worldline-affiliation { position: absolute; z-index: 3; left: clamp(24px, calc(50vw - 512px), 640px); bottom: clamp(48px, 12vh, 92px); color: #52606d; font: 500 12px/1.5 var(--font, Arial, sans-serif); letter-spacing: .04em; }
 .coordinate-right { right: 2%; bottom: 10%; writing-mode: vertical-rl; }
 .worldline-copy { position: relative; z-index: 3; width: min(600px, 100%); padding-block: 12px 26px; }
-.worldline-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; margin-bottom: 16px; color: var(--wl-muted); font-size: 10px; line-height: 1.6; letter-spacing: .12em; }
+.worldline-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; margin-bottom: 16px; color: var(--wl-muted); font-size: 12px; line-height: 1.55; letter-spacing: .08em; }
 .worldline-eyebrow span { width: 24px; height: 1px; background: #527a82; }
 .worldline-copy h1 { max-width: 600px; margin: 0; color: #141a21; font: 400 clamp(52px, 4.2vw, 88px)/.98 var(--serif, Georgia, 'Times New Roman', serif); letter-spacing: -.055em; }
+.worldline-copy h1.is-zh { font-size: clamp(42px, 3.6vw, 68px); line-height: 1.16; letter-spacing: .01em; }
 .worldline-copy h1 span { color: #1d3046; }
 .worldline-intro { max-width: 430px; margin: 24px 0 0; color: #485463; font: 400 clamp(14px, 1vw, 17px)/1.75 var(--serif, Georgia, serif); }
 .worldline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 26px; }
@@ -272,6 +265,7 @@ const navItems = [
   -webkit-mask-image: var(--wl-hide-title);
   mask-image: var(--wl-hide-title);
 }
+.worldline-blueprint-picture { display: contents; }
 .worldline-blueprint-art {
   display: block;
   width: 100%;
@@ -296,13 +290,14 @@ const navItems = [
 .worldline-image-enter-active, .worldline-image-leave-active { transition: opacity .22s ease; }
 .worldline-image-enter-from, .worldline-image-leave-to { opacity: 0; }
 .worldline-navigation a:focus-visible, .worldline-actions a:focus-visible { outline: 2px solid #527a82; outline-offset: 3px; }
-.worldline-image-credit { position: absolute; z-index: 4; right: 22px; bottom: 12px; left: 20%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px; padding: 7px 10px; background: rgba(255,254,250,.88); color: #344252; font: 500 9px/1.5 var(--font, Arial, sans-serif); }
+.worldline-image-credit { position: absolute; z-index: 4; right: 22px; bottom: 12px; left: 20%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px; padding: 7px 10px; background: rgba(255,254,250,.88); color: #344252; font: 500 11.5px/1.5 var(--font, Arial, sans-serif); }
 .worldline-image-credit a { color: inherit; text-underline-offset: 2px; }
 .worldline-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (min-width: 1600px) {
   .worldline-hero { padding-left: clamp(24px, calc(50vw - 512px), 640px); }
   .worldline-copy { width: min(600px, 100%); }
   .worldline-copy h1 { font-size: clamp(76px, 4.2vw, 88px); }
+  .worldline-copy h1.is-zh { font-size: clamp(56px, 3.5vw, 70px); }
 }
 @media (max-width: 1120px) {
   .worldline-header { width: calc(100% - 48px); gap: 16px; padding-inline: 0; }
@@ -326,13 +321,13 @@ const navItems = [
   .worldline-hero { display: block; min-height: 760px; padding: 34px 22px 40px; }
   .worldline-copy { width: 100%; padding-top: 24px; }
   .worldline-copy h1 { max-width: 95%; font-size: clamp(43px, 10vw, 64px); line-height: 1.02; }
-  .worldline-eyebrow { max-width: 80%; margin-bottom: 22px; font-size: 9px; letter-spacing: .14em; }
+  .worldline-eyebrow { max-width: 92%; margin-bottom: 18px; font-size: 11px; letter-spacing: .08em; }
   .worldline-intro { max-width: 92%; margin-top: 20px; font-size: 14px; }
   .worldline-actions { max-width: 440px; margin-top: 22px; gap: 8px; }
   .worldline-actions a { min-height: 42px; padding: 10px 11px; gap: 12px; font-size: 12px; }
   .worldline-detector-figure { position: relative; top: auto; right: auto; bottom: auto; width: calc(100% + 44px); height: 360px; margin: 20px -22px 0; }
   .worldline-detector-figure::before { background: linear-gradient(180deg, var(--wl-paper) 0%, rgba(245,245,243,.9) 7%, rgba(245,245,243,.18) 28%, transparent 48%), linear-gradient(0deg, rgba(245,245,243,.12), transparent 24%); }
-  .worldline-image-credit { right: 8px; bottom: 8px; left: 8px; justify-content: flex-start; font-size: 8px; }
+  .worldline-image-credit { right: 8px; bottom: 8px; left: 8px; justify-content: flex-start; font-size: 11px; }
   .worldline-equation.equation-top { top: 4%; right: 5%; font-size: 10px; }
   .worldline-equation.equation-side, .worldline-coordinate.coordinate-right { display: none; }
   .worldline-coordinate.coordinate-left { bottom: 8%; left: 8%; font-size: 7px; }

@@ -29,7 +29,8 @@ describe('Wave 74 P1: verified recent output strip, JoinUs postdoc/FAQ, Events m
     expect(html).toContain('class="recent-milestones-strip"')
     expect(html).toContain('近期核验研究动态')
     expect(html.match(/class="recent-milestone-item"/g)).toHaveLength(3)
-    expect(html.match(/class="public-paper"/g)).toHaveLength(29)
+    expect(html.match(/class="public-paper"/g)).toHaveLength(6)
+    expect(html).toContain('paper-expand-toggle')
 
     const zhKeys = Object.keys(publicHomeI18nZh.home).sort()
     const enKeys = Object.keys(publicHomeI18nEn.home).sort()

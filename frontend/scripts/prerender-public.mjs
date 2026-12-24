@@ -127,9 +127,9 @@ try {
   const manifest = JSON.parse(await readFile(`${outputDir}/.vite/manifest.json`, 'utf8'))
 
   const homeTitle = `${publicBrandIdentity.name} | ${publicBrandIdentity.academicFocus}`
-  const homeDescription = '引力之外：高能理论与粒子唯象研究。北京航空航天大学粒子物理研究组（暂定名称）关注暗物质、中微子、希格斯物理与标准模型之外的新物理，并提供经确认的代表论文与公开科研资源。'
+  const homeDescription = '引力之外：高能理论与粒子唯象研究。北京航空航天大学粒子物理研究组关注暗物质、中微子、希格斯物理与标准模型之外的新物理，并提供经确认的代表论文、专题导读与公开科研资源。'
   const homeJsonLd = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [
-    { '@type': 'ResearchOrganization', '@id': `${publicOrigin}/#group`, name: `${lab.name}${lab.provisional ? '（暂定名称）' : ''}`, url: `${publicOrigin}/`, description: lab.intro, parentOrganization: { '@type': 'CollegeOrUniversity', name: lab.institution } },
+    { '@type': 'ResearchOrganization', '@id': `${publicOrigin}/#group`, name: lab.name, url: `${publicOrigin}/`, description: lab.intro, parentOrganization: { '@type': 'CollegeOrUniversity', name: lab.institution } },
     { '@type': 'CollectionPage', url: `${publicOrigin}/`, name: '研究方向与代表论文', mainEntity: { '@type': 'ItemList', itemListElement: featuredPublications.map((paper, index) => ({ '@type': 'ListItem', position: index + 1, item: { '@type': 'ScholarlyArticle', name: paper.title, url: paper.source_url, identifier: `arXiv:${paper.id}`, author: paper.authors.map(name => ({ '@type': 'Person', name })), ...(paper.doi ? { sameAs: `https://doi.org/${paper.doi}` } : {}) } })) } },
   ] }).replace(/</g, '\\u003c')}</script>`
   await renderPublicRoute(template, manifest, PublicHome, {}, {
