@@ -411,7 +411,8 @@ try {
   check(!requested.some(url => new URL(url).pathname.startsWith('/api/')), 'anonymous homepage does not access internal APIs')
   check(!await page.locator('.research-static').isVisible(), 'script-free research fallback stays hidden when interactive tabs are active')
   check(await page.locator('#research-guides .research-guide-card').count() === 5, 'all five detailed topic guides have dedicated discovery cards')
-  check(await page.getByRole('navigation', { name: '官网导航' }).getByRole('link', { name: '专题导读', exact: true }).count() === 1, 'header navigation exposes the topic guide directory')
+  check(await page.getByRole('navigation', { name: '官网导航' }).getByRole('link').count() <= 8, 'header navigation stays streamlined at <= 8 top-level links')
+  check(await page.locator('.worldline-text-action[href="#research-guides"]').count() === 1, 'hero exposes the topic guide directory entry')
   check(!requested.some(url => /pdf-|pdf\.worker|three\.module|vanta|ogl-|forecast-clouds/.test(url)), 'public page does not fetch PDF, WebGL or hidden cloud background')
 
   // The CRT card sweep is visual-only, scoped to Worldline Console, and respects reduced motion.
@@ -516,11 +517,12 @@ try {
   await page.getByRole('button', { name: '菜单', exact: true }).click()
   check(await page.getByRole('navigation', { name: '官网导航' }).isVisible(), 'mobile navigation expands')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'expanded mobile menu fits viewport')
-  await page.getByRole('navigation', { name: '官网导航' }).getByRole('link', { name: '专题导读', exact: true }).click()
-  check(new URL(page.url()).hash === '#research-guides' && await page.getByRole('button', { name: '菜单', exact: true }).getAttribute('aria-expanded') === 'false', 'mobile navigation exposes and reaches the topic guide directory')
+  await page.getByRole('navigation', { name: '官网导航' }).getByRole('link', { name: '研究方向', exact: true }).click()
+  check(new URL(page.url()).hash === '#research' && await page.getByRole('button', { name: '菜单', exact: true }).getAttribute('aria-expanded') === 'false', 'mobile navigation reaches the research section and closes the menu')
   await page.getByRole('button', { name: '菜单', exact: true }).click()
-  await page.getByRole('navigation', { name: '官网导航' }).getByRole('link', { name: '物理资源', exact: true }).click()
-  check(new URL(page.url()).hash === '#physics-resources' && await page.getByRole('button', { name: '菜单', exact: true }).getAttribute('aria-expanded') === 'false', 'mobile resource navigation reaches its section and closes the menu')
+  check(await page.getByRole('navigation', { name: '官网导航' }).getByRole('link', { name: '工具与清单', exact: true }).getAttribute('href') === '/tools', 'mobile navigation exposes the tools directory')
+  await page.getByRole('button', { name: '关闭菜单', exact: true }).click()
+  check(await page.getByRole('button', { name: '菜单', exact: true }).getAttribute('aria-expanded') === 'false', 'mobile navigation closes cleanly via the menu toggle')
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto(base, { waitUntil: 'networkidle' })
