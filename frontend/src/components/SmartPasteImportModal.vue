@@ -673,6 +673,7 @@ function handleClose() {
                 placeholder="输入会议/报告官网链接或报名网址（例如 https://meeting.example.com）..."
                 :disabled="isScrapingUrl || aiExtracting"
                 @keydown.enter.prevent="handleScrapeUrl()"
+                aria-label="会议或报告官网链接"
               />
               <button
                 v-if="scrapeUrlInput"
@@ -927,35 +928,35 @@ function handleClose() {
         <div v-if="selectedType === 'talk'" class="form-grid talk-form">
           <div class="form-group full-width">
             <label>报告题目</label>
-            <input v-model="cardForm.title" type="text" class="input-text" placeholder="例如：超新星遗迹中的粒子加速" />
+            <input v-model="cardForm.title" type="text" class="input-text" placeholder="例如：超新星遗迹中的粒子加速" aria-label="报告题目" />
           </div>
           <div class="form-group">
             <label>主讲人 / 报告嘉宾</label>
-            <input v-model="cardForm.speaker" type="text" class="input-text" placeholder="例如：张三 教授（南京大学）" />
+            <input v-model="cardForm.speaker" type="text" class="input-text" placeholder="例如：张三 教授（南京大学）" aria-label="主讲人 / 报告嘉宾" />
           </div>
           <div class="form-group">
             <label>地点 / 会议号</label>
-            <input v-model="cardForm.location" type="text" class="input-text" placeholder="例如：南大 天文楼302会议室 / 腾讯会议 123-456" />
+            <input v-model="cardForm.location" type="text" class="input-text" placeholder="例如：南大 天文楼302会议室 / 腾讯会议 123-456" aria-label="地点 / 会议号" />
           </div>
           <div class="form-group">
             <label>报告日期</label>
-            <input v-model="cardForm.date" type="date" class="input-text" />
+            <input v-model="cardForm.date" type="date" class="input-text" aria-label="报告日期" />
           </div>
           <div class="form-group">
             <label>开始时间</label>
-            <input v-model="cardForm.time" type="text" class="input-text" placeholder="10:00" />
+            <input v-model="cardForm.time" type="text" class="input-text" placeholder="10:00" aria-label="开始时间" />
           </div>
           <div class="form-group full-width">
             <label>海报图片链接</label>
-            <input v-model="cardForm.poster_url" type="text" class="input-text" placeholder="上传图片后自动填充，亦可直接粘贴图片 URL" />
+            <input v-model="cardForm.poster_url" type="text" class="input-text" placeholder="上传图片后自动填充，亦可直接粘贴图片 URL" aria-label="海报图片链接" />
           </div>
           <div class="form-group full-width">
             <label>活动官网 / 详情链接（可选）</label>
-            <input v-model="cardForm.website_url" type="text" class="input-text" placeholder="https://..." />
+            <input v-model="cardForm.website_url" type="text" class="input-text" placeholder="https://..." aria-label="活动官网 / 详情链接（可选）" />
           </div>
           <div class="form-group full-width">
             <label>报告摘要 / 说明</label>
-            <textarea v-model="cardForm.notes" rows="4" class="input-textarea" placeholder="报告摘要与背景说明..."></textarea>
+            <textarea v-model="cardForm.notes" rows="4" class="input-textarea" placeholder="报告摘要与背景说明..." aria-label="报告摘要 / 说明"></textarea>
           </div>
         </div>
 
@@ -963,11 +964,11 @@ function handleClose() {
         <div v-if="selectedType === 'conference'" class="form-grid conf-form">
           <div class="form-group full-width">
             <label>会议名称</label>
-            <input v-model="cardForm.title" type="text" class="input-text" placeholder="例如：2026年中国天体物理学年会" />
+            <input v-model="cardForm.title" type="text" class="input-text" placeholder="例如：2026年中国天体物理学年会" aria-label="会议名称" />
           </div>
           <div class="form-group">
             <label>会议类型</label>
-            <select v-model="cardForm.sub_type" class="input-select">
+            <select v-model="cardForm.sub_type" class="input-select" aria-label="会议类型">
               <option value="国际会议">国际会议</option>
               <option value="研讨会">研讨会</option>
               <option value="年会">年会</option>
@@ -978,51 +979,51 @@ function handleClose() {
           </div>
           <div class="form-group">
             <label>举办城市</label>
-            <input v-model="cardForm.city" type="text" class="input-text" placeholder="例如：南京" />
+            <input v-model="cardForm.city" type="text" class="input-text" placeholder="例如：南京" aria-label="举办城市" />
           </div>
           <div class="form-group">
             <label>开始日期</label>
-            <input v-model="cardForm.date" type="date" class="input-text" />
+            <input v-model="cardForm.date" type="date" class="input-text" aria-label="会议开始日期" />
           </div>
           <div class="form-group">
             <label>结束日期</label>
-            <input v-model="cardForm.end_date" type="date" class="input-text" />
+            <input v-model="cardForm.end_date" type="date" class="input-text" aria-label="会议结束日期" />
           </div>
           <div class="form-group full-width">
             <label>举办地点 / 会场酒店</label>
-            <input v-model="cardForm.location" type="text" class="input-text" placeholder="例如：南京国际会议大酒店" />
+            <input v-model="cardForm.location" type="text" class="input-text" placeholder="例如：南京国际会议大酒店" aria-label="举办地点 / 会场酒店" />
           </div>
           <div class="form-group full-width">
             <label>主办单位</label>
-            <input v-model="cardForm.organizer" type="text" class="input-text" placeholder="例如：中国天文学会、南京大学" />
+            <input v-model="cardForm.organizer" type="text" class="input-text" placeholder="例如：中国天文学会、南京大学" aria-label="主办单位" />
           </div>
           <div class="form-group">
             <label>摘要提交开始</label>
-            <input v-model="cardForm.abstract_start_date" type="date" class="input-text" />
+            <input v-model="cardForm.abstract_start_date" type="date" class="input-text" aria-label="摘要提交开始日期" />
           </div>
           <div class="form-group">
             <label>摘要提交截止</label>
-            <input v-model="cardForm.abstract_deadline" type="date" class="input-text" />
+            <input v-model="cardForm.abstract_deadline" type="date" class="input-text" aria-label="摘要提交截止日期" />
           </div>
           <div class="form-group">
             <label>注册/报名截止</label>
-            <input v-model="cardForm.registration_deadline" type="date" class="input-text" />
+            <input v-model="cardForm.registration_deadline" type="date" class="input-text" aria-label="注册/报名截止日期" />
           </div>
           <div class="form-group">
             <label>会议官网</label>
-            <input v-model="cardForm.website_url" type="text" class="input-text" placeholder="https://..." />
+            <input v-model="cardForm.website_url" type="text" class="input-text" placeholder="https://..." aria-label="会议官网" />
           </div>
           <div class="form-group">
             <label>报名注册链接</label>
-            <input v-model="cardForm.registration_url" type="text" class="input-text" placeholder="https://..." />
+            <input v-model="cardForm.registration_url" type="text" class="input-text" placeholder="https://..." aria-label="报名注册链接" />
           </div>
           <div class="form-group full-width">
             <label>会议海报图片链接（可选）</label>
-            <input v-model="cardForm.poster_url" type="text" class="input-text" placeholder="抓取网页或上传海报后自动填充，亦可直接输入图片 URL" />
+            <input v-model="cardForm.poster_url" type="text" class="input-text" placeholder="抓取网页或上传海报后自动填充，亦可直接输入图片 URL" aria-label="会议海报图片链接（可选）" />
           </div>
           <div class="form-group full-width">
             <label>会议简要说明 / 议程</label>
-            <textarea v-model="cardForm.notes" rows="4" class="input-textarea" placeholder="会议日程、征文要求与相关说明..."></textarea>
+            <textarea v-model="cardForm.notes" rows="4" class="input-textarea" placeholder="会议日程、征文要求与相关说明..." aria-label="会议简要说明 / 议程"></textarea>
           </div>
         </div>
 
@@ -1030,11 +1031,11 @@ function handleClose() {
         <div v-if="selectedType === 'notice'" class="form-grid notice-form">
           <div class="form-group full-width">
             <label>通知标题（适合展示与滚动）</label>
-            <input v-model="cardForm.title" type="text" class="input-text" placeholder="例如：关于开展2026年秋季学期研究生国家奖学金评选工作的通知" />
+            <input v-model="cardForm.title" type="text" class="input-text" placeholder="例如：关于开展2026年秋季学期研究生国家奖学金评选工作的通知" aria-label="通知标题" />
           </div>
           <div class="form-group">
             <label>通知分类</label>
-            <select v-model="cardForm.category" class="input-select">
+            <select v-model="cardForm.category" class="input-select" aria-label="通知分类">
               <option value="academic_affairs">教务培养 / 奖学金</option>
               <option value="holiday">节假日 / 放假调休</option>
               <option value="facility">水电网络 / 后勤维保</option>
@@ -1045,7 +1046,7 @@ function handleClose() {
           </div>
           <div class="form-group">
             <label>重要程度</label>
-            <select v-model="cardForm.importance" class="input-select">
+            <select v-model="cardForm.importance" class="input-select" aria-label="重要程度">
               <option value="urgent">紧急（置顶/高亮提示）</option>
               <option value="important">重要事项</option>
               <option value="normal">普通通知</option>
@@ -1053,15 +1054,15 @@ function handleClose() {
           </div>
           <div class="form-group">
             <label>开始生效日期</label>
-            <input v-model="cardForm.start_date" type="date" class="input-text" />
+            <input v-model="cardForm.start_date" type="date" class="input-text" aria-label="开始生效日期" />
           </div>
           <div class="form-group">
             <label>截止日期 / 办结时效（可空）</label>
-            <input v-model="cardForm.end_date" type="date" class="input-text" />
+            <input v-model="cardForm.end_date" type="date" class="input-text" aria-label="截止日期 / 办结时效（可空）" />
           </div>
           <div class="form-group full-width">
             <label>通知详细内容</label>
-            <textarea v-model="cardForm.content" rows="5" class="input-textarea" placeholder="详细通知正文、办理流程、受影响区域或具体要求..."></textarea>
+            <textarea v-model="cardForm.content" rows="5" class="input-textarea" placeholder="详细通知正文、办理流程、受影响区域或具体要求..." aria-label="通知详细内容"></textarea>
           </div>
         </div>
       </div>

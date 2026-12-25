@@ -78,6 +78,7 @@
                   class="popover-input"
                   placeholder="如 2312.00752 或 arXiv 链接"
                   @keydown.enter="submitNewPaperId"
+                  aria-label="输入 arXiv 编号或链接"
                 />
                 <button
                   type="button"
@@ -133,6 +134,7 @@
             :disabled="loading || numPages <= 1"
             @keydown.enter="handlePageInputSubmit($event.target.value)"
             @blur="handlePageInputSubmit($event.target.value)"
+            aria-label="跳转页码"
           />
           <span class="page-slash">/</span>
           <span class="page-total-num">{{ numPages || '-' }}</span>

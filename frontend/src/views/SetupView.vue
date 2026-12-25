@@ -204,6 +204,7 @@ async function handleCompleteSetup() {
               placeholder="如：张教授 / 李管理员"
               required
               autofocus
+              aria-label="管理员姓名 / 昵称"
             />
           </div>
           <div class="form-group">
@@ -213,6 +214,7 @@ async function handleCompleteSetup() {
               type="text"
               class="input-field"
               placeholder="用于报告人实名匹配"
+              aria-label="真实姓名（选填）"
             />
           </div>
         </div>
@@ -225,6 +227,7 @@ async function handleCompleteSetup() {
             class="input-field"
             placeholder="admin@your-university.edu.cn"
             required
+            aria-label="管理员工作邮箱"
           />
           <span class="field-hint">此邮箱将自动获得系统的超级管理员权限，具备成员授权与全站管控能力。</span>
         </div>
@@ -238,6 +241,7 @@ async function handleCompleteSetup() {
               class="input-field"
               placeholder="不少于 6 位安全字符"
               required
+              aria-label="安全密码"
             />
           </div>
           <div class="form-group">
@@ -248,6 +252,7 @@ async function handleCompleteSetup() {
               class="input-field"
               placeholder="再次输入以确认"
               required
+              aria-label="确认密码"
             />
           </div>
         </div>
@@ -272,6 +277,7 @@ async function handleCompleteSetup() {
               placeholder="如：智能感知与计算科学研究组"
               required
               autofocus
+              aria-label="课题组 / 实验室全称"
             />
           </div>
           <div class="form-group">
@@ -282,6 +288,7 @@ async function handleCompleteSetup() {
               class="input-field"
               placeholder="如：LabOrbit / AISYS"
               required
+              aria-label="缩写标识 / 短名称"
             />
             <span class="field-hint">显示在导航栏 Brand 图标与移动端角标中。</span>
           </div>
@@ -294,6 +301,7 @@ async function handleCompleteSetup() {
             type="text"
             class="input-field"
             placeholder="课题组内部科研协作与知识管理平台"
+            aria-label="网站标语 Slogan"
           />
         </div>
 
@@ -305,6 +313,7 @@ async function handleCompleteSetup() {
             class="input-field"
             placeholder="请自行设定，仅向组内成员提供"
             required
+            aria-label="初始成员注册邀请码"
           />
           <span class="field-hint">全站实行私有化保护，组员必须凭此邀请码方可注册账号（后续管理员可随时生成更多邀请码）。</span>
         </div>
@@ -317,6 +326,7 @@ async function handleCompleteSetup() {
               type="text"
               class="input-field"
               placeholder="如：清华大学计算机系 / 前沿交叉科学研究院"
+              aria-label="所属科研院所 / 高校（选填）"
             />
           </div>
           <div class="form-group">
@@ -326,6 +336,7 @@ async function handleCompleteSetup() {
               type="text"
               class="input-field"
               placeholder="待确认，可稍后修改"
+              aria-label="默认组会研讨地点（选填）"
             />
           </div>
         </div>

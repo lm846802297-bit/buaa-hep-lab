@@ -255,6 +255,7 @@ function formatTime(isoStr) {
         @focus="isFocused = true"
         @blur="isFocused = false"
         @keydown.enter.prevent="handleSend"
+        aria-label="研读体会或讨论留言"
       />
       <button
         type="submit"

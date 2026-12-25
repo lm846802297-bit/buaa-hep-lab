@@ -132,6 +132,7 @@
                   maxlength="60"
                   @keydown.enter.prevent="addKeyword('keywords')"
                   @keydown="handleCommaKey($event, 'keywords')"
+                  aria-label="添加关注关键词"
                 />
                 <button type="button" class="button small secondary" @click="addKeyword('keywords')">添加</button>
               </div>
@@ -157,6 +158,7 @@
                   maxlength="60"
                   @keydown.enter.prevent="addKeyword('exclude_keywords')"
                   @keydown="handleCommaKey($event, 'exclude_keywords')"
+                  aria-label="添加排除关键词"
                 />
                 <button type="button" class="button small secondary" @click="addKeyword('exclude_keywords')">添加</button>
               </div>
